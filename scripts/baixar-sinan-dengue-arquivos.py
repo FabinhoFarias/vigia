@@ -26,7 +26,7 @@ BLOCK = 1024 * 1024
 
 
 def request(url, method='GET', headers=None):
-    return urlopen(Request(url, method=method, headers={'User-Agent': 'Denguinhos-dataset-downloader/1.0', **(headers or {})}), timeout=120)
+    return urlopen(Request(url, method=method, headers={'User-Agent': 'VIGIA+-dataset-downloader/1.0', **(headers or {})}), timeout=120)
 
 
 def retry(operation):

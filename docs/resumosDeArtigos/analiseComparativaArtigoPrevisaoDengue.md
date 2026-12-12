@@ -1,4 +1,4 @@
-# Análise comparativa — artigo, dados abertos e Plataforma Denguinhos
+# Análise comparativa — artigo, dados abertos e Plataforma VIGIA+
 
 **Artigo:** *Predicting Dengue Outbreaks with Explainable Machine Learning*<br>
 **Autores:** Robson Aleixo, Fabio Kon, Rudi Rocha, Marcela Santos Camargo e Raphael Y. de Camargo<br>
@@ -8,7 +8,7 @@
 
 ## 1. Conclusão executiva
 
-O artigo é uma boa referência científica para o núcleo preditivo do Denguinhos, principalmente por combinar histórico epidemiológico, clima, território e explicações SHAP. Ele não entrega, porém, um modelo pronto para ser incorporado ao produto.
+O artigo é uma boa referência científica para o núcleo preditivo do VIGIA+, principalmente por combinar histórico epidemiológico, clima, território e explicações SHAP. Ele não entrega, porém, um modelo pronto para ser incorporado ao produto.
 
 A base aberta nacional do SINAN/Dengue permite construir séries por município, semana ou mês, além de descrever classificação, evolução, hospitalização, sorotipo e atraso de notificação. Ela não fornece regularmente bairro, setor censitário, coordenada ou endereço. Por isso:
 
@@ -48,7 +48,7 @@ O artigo transforma a regressão em três categorias operacionais: sem surto, su
 
 Para três meses, o artigo relata 97% de acerto nos períodos sem surto, detecção de 76% dos surtos e ocorrência de algum surto em 86% das previsões classificadas como graves.
 
-Esses números não devem ser usados como promessa comercial do Denguinhos. Eles foram medidos em uma cidade, em uma base enriquecida e com uma validação que não simula integralmente o uso prospectivo.
+Esses números não devem ser usados como promessa comercial do VIGIA+. Eles foram medidos em uma cidade, em uma base enriquecida e com uma validação que não simula integralmente o uso prospectivo.
 
 ## 3. Auditoria dos artefatos originais
 
@@ -99,7 +99,7 @@ O uso de anos futuros no treino é descrito pelo próprio artigo como validaçã
 
 ## 4. O que os dados abertos já oferecem
 
-O [Portal de Dados Abertos do SUS](https://dadosabertos.saude.gov.br/dataset/arboviroses-dengue) disponibiliza arquivos anuais de 2000 a 2026 e informa atualização semanal. O dicionário oficial atual possui 121 campos. A base histórica consolidada pelo Denguinhos apresenta 197 colunas porque a união preserva variações de esquema entre os anos; isso não significa que todos os anos preencham todos os campos.
+O [Portal de Dados Abertos do SUS](https://dadosabertos.saude.gov.br/dataset/arboviroses-dengue) disponibiliza arquivos anuais de 2000 a 2026 e informa atualização semanal. O dicionário oficial atual possui 121 campos. A base histórica consolidada pelo VIGIA+ apresenta 197 colunas porque a união preserva variações de esquema entre os anos; isso não significa que todos os anos preencham todos os campos.
 
 ### 4.1 Grupos de atributos do SINAN/Dengue
 
@@ -147,7 +147,7 @@ O Ministério da Saúde informa que o menor nível de desagregação dos dados a
 
 ## 5. Comparação atributo por atributo com o artigo
 
-| Atributo do artigo | O SINAN/Dengue aberto tem? | Fonte necessária | Situação para o Denguinhos |
+| Atributo do artigo | O SINAN/Dengue aberto tem? | Fonte necessária | Situação para o VIGIA+ |
 |---|---|---|---|
 | Casos de dengue no território | Parcial | SINAN; regra de caso e agregação | Disponível por município; bairro exige fonte municipal. |
 | Defasagens `t-1`, `t-2`, `t-3` | Derivável | Série já fechada por período | Implementar sem atravessar o corte temporal. |
@@ -163,7 +163,7 @@ O Ministério da Saúde informa que o menor nível de desagregação dos dados a
 | Bairro e geometria | Não no registro aberto | Prefeitura e [malhas do IBGE](https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/26565-malhas-de-setores-censitarios-divisoes-intramunicipais.html) | A geometria está disponível, mas o vínculo caso–bairro não. |
 | Alvo “surto” | Não pronto | Regra epidemiológica versionada | Calibrar por município e somente com treino; percentis do artigo são referência, não norma. |
 
-## 6. Definição do alvo do Denguinhos
+## 6. Definição do alvo do VIGIA+
 
 Antes do treinamento, o produto precisa decidir qual contagem será prevista. Opções diferentes não são intercambiáveis:
 
@@ -203,7 +203,7 @@ Não prometer “previsão por bairro usando apenas dados públicos”. A oferta
 
 Isso alinha a unidade de valor ao porte do município, à quantidade de territórios/agentes e ao esforço real de integração.
 
-## 8. Aderência aos requisitos do Denguinhos
+## 8. Aderência aos requisitos do VIGIA+
 
 | Requisito | Aderência do artigo | Lacuna principal |
 |---|---|---|
@@ -305,7 +305,7 @@ SHAP explica a contribuição matemática das variáveis; não prova causalidade
 
 ## 12. Decisão recomendada
 
-O artigo deve ser tratado como referência de desenho experimental, não como dependência do produto. O Denguinhos deve reimplementar o pipeline com código próprio, testes e validação prospectiva.
+O artigo deve ser tratado como referência de desenho experimental, não como dependência do produto. O VIGIA+ deve reimplementar o pipeline com código próprio, testes e validação prospectiva.
 
 A sequência comercial e técnica mais segura é:
 
@@ -327,5 +327,5 @@ A sequência comercial e técnica mais segura é:
 - [Estimativas populacionais do IBGE](https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao.html)
 - [Downloads do CNES](https://cnes.datasus.gov.br/pages/downloads/arquivosBaseDados.jsp)
 - [LIRAa/LIA — Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/arboviroses/liraa)
-- [Documento de requisitos do Denguinhos](../documento_de_requisitos.md)
-- [Modelo de negócio do Denguinhos](../possiveis_modelos_de_negocios.md)
+- [Documento de requisitos do VIGIA+](../documento_de_requisitos.md)
+- [Modelo de negócio do VIGIA+](../possiveis_modelos_de_negocios.md)

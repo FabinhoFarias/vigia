@@ -1,0 +1,181 @@
+@startchen Vigia_Laboratorio_Standby
+left to right direction
+' MODELO DE STANDBY — fora do DER principal da primeira versão.
+' Preserva o desenho laboratorial para retomada após validação dos fluxos com a equipe.
+' Entidades de contexto (visita, observacao_deposito, expediente, vinculo_usuario e
+' unidade_organizacional) pertencem ao modelo principal e não são redefinidas aqui.
+' A_DEFINIR representa uma questão semântica em aberto, não um tipo PostgreSQL.
+' ENUM STATUS_AMOSTRA: COLETADA | RECEBIDA | EM_ANALISE | ANALISADA | DESCARTADA
+
+' Extensões de amostragem/coleta retiradas do modelo principal:
+' item_planejamento.selecionado_amostra : BOOLEAN
+' item_planejamento.estrato : TEXT
+' item_planejamento.origem_selecao : TEXT
+' observacao_deposito.metodo_positividade : A_DEFINIR
+' expediente.tipo_expediente poderá incluir LABORATORIO após validação do fluxo.
+
+entity "amostra" as E_amostra {
+  "id" as F_amostra_id : UUID <<key>>
+  "prefeitura_id" as F_amostra_prefeitura_id : UUID
+  ' FK prefeitura_id -> prefeitura.id; obrigatório
+  "visita_id" as F_amostra_visita_id : UUID
+  ' FK visita_id -> visita.id; obrigatório
+  "recipiente_id" as F_amostra_recipiente_id : UUID
+  ' FK recipiente_id -> recipiente_coleta.id; obrigatório
+  "observacao_id" as F_amostra_observacao_id : UUID
+  ' FK observacao_id -> observacao_deposito.id; opcional
+  "expediente_id" as F_amostra_expediente_id : UUID
+  ' FK expediente_id -> expediente.id; obrigatório
+  "codigo_fonte" as F_amostra_codigo_fonte : TEXT
+  "coletor_id" as F_amostra_coletor_id : UUID
+  ' FK coletor_id -> vinculo_usuario.id; obrigatório
+  "coletada_em" as F_amostra_coletada_em : TIMESTAMPTZ
+  "estado" as F_amostra_estado : STATUS_AMOSTRA
+}
+' amostra: Origem: id : uuid PK
+' amostra: Origem: prefeitura_id : uuid FK obrigatório
+' amostra: Origem: visita_id : uuid FK
+' amostra: Origem: recipiente_id : uuid FK
+' amostra: Origem: observacao_id : uuid FK opcional
+' amostra: Origem: expediente_id : uuid FK obrigatório
+' amostra: Origem: codigo_fonte / coletor_id : FK
+' amostra: Origem: coletada_em / estado
+
+entity "recipiente_coleta" as E_recipiente_coleta {
+  "id" as F_recipiente_coleta_id : UUID <<key>>
+  "prefeitura_id" as F_recipiente_coleta_prefeitura_id : UUID
+  ' FK prefeitura_id -> prefeitura.id; obrigatório
+  "codigo_local" as F_recipiente_coleta_codigo_local : TEXT
+  "tipo" as F_recipiente_coleta_tipo : A_DEFINIR
+  "origem" as F_recipiente_coleta_origem : A_DEFINIR
+}
+' tipo e origem devem seguir o protocolo de coleta e o catálogo laboratorial vigente.
+' recipiente_coleta: Origem: id : uuid PK
+' recipiente_coleta: Origem: prefeitura_id : uuid FK obrigatório
+' recipiente_coleta: Origem: codigo_local : text opcional
+' recipiente_coleta: Origem: tipo / origem
+
+entity "movimento_amostra" as E_movimento_amostra {
+  "id" as F_movimento_amostra_id : UUID <<key>>
+  "prefeitura_id" as F_movimento_amostra_prefeitura_id : UUID
+  ' FK prefeitura_id -> prefeitura.id; obrigatório
+  "amostra_id" as F_movimento_amostra_amostra_id : UUID
+  ' FK amostra_id -> amostra.id; obrigatório
+  "estado" as F_movimento_amostra_estado : A_DEFINIR
+  "ocorrido_em" as F_movimento_amostra_ocorrido_em : TIMESTAMPTZ
+  "responsavel_id" as F_movimento_amostra_responsavel_id : UUID
+  ' FK responsavel_id -> vinculo_usuario.id; obrigatório
+  "expediente_id" as F_movimento_amostra_expediente_id : UUID
+  ' FK expediente_id -> expediente.id; obrigatório
+  "motivo" as F_movimento_amostra_motivo : TEXT
+}
+' movimento_amostra: Origem: id : uuid PK
+' movimento_amostra: Origem: prefeitura_id : uuid FK obrigatório
+' movimento_amostra: Origem: amostra_id : uuid FK
+' movimento_amostra: Origem: estado / ocorrido_em
+' movimento_amostra: Origem: responsavel_id : uuid FK
+' movimento_amostra: Origem: expediente_id : uuid FK obrigatório
+' movimento_amostra: Origem: motivo : text opcional
+
+entity "resultado_analise" as E_resultado_analise {
+  "id" as F_resultado_analise_id : UUID <<key>>
+  "prefeitura_id" as F_resultado_analise_prefeitura_id : UUID
+  ' FK prefeitura_id -> prefeitura.id; obrigatório
+  "amostra_id" as F_resultado_analise_amostra_id : UUID
+  ' FK amostra_id -> amostra.id; obrigatório
+  "versao" as F_resultado_analise_versao : INT
+  "metodo" as F_resultado_analise_metodo : A_DEFINIR
+  "conclusao" as F_resultado_analise_conclusao : A_DEFINIR
+  "analisado_em" as F_resultado_analise_analisado_em : TIMESTAMPTZ
+  "responsavel_id" as F_resultado_analise_responsavel_id : UUID
+  ' FK responsavel_id -> vinculo_usuario.id; obrigatório
+  "expediente_id" as F_resultado_analise_expediente_id : UUID
+  ' FK expediente_id -> expediente.id; obrigatório
+  "substitui_resultado_id" as F_resultado_analise_substitui_resultado_id : UUID
+  ' FK substitui_resultado_id -> resultado_analise.id; opcional
+  "unidade_responsavel_id" as F_resultado_analise_unidade_responsavel_id : UUID
+  ' FK unidade_responsavel_id -> unidade_organizacional.id; obrigatório
+  "contagens_especime" as F_resultado_analise_contagens_especime : JSONB
+}
+' resultado_analise: Origem: id : uuid PK
+' resultado_analise: Origem: prefeitura_id : uuid FK obrigatório
+' resultado_analise: Origem: amostra_id : uuid FK
+' resultado_analise: Origem: versao / metodo / conclusao
+' resultado_analise: Origem: analisado_em / responsavel_id : FK
+' resultado_analise: Origem: expediente_id : uuid FK obrigatório
+' resultado_analise: Origem: substitui_resultado_id : uuid FK opcional
+' resultado_analise: Origem: unidade_responsavel_id : uuid FK obrigatório; laboratório executor
+' resultado_analise: Origem: contagens_especime : jsonb opcional
+
+relationship "Origina amostra" as REL_038 {
+}
+REL_038 -N- E_visita
+REL_038 -1- E_amostra
+
+relationship "Localiza coleta" as REL_039 {
+}
+REL_039 -N- E_observacao_deposito
+REL_039 -1- E_amostra
+
+relationship "Usa recipiente" as REL_040 {
+}
+REL_040 -N- E_recipiente_coleta
+REL_040 -1- E_amostra
+
+relationship "Possui movimento" as REL_041 {
+}
+REL_041 -N- E_amostra
+REL_041 -1- E_movimento_amostra
+
+relationship "Recebe análise" as REL_042 {
+}
+REL_042 -N- E_amostra
+REL_042 -1- E_resultado_analise
+
+relationship "Referencia expediente_id" as REL_091 {
+}
+REL_091 -N- E_expediente
+REL_091 -1- E_amostra
+
+relationship "Referencia coletor_id" as REL_092 {
+}
+REL_092 -N- E_vinculo_usuario
+REL_092 -1- E_amostra
+
+relationship "Referencia responsavel_id" as REL_093 {
+}
+REL_093 -N- E_vinculo_usuario
+REL_093 -1- E_movimento_amostra
+
+relationship "Referencia expediente_id" as REL_094 {
+}
+REL_094 -N- E_expediente
+REL_094 -1- E_movimento_amostra
+
+relationship "Referencia responsavel_id" as REL_095 {
+}
+REL_095 -N- E_vinculo_usuario
+REL_095 -1- E_resultado_analise
+
+relationship "Referencia expediente_id" as REL_096 {
+}
+REL_096 -N- E_expediente
+REL_096 -1- E_resultado_analise
+
+relationship "Referencia substitui_resultado_id" as REL_097 {
+}
+REL_097 -N- E_resultado_analise
+REL_097 -1- E_resultado_analise
+
+relationship "Referencia unidade_responsavel_id" as REL_098 {
+}
+REL_098 -N- E_unidade_organizacional
+REL_098 -1- E_resultado_analise
+
+' QUESTÕES A VALIDAR COM LABORATÓRIO E VIGILÂNCIA:
+' - recipiente_coleta.tipo e origem: recipientes e origens aceitos no protocolo.
+' - movimento_amostra.estado: eventos e estados de custódia aceitos.
+' - resultado_analise.metodo e conclusao: métodos e conclusões oficiais.
+' - observacao_deposito.metodo_positividade: necessidade e protocolo aplicável.
+' Este arquivo não gera interfaces de domínio nem schema na primeira versão.
+@endchen

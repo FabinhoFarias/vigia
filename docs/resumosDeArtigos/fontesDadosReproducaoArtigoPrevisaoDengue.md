@@ -1,6 +1,6 @@
 # Do experimento da USP ao modelo para prefeituras
 
-**Produto:** Plataforma Denguinhos<br>
+**Produto:** Plataforma VIGIA+<br>
 **Decisão analisada:** modelo específico por prefeitura, modelo global para várias cidades ou arquitetura híbrida<br>
 **Referência:** *Predicting Dengue Outbreaks with Explainable Machine Learning*<br>
 **Código auditado:** [repositório original dos autores](https://gitlab.com/interscity/health/dengue-prediction), commit `5c437a84333d3e872098d2d11f101540513b2f01`
@@ -9,7 +9,7 @@
 
 O experimento da USP fornece uma boa receita de atributos e avaliação, mas o modelo publicado foi construído especificamente para os bairros do Rio de Janeiro. Ele não pode receber o código de qualquer município e prever corretamente essa cidade sem dados históricos locais ou sem ter sido treinado novamente em uma base padronizada de várias cidades.
 
-Para o Denguinhos, as três estratégias são tecnicamente possíveis:
+Para o VIGIA+, as três estratégias são tecnicamente possíveis:
 
 1. **modelo municipal:** um modelo treinado somente com a história da prefeitura contratante;
 2. **modelo global:** um modelo treinado com muitos municípios para prever qualquer município representado pelas mesmas variáveis;
@@ -171,7 +171,7 @@ Uma alternativa intermediária é usar o resultado global como baseline ou atrib
 | Dados operacionais maduros | Enriquecer o modelo local com LIRAa, ACE e APS |
 | Série territorial muito esparsa | Agregar para distrito/área ou manter previsão municipal |
 
-## Recomendação para o Denguinhos
+## Recomendação para o VIGIA+
 
 ### Produto 1 — modelo global de entrada
 
@@ -281,7 +281,7 @@ Quanto menor o território, maior tende a ser a esparsidade. A melhor granularid
 
 ## 1. Objetivo deste documento
 
-Este documento descreve como transformar dados nacionais e municipais em um pipeline repetível de previsão de dengue para uma prefeitura. O objetivo comercial não é entregar o mesmo modelo do Rio de Janeiro para todos os clientes. Cada implantação deve comparar as alternativas disponíveis e registrar uma versão aprovada para a cidade — global, calibrada, híbrida ou local — preservando um núcleo técnico comum da Plataforma Denguinhos.
+Este documento descreve como transformar dados nacionais e municipais em um pipeline repetível de previsão de dengue para uma prefeitura. O objetivo comercial não é entregar o mesmo modelo do Rio de Janeiro para todos os clientes. Cada implantação deve comparar as alternativas disponíveis e registrar uma versão aprovada para a cidade — global, calibrada, híbrida ou local — preservando um núcleo técnico comum da Plataforma VIGIA+.
 
 O modelo do artigo é uma referência para seleção inicial de atributos — histórico de casos, clima, população, vizinhança, CNES e LIRAa —, mas não deve ser tratado como modelo universal. Municípios diferem em:
 
@@ -367,7 +367,7 @@ O pipeline possui duas frequências distintas:
 
 ## 5. Etapa 0 — diagnóstico antes da contratação técnica
 
-Antes de importar dados, a equipe do Denguinhos e a prefeitura devem preencher um inventário conjunto.
+Antes de importar dados, a equipe do VIGIA+ e a prefeitura devem preencher um inventário conjunto.
 
 ### 5.1 Perguntas obrigatórias
 
@@ -555,7 +555,7 @@ Uma correção na camada prata referencia o registro original; ela não altera o
 
 ### 10.3 Ouro
 
-Produz a tabela usada pelo modelo. A unidade recomendada para o Denguinhos é:
+Produz a tabela usada pelo modelo. A unidade recomendada para o VIGIA+ é:
 
 ```text
 cliente + município + território + semana epidemiológica + data de corte
@@ -946,7 +946,7 @@ O que precisa ser reconstruído em cada contrato é o mais importante: dados, te
 ## 27. Referências
 
 - [Resumo do artigo](resumoArtigoPrevisaoDengue.md)
-- [Análise comparativa com o Denguinhos](analiseComparativaArtigoPrevisaoDengue.md)
+- [Análise comparativa com o VIGIA+](analiseComparativaArtigoPrevisaoDengue.md)
 - [Artigo em PDF](https://users.ime.usp.br/~kon/papers/Ai4Health_2022___Dengue.pdf)
 - [Repositório original](https://gitlab.com/interscity/health/dengue-prediction)
 - [Portal de Dados Abertos do SUS](https://dadosabertos.saude.gov.br/)
@@ -954,5 +954,5 @@ O que precisa ser reconstruído em cada contrato é o mais importante: dados, te
 - [IBGE](https://www.ibge.gov.br/)
 - [CNES](https://cnes.datasus.gov.br/pages/downloads/arquivosBaseDados.jsp)
 - [LIRAa/LIA — Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/arboviroses/liraa)
-- [Modelo de negócio do Denguinhos](../possiveis_modelos_de_negocios.md)
+- [Modelo de negócio do VIGIA+](../possiveis_modelos_de_negocios.md)
 - [Documento de requisitos](../documento_de_requisitos.md)

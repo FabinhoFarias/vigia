@@ -1,7 +1,7 @@
 import type {
   MunicipalityConfiguration,
   Neighborhood,
-} from "../../../../../backend/domain/territorios/types";
+} from "../../../../../backend/domain/geography/territory";
 
 export const municipality: MunicipalityConfiguration = {
   name: "Lagoa de Itaenga",

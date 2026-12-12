@@ -411,12 +411,20 @@ export const aceMemoryStore = {
       }
       return { outcome: "conflict" as const, record: existingVisit };
     }
+    const { datasTentativas, ...formulario } = payload;
     const item = record("visita", {
-      ...payload,
+      ...formulario,
+      datasTentativas: Array.isArray(datasTentativas)
+        ? datasTentativas
+        : [
+            String(
+              formulario.dataAtividade ?? new Date().toISOString().slice(0, 10),
+            ),
+          ],
       operationUuid,
       municipalityId,
       aceId: userId,
-      formulario: payload,
+      formulario,
       statusConteudo: "CONCLUIDO",
       operacaoSync: {
         operationUuid,

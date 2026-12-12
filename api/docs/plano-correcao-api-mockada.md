@@ -71,7 +71,7 @@ O front consulta a API para as leituras mapeadas e grava a ficha principal de vi
 
 1. `api/docs/README.md`: a lista de rotas deve permanecer alinhada com `api/server/app.ts`; o inventário front-end contém a matriz de chamadas por tela.
 2. `api/docs/integracao-front-pendencias.md`: revisado em 08/12/2026; separa leituras, escritas realmente conectadas às telas, handlers existentes sem chamada pelo front e limitações de armazenamento em memória.
-3. `docs/arquitetura/preview/Denguinhos_03_Consulta_Web_API.puml`: marcar como arquitetura futura. Mostra FastAPI, Redis, BFF de risco e endpoint `/v1/risk`, enquanto a API executável usa Express.
+3. `docs/arquitetura/preview/Vigia_03_Consulta_Web_API.puml`: marcar como arquitetura futura. Mostra FastAPI, Redis, BFF de risco e endpoint `/v1/risk`, enquanto a API executável usa Express.
 4. `docs/documento_de_requisitos_mock.md`: evidências atualizadas em 08/12/2026 para refletir a gravação da visita pela API mockada, os fluxos de tela ainda locais e a diferença entre prontidão de interface e persistência real.
 5. `docs/arquitetura/banco/modelo_completo.puml` é a fonte única do diagrama; o editor HTML lê este arquivo diretamente. O consolidator antigo foi removido após a eliminação dos recortes `DER/`.
 

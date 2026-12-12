@@ -8,7 +8,7 @@ Artigo: <https://users.ime.usp.br/~kon/papers/Ai4Health_2022___Dengue.pdf>
 
 Código-fonte disponibilizado pelos autores: <https://gitlab.com/interscity/health/dengue-prediction>
 
-Análise comparativa com os dados abertos, o modelo de negócio e os requisitos do Denguinhos: [analiseComparativaArtigoPrevisaoDengue.md](analiseComparativaArtigoPrevisaoDengue.md)
+Análise comparativa com os dados abertos, o modelo de negócio e os requisitos do VIGIA+: [analiseComparativaArtigoPrevisaoDengue.md](analiseComparativaArtigoPrevisaoDengue.md)
 
 Análise do que pode ser reaproveitado do experimento da USP e comparação entre modelo municipal, global e híbrido: [fontesDadosReproducaoArtigoPrevisaoDengue.md](fontesDadosReproducaoArtigoPrevisaoDengue.md)
 

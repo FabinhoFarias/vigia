@@ -12,6 +12,7 @@ Esta pasta reúne oportunidades, requisitos ainda não validados e propostas de 
 ## Integrações futuras
 
 - [Necessidades de integração discutidas na reunião com Camaragibe](integracoes/requisitos-integracao-reuniao-camaragibe.md): PEC/e-SUS APS, SINAN, vigilâncias, laboratório, território e relatórios.
+- [Laboratório: rastreabilidade e interoperabilidade em aberto](integracoes/laboratorio-rastreabilidade-e-interoperabilidade.md): identidade da amostra, cadeia de custódia, módulo laboratorial vendável separadamente e validação das integrações com PEC/e-SUS APS e RNDS.
 - [Pesquisa técnica das integrações](integracoes/requisitos-integracao-reuniao-camaragibe.md#9-pesquisa-técnica-caminhos-reais-e-limitações): caminhos oficiais, limitações, arquitetura recomendada e fontes auditáveis.
 
 ## Como interpretar

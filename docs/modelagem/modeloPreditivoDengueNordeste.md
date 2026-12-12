@@ -1,6 +1,6 @@
 # Construção do modelo preditivo de dengue para o Nordeste
 
-**Projeto:** Plataforma Denguinhos<br>
+**Projeto:** Plataforma VIGIA+<br>
 **Fonte epidemiológica inicial:** `data/sinan/dengue-analitico.parquet`<br>
 **Unidade analítica:** município de residência × semana epidemiológica<br>
 **Horizonte principal:** 1, 2, 3 e 4 semanas à frente<br>
@@ -12,7 +12,7 @@
 
 ## 1. Resposta direta
 
-O primeiro modelo do Denguinhos para o Nordeste deve ser um **modelo global regional**. Ele será treinado com todos os municípios nordestinos em uma tabela muito menor que a base individual do SINAN: uma linha para cada município e semana epidemiológica.
+O primeiro modelo do VIGIA+ para o Nordeste deve ser um **modelo global regional**. Ele será treinado com todos os municípios nordestinos em uma tabela muito menor que a base individual do SINAN: uma linha para cada município e semana epidemiológica.
 
 O modelo não deve receber diretamente os 32,5 milhões de registros individuais. O arquivo completo deve alimentar um pipeline que:
 
@@ -25,7 +25,7 @@ O modelo não deve receber diretamente os 32,5 milhões de registros individuais
 7. treina e avalia modelos por cortes temporais e espaciais;
 8. publica previsões de 1 a 4 semanas com incerteza e indicadores de qualidade.
 
-Esse modelo regional será o ponto de partida comercial para uma prefeitura. Quando o município contratar o produto e fornecer dados por bairro, distrito, LIRAa, visitas dos ACE ou APS, o Denguinhos deverá comparar o modelo regional com versões calibrada, híbrida e local. O melhor candidato na validação prospectiva da cidade será publicado.
+Esse modelo regional será o ponto de partida comercial para uma prefeitura. Quando o município contratar o produto e fornecer dados por bairro, distrito, LIRAa, visitas dos ACE ou APS, o VIGIA+ deverá comparar o modelo regional com versões calibrada, híbrida e local. O melhor candidato na validação prospectiva da cidade será publicado.
 
 ## 2. Decisões da primeira versão
 

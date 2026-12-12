@@ -141,7 +141,7 @@ else:
         from google.colab import drive
         drive.mount("/content/drive")
         CSV = Path(
-            "/content/drive/MyDrive/Denguinhos/"
+            "/content/drive/MyDrive/VIGIA+/"
             "datasets/dengue-completo.csv"
         )
 

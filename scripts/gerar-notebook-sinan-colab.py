@@ -37,7 +37,7 @@ THREADS_DOWNLOAD = 20
 THREADS_ANALISE = min(8, os.cpu_count() or 2)
 MEMORIA_ANALISE = "3GB"
 SALVAR_NO_DRIVE = False
-PASTA_NO_DRIVE = "Denguinhos/datasets"
+PASTA_NO_DRIVE = "VIGIA+/datasets"
 
 TRABALHO = Path("/content/sinan-dengue")
 TRABALHO.mkdir(parents=True, exist_ok=True)

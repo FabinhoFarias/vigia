@@ -1,7 +1,7 @@
 import type {
   OperationalReportRepository,
   OperationalReportSnapshot,
-} from "../../../backend/domain/repositories/operational-report-repository";
+} from "../../../backend/application/ports/outbound/operational-report-repository";
 
 /** Adaptador determinístico para executar casos de uso com fixtures isoladas. */
 export class InMemoryOperationalReportRepository

@@ -1,0 +1,4083 @@
+{
+  "source": "docs/arquitetura/banco/modelo_completo.puml",
+  "generatedBy": "snapshot-documental-puml",
+  "sourceSha256": "45e71741f0e920eeb3a8b1ccfe4a791e27dd7ff965136221079ffc6d6092c456",
+  "warning": "Catálogo lógico derivado do PUML. Não é schema executável. A_DEFINIR requer decisão antes de gerar migration/Prisma.",
+  "enums": {
+    "STATUS_OPERACIONAL": [
+      "PENDENTE",
+      "ATIVO",
+      "SUSPENSO",
+      "INATIVO",
+      "ENCERRADO"
+    ],
+    "STATUS_PLANEJAMENTO": ["RASCUNHO", "PUBLICADO", "ENCERRADO", "CANCELADO"],
+    "STATUS_EXPEDIENTE": ["ABERTA", "ENCERRADA", "SINCRONIZADA"],
+    "STATUS_CONTEUDO_VISITA": ["PENDENTE_VALIDACAO", "VALIDADO", "INVALIDADO"],
+    "STATUS_TRATATIVA": ["ABERTA", "EM_ATENDIMENTO", "RESOLVIDA", "CANCELADA"],
+    "STATUS_ENCAMINHAMENTO": [
+      "PENDENTE",
+      "ENVIADO",
+      "RECEBIDO",
+      "RESOLVIDO",
+      "REJEITADO",
+      "FALHA",
+      "REABERTO"
+    ],
+    "STATUS_COMPARTILHAMENTO": [
+      "PENDENTE",
+      "AUTORIZADO",
+      "REVOGADO",
+      "EXPIRADO",
+      "REJEITADO"
+    ],
+    "STATUS_ENVIO_ANEXO": ["PENDENTE", "ENVIANDO", "ENVIADO", "FALHA"]
+  },
+  "totals": {
+    "entities": 48,
+    "attributes": 372,
+    "relationships": 95,
+    "attributesWithoutResolvedType": 0
+  },
+  "groups": [
+    {
+      "id": "contratacao-e-estrutura-municipal",
+      "description": "É a raiz do produto multi-plataforma. A plataforma oferece a API, a prefeitura é o contratante e a secretaria define o escopo institucional. Uma prefeitura pode ter várias secretarias.",
+      "entities": [
+        "plataforma",
+        "prefeitura",
+        "secretaria",
+        "unidade_organizacional",
+        "alocacao_usuario",
+        "modulo",
+        "prefeitura_modulo",
+        "unidade_modulo",
+        "versao_configuracao_municipal",
+        "compartilhamento_autorizado"
+      ]
+    },
+    {
+      "id": "identidade-papeis-e-permissoes",
+      "description": "Representa quem acessa o sistema e o que cada pessoa pode fazer. O vínculo municipal e a concessão de papel são separados da identidade global do usuário.",
+      "entities": [
+        "usuario",
+        "vinculo_usuario",
+        "papel",
+        "concessao_papel",
+        "permissao",
+        "papel_permissao",
+        "politica_visibilidade"
+      ]
+    },
+    {
+      "id": "geografia-territorio-e-imoveis",
+      "description": "Mantém o cadastro municipal de mapas, bairros, setores, quarteirões e imóveis. O imóvel não pertence a um usuário; as atribuições de trabalho são registradas no planejamento.",
+      "entities": [
+        "municipio",
+        "unidade_territorial",
+        "bairro",
+        "quarteirao",
+        "versao_unidade_territorial",
+        "relacao_unidade_territorial",
+        "imovel",
+        "versao_cadastro_imovel",
+        "associacao_imovel_territorio"
+      ]
+    },
+    {
+      "id": "planejamento-e-distribuicao-do-trabalho",
+      "description": "Organiza ciclos bimestrais, modalidades, ações e a atribuição de quarteirões ou imóveis aos ACEs e demais equipes.",
+      "entities": [
+        "modalidade_versao",
+        "ciclo",
+        "planejamento",
+        "atribuicao",
+        "item_planejamento"
+      ]
+    },
+    {
+      "id": "execucao-das-visitas-de-campo",
+      "description": "Registra o expediente do agente, as visitas, suas tentativas e pendências. A sincronização offline pertence ao banco externo do dispositivo. As datas das tentativas ficam na própria ficha da visita.",
+      "entities": [
+        "expediente",
+        "visita",
+        "pendencia_campo",
+        "anexo",
+        "ocorrencia"
+      ]
+    },
+    {
+      "id": "depositos-tratamentos-e-controle-vetorial",
+      "description": "Detalha depósitos observados, ações feitas no imóvel e produtos aplicados, incluindo carga e alvo do tratamento.",
+      "entities": [
+        "observacao_deposito",
+        "catalogo_acoes_controle",
+        "registro_acao_controle",
+        "alvo_controle",
+        "produto_insumo",
+        "carga_produto",
+        "aplicacao_produto"
+      ]
+    },
+    {
+      "id": "ocorrencias-tarefas-e-tratativas",
+      "description": "Permite registrar risco ambiental, encaminhar para a secretaria responsável e acompanhar prazo, eventos e resolução.",
+      "entities": [
+        "tarefa",
+        "evento_tarefa",
+        "encaminhamento_ocorrencia",
+        "evento_tratativa",
+        "decisao_gerencial"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "plataforma",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "criado_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "secretaria",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "identificador_institucional",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "criado_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "prefeitura",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "plataforma_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "municipio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "nome_oficial",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "identificador_institucional",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fuso_horario",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "criado_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "unidade_organizacional",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_pai_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "secretaria_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "alocacao_usuario",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "vinculo_usuario_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "secretaria_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "modulo",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "versao_contrato",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "prefeitura_modulo",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "modulo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "unidade_modulo",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_modulo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "versao_configuracao_municipal",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "modulo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "chave",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "versao",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "parametros",
+          "sourceType": "JSONB",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "vigencia",
+          "sourceType": "TSTZRANGE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "aprovador_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        }
+      ]
+    },
+    {
+      "name": "compartilhamento_autorizado",
+      "domainGroup": "contratacao-e-estrutura-municipal",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_origem_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_destino_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "secretaria_origem_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "secretaria_destino_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tipo_recurso",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "escopo_registros",
+          "sourceType": "JSONB",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "campos_permitidos",
+          "sourceType": "JSONB",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "finalidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "aprovador_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "estado",
+          "sourceType": "STATUS_COMPARTILHAMENTO",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "motivo_revogacao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "municipio",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo_ibge",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "usuario",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "identidade_externa",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "ativo",
+          "sourceType": "BOOLEAN",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "vinculo_usuario",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "usuario_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "vinculo_institucional",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "papel",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "concessao_papel",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "vinculo_usuario_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "papel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "secretaria_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "territorio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "unidade_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "finalidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "permissao",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "papel_permissao",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "papel_id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "permissao_id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        }
+      ]
+    },
+    {
+      "name": "unidade_territorial",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "codigo_local",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "municipio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        }
+      ]
+    },
+    {
+      "name": "bairro",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "municipio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "geometria",
+          "sourceType": "GEOMETRY",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "quarteirao",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "bairro_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo_numero",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "geometria",
+          "sourceType": "GEOMETRY",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_OPERACIONAL",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "versao_unidade_territorial",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "territorio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "versao",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "geometria",
+          "sourceType": "GEOMETRY",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "vigencia",
+          "sourceType": "DATERANGE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "relacao_unidade_territorial",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "origem_versao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "destino_versao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tipo_relacao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "imovel",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "municipio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "bairro_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "quarteirao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo_local",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "origem_cadastro",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "versao_cadastro_imovel",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "imovel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "versao",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "logradouro",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "numero",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "complemento",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "situacao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "zona",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "vigencia",
+          "sourceType": "DATERANGE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "municipio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        }
+      ]
+    },
+    {
+      "name": "associacao_imovel_territorio",
+      "domainGroup": "geografia-territorio-e-imoveis",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "imovel_versao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "territorio_versao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tipo_vinculo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "modalidade_versao",
+      "domainGroup": "planejamento-e-distribuicao-do-trabalho",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "versao",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "regras_campos",
+          "sourceType": "JSONB",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "vigencia",
+          "sourceType": "DATERANGE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "periodicidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "ciclo",
+      "domainGroup": "planejamento-e-distribuicao-do-trabalho",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "periodo_inicio",
+          "sourceType": "DATE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "periodo_fim",
+          "sourceType": "DATE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "regra_calendario_versao",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "planejamento",
+      "domainGroup": "planejamento-e-distribuicao-do-trabalho",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "ciclo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "modalidade_versao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "territorio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "aprovador_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_PLANEJAMENTO",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "periodo",
+          "sourceType": "DATERANGE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "atribuicao",
+      "domainGroup": "planejamento-e-distribuicao-do-trabalho",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "planejamento_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "item_planejamento",
+      "domainGroup": "planejamento-e-distribuicao-do-trabalho",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "planejamento_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "imovel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "sequencia_percurso",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "expediente",
+      "domainGroup": "execucao-das-visitas-de-campo",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "vinculo_usuario_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "data_atividade",
+          "sourceType": "DATE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "tipo_expediente",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status_expediente",
+          "sourceType": "STATUS_EXPEDIENTE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "iniciada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "encerrada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "resumo_atividade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "visita",
+      "domainGroup": "execucao-das-visitas-de-campo",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "imovel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "retorno_de_visita_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "ciclo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "expediente_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "item_planejamento_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "modalidade_versao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "digitador_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "datas_tentativas",
+          "sourceType": "DATE[]",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "data_ultima_tentativa",
+          "sourceType": "DATE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "lancada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "acesso",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "origem",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status_conteudo",
+          "sourceType": "STATUS_CONTEUDO_VISITA",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "posicao",
+          "sourceType": "GEOMETRY(Point, 4326)",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "origem_posicao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "precisao",
+          "sourceType": "NUMERIC",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "observacoes",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "motivo_correcao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "pendencia_campo",
+      "domainGroup": "execucao-das-visitas-de-campo",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "visita_origem_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "visita_resolucao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "motivo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "estado",
+          "sourceType": "STATUS_TRATATIVA",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "prazo",
+          "sourceType": "DATE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "observacao_deposito",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "visita_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "modo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "referencia_local",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_a1",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_a2",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_b",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_c",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_d1",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_d2",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_e",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "qtd_encontrados",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "inspecionados",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "qtd_positivos",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "catalogo_acoes_controle",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "descricao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "exige_produto",
+          "sourceType": "BOOLEAN",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "ativo",
+          "sourceType": "BOOLEAN",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "registro_acao_controle",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "visita_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "catalogo_acao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "realizada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "observacoes",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "alvo_controle",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "registro_acao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "observacao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "qtd_alvos",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "tipo_alvo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "produto_insumo",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "codigo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "nome",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "descricao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "unidade_medida",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "quantidade_estoque",
+          "sourceType": "NUMERIC",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "estoque_minimo",
+          "sourceType": "NUMERIC",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "ativo",
+          "sourceType": "BOOLEAN",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "carga_produto",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "produto_insumo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "preparada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "volume_calda",
+          "sourceType": "NUMERIC",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "unidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "referencia_lote",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "aplicacao_produto",
+      "domainGroup": "depositos-tratamentos-e-controle-vetorial",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "registro_acao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "produto_insumo_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "carga_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "quantidade_consumida",
+          "sourceType": "NUMERIC",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "unidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "decisao_gerencial",
+      "domainGroup": "ocorrencias-tarefas-e-tratativas",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "orientacao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "registrada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "ocorrencia",
+      "domainGroup": "execucao-das-visitas-de-campo",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "visita_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "descricao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "sigilo",
+          "sourceType": "BOOLEAN",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "local",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "geometria",
+          "sourceType": "GEOMETRY",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_TRATATIVA",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "registrada_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "tarefa",
+      "domainGroup": "ocorrencias-tarefas-e-tratativas",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "decisao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "ocorrencia_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "visita_origem_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "atribuicao_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "modalidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "prazo",
+          "sourceType": "DATE",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "recursos",
+          "sourceType": "JSONB",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "prioridade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "estado",
+          "sourceType": "STATUS_TRATATIVA",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "evento_tarefa",
+      "domainGroup": "ocorrencias-tarefas-e-tratativas",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tarefa_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "tipo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "ocorrido_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "motivo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "visita_executada_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        }
+      ]
+    },
+    {
+      "name": "encaminhamento_ocorrencia",
+      "domainGroup": "ocorrencias-tarefas-e-tratativas",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "ocorrencia_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_destino_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "contrato_dados_versao",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "protocolo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "status",
+          "sourceType": "STATUS_ENCAMINHAMENTO",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "enviado_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "orgao_externo_destino",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "contrato",
+          "sourceType": "JSONB",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "evento_tratativa",
+      "domainGroup": "ocorrencias-tarefas-e-tratativas",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "encaminhamento_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "estado",
+          "sourceType": "STATUS_ENCAMINHAMENTO",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "motivo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "ocorrido_em",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        }
+      ]
+    },
+    {
+      "name": "anexo",
+      "domainGroup": "execucao-das-visitas-de-campo",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "visita_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "ocorrencia_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "object_key",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "checksum",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "tipo_mime",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "autor_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "origem",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "finalidade",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "estado_envio",
+          "sourceType": "STATUS_ENVIO_ANEXO",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "original_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        }
+      ]
+    },
+    {
+      "name": "politica_visibilidade",
+      "domainGroup": "identidade-papeis-e-permissoes",
+      "attributes": [
+        {
+          "name": "id",
+          "sourceType": "UUID",
+          "primaryKey": true,
+          "nullability": "required"
+        },
+        {
+          "name": "prefeitura_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "unidade_responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        },
+        {
+          "name": "territorio_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "optional"
+        },
+        {
+          "name": "modo",
+          "sourceType": "TEXT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "versao",
+          "sourceType": "INT",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "inicio",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "fim",
+          "sourceType": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullability": "unspecified"
+        },
+        {
+          "name": "responsavel_id",
+          "sourceType": "UUID",
+          "primaryKey": false,
+          "nullability": "required"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "REL_001",
+      "name": "Possui participação",
+      "referenceField": null,
+      "first": {
+        "entity": "usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "vinculo_usuario",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_002",
+      "name": "Recebe concessão",
+      "referenceField": null,
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "concessao_papel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_003",
+      "name": "Define concessão",
+      "referenceField": null,
+      "first": {
+        "entity": "papel",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "concessao_papel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_004",
+      "name": "Delimita escopo",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "concessao_papel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_005",
+      "name": "Inclui permissão",
+      "referenceField": null,
+      "first": {
+        "entity": "papel",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "papel_permissao",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_006",
+      "name": "Compõe papel",
+      "referenceField": null,
+      "first": {
+        "entity": "permissao",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "papel_permissao",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_007",
+      "name": "Organiza",
+      "referenceField": null,
+      "first": {
+        "entity": "municipio",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "unidade_territorial",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_008",
+      "name": "Possui versão",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_unidade_territorial",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_009",
+      "name": "Vincula como origem",
+      "referenceField": null,
+      "first": {
+        "entity": "versao_unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "relacao_unidade_territorial",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_010",
+      "name": "Vincula como destino",
+      "referenceField": null,
+      "first": {
+        "entity": "versao_unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "relacao_unidade_territorial",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_011",
+      "name": "Localiza versão do imóvel",
+      "referenceField": null,
+      "first": {
+        "entity": "municipio",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_cadastro_imovel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_012",
+      "name": "Possui versão",
+      "referenceField": null,
+      "first": {
+        "entity": "imovel",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_cadastro_imovel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_013",
+      "name": "Possui referência",
+      "referenceField": null,
+      "first": {
+        "entity": "versao_cadastro_imovel",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "associacao_imovel_territorio",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_014",
+      "name": "Localiza imóvel",
+      "referenceField": null,
+      "first": {
+        "entity": "versao_unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "associacao_imovel_territorio",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_015",
+      "name": "Restringe concessão",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "concessao_papel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_016",
+      "name": "Organiza",
+      "referenceField": null,
+      "first": {
+        "entity": "ciclo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_017",
+      "name": "Define atividade",
+      "referenceField": null,
+      "first": {
+        "entity": "modalidade_versao",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_018",
+      "name": "Delimita",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_019",
+      "name": "Possui atribuição",
+      "referenceField": null,
+      "first": {
+        "entity": "planejamento",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "atribuicao",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_020",
+      "name": "Assume atribuição",
+      "referenceField": null,
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "atribuicao",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_021",
+      "name": "Seleciona",
+      "referenceField": null,
+      "first": {
+        "entity": "planejamento",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "item_planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_022",
+      "name": "É selecionado",
+      "referenceField": null,
+      "first": {
+        "entity": "imovel",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "item_planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_023",
+      "name": "Executa expediente",
+      "referenceField": null,
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "expediente",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_024",
+      "name": "Recebe tentativa",
+      "referenceField": null,
+      "first": {
+        "entity": "imovel",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_025",
+      "name": "Gera pendência",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "pendencia_campo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_026",
+      "name": "Resolve pendência",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "pendencia_campo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_027",
+      "name": "É responsável por",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_028",
+      "name": "É responsável por",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "expediente",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_029",
+      "name": "Registra depósito",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "observacao_deposito",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_031",
+      "name": "Registra ação",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "registro_acao_controle",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_032",
+      "name": "Possui alvo",
+      "referenceField": null,
+      "first": {
+        "entity": "registro_acao_controle",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "alvo_controle",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_033",
+      "name": "Identifica alvo",
+      "referenceField": null,
+      "first": {
+        "entity": "observacao_deposito",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "alvo_controle",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_034",
+      "name": "Utiliza aplicação",
+      "referenceField": null,
+      "first": {
+        "entity": "registro_acao_controle",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "aplicacao_produto",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_035",
+      "name": "Identifica produto aplicado",
+      "referenceField": null,
+      "first": {
+        "entity": "produto_insumo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "aplicacao_produto",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_036",
+      "name": "Compõe carga",
+      "referenceField": null,
+      "first": {
+        "entity": "produto_insumo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "carga_produto",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_037",
+      "name": "Abastece aplicação",
+      "referenceField": null,
+      "first": {
+        "entity": "carga_produto",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "aplicacao_produto",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_043",
+      "name": "É responsável por",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "carga_produto",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_044",
+      "name": "Subsidia decisão",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "decisao_gerencial",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_045",
+      "name": "Registra decisão",
+      "referenceField": null,
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "decisao_gerencial",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_046",
+      "name": "Origina ocorrência",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "ocorrencia",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_047",
+      "name": "Orienta tarefa",
+      "referenceField": null,
+      "first": {
+        "entity": "decisao_gerencial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_048",
+      "name": "Motiva tarefa",
+      "referenceField": null,
+      "first": {
+        "entity": "ocorrencia",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_049",
+      "name": "Possui evento",
+      "referenceField": null,
+      "first": {
+        "entity": "tarefa",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "evento_tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_050",
+      "name": "Recebe encaminhamento",
+      "referenceField": null,
+      "first": {
+        "entity": "ocorrencia",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "encaminhamento_ocorrencia",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_051",
+      "name": "Possui resposta",
+      "referenceField": null,
+      "first": {
+        "entity": "encaminhamento_ocorrencia",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "evento_tratativa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_052",
+      "name": "Documenta visita",
+      "referenceField": null,
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "anexo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_053",
+      "name": "Documenta ocorrência",
+      "referenceField": null,
+      "first": {
+        "entity": "ocorrencia",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "anexo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_054",
+      "name": "É responsável por",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "ocorrencia",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_055",
+      "name": "É responsável por",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "politica_visibilidade",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_056",
+      "name": "Possui alocação",
+      "referenceField": null,
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "alocacao_usuario",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_057",
+      "name": "Recebe alocação",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "alocacao_usuario",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_058",
+      "name": "Delimita concessão",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "concessao_papel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_059",
+      "name": "Identifica módulo",
+      "referenceField": null,
+      "first": {
+        "entity": "modulo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "prefeitura_modulo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_060",
+      "name": "Permite habilitar",
+      "referenceField": null,
+      "first": {
+        "entity": "prefeitura_modulo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "unidade_modulo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_061",
+      "name": "Habilita na unidade",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "unidade_modulo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_062",
+      "name": "Especializa configuração",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_configuracao_municipal",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_063",
+      "name": "Compartilha como origem",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "compartilhamento_autorizado",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_064",
+      "name": "Recebe compartilhamento",
+      "referenceField": null,
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "compartilhamento_autorizado",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": null,
+      "foreignKeyTarget": null
+    },
+    {
+      "id": "REL_065",
+      "name": "Referencia plataforma_id",
+      "referenceField": "plataforma_id",
+      "first": {
+        "entity": "plataforma",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "prefeitura",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "prefeitura",
+      "foreignKeyTarget": "plataforma"
+    },
+    {
+      "id": "REL_066",
+      "name": "Referencia municipio_id",
+      "referenceField": "municipio_id",
+      "first": {
+        "entity": "municipio",
+        "cardinality": "1"
+      },
+      "second": {
+        "entity": "prefeitura",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "prefeitura",
+      "foreignKeyTarget": "municipio"
+    },
+    {
+      "id": "REL_067",
+      "name": "Referencia unidade_pai_id",
+      "referenceField": "unidade_pai_id",
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "unidade_organizacional",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "unidade_organizacional",
+      "foreignKeyTarget": "unidade_organizacional"
+    },
+    {
+      "id": "REL_068",
+      "name": "Referencia secretaria_id",
+      "referenceField": "secretaria_id",
+      "first": {
+        "entity": "secretaria",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "unidade_organizacional",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "unidade_organizacional",
+      "foreignKeyTarget": "secretaria"
+    },
+    {
+      "id": "REL_069",
+      "name": "Referencia secretaria_id",
+      "referenceField": "secretaria_id",
+      "first": {
+        "entity": "secretaria",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "alocacao_usuario",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "alocacao_usuario",
+      "foreignKeyTarget": "secretaria"
+    },
+    {
+      "id": "REL_070",
+      "name": "Referencia modulo_id",
+      "referenceField": "modulo_id",
+      "first": {
+        "entity": "modulo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_configuracao_municipal",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "versao_configuracao_municipal",
+      "foreignKeyTarget": "modulo"
+    },
+    {
+      "id": "REL_071",
+      "name": "Referencia autor_id",
+      "referenceField": "autor_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_configuracao_municipal",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "versao_configuracao_municipal",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_072",
+      "name": "Referencia aprovador_id",
+      "referenceField": "aprovador_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "versao_configuracao_municipal",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "versao_configuracao_municipal",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_073",
+      "name": "Referencia secretaria_origem_id",
+      "referenceField": "secretaria_origem_id",
+      "first": {
+        "entity": "secretaria",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "compartilhamento_autorizado",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "compartilhamento_autorizado",
+      "foreignKeyTarget": "secretaria"
+    },
+    {
+      "id": "REL_074",
+      "name": "Referencia secretaria_destino_id",
+      "referenceField": "secretaria_destino_id",
+      "first": {
+        "entity": "secretaria",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "compartilhamento_autorizado",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "compartilhamento_autorizado",
+      "foreignKeyTarget": "secretaria"
+    },
+    {
+      "id": "REL_075",
+      "name": "Referencia aprovador_id",
+      "referenceField": "aprovador_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "compartilhamento_autorizado",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "compartilhamento_autorizado",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_076",
+      "name": "Referencia secretaria_id",
+      "referenceField": "secretaria_id",
+      "first": {
+        "entity": "secretaria",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "concessao_papel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "concessao_papel",
+      "foreignKeyTarget": "secretaria"
+    },
+    {
+      "id": "REL_077",
+      "name": "Referencia municipio_id",
+      "referenceField": "municipio_id",
+      "first": {
+        "entity": "municipio",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "bairro",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "bairro",
+      "foreignKeyTarget": "municipio"
+    },
+    {
+      "id": "REL_078",
+      "name": "Referencia bairro_id",
+      "referenceField": "bairro_id",
+      "first": {
+        "entity": "bairro",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "quarteirao",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "quarteirao",
+      "foreignKeyTarget": "bairro"
+    },
+    {
+      "id": "REL_079",
+      "name": "Referencia municipio_id",
+      "referenceField": "municipio_id",
+      "first": {
+        "entity": "municipio",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "imovel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "imovel",
+      "foreignKeyTarget": "municipio"
+    },
+    {
+      "id": "REL_080",
+      "name": "Referencia bairro_id",
+      "referenceField": "bairro_id",
+      "first": {
+        "entity": "bairro",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "imovel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "imovel",
+      "foreignKeyTarget": "bairro"
+    },
+    {
+      "id": "REL_081",
+      "name": "Referencia quarteirao_id",
+      "referenceField": "quarteirao_id",
+      "first": {
+        "entity": "quarteirao",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "imovel",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "imovel",
+      "foreignKeyTarget": "quarteirao"
+    },
+    {
+      "id": "REL_082",
+      "name": "Referencia aprovador_id",
+      "referenceField": "aprovador_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "planejamento",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "planejamento",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_083",
+      "name": "Referencia retorno_de_visita_id",
+      "referenceField": "retorno_de_visita_id",
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "visita"
+    },
+    {
+      "id": "REL_084",
+      "name": "Referencia ciclo_id",
+      "referenceField": "ciclo_id",
+      "first": {
+        "entity": "ciclo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "ciclo"
+    },
+    {
+      "id": "REL_085",
+      "name": "Referencia expediente_id",
+      "referenceField": "expediente_id",
+      "first": {
+        "entity": "expediente",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "expediente"
+    },
+    {
+      "id": "REL_086",
+      "name": "Referencia item_planejamento_id",
+      "referenceField": "item_planejamento_id",
+      "first": {
+        "entity": "item_planejamento",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "item_planejamento"
+    },
+    {
+      "id": "REL_087",
+      "name": "Referencia modalidade_versao_id",
+      "referenceField": "modalidade_versao_id",
+      "first": {
+        "entity": "modalidade_versao",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "modalidade_versao"
+    },
+    {
+      "id": "REL_088",
+      "name": "Referencia autor_id",
+      "referenceField": "autor_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_089",
+      "name": "Referencia digitador_id",
+      "referenceField": "digitador_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "visita",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "visita",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_090",
+      "name": "Referencia catalogo_acao_id",
+      "referenceField": "catalogo_acao_id",
+      "first": {
+        "entity": "catalogo_acoes_controle",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "registro_acao_controle",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "registro_acao_controle",
+      "foreignKeyTarget": "catalogo_acoes_controle"
+    },
+    {
+      "id": "REL_099",
+      "name": "Referencia autor_id",
+      "referenceField": "autor_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "ocorrencia",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "ocorrencia",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_100",
+      "name": "Referencia visita_origem_id",
+      "referenceField": "visita_origem_id",
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "tarefa",
+      "foreignKeyTarget": "visita"
+    },
+    {
+      "id": "REL_101",
+      "name": "Referencia atribuicao_id",
+      "referenceField": "atribuicao_id",
+      "first": {
+        "entity": "atribuicao",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "tarefa",
+      "foreignKeyTarget": "atribuicao"
+    },
+    {
+      "id": "REL_102",
+      "name": "Referencia autor_id",
+      "referenceField": "autor_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "evento_tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "evento_tarefa",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_103",
+      "name": "Referencia visita_executada_id",
+      "referenceField": "visita_executada_id",
+      "first": {
+        "entity": "visita",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "evento_tarefa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "evento_tarefa",
+      "foreignKeyTarget": "visita"
+    },
+    {
+      "id": "REL_104",
+      "name": "Referencia unidade_destino_id",
+      "referenceField": "unidade_destino_id",
+      "first": {
+        "entity": "unidade_organizacional",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "encaminhamento_ocorrencia",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "encaminhamento_ocorrencia",
+      "foreignKeyTarget": "unidade_organizacional"
+    },
+    {
+      "id": "REL_105",
+      "name": "Referencia autor_id",
+      "referenceField": "autor_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "evento_tratativa",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "evento_tratativa",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_106",
+      "name": "Referencia autor_id",
+      "referenceField": "autor_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "anexo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "anexo",
+      "foreignKeyTarget": "vinculo_usuario"
+    },
+    {
+      "id": "REL_107",
+      "name": "Referencia original_id",
+      "referenceField": "original_id",
+      "first": {
+        "entity": "anexo",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "anexo",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "anexo",
+      "foreignKeyTarget": "anexo"
+    },
+    {
+      "id": "REL_108",
+      "name": "Referencia territorio_id",
+      "referenceField": "territorio_id",
+      "first": {
+        "entity": "unidade_territorial",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "politica_visibilidade",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "politica_visibilidade",
+      "foreignKeyTarget": "unidade_territorial"
+    },
+    {
+      "id": "REL_109",
+      "name": "Referencia responsavel_id",
+      "referenceField": "responsavel_id",
+      "first": {
+        "entity": "vinculo_usuario",
+        "cardinality": "N"
+      },
+      "second": {
+        "entity": "politica_visibilidade",
+        "cardinality": "1"
+      },
+      "foreignKeyOwner": "politica_visibilidade",
+      "foreignKeyTarget": "vinculo_usuario"
+    }
+  ]
+}

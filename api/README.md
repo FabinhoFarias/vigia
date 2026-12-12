@@ -7,10 +7,16 @@ Esta pasta contém a implementação executável da API e pode ser copiada para 
 ```text
 api/
 ├── backend/
-│   ├── application/       # casos de uso e portas para persistência/identidade
-│   ├── domain/            # entidades, tipos e contratos dos repositórios
-│   └── infrastructure/   # repositórios em memória e dados de demonstração
-├── server/                # Express, autenticação, autorização e rotas HTTP
+│   ├── domain/            # regras, identidade e entidades extraídas do PUML
+│   ├── application/       # casos de uso e portas de entrada/saída
+│   ├── adapters/          # implementações das portas, hoje mocks
+│   ├── composition/       # seleção e injeção de adapters
+│   └── README.md          # dependências e estado da migração
+├── database/
+│   ├── mock/              # fixtures e stores demonstrativos
+│   ├── prisma/            # futura persistência
+│   └── schema/            # catálogo lógico gerado do PUML
+├── server/                # adapter Express HTTP e composição atual
 ├── tests/                 # testes de API, repositórios e contrato OpenAPI
 ├── docs/                  # documentação funcional e de governança
 ├── openapi-v1.json        # contrato HTTP
@@ -19,7 +25,11 @@ api/
 └── package.json           # dependências e comandos independentes
 ```
 
-A composição injeta repositórios e provedores por interfaces. Hoje os adaptadores de dados estão em `database/mock` e são em memória. A substituição por Prisma/PostgreSQL será implementada em `database/prisma`, mantendo domínio e casos de uso independentes do framework e do front.
+Os casos de uso extraídos dependem de contratos em `backend/application/ports/outbound`. As implementações ficam em `backend/adapters/outbound/mock` e consultam as fixtures em `database/mock`. `backend/composition/api-plugin.ts` compõe plugins de infraestrutura, e `createApiWithPlugins` permite construir uma instância escolhendo essas implementações. O Express é o adapter de entrada e pode ser trocado sem levar regras de domínio junto.
+
+O modelo lógico em `docs/arquitetura/banco/modelo_completo.puml` e o catálogo em `database/schema/modelo-relacional.json` são referências documentais. Eles não geram código executável. O domínio é mantido manualmente por contexto, com entidades comportamentais e regras independentes do banco; veja [`backend/README.md`](backend/README.md). A modelagem laboratorial permanece em standby até validação do protocolo.
+
+**Estado atual:** o domínio executável está separado por contextos e os adapters mock são injetados pela composição. O PUML e seu snapshot relacional são documentais; a camada de domínio não é regenerada. As regras comportamentais implementadas têm testes unitários próprios, mas isso não significa que cada tabela do DER tenha uma entidade runtime: projeções de leitura usam tipos `*Record`, e o contexto laboratorial permanece em standby.
 
 ## Executar em um repositório separado
 

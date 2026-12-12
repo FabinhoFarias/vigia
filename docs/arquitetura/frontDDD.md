@@ -4,6 +4,8 @@
 
 O projeto não mantém mais uma pasta `lib/` genérica. A organização separa o domínio e os casos de uso da infraestrutura mock, os contratos HTTP consumidos pelo front e os helpers de apresentação.
 
+Para a arquitetura atual do backend, portas, adapters, geração do modelo e etapas pendentes, consulte [`api/backend/README.md`](../../api/backend/README.md). Este documento resume principalmente as regras de integração do front.
+
 ## Camadas e dependências
 
 ```text
@@ -13,10 +15,12 @@ app/api — cliente HTTP, serviços e contratos públicos
         ↓
 api/backend/application — casos de uso e coordenação de operações
         ↓
-api/backend/domain — entidades, regras e portas/repositórios
+api/backend/domain — regras e entidades; sem dependências externas
+api/backend/application — casos de uso e portas de saída
         ↑
-api/database/mock — fixtures, stores e repositórios demonstrativos
-api/database/prisma — adaptador reservado para persistência futura
+api/backend/adapters — implementações das portas
+api/database/mock — fixtures e stores demonstrativos
+api/database/prisma — persistência futura
 
 components — exibe props recebidas e emite eventos/callbacks
 app/shared — helpers sem estado de negócio, usados pelo front
@@ -26,18 +30,20 @@ O código de `api/backend/domain` não importa componentes, Next.js, Express ou 
 
 ## Diretórios
 
-| Caminho                                      | Responsabilidade                                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `api/backend/domain/<domínio>`               | Tipos e regras de negócio independentes de framework e armazenamento.                              |
-| `api/backend/application/use-cases`          | Operações da aplicação; coordenam domínio e portas.                                                |
-| `api/backend/domain/repositories`            | Portas que descrevem consultas e persistência necessárias aos casos de uso.                        |
-| `api/database/mock/repositories`             | Implementações demonstrativas ou em memória dessas portas.                                         |
-| `api/database/mock/data/<domínio>.ts`        | Fixtures atualmente usadas pelos endpoints da API.                                                 |
-| `api/database/mock/data/scenarios/<domínio>` | Cenários demonstrativos migrados de `lib/`, agrupados por contexto. Não são importados pelo front. |
-| `app/api/contracts.ts`                       | DTOs públicos e tipos de payload/resposta usados pelo front.                                       |
-| `app/api/services.ts` e `client.ts`          | Chamadas da API realizadas pelas páginas e ações em `app/`.                                        |
-| `app/shared/<domínio>`                       | Helpers client-safe de parsing/apresentação sem fixtures.                                          |
-| `components/<domínio>`                       | Componentes de interface; recebem dados por props e emitem eventos.                                |
+| Caminho                                      | Responsabilidade                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `api/backend/domain/<domínio>`               | Tipos e regras de negócio independentes de framework e armazenamento.                                         |
+| `api/backend/application/use-cases`          | Operações da aplicação; coordenam domínio e portas.                                                           |
+| `api/backend/application/ports/outbound`     | Contratos de saída exigidos pelos casos de uso.                                                               |
+| `api/backend/adapters/outbound/mock`         | Implementações mockadas dessas portas.                                                                        |
+| `api/backend/domain/<contexto>`              | Entidades comportamentais, serviços e tipos próprios do contexto; mantidos manualmente e cobertos por testes. |
+| `api/database/schema`                        | Snapshot documental do PUML; não gera entidades nem participa do build do domínio.                            |
+| `api/database/mock/data/<domínio>.ts`        | Fixtures atualmente usadas pelos endpoints da API.                                                            |
+| `api/database/mock/data/scenarios/<domínio>` | Cenários demonstrativos migrados de `lib/`, agrupados por contexto. Não são importados pelo front.            |
+| `app/api/contracts.ts`                       | DTOs públicos e tipos de payload/resposta usados pelo front.                                                  |
+| `app/api/services.ts` e `client.ts`          | Chamadas da API realizadas pelas páginas e ações em `app/`.                                                   |
+| `app/shared/<domínio>`                       | Helpers client-safe de parsing/apresentação sem fixtures.                                                     |
+| `components/<domínio>`                       | Componentes de interface; recebem dados por props e emitem eventos.                                           |
 
 ## Fixtures e fonte dos dados
 
@@ -47,12 +53,12 @@ O diretório `scenarios/` preserva cenários demonstrativos completos que não s
 
 ## Regras para novas funcionalidades
 
-1. Defina entidades e invariantes em `api/backend/domain/<domínio>`.
-2. Defina a porta de leitura/escrita no domínio e implemente o caso de uso em `api/backend/application/use-cases`.
-3. Se a implementação atual for demonstrativa, coloque os dados em `api/database/mock/data/<domínio>.ts` e injete o repositório mockado.
+1. Defina entidades e invariantes em `api/backend/domain/<domínio>`; o PUML gera o retrato estrutural do banco.
+2. Defina uma porta de saída em `api/backend/application/ports/outbound` e implemente o caso de uso em `api/backend/application/use-cases`.
+3. Se a implementação atual for demonstrativa, coloque os dados em `api/database/mock/data/<domínio>.ts` e injete o adapter mockado de `api/backend/adapters/outbound/mock`.
 4. Exponha ou atualize o DTO em `app/api/contracts.ts` e o endpoint em `api/server`.
 5. Faça a chamada somente na página ou Server Action em `app/`; passe a resposta ao componente.
 6. O componente não importa fixture, repositório, módulo de `api/backend/` ou helper de domínio. Ele apresenta props e comunica eventos.
 7. Helpers usados pelo navegador ficam em `app/shared/`, sem importar `api/database/mock` nem `api/backend`.
 
-Os dados em `api/database/mock/data` e seus cenários são demonstrativos; os stores em memória não fornecem persistência durável. Eles não equivalem a persistência nem a informação oficial de saúde.
+Os dados em `api/database/mock/data` e seus cenários são demonstrativos; os stores em memória não fornecem persistência durável. Eles não equivalem a persistência nem a informação oficial de saúde. Os handlers que ainda acessam mocks diretamente estão listados como migração pendente em `api/backend/README.md`.

@@ -1,0 +1,34 @@
+export interface MunicipalAccessPrincipal {
+  id: string;
+  role: string;
+  municipalityId: string;
+  secretariaIds: readonly string[];
+  unidadeIds: readonly string[];
+}
+
+export interface MunicipalResourceScope {
+  municipalityId?: string;
+  secretariaId?: string;
+  unidadeId?: string;
+}
+
+export interface MunicipalUserScope extends MunicipalResourceScope {
+  id: string;
+  unidadeIds?: readonly string[];
+}
+
+/** Porta para as regras de escopo da aplicação, independente do Express. */
+export interface MunicipalAccessPort {
+  allowsResource(
+    principal: MunicipalAccessPrincipal,
+    resource: MunicipalResourceScope,
+  ): boolean;
+  allowsUser(
+    principal: MunicipalAccessPrincipal,
+    target: MunicipalUserScope,
+  ): boolean;
+  allowsSynchronization(
+    principal: MunicipalAccessPrincipal,
+    record: Record<string, unknown> | null,
+  ): boolean;
+}

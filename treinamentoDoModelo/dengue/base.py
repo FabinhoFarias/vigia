@@ -91,7 +91,7 @@ def sessao():
     retry = Retry(total=4, backoff_factor=1.5, status_forcelist=[429, 500, 502, 503, 504],
                   allowed_methods=['GET'], respect_retry_after_header=True)
     s.mount('https://', HTTPAdapter(max_retries=retry))
-    s.headers['User-Agent'] = 'Denguinhos-pesquisa/1.0 (dados publicos agregados)'
+    s.headers['User-Agent'] = 'VIGIA+-pesquisa/1.0 (dados publicos agregados)'
     return s
 
 

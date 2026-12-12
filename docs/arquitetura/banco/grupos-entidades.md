@@ -1,6 +1,6 @@
 # Grupos do esboço atual do banco
 
-Este mapa organiza as 53 entidades persistentes do modelo lógico por finalidade. Relatórios, cargas externas e previsões são processos futuros, não entidades armazenadas nesta primeira entrega.
+Este mapa organiza as 48 entidades persistentes do DER principal da primeira versão. Relatórios, cargas externas, previsões e laboratório permanecem fora do escopo atual.
 
 ## 1. Contratação e estrutura municipal — 10 entidades
 
@@ -57,18 +57,17 @@ Organiza ciclos bimestrais, modalidades, ações e a atribuição de quarteirõe
 
 Registra o expediente do agente, as visitas, suas tentativas e pendências. A sincronização offline pertence ao banco externo do dispositivo. As datas das tentativas ficam na própria ficha da visita.
 
-- `expediente` — registro diário das atividades de um usuário, no campo, laboratório ou digitação.
+- `expediente` — registro diário das atividades de um usuário, como trabalho de campo ou digitação.
 - `visita` — ficha do imóvel e histórico de tentativas realizadas pelo ACE.
 - `pendencia_campo` — retorno necessário por recusa ou ausência.
 - `anexo` — foto ou arquivo associado à operação.
 - `ocorrencia` — risco ou situação sanitária registrada em campo.
 
-## 6. Depósitos, tratamentos e controle vetorial — 8 entidades
+## 6. Depósitos, tratamentos e controle vetorial — 7 entidades
 
 Detalha depósitos observados, ações feitas no imóvel e produtos aplicados, incluindo carga e alvo do tratamento.
 
-- `categoria_deposito_versao` — catálogo versionado de tipos de depósito.
-- `observacao_deposito` — quantidade e condição dos depósitos encontrados.
+- `observacao_deposito` — contagens inteiras dos depósitos encontrados por tipo A1, A2, B, C, D1, D2 e E, além das condições da inspeção.
 - `catalogo_acoes_controle` — opções de ações que podem ser realizadas pelo agente.
 - `registro_acao_controle` — ação de controle efetivamente executada em uma visita.
 - `alvo_controle` — imóvel ou depósito que recebeu a intervenção.
@@ -76,16 +75,11 @@ Detalha depósitos observados, ações feitas no imóvel e produtos aplicados, i
 - `carga_produto` — lote ou carga preparada de produto.
 - `aplicacao_produto` — uso do produto em uma ação de campo.
 
-## 7. Coleta e laboratório — 4 entidades
+## Laboratório em standby
 
-Controla amostras, recipientes, movimentações de custódia e resultados laboratoriais. A unidade que executa a análise pode ser diferente da secretaria que realizou a coleta.
+O fluxo laboratorial foi retirado do DER principal da primeira versão enquanto seus processos de coleta, custódia, análise e interoperabilidade não forem validados. O modelo foi preservado em [modelo_laboratorio_standby.puml](modelo_laboratorio_standby.puml), incluindo as entidades, relações e decisões pendentes. Ele não participa da geração atual de interfaces de domínio ou schema.
 
-- `amostra` — material coletado para análise, ligado diretamente ao recipiente usado.
-- `recipiente_coleta` — tubito ou recipiente usado na coleta.
-- `movimento_amostra` — rastro de custódia e movimentação da amostra.
-- `resultado_analise` — resultado produzido pelo laboratório, incluindo as contagens estruturadas de espécimes.
-
-## 8. Ocorrências, tarefas e tratativas — 5 entidades
+## 7. Ocorrências, tarefas e tratativas — 5 entidades
 
 Permite registrar risco ambiental, encaminhar para a secretaria responsável e acompanhar prazo, eventos e resolução.
 
@@ -97,6 +91,6 @@ Permite registrar risco ambiental, encaminhar para a secretaria responsável e a
 
 ## Como usar esta divisão
 
-Para a primeira migration, o núcleo recomendado é composto pelos grupos 1 a 5: contratação, acesso, território, planejamento e visitas. Os grupos 6 e 7 entram quando os fluxos de tratamento e laboratório forem persistidos. Relatórios são consultas parametrizadas sobre esses registros e impressos sem persistência documental. O grupo 8 apoia a operação administrativa.
+Para a primeira migration, o núcleo recomendado é composto pelos grupos 1 a 5: contratação, acesso, território, planejamento e visitas. O grupo 6 cobre tratamentos e controle vetorial. Relatórios são consultas parametrizadas sobre esses registros e impressos sem persistência documental. O grupo 7 apoia a operação administrativa. Laboratório permanece em standby até validação do fluxo.
 
 O [modelo_completo.puml](modelo_completo.puml) é a fonte das entidades, atributos e relações. Este documento oferece apenas uma visão agrupada para planejar migrations; o editor HTML lê diretamente o PUML.

@@ -39,7 +39,7 @@ import matplotlib.pyplot as plt
 if PREPARAR_ANALISE and not CSV.is_file():
     from google.colab import drive
     drive.mount("/content/drive")
-    CSV = Path("/content/drive/MyDrive/Denguinhos/datasets/dengue-completo.csv")
+    CSV = Path("/content/drive/MyDrive/VIGIA+/datasets/dengue-completo.csv")
 if "analise" in globals():
     analise.fechar()
 analise = AnaliseSinan(PASTA_ANALISE, memoria=MEMORIA_ANALISE, threads=THREADS_ANALISE)

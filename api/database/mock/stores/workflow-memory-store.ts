@@ -16,6 +16,13 @@ function makeRow(prefix: string, values: Record<string, unknown>): MemoryRow {
 }
 
 export const workflowMemoryStore = {
+  findCycle(cycleId: string, municipalityId: string) {
+    return (
+      mockApiData.ciclos.find(
+        (item) => item.id === cycleId && item.municipalityId === municipalityId,
+      ) ?? null
+    );
+  },
   createCycle(
     values: Record<string, unknown>,
     municipalityId: string,

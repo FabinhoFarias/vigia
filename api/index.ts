@@ -1,8 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createApi } from "./server/app";
+import { createApiWithPlugins } from "./bootstrap";
+import { mockApiPlugin } from "./backend/composition/api-dependencies";
+
+export { createApiWithPlugins } from "./bootstrap";
 
 // Publica a mesma API Express local como função Node no Vercel.
-const app = createApi();
+const app = createApiWithPlugins([mockApiPlugin]);
 
 const handler = (request: IncomingMessage, response: ServerResponse) => {
   const currentUrl = new URL(request.url ?? "/", "http://vercel.internal");

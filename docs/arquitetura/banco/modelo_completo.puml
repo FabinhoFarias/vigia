@@ -1,25 +1,36 @@
-@startchen Denguinhos_Modelo_Completo
+@startchen Vigia_Modelo_Completo
 left to right direction
 ' ARQUIVO CONSOLIDADO DE REVISÃO DO BANCO — requisitos v2.2.
 ' Arquivo único e fonte editável do modelo; o editor HTML lê este PUML diretamente.
+' O domínio laboratorial está fora do DER v1; seu desenho foi preservado em modelo_laboratorio_standby.puml.
 ' Não executar SQL a partir deste arquivo sem refinamento físico e revisão.
 ' A_DEFINIR = tipo ainda não estabelecido na origem; não é tipo PostgreSQL.
 ' As relações usam a razão de cardinalidade diretamente: 1 ou N em cada vértice.
-' Atributos agrupados na origem foram separados; não se inferiu tipo de enum/data/número.
+' Tipos são explícitos quando sustentados pelo modelo; classificações extensíveis usam TEXT e dúvidas ficam A_DEFINIR.
 ' UUID para IDs e FKs é convenção explícita do esboço; demais tipos só quando declarados.
 ' FK nula/opcional é indicada em comentário; a coluna prefeitura_id é sempre NOT NULL.
 ' FKs operacionais são compostas com prefeitura_id para impedir relações entre tenants.
 ' Plataforma > prefeitura > secretaria > lotação de usuário > dados operacionais.
 ' Concessão por unidade/finalidade; compartilhamento interno precisa de aprovação.
 ' Em autorrelacionamentos, extremos: origem e destino, respectivamente.
+' ENUM STATUS_OPERACIONAL: PENDENTE | ATIVO | SUSPENSO | INATIVO | ENCERRADO
+' ENUM STATUS_PLANEJAMENTO: RASCUNHO | PUBLICADO | ENCERRADO | CANCELADO
+' ENUM STATUS_EXPEDIENTE: ABERTA | ENCERRADA | SINCRONIZADA
+' ENUM STATUS_CONTEUDO_VISITA: PENDENTE_VALIDACAO | VALIDADO | INVALIDADO
+' ENUM STATUS_TRATATIVA: ABERTA | EM_ATENDIMENTO | RESOLVIDA | CANCELADA
+' ENUM STATUS_ENCAMINHAMENTO: PENDENTE | ENVIADO | RECEBIDO | RESOLVIDO | REJEITADO | FALHA | REABERTO
+' ENUM STATUS_COMPARTILHAMENTO: PENDENTE | AUTORIZADO | REVOGADO | EXPIRADO | REJEITADO
+' ENUM STATUS_ENVIO_ANEXO: PENDENTE | ENVIANDO | ENVIADO | FALHA
+
 
 entity "plataforma" as E_plataforma {
   "id" as F_plataforma_id : UUID <<key>>
   "codigo" as F_plataforma_codigo : TEXT
-  "nome" as F_plataforma_nome : A_DEFINIR
-  "status" as F_plataforma_status : A_DEFINIR
-  "criado_em" as F_plataforma_criado_em : A_DEFINIR
+  "nome" as F_plataforma_nome : TEXT
+  "status" as F_plataforma_status : STATUS_OPERACIONAL
+  "criado_em" as F_plataforma_criado_em : TIMESTAMPTZ
 }
+' Valores de status operacional: PENDENTE, ATIVO, SUSPENSO, INATIVO, ENCERRADO.
 ' plataforma: Origem: id : uuid PK
 ' plataforma: Origem: codigo : text
 ' plataforma: Origem: nome / status / criado_em
@@ -29,12 +40,13 @@ entity "secretaria" as E_secretaria {
   "id" as F_secretaria_id : UUID <<key>>
   "prefeitura_id" as F_secretaria_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "nome" as F_secretaria_nome : A_DEFINIR
-  "identificador_institucional" as F_secretaria_identificador_institucional : A_DEFINIR
-  "status" as F_secretaria_status : A_DEFINIR
-  "criado_em" as F_secretaria_criado_em : A_DEFINIR
+  "nome" as F_secretaria_nome : TEXT
+  "identificador_institucional" as F_secretaria_identificador_institucional : TEXT
+  "status" as F_secretaria_status : STATUS_OPERACIONAL
+  "criado_em" as F_secretaria_criado_em : TIMESTAMPTZ
   "codigo" as F_secretaria_codigo : TEXT
 }
+' Valores de identificador_institucional dependem do padrão adotado pela prefeitura (ex.: código próprio ou CNPJ).
 ' secretaria: Origem: id : uuid PK
 ' secretaria: Origem: prefeitura_id : uuid FK obrigatório
 ' secretaria: Origem: nome / identificador_institucional / status / criado_em
@@ -47,11 +59,11 @@ entity "prefeitura" as E_prefeitura {
   ' FK plataforma_id -> plataforma.id; obrigatório
   "municipio_id" as F_prefeitura_municipio_id : UUID
   ' FK municipio_id -> municipio.id; obrigatório
-  "nome_oficial" as F_prefeitura_nome_oficial : A_DEFINIR
-  "identificador_institucional" as F_prefeitura_identificador_institucional : A_DEFINIR
-  "status" as F_prefeitura_status : A_DEFINIR
-  "fuso_horario" as F_prefeitura_fuso_horario : A_DEFINIR
-  "criado_em" as F_prefeitura_criado_em : A_DEFINIR
+  "nome_oficial" as F_prefeitura_nome_oficial : TEXT
+  "identificador_institucional" as F_prefeitura_identificador_institucional : TEXT
+  "status" as F_prefeitura_status : STATUS_OPERACIONAL
+  "fuso_horario" as F_prefeitura_fuso_horario : TEXT
+  "criado_em" as F_prefeitura_criado_em : TIMESTAMPTZ
 }
 ' prefeitura: Origem: id : uuid PK
 ' prefeitura: Origem: plataforma_id : uuid FK obrigatório
@@ -67,13 +79,14 @@ entity "unidade_organizacional" as E_unidade_organizacional {
   ' FK unidade_pai_id -> unidade_organizacional.id; opcional
   "secretaria_id" as F_unidade_organizacional_secretaria_id : UUID
   ' FK secretaria_id -> secretaria.id; obrigatório
-  "tipo" as F_unidade_organizacional_tipo : A_DEFINIR
-  "codigo" as F_unidade_organizacional_codigo : A_DEFINIR
-  "nome" as F_unidade_organizacional_nome : A_DEFINIR
-  "status" as F_unidade_organizacional_status : A_DEFINIR
-  "inicio" as F_unidade_organizacional_inicio : A_DEFINIR
-  "fim" as F_unidade_organizacional_fim : A_DEFINIR
+  "tipo" as F_unidade_organizacional_tipo : TEXT
+  "codigo" as F_unidade_organizacional_codigo : TEXT
+  "nome" as F_unidade_organizacional_nome : TEXT
+  "status" as F_unidade_organizacional_status : STATUS_OPERACIONAL
+  "inicio" as F_unidade_organizacional_inicio : TIMESTAMPTZ
+  "fim" as F_unidade_organizacional_fim : TIMESTAMPTZ
 }
+' Valores esperados para tipo: DEPARTAMENTO, SETOR, OUTRA.
 ' unidade_organizacional: Origem: id : uuid PK
 ' unidade_organizacional: Origem: prefeitura_id : uuid FK obrigatório
 ' unidade_organizacional: Origem: unidade_pai_id : uuid FK opcional na mesma prefeitura
@@ -92,9 +105,9 @@ entity "alocacao_usuario" as E_alocacao_usuario {
   ' FK secretaria_id -> secretaria.id; obrigatório
   "unidade_id" as F_alocacao_usuario_unidade_id : UUID
   ' FK unidade_id -> unidade_organizacional.id; opcional
-  "inicio" as F_alocacao_usuario_inicio : A_DEFINIR
-  "fim" as F_alocacao_usuario_fim : A_DEFINIR
-  "status" as F_alocacao_usuario_status : A_DEFINIR
+  "inicio" as F_alocacao_usuario_inicio : TIMESTAMPTZ
+  "fim" as F_alocacao_usuario_fim : TIMESTAMPTZ
+  "status" as F_alocacao_usuario_status : STATUS_OPERACIONAL
 }
 ' alocacao_usuario: Origem: id : uuid PK
 ' alocacao_usuario: Origem: prefeitura_id : uuid FK obrigatório
@@ -107,8 +120,8 @@ entity "alocacao_usuario" as E_alocacao_usuario {
 entity "modulo" as E_modulo {
   "id" as F_modulo_id : UUID <<key>>
   "codigo" as F_modulo_codigo : TEXT
-  "nome" as F_modulo_nome : A_DEFINIR
-  "versao_contrato" as F_modulo_versao_contrato : A_DEFINIR
+  "nome" as F_modulo_nome : TEXT
+  "versao_contrato" as F_modulo_versao_contrato : TEXT
 }
 ' modulo: Origem: id : uuid PK
 ' modulo: Origem: codigo : text UK global
@@ -120,9 +133,9 @@ entity "prefeitura_modulo" as E_prefeitura_modulo {
   ' FK prefeitura_id -> prefeitura.id; obrigatório
   "modulo_id" as F_prefeitura_modulo_modulo_id : UUID
   ' FK modulo_id -> modulo.id; obrigatório
-  "status" as F_prefeitura_modulo_status : A_DEFINIR
-  "inicio" as F_prefeitura_modulo_inicio : A_DEFINIR
-  "fim" as F_prefeitura_modulo_fim : A_DEFINIR
+  "status" as F_prefeitura_modulo_status : STATUS_OPERACIONAL
+  "inicio" as F_prefeitura_modulo_inicio : TIMESTAMPTZ
+  "fim" as F_prefeitura_modulo_fim : TIMESTAMPTZ
 }
 ' prefeitura_modulo: Origem: id : uuid PK
 ' prefeitura_modulo: Origem: prefeitura_id : uuid FK obrigatório
@@ -138,9 +151,9 @@ entity "unidade_modulo" as E_unidade_modulo {
   ' FK prefeitura_modulo_id -> prefeitura_modulo.id; obrigatório
   "unidade_id" as F_unidade_modulo_unidade_id : UUID
   ' FK unidade_id -> unidade_organizacional.id; obrigatório
-  "status" as F_unidade_modulo_status : A_DEFINIR
-  "inicio" as F_unidade_modulo_inicio : A_DEFINIR
-  "fim" as F_unidade_modulo_fim : A_DEFINIR
+  "status" as F_unidade_modulo_status : STATUS_OPERACIONAL
+  "inicio" as F_unidade_modulo_inicio : TIMESTAMPTZ
+  "fim" as F_unidade_modulo_fim : TIMESTAMPTZ
 }
 ' unidade_modulo: Origem: id : uuid PK
 ' unidade_modulo: Origem: prefeitura_id : uuid FK obrigatório
@@ -157,10 +170,10 @@ entity "versao_configuracao_municipal" as E_versao_configuracao_municipal {
   ' FK unidade_id -> unidade_organizacional.id; opcional
   "modulo_id" as F_versao_configuracao_municipal_modulo_id : UUID
   ' FK modulo_id -> modulo.id; obrigatório
-  "chave" as F_versao_configuracao_municipal_chave : A_DEFINIR
-  "versao" as F_versao_configuracao_municipal_versao : A_DEFINIR
-  "parametros" as F_versao_configuracao_municipal_parametros : A_DEFINIR
-  "vigencia" as F_versao_configuracao_municipal_vigencia : A_DEFINIR
+  "chave" as F_versao_configuracao_municipal_chave : TEXT
+  "versao" as F_versao_configuracao_municipal_versao : INT
+  "parametros" as F_versao_configuracao_municipal_parametros : JSONB
+  "vigencia" as F_versao_configuracao_municipal_vigencia : TSTZRANGE
   "autor_id" as F_versao_configuracao_municipal_autor_id : UUID
   ' FK autor_id -> vinculo_usuario.id; obrigatório
   "aprovador_id" as F_versao_configuracao_municipal_aprovador_id : UUID
@@ -186,17 +199,18 @@ entity "compartilhamento_autorizado" as E_compartilhamento_autorizado {
   ' FK secretaria_origem_id -> secretaria.id; obrigatório
   "secretaria_destino_id" as F_compartilhamento_autorizado_secretaria_destino_id : UUID
   ' FK secretaria_destino_id -> secretaria.id; obrigatório
-  "tipo_recurso" as F_compartilhamento_autorizado_tipo_recurso : A_DEFINIR
-  "escopo_registros" as F_compartilhamento_autorizado_escopo_registros : A_DEFINIR
-  "campos_permitidos" as F_compartilhamento_autorizado_campos_permitidos : A_DEFINIR
-  "finalidade" as F_compartilhamento_autorizado_finalidade : A_DEFINIR
+  "tipo_recurso" as F_compartilhamento_autorizado_tipo_recurso : TEXT
+  "escopo_registros" as F_compartilhamento_autorizado_escopo_registros : JSONB
+  "campos_permitidos" as F_compartilhamento_autorizado_campos_permitidos : JSONB
+  "finalidade" as F_compartilhamento_autorizado_finalidade : TEXT
   "aprovador_id" as F_compartilhamento_autorizado_aprovador_id : UUID
   ' FK aprovador_id -> vinculo_usuario.id; obrigatório
-  "inicio" as F_compartilhamento_autorizado_inicio : A_DEFINIR
-  "fim" as F_compartilhamento_autorizado_fim : A_DEFINIR
-  "estado" as F_compartilhamento_autorizado_estado : A_DEFINIR
-  "motivo_revogacao" as F_compartilhamento_autorizado_motivo_revogacao : A_DEFINIR
+  "inicio" as F_compartilhamento_autorizado_inicio : TIMESTAMPTZ
+  "fim" as F_compartilhamento_autorizado_fim : TIMESTAMPTZ
+  "estado" as F_compartilhamento_autorizado_estado : STATUS_COMPARTILHAMENTO
+  "motivo_revogacao" as F_compartilhamento_autorizado_motivo_revogacao : TEXT
 }
+' Valores de tipo_recurso são identificadores extensíveis, por exemplo IMOVEL, TERRITORIO, VISITA, OCORRENCIA.
 ' compartilhamento_autorizado: Origem: id : uuid PK
 ' compartilhamento_autorizado: Origem: prefeitura_id : uuid FK obrigatório
 ' compartilhamento_autorizado: Origem: unidade_origem_id : uuid FK
@@ -236,8 +250,8 @@ entity "vinculo_usuario" as E_vinculo_usuario {
   ' FK usuario_id -> usuario.id; obrigatório
   "inicio" as F_vinculo_usuario_inicio : TIMESTAMPTZ
   "fim" as F_vinculo_usuario_fim : TIMESTAMPTZ
-  "status" as F_vinculo_usuario_status : A_DEFINIR
-  "vinculo_institucional" as F_vinculo_usuario_vinculo_institucional : A_DEFINIR
+  "status" as F_vinculo_usuario_status : STATUS_OPERACIONAL
+  "vinculo_institucional" as F_vinculo_usuario_vinculo_institucional : TEXT
 }
 ' vinculo_usuario: Origem: id : uuid PK
 ' vinculo_usuario: Origem: prefeitura_id : uuid FK
@@ -272,7 +286,7 @@ entity "concessao_papel" as E_concessao_papel {
   "fim" as F_concessao_papel_fim : TIMESTAMPTZ
   "unidade_id" as F_concessao_papel_unidade_id : UUID
   ' FK unidade_id -> unidade_organizacional.id; opcional
-  "finalidade" as F_concessao_papel_finalidade : A_DEFINIR
+  "finalidade" as F_concessao_papel_finalidade : TEXT
 }
 ' concessao_papel: Origem: id : uuid PK
 ' concessao_papel: Origem: prefeitura_id : uuid FK obrigatório
@@ -307,11 +321,12 @@ entity "unidade_territorial" as E_unidade_territorial {
   "id" as F_unidade_territorial_id : UUID <<key>>
   "prefeitura_id" as F_unidade_territorial_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "tipo" as F_unidade_territorial_tipo : A_DEFINIR
+  "tipo" as F_unidade_territorial_tipo : TEXT
   "codigo_local" as F_unidade_territorial_codigo_local : TEXT
   "municipio_id" as F_unidade_territorial_municipio_id : UUID
   ' FK municipio_id -> municipio.id; obrigatório
 }
+' Valores esperados para tipo: BAIRRO, DISTRITO, AREA, QUARTEIRAO, LADO, LOCALIDADE.
 ' unidade_territorial: Origem: id : uuid PK
 ' unidade_territorial: Origem: prefeitura_id : uuid FK
 ' unidade_territorial: Origem: tipo : bairro/distrito/area/quarteirao/lado/localidade; catálogo por prefeitura
@@ -324,10 +339,10 @@ entity "bairro" as E_bairro {
   ' FK prefeitura_id -> prefeitura.id; obrigatório
   "municipio_id" as F_bairro_municipio_id : UUID
   ' FK municipio_id -> municipio.id; obrigatório
-  "codigo" as F_bairro_codigo : A_DEFINIR
-  "nome" as F_bairro_nome : A_DEFINIR
-  "geometria" as F_bairro_geometria : A_DEFINIR
-  "status" as F_bairro_status : A_DEFINIR
+  "codigo" as F_bairro_codigo : TEXT
+  "nome" as F_bairro_nome : TEXT
+  "geometria" as F_bairro_geometria : GEOMETRY
+  "status" as F_bairro_status : STATUS_OPERACIONAL
 }
 ' bairro: Origem: id : uuid PK
 ' bairro: Origem: prefeitura_id : uuid FK obrigatório
@@ -342,8 +357,8 @@ entity "quarteirao" as E_quarteirao {
   "bairro_id" as F_quarteirao_bairro_id : UUID
   ' FK bairro_id -> bairro.id; obrigatório
   "codigo_numero" as F_quarteirao_codigo_numero : INT
-  "geometria" as F_quarteirao_geometria : A_DEFINIR
-  "status" as F_quarteirao_status : A_DEFINIR
+  "geometria" as F_quarteirao_geometria : GEOMETRY
+  "status" as F_quarteirao_status : STATUS_OPERACIONAL
 }
 ' quarteirao: Origem: id : uuid PK
 ' quarteirao: Origem: prefeitura_id : uuid FK obrigatório
@@ -359,9 +374,9 @@ entity "versao_unidade_territorial" as E_versao_unidade_territorial {
   "territorio_id" as F_versao_unidade_territorial_territorio_id : UUID
   ' FK territorio_id -> unidade_territorial.id; obrigatório
   "versao" as F_versao_unidade_territorial_versao : INT
-  "nome" as F_versao_unidade_territorial_nome : A_DEFINIR
-  "geometria" as F_versao_unidade_territorial_geometria : A_DEFINIR
-  "vigencia" as F_versao_unidade_territorial_vigencia : A_DEFINIR
+  "nome" as F_versao_unidade_territorial_nome : TEXT
+  "geometria" as F_versao_unidade_territorial_geometria : GEOMETRY
+  "vigencia" as F_versao_unidade_territorial_vigencia : DATERANGE
 }
 ' versao_unidade_territorial: Origem: id : uuid PK
 ' versao_unidade_territorial: Origem: prefeitura_id : uuid FK obrigatório
@@ -377,9 +392,9 @@ entity "relacao_unidade_territorial" as E_relacao_unidade_territorial {
   ' FK origem_versao_id -> versao_unidade_territorial.id; obrigatório
   "destino_versao_id" as F_relacao_unidade_territorial_destino_versao_id : UUID
   ' FK destino_versao_id -> versao_unidade_territorial.id; obrigatório
-  "tipo_relacao" as F_relacao_unidade_territorial_tipo_relacao : A_DEFINIR
-  "inicio" as F_relacao_unidade_territorial_inicio : A_DEFINIR
-  "fim" as F_relacao_unidade_territorial_fim : A_DEFINIR
+  "tipo_relacao" as F_relacao_unidade_territorial_tipo_relacao : TEXT
+  "inicio" as F_relacao_unidade_territorial_inicio : TIMESTAMPTZ
+  "fim" as F_relacao_unidade_territorial_fim : TIMESTAMPTZ
 }
 ' relacao_unidade_territorial: Origem: id : uuid PK
 ' relacao_unidade_territorial: Origem: prefeitura_id : uuid FK obrigatório
@@ -415,16 +430,19 @@ entity "versao_cadastro_imovel" as E_versao_cadastro_imovel {
   "imovel_id" as F_versao_cadastro_imovel_imovel_id : UUID
   ' FK imovel_id -> imovel.id; obrigatório
   "versao" as F_versao_cadastro_imovel_versao : INT
-  "logradouro" as F_versao_cadastro_imovel_logradouro : A_DEFINIR
-  "numero" as F_versao_cadastro_imovel_numero : A_DEFINIR
-  "complemento" as F_versao_cadastro_imovel_complemento : A_DEFINIR
-  "tipo" as F_versao_cadastro_imovel_tipo : A_DEFINIR
-  "situacao" as F_versao_cadastro_imovel_situacao : A_DEFINIR
-  "zona" as F_versao_cadastro_imovel_zona : A_DEFINIR
-  "vigencia" as F_versao_cadastro_imovel_vigencia : A_DEFINIR
+  "logradouro" as F_versao_cadastro_imovel_logradouro : TEXT
+  "numero" as F_versao_cadastro_imovel_numero : TEXT
+  "complemento" as F_versao_cadastro_imovel_complemento : TEXT
+  "tipo" as F_versao_cadastro_imovel_tipo : TEXT
+  "situacao" as F_versao_cadastro_imovel_situacao : TEXT
+  "zona" as F_versao_cadastro_imovel_zona : TEXT
+  "vigencia" as F_versao_cadastro_imovel_vigencia : DATERANGE
   "municipio_id" as F_versao_cadastro_imovel_municipio_id : UUID
   ' FK municipio_id -> municipio.id; obrigatório
 }
+' Valores esperados para tipo: RESIDENCIAL, COMERCIAL, TERRENO, PREDIO, ESCOLA, IGREJA, OUTRO.
+' Valores esperados para situacao: ATIVO, DESOCUPADO, EM_CONSTRUCAO, DEMOLIDO (validar catálogo municipal).
+' Valores esperados para zona: URBANA, RURAL.
 ' versao_cadastro_imovel: Origem: id : uuid PK
 ' versao_cadastro_imovel: Origem: prefeitura_id : uuid FK obrigatório
 ' versao_cadastro_imovel: Origem: imovel_id : uuid FK
@@ -453,12 +471,13 @@ entity "modalidade_versao" as E_modalidade_versao {
   "id" as F_modalidade_versao_id : UUID <<key>>
   "prefeitura_id" as F_modalidade_versao_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "codigo" as F_modalidade_versao_codigo : A_DEFINIR
-  "versao" as F_modalidade_versao_versao : A_DEFINIR
-  "regras_campos" as F_modalidade_versao_regras_campos : A_DEFINIR
-  "vigencia" as F_modalidade_versao_vigencia : A_DEFINIR
-  "periodicidade" as F_modalidade_versao_periodicidade : A_DEFINIR
+  "codigo" as F_modalidade_versao_codigo : TEXT
+  "versao" as F_modalidade_versao_versao : INT
+  "regras_campos" as F_modalidade_versao_regras_campos : JSONB
+  "vigencia" as F_modalidade_versao_vigencia : DATERANGE
+  "periodicidade" as F_modalidade_versao_periodicidade : TEXT
 }
+' Valores de periodicidade devem seguir a modalidade e a norma vigente; exemplos: DIARIA, SEMANAL, MENSAL, BIMESTRAL, TRIMESTRAL, SEMESTRAL, ANUAL, SOB_DEMANDA.
 ' modalidade_versao: Origem: id : uuid PK
 ' modalidade_versao: Origem: prefeitura_id : uuid FK obrigatório
 ' modalidade_versao: Origem: codigo / versao / regras_campos
@@ -468,9 +487,9 @@ entity "ciclo" as E_ciclo {
   "id" as F_ciclo_id : UUID <<key>>
   "prefeitura_id" as F_ciclo_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "periodo_inicio" as F_ciclo_periodo_inicio : A_DEFINIR
-  "periodo_fim" as F_ciclo_periodo_fim : A_DEFINIR
-  "regra_calendario_versao" as F_ciclo_regra_calendario_versao : A_DEFINIR
+  "periodo_inicio" as F_ciclo_periodo_inicio : DATE
+  "periodo_fim" as F_ciclo_periodo_fim : DATE
+  "regra_calendario_versao" as F_ciclo_regra_calendario_versao : INT
 }
 ' ciclo: Origem: id : uuid PK
 ' ciclo: Origem: prefeitura_id : uuid FK
@@ -491,8 +510,8 @@ entity "planejamento" as E_planejamento {
   ' FK territorio_id -> unidade_territorial.id; obrigatório
   "aprovador_id" as F_planejamento_aprovador_id : UUID
   ' FK aprovador_id -> vinculo_usuario.id; opcional
-  "status" as F_planejamento_status : A_DEFINIR
-  "periodo" as F_planejamento_periodo : A_DEFINIR
+  "status" as F_planejamento_status : STATUS_PLANEJAMENTO
+  "periodo" as F_planejamento_periodo : DATERANGE
 }
 ' planejamento: Origem: id : uuid PK
 ' planejamento: Origem: prefeitura_id : uuid FK obrigatório
@@ -511,8 +530,8 @@ entity "atribuicao" as E_atribuicao {
   ' FK planejamento_id -> planejamento.id; obrigatório
   "responsavel_id" as F_atribuicao_responsavel_id : UUID
   ' FK responsavel_id -> vinculo_usuario.id; obrigatório
-  "inicio" as F_atribuicao_inicio : A_DEFINIR
-  "fim" as F_atribuicao_fim : A_DEFINIR
+  "inicio" as F_atribuicao_inicio : TIMESTAMPTZ
+  "fim" as F_atribuicao_fim : TIMESTAMPTZ
 }
 ' atribuicao: Origem: id : uuid PK
 ' atribuicao: Origem: prefeitura_id : uuid FK obrigatório
@@ -529,17 +548,12 @@ entity "item_planejamento" as E_item_planejamento {
   "imovel_id" as F_item_planejamento_imovel_id : UUID
   ' FK imovel_id -> imovel.id; obrigatório
   "sequencia_percurso" as F_item_planejamento_sequencia_percurso : INT
-  "selecionado_amostra" as F_item_planejamento_selecionado_amostra : BOOLEAN
-  "estrato" as F_item_planejamento_estrato : A_DEFINIR
-  "origem_selecao" as F_item_planejamento_origem_selecao : A_DEFINIR
 }
 ' item_planejamento: Origem: id : uuid PK
 ' item_planejamento: Origem: prefeitura_id : uuid FK obrigatório
 ' item_planejamento: Origem: planejamento_id : uuid FK
 ' item_planejamento: Origem: imovel_id : uuid FK
 ' item_planejamento: Origem: sequencia_percurso : int opcional
-' item_planejamento: Origem: selecionado_amostra : boolean opcional
-' item_planejamento: Origem: estrato / origem_selecao
 
 entity "expediente" as E_expediente {
   "id" as F_expediente_id : UUID <<key>>
@@ -550,18 +564,19 @@ entity "expediente" as E_expediente {
   "vinculo_usuario_id" as F_expediente_vinculo_usuario_id : UUID
   ' FK vinculo_usuario_id -> vinculo_usuario.id; obrigatório
   "data_atividade" as F_expediente_data_atividade : DATE
-  "tipo_expediente" as F_expediente_tipo_expediente : A_DEFINIR
-  "status_expediente" as F_expediente_status_expediente : A_DEFINIR
+  "tipo_expediente" as F_expediente_tipo_expediente : TEXT
+  "status_expediente" as F_expediente_status_expediente : STATUS_EXPEDIENTE
   "iniciada_em" as F_expediente_iniciada_em : TIMESTAMPTZ
   "encerrada_em" as F_expediente_encerrada_em : TIMESTAMPTZ
   "resumo_atividade" as F_expediente_resumo_atividade : TEXT
 }
+' Valores esperados para tipo_expediente: CAMPO, DIGITACAO, OUTRA.
 ' expediente: Origem: id : uuid PK
 ' expediente: Origem: prefeitura_id : uuid FK obrigatório
 ' expediente: Origem: unidade_responsavel_id : uuid FK obrigatório
 ' expediente: Origem: vinculo_usuario_id : uuid FK obrigatório
 ' expediente: Origem: data_atividade : date
-' expediente: Origem: tipo_expediente : CAMPO / LABORATORIO / DIGITACAO / OUTRA
+' expediente: Origem: tipo_expediente : CAMPO / DIGITACAO / OUTRA
 ' expediente: Origem: status_expediente : ABERTA / ENCERRADA / SINCRONIZADA
 ' expediente: Origem: iniciada_em / encerrada_em : timestamptz opcional
 ' expediente: Origem: resumo_atividade : text opcional
@@ -587,18 +602,21 @@ entity "visita" as E_visita {
   ' FK autor_id -> vinculo_usuario.id; obrigatório
   "digitador_id" as F_visita_digitador_id : UUID
   ' FK digitador_id -> vinculo_usuario.id; obrigatório
-  "datas_tentativas" as F_visita_datas_tentativas : DATE
+  "datas_tentativas" as F_visita_datas_tentativas : DATE[]
   "data_ultima_tentativa" as F_visita_data_ultima_tentativa : DATE
   "lancada_em" as F_visita_lancada_em : TIMESTAMPTZ
-  "acesso" as F_visita_acesso : A_DEFINIR
-  "origem" as F_visita_origem : A_DEFINIR
-  "status_conteudo" as F_visita_status_conteudo : A_DEFINIR
-  "posicao" as F_visita_posicao : A_DEFINIR
-  "origem_posicao" as F_visita_origem_posicao : A_DEFINIR
-  "precisao" as F_visita_precisao : A_DEFINIR
-  "observacoes" as F_visita_observacoes : A_DEFINIR
-  "motivo_correcao" as F_visita_motivo_correcao : A_DEFINIR
+  "acesso" as F_visita_acesso : TEXT
+  "origem" as F_visita_origem : TEXT
+  "status_conteudo" as F_visita_status_conteudo : STATUS_CONTEUDO_VISITA
+  "posicao" as F_visita_posicao : GEOMETRY(Point, 4326)
+  "origem_posicao" as F_visita_origem_posicao : TEXT
+  "precisao" as F_visita_precisao : NUMERIC
+  "observacoes" as F_visita_observacoes : TEXT
+  "motivo_correcao" as F_visita_motivo_correcao : TEXT
 }
+' Valores esperados para acesso: VISITADO, RECUSA, FECHADO, NAO_VISITADO; confirmar o catálogo operacional da ficha.
+' Valores esperados para origem: ACE, DIGITACAO, IMPORTACAO, SINCRONIZACAO.
+' Valores esperados para origem_posicao: GPS, MANUAL, SEM_COORDENADA.
 ' visita: Origem: id : uuid PK gerado offline
 ' visita: Origem: prefeitura_id : uuid FK obrigatório
 ' visita: Origem: imovel_id : uuid FK
@@ -624,9 +642,9 @@ entity "pendencia_campo" as E_pendencia_campo {
   ' FK visita_origem_id -> visita.id; obrigatório
   "visita_resolucao_id" as F_pendencia_campo_visita_resolucao_id : UUID
   ' FK visita_resolucao_id -> visita.id; opcional
-  "motivo" as F_pendencia_campo_motivo : A_DEFINIR
-  "estado" as F_pendencia_campo_estado : A_DEFINIR
-  "prazo" as F_pendencia_campo_prazo : A_DEFINIR
+  "motivo" as F_pendencia_campo_motivo : TEXT
+  "estado" as F_pendencia_campo_estado : STATUS_TRATATIVA
+  "prazo" as F_pendencia_campo_prazo : DATE
 }
 ' pendencia_campo: Origem: id : uuid PK
 ' pendencia_campo: Origem: prefeitura_id : uuid FK obrigatório
@@ -634,55 +652,48 @@ entity "pendencia_campo" as E_pendencia_campo {
 ' pendencia_campo: Origem: visita_resolucao_id : uuid FK opcional
 ' pendencia_campo: Origem: motivo / estado / prazo
 
-entity "categoria_deposito_versao" as E_categoria_deposito_versao {
-  "id" as F_categoria_deposito_versao_id : UUID <<key>>
-  "prefeitura_id" as F_categoria_deposito_versao_prefeitura_id : UUID
-  ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "codigo" as F_categoria_deposito_versao_codigo : A_DEFINIR
-  "versao" as F_categoria_deposito_versao_versao : A_DEFINIR
-  "descricao" as F_categoria_deposito_versao_descricao : A_DEFINIR
-  "vigencia" as F_categoria_deposito_versao_vigencia : A_DEFINIR
-}
-' categoria_deposito_versao: Origem: id : uuid PK
-' categoria_deposito_versao: Origem: prefeitura_id : uuid FK obrigatório
-' categoria_deposito_versao: Origem: codigo : A1/A2/B/C/D1/D2/E
-' categoria_deposito_versao: Origem: versao / descricao / vigencia
-
 entity "observacao_deposito" as E_observacao_deposito {
   "id" as F_observacao_deposito_id : UUID <<key>>
   "prefeitura_id" as F_observacao_deposito_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
   "visita_id" as F_observacao_deposito_visita_id : UUID
   ' FK visita_id -> visita.id; obrigatório
-  "categoria_versao_id" as F_observacao_deposito_categoria_versao_id : UUID
-  ' FK categoria_versao_id -> categoria_deposito_versao.id; obrigatório
-  "modo" as F_observacao_deposito_modo : A_DEFINIR
+  "modo" as F_observacao_deposito_modo : TEXT
   "referencia_local" as F_observacao_deposito_referencia_local : TEXT
-  "qtd_encontrados" as F_observacao_deposito_qtd_encontrados : A_DEFINIR
-  "inspecionados" as F_observacao_deposito_inspecionados : A_DEFINIR
-  "qtd_positivos" as F_observacao_deposito_qtd_positivos : A_DEFINIR
-  "metodo_positividade" as F_observacao_deposito_metodo_positividade : A_DEFINIR
+  "quantidade_a1" as F_observacao_deposito_quantidade_a1 : INT
+  "quantidade_a2" as F_observacao_deposito_quantidade_a2 : INT
+  "quantidade_b" as F_observacao_deposito_quantidade_b : INT
+  "quantidade_c" as F_observacao_deposito_quantidade_c : INT
+  "quantidade_d1" as F_observacao_deposito_quantidade_d1 : INT
+  "quantidade_d2" as F_observacao_deposito_quantidade_d2 : INT
+  "quantidade_e" as F_observacao_deposito_quantidade_e : INT
+  "qtd_encontrados" as F_observacao_deposito_qtd_encontrados : INT
+  "inspecionados" as F_observacao_deposito_inspecionados : INT
+  "qtd_positivos" as F_observacao_deposito_qtd_positivos : INT
 }
+' Valores esperados para modo: INDIVIDUAL, QUANTITATIVO.
+' A1, A2, B, C, D1, D2 e E são tipos de depósito; cada campo quantidade_* armazena uma contagem inteira.
 ' observacao_deposito: Origem: id : uuid PK
 ' observacao_deposito: Origem: prefeitura_id : uuid FK obrigatório
 ' observacao_deposito: Origem: visita_id : uuid FK
-' observacao_deposito: Origem: categoria_versao_id : uuid FK
+' observacao_deposito: Origem: quantidade_a1 / quantidade_a2 / quantidade_b / quantidade_c / quantidade_d1 / quantidade_d2 / quantidade_e : integer
 ' observacao_deposito: Origem: modo : individual/quantitativo
 ' observacao_deposito: Origem: referencia_local : text opcional
 ' observacao_deposito: Origem: qtd_encontrados / inspecionados
-' observacao_deposito: Origem: qtd_positivos / metodo_positividade
+' observacao_deposito: Origem: qtd_positivos
 
 entity "catalogo_acoes_controle" as E_catalogo_acoes_controle {
   "id" as F_catalogo_acoes_controle_id : UUID <<key>>
   "prefeitura_id" as F_catalogo_acoes_controle_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "codigo" as F_catalogo_acoes_controle_codigo : A_DEFINIR
-  "nome" as F_catalogo_acoes_controle_nome : A_DEFINIR
-  "descricao" as F_catalogo_acoes_controle_descricao : A_DEFINIR
-  "tipo" as F_catalogo_acoes_controle_tipo : A_DEFINIR
-  "exige_produto" as F_catalogo_acoes_controle_exige_produto : A_DEFINIR
-  "ativo" as F_catalogo_acoes_controle_ativo : A_DEFINIR
+  "codigo" as F_catalogo_acoes_controle_codigo : TEXT
+  "nome" as F_catalogo_acoes_controle_nome : TEXT
+  "descricao" as F_catalogo_acoes_controle_descricao : TEXT
+  "tipo" as F_catalogo_acoes_controle_tipo : TEXT
+  "exige_produto" as F_catalogo_acoes_controle_exige_produto : BOOLEAN
+  "ativo" as F_catalogo_acoes_controle_ativo : BOOLEAN
 }
+' Valores de tipo são extensíveis pela prefeitura (ex.: LARVICIDA, INSETICIDA, ORIENTACAO, ELIMINACAO, OUTRA).
 ' catalogo_acoes_controle: Origem: id : uuid PK
 ' catalogo_acoes_controle: Origem: prefeitura_id : uuid FK obrigatório
 ' catalogo_acoes_controle: Origem: codigo / nome / descricao
@@ -715,9 +726,11 @@ entity "alvo_controle" as E_alvo_controle {
   ' FK registro_acao_id -> registro_acao_controle.id; obrigatório
   "observacao_id" as F_alvo_controle_observacao_id : UUID
   ' FK observacao_id -> observacao_deposito.id; opcional
-  "qtd_alvos" as F_alvo_controle_qtd_alvos : A_DEFINIR
-  "tipo_alvo" as F_alvo_controle_tipo_alvo : A_DEFINIR
+  "qtd_alvos" as F_alvo_controle_qtd_alvos : INT
+  "tipo_alvo" as F_alvo_controle_tipo_alvo : TEXT
 }
+' tipo_alvo deve seguir o catálogo de alvos da ação de controle adotado pela prefeitura.
+' Valores esperados para tipo_alvo: DEPOSITO, FOCO, RECIPIENTE, LOCAL, OUTRO; validar catálogo municipal.
 ' alvo_controle: Origem: id : uuid PK
 ' alvo_controle: Origem: prefeitura_id : uuid FK obrigatório
 ' alvo_controle: Origem: registro_acao_id : uuid FK
@@ -728,15 +741,16 @@ entity "produto_insumo" as E_produto_insumo {
   "id" as F_produto_insumo_id : UUID <<key>>
   "prefeitura_id" as F_produto_insumo_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "codigo" as F_produto_insumo_codigo : A_DEFINIR
-  "nome" as F_produto_insumo_nome : A_DEFINIR
-  "descricao" as F_produto_insumo_descricao : A_DEFINIR
-  "tipo" as F_produto_insumo_tipo : A_DEFINIR
+  "codigo" as F_produto_insumo_codigo : TEXT
+  "nome" as F_produto_insumo_nome : TEXT
+  "descricao" as F_produto_insumo_descricao : TEXT
+  "tipo" as F_produto_insumo_tipo : TEXT
   "unidade_medida" as F_produto_insumo_unidade_medida : TEXT
   "quantidade_estoque" as F_produto_insumo_quantidade_estoque : NUMERIC
   "estoque_minimo" as F_produto_insumo_estoque_minimo : NUMERIC
   "ativo" as F_produto_insumo_ativo : BOOLEAN
 }
+' Valores de tipo são extensíveis, por exemplo LARVICIDA, INSETICIDA, OUTRO.
 ' produto_insumo: Origem: id : uuid PK
 ' produto_insumo: Origem: prefeitura_id : uuid FK obrigatório
 ' produto_insumo: Origem: codigo / nome / descricao
@@ -755,9 +769,9 @@ entity "carga_produto" as E_carga_produto {
   ' FK unidade_responsavel_id -> unidade_organizacional.id; obrigatório
   "produto_insumo_id" as F_carga_produto_produto_insumo_id : UUID
   ' FK produto_insumo_id -> produto_insumo.id; obrigatório
-  "preparada_em" as F_carga_produto_preparada_em : A_DEFINIR
-  "volume_calda" as F_carga_produto_volume_calda : A_DEFINIR
-  "unidade" as F_carga_produto_unidade : A_DEFINIR
+  "preparada_em" as F_carga_produto_preparada_em : TIMESTAMPTZ
+  "volume_calda" as F_carga_produto_volume_calda : NUMERIC
+  "unidade" as F_carga_produto_unidade : TEXT
   "referencia_lote" as F_carga_produto_referencia_lote : TEXT
 }
 ' carga_produto: Origem: id : uuid PK
@@ -777,8 +791,8 @@ entity "aplicacao_produto" as E_aplicacao_produto {
   ' FK produto_insumo_id -> produto_insumo.id; obrigatório
   "carga_id" as F_aplicacao_produto_carga_id : UUID
   ' FK carga_id -> carga_produto.id; opcional
-  "quantidade_consumida" as F_aplicacao_produto_quantidade_consumida : A_DEFINIR
-  "unidade" as F_aplicacao_produto_unidade : A_DEFINIR
+  "quantidade_consumida" as F_aplicacao_produto_quantidade_consumida : NUMERIC
+  "unidade" as F_aplicacao_produto_unidade : TEXT
 }
 ' aplicacao_produto: Origem: id : uuid PK
 ' aplicacao_produto: Origem: prefeitura_id : uuid FK obrigatório
@@ -787,106 +801,14 @@ entity "aplicacao_produto" as E_aplicacao_produto {
 ' aplicacao_produto: Origem: carga_id : uuid FK opcional
 ' aplicacao_produto: Origem: quantidade_consumida / unidade
 
-entity "amostra" as E_amostra {
-  "id" as F_amostra_id : UUID <<key>>
-  "prefeitura_id" as F_amostra_prefeitura_id : UUID
-  ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "visita_id" as F_amostra_visita_id : UUID
-  ' FK visita_id -> visita.id; obrigatório
-  "recipiente_id" as F_amostra_recipiente_id : UUID
-  ' FK recipiente_id -> recipiente_coleta.id; obrigatório
-  "observacao_id" as F_amostra_observacao_id : UUID
-  ' FK observacao_id -> observacao_deposito.id; opcional
-  "expediente_id" as F_amostra_expediente_id : UUID
-  ' FK expediente_id -> expediente.id; obrigatório
-  "codigo_fonte" as F_amostra_codigo_fonte : A_DEFINIR
-  "coletor_id" as F_amostra_coletor_id : UUID
-  ' FK coletor_id -> vinculo_usuario.id; obrigatório
-  "coletada_em" as F_amostra_coletada_em : A_DEFINIR
-  "estado" as F_amostra_estado : A_DEFINIR
-}
-' amostra: Origem: id : uuid PK
-' amostra: Origem: prefeitura_id : uuid FK obrigatório
-' amostra: Origem: visita_id : uuid FK
-' amostra: Origem: recipiente_id : uuid FK
-' amostra: Origem: observacao_id : uuid FK opcional
-' amostra: Origem: expediente_id : uuid FK obrigatório
-' amostra: Origem: codigo_fonte / coletor_id : FK
-' amostra: Origem: coletada_em / estado
-
-entity "recipiente_coleta" as E_recipiente_coleta {
-  "id" as F_recipiente_coleta_id : UUID <<key>>
-  "prefeitura_id" as F_recipiente_coleta_prefeitura_id : UUID
-  ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "codigo_local" as F_recipiente_coleta_codigo_local : TEXT
-  "tipo" as F_recipiente_coleta_tipo : A_DEFINIR
-  "origem" as F_recipiente_coleta_origem : A_DEFINIR
-}
-' recipiente_coleta: Origem: id : uuid PK
-' recipiente_coleta: Origem: prefeitura_id : uuid FK obrigatório
-' recipiente_coleta: Origem: codigo_local : text opcional
-' recipiente_coleta: Origem: tipo / origem
-
-entity "movimento_amostra" as E_movimento_amostra {
-  "id" as F_movimento_amostra_id : UUID <<key>>
-  "prefeitura_id" as F_movimento_amostra_prefeitura_id : UUID
-  ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "amostra_id" as F_movimento_amostra_amostra_id : UUID
-  ' FK amostra_id -> amostra.id; obrigatório
-  "estado" as F_movimento_amostra_estado : A_DEFINIR
-  "ocorrido_em" as F_movimento_amostra_ocorrido_em : A_DEFINIR
-  "responsavel_id" as F_movimento_amostra_responsavel_id : UUID
-  ' FK responsavel_id -> vinculo_usuario.id; obrigatório
-  "expediente_id" as F_movimento_amostra_expediente_id : UUID
-  ' FK expediente_id -> expediente.id; obrigatório
-  "motivo" as F_movimento_amostra_motivo : TEXT
-}
-' movimento_amostra: Origem: id : uuid PK
-' movimento_amostra: Origem: prefeitura_id : uuid FK obrigatório
-' movimento_amostra: Origem: amostra_id : uuid FK
-' movimento_amostra: Origem: estado / ocorrido_em
-' movimento_amostra: Origem: responsavel_id : uuid FK
-' movimento_amostra: Origem: expediente_id : uuid FK obrigatório
-' movimento_amostra: Origem: motivo : text opcional
-
-entity "resultado_analise" as E_resultado_analise {
-  "id" as F_resultado_analise_id : UUID <<key>>
-  "prefeitura_id" as F_resultado_analise_prefeitura_id : UUID
-  ' FK prefeitura_id -> prefeitura.id; obrigatório
-  "amostra_id" as F_resultado_analise_amostra_id : UUID
-  ' FK amostra_id -> amostra.id; obrigatório
-  "versao" as F_resultado_analise_versao : A_DEFINIR
-  "metodo" as F_resultado_analise_metodo : A_DEFINIR
-  "conclusao" as F_resultado_analise_conclusao : A_DEFINIR
-  "analisado_em" as F_resultado_analise_analisado_em : A_DEFINIR
-  "responsavel_id" as F_resultado_analise_responsavel_id : UUID
-  ' FK responsavel_id -> vinculo_usuario.id; obrigatório
-  "expediente_id" as F_resultado_analise_expediente_id : UUID
-  ' FK expediente_id -> expediente.id; obrigatório
-  "substitui_resultado_id" as F_resultado_analise_substitui_resultado_id : UUID
-  ' FK substitui_resultado_id -> resultado_analise.id; opcional
-  "unidade_responsavel_id" as F_resultado_analise_unidade_responsavel_id : UUID
-  ' FK unidade_responsavel_id -> unidade_organizacional.id; obrigatório
-  "contagens_especime" as F_resultado_analise_contagens_especime : JSONB
-}
-' resultado_analise: Origem: id : uuid PK
-' resultado_analise: Origem: prefeitura_id : uuid FK obrigatório
-' resultado_analise: Origem: amostra_id : uuid FK
-' resultado_analise: Origem: versao / metodo / conclusao
-' resultado_analise: Origem: analisado_em / responsavel_id : FK
-' resultado_analise: Origem: expediente_id : uuid FK obrigatório
-' resultado_analise: Origem: substitui_resultado_id : uuid FK opcional
-' resultado_analise: Origem: unidade_responsavel_id : uuid FK obrigatório; laboratório executor, distinto da unidade de origem
-' resultado_analise: Origem: contagens_especime : jsonb opcional; lista de espécie, fase e quantidade
-
 entity "decisao_gerencial" as E_decisao_gerencial {
   "id" as F_decisao_gerencial_id : UUID <<key>>
   "prefeitura_id" as F_decisao_gerencial_prefeitura_id : UUID
   ' FK prefeitura_id -> prefeitura.id; obrigatório
   "autor_id" as F_decisao_gerencial_autor_id : UUID
   ' FK autor_id -> vinculo_usuario.id; obrigatório
-  "orientacao" as F_decisao_gerencial_orientacao : A_DEFINIR
-  "registrada_em" as F_decisao_gerencial_registrada_em : A_DEFINIR
+  "orientacao" as F_decisao_gerencial_orientacao : TEXT
+  "registrada_em" as F_decisao_gerencial_registrada_em : TIMESTAMPTZ
 }
 ' decisao_gerencial: Origem: id : uuid PK
 ' decisao_gerencial: Origem: prefeitura_id : uuid FK obrigatório
@@ -901,16 +823,17 @@ entity "ocorrencia" as E_ocorrencia {
   ' FK unidade_responsavel_id -> unidade_organizacional.id; obrigatório
   "visita_id" as F_ocorrencia_visita_id : UUID
   ' FK visita_id -> visita.id; opcional
-  "tipo" as F_ocorrencia_tipo : A_DEFINIR
-  "descricao" as F_ocorrencia_descricao : A_DEFINIR
-  "sigilo" as F_ocorrencia_sigilo : A_DEFINIR
-  "local" as F_ocorrencia_local : A_DEFINIR
-  "geometria" as F_ocorrencia_geometria : A_DEFINIR
+  "tipo" as F_ocorrencia_tipo : TEXT
+  "descricao" as F_ocorrencia_descricao : TEXT
+  "sigilo" as F_ocorrencia_sigilo : BOOLEAN
+  "local" as F_ocorrencia_local : TEXT
+  "geometria" as F_ocorrencia_geometria : GEOMETRY
   "autor_id" as F_ocorrencia_autor_id : UUID
   ' FK autor_id -> vinculo_usuario.id; obrigatório
-  "status" as F_ocorrencia_status : A_DEFINIR
-  "registrada_em" as F_ocorrencia_registrada_em : A_DEFINIR
+  "status" as F_ocorrencia_status : STATUS_TRATATIVA
+  "registrada_em" as F_ocorrencia_registrada_em : TIMESTAMPTZ
 }
+' Valores esperados para tipo: RISCO_AMBIENTAL, SANEAMENTO, AGRAVO, OUTRO; ampliar conforme catálogo municipal.
 ' ocorrencia: Origem: id : uuid PK
 ' ocorrencia: Origem: prefeitura_id : uuid FK
 ' ocorrencia: Origem: unidade_responsavel_id : uuid FK obrigatório
@@ -932,12 +855,13 @@ entity "tarefa" as E_tarefa {
   ' FK visita_origem_id -> visita.id; opcional
   "atribuicao_id" as F_tarefa_atribuicao_id : UUID
   ' FK atribuicao_id -> atribuicao.id; obrigatório
-  "modalidade" as F_tarefa_modalidade : A_DEFINIR
-  "prazo" as F_tarefa_prazo : A_DEFINIR
-  "recursos" as F_tarefa_recursos : A_DEFINIR
-  "prioridade" as F_tarefa_prioridade : A_DEFINIR
-  "estado" as F_tarefa_estado : A_DEFINIR
+  "modalidade" as F_tarefa_modalidade : TEXT
+  "prazo" as F_tarefa_prazo : DATE
+  "recursos" as F_tarefa_recursos : JSONB
+  "prioridade" as F_tarefa_prioridade : TEXT
+  "estado" as F_tarefa_estado : STATUS_TRATATIVA
 }
+' Valores sugeridos para prioridade: BAIXA, NORMAL, ALTA, URGENTE; confirmar se haverá outra escala.
 ' tarefa: Origem: id : uuid PK
 ' tarefa: Origem: prefeitura_id : uuid FK obrigatório
 ' tarefa: Origem: decisao_id : uuid FK opcional
@@ -955,12 +879,13 @@ entity "evento_tarefa" as E_evento_tarefa {
   ' FK tarefa_id -> tarefa.id; obrigatório
   "autor_id" as F_evento_tarefa_autor_id : UUID
   ' FK autor_id -> vinculo_usuario.id; obrigatório
-  "tipo" as F_evento_tarefa_tipo : A_DEFINIR
-  "ocorrido_em" as F_evento_tarefa_ocorrido_em : A_DEFINIR
-  "motivo" as F_evento_tarefa_motivo : A_DEFINIR
+  "tipo" as F_evento_tarefa_tipo : TEXT
+  "ocorrido_em" as F_evento_tarefa_ocorrido_em : TIMESTAMPTZ
+  "motivo" as F_evento_tarefa_motivo : TEXT
   "visita_executada_id" as F_evento_tarefa_visita_executada_id : UUID
   ' FK visita_executada_id -> visita.id; opcional
 }
+' tipo é um catálogo extensível de eventos de execução da tarefa.
 ' evento_tarefa: Origem: id : uuid PK
 ' evento_tarefa: Origem: prefeitura_id : uuid FK obrigatório
 ' evento_tarefa: Origem: tarefa_id : uuid FK
@@ -976,12 +901,12 @@ entity "encaminhamento_ocorrencia" as E_encaminhamento_ocorrencia {
   ' FK ocorrencia_id -> ocorrencia.id; obrigatório
   "unidade_destino_id" as F_encaminhamento_ocorrencia_unidade_destino_id : UUID
   ' FK unidade_destino_id -> unidade_organizacional.id; opcional
-  "contrato_dados_versao" as F_encaminhamento_ocorrencia_contrato_dados_versao : A_DEFINIR
-  "protocolo" as F_encaminhamento_ocorrencia_protocolo : A_DEFINIR
-  "status" as F_encaminhamento_ocorrencia_status : A_DEFINIR
-  "enviado_em" as F_encaminhamento_ocorrencia_enviado_em : A_DEFINIR
-  "orgao_externo_destino" as F_encaminhamento_ocorrencia_orgao_externo_destino : A_DEFINIR
-  "contrato" as F_encaminhamento_ocorrencia_contrato : A_DEFINIR
+  "contrato_dados_versao" as F_encaminhamento_ocorrencia_contrato_dados_versao : TEXT
+  "protocolo" as F_encaminhamento_ocorrencia_protocolo : TEXT
+  "status" as F_encaminhamento_ocorrencia_status : STATUS_ENCAMINHAMENTO
+  "enviado_em" as F_encaminhamento_ocorrencia_enviado_em : TIMESTAMPTZ
+  "orgao_externo_destino" as F_encaminhamento_ocorrencia_orgao_externo_destino : TEXT
+  "contrato" as F_encaminhamento_ocorrencia_contrato : JSONB
 }
 ' encaminhamento_ocorrencia: Origem: id : uuid PK
 ' encaminhamento_ocorrencia: Origem: prefeitura_id : uuid FK obrigatório
@@ -999,9 +924,9 @@ entity "evento_tratativa" as E_evento_tratativa {
   ' FK encaminhamento_id -> encaminhamento_ocorrencia.id; obrigatório
   "autor_id" as F_evento_tratativa_autor_id : UUID
   ' FK autor_id -> vinculo_usuario.id; obrigatório
-  "estado" as F_evento_tratativa_estado : A_DEFINIR
-  "motivo" as F_evento_tratativa_motivo : A_DEFINIR
-  "ocorrido_em" as F_evento_tratativa_ocorrido_em : A_DEFINIR
+  "estado" as F_evento_tratativa_estado : STATUS_ENCAMINHAMENTO
+  "motivo" as F_evento_tratativa_motivo : TEXT
+  "ocorrido_em" as F_evento_tratativa_ocorrido_em : TIMESTAMPTZ
 }
 ' evento_tratativa: Origem: id : uuid PK
 ' evento_tratativa: Origem: prefeitura_id : uuid FK obrigatório
@@ -1017,17 +942,19 @@ entity "anexo" as E_anexo {
   ' FK visita_id -> visita.id; opcional
   "ocorrencia_id" as F_anexo_ocorrencia_id : UUID
   ' FK ocorrencia_id -> ocorrencia.id; opcional
-  "object_key" as F_anexo_object_key : A_DEFINIR
-  "checksum" as F_anexo_checksum : A_DEFINIR
-  "tipo_mime" as F_anexo_tipo_mime : A_DEFINIR
+  "object_key" as F_anexo_object_key : TEXT
+  "checksum" as F_anexo_checksum : TEXT
+  "tipo_mime" as F_anexo_tipo_mime : TEXT
   "autor_id" as F_anexo_autor_id : UUID
   ' FK autor_id -> vinculo_usuario.id; obrigatório
-  "origem" as F_anexo_origem : A_DEFINIR
-  "finalidade" as F_anexo_finalidade : A_DEFINIR
-  "estado_envio" as F_anexo_estado_envio : A_DEFINIR
+  "origem" as F_anexo_origem : TEXT
+  "finalidade" as F_anexo_finalidade : TEXT
+  "estado_envio" as F_anexo_estado_envio : STATUS_ENVIO_ANEXO
   "original_id" as F_anexo_original_id : UUID
   ' FK original_id -> anexo.id; opcional
 }
+' Valores esperados para origem: CAMERA, GALERIA, ARQUIVO, SISTEMA.
+' Valores esperados para finalidade: VISITA, OCORRENCIA, EVIDENCIA, OUTRA.
 ' anexo: Origem: id : uuid PK
 ' anexo: Origem: prefeitura_id : uuid FK obrigatório
 ' anexo: Origem: visita_id : uuid FK opcional
@@ -1045,13 +972,14 @@ entity "politica_visibilidade" as E_politica_visibilidade {
   ' FK unidade_responsavel_id -> unidade_organizacional.id; obrigatório
   "territorio_id" as F_politica_visibilidade_territorio_id : UUID
   ' FK territorio_id -> unidade_territorial.id; opcional
-  "modo" as F_politica_visibilidade_modo : A_DEFINIR
-  "versao" as F_politica_visibilidade_versao : A_DEFINIR
-  "inicio" as F_politica_visibilidade_inicio : A_DEFINIR
-  "fim" as F_politica_visibilidade_fim : A_DEFINIR
+  "modo" as F_politica_visibilidade_modo : TEXT
+  "versao" as F_politica_visibilidade_versao : INT
+  "inicio" as F_politica_visibilidade_inicio : TIMESTAMPTZ
+  "fim" as F_politica_visibilidade_fim : TIMESTAMPTZ
   "responsavel_id" as F_politica_visibilidade_responsavel_id : UUID
   ' FK responsavel_id -> vinculo_usuario.id; obrigatório
 }
+' Valores esperados para modo: RESTRITO, COMPARTILHADO.
 ' politica_visibilidade: Origem: id : uuid PK
 ' politica_visibilidade: Origem: prefeitura_id : uuid FK
 ' politica_visibilidade: Origem: unidade_responsavel_id : uuid FK obrigatório
@@ -1205,11 +1133,6 @@ relationship "Registra depósito" as REL_029 {
 REL_029 -N- E_visita
 REL_029 -1- E_observacao_deposito
 
-relationship "Classifica depósito" as REL_030 {
-}
-REL_030 -N- E_categoria_deposito_versao
-REL_030 -1- E_observacao_deposito
-
 relationship "Registra ação" as REL_031 {
 }
 REL_031 -N- E_visita
@@ -1244,31 +1167,6 @@ relationship "Abastece aplicação" as REL_037 {
 }
 REL_037 -N- E_carga_produto
 REL_037 -1- E_aplicacao_produto
-
-relationship "Origina amostra" as REL_038 {
-}
-REL_038 -N- E_visita
-REL_038 -1- E_amostra
-
-relationship "Localiza coleta" as REL_039 {
-}
-REL_039 -N- E_observacao_deposito
-REL_039 -1- E_amostra
-
-relationship "Usa recipiente" as REL_040 {
-}
-REL_040 -N- E_recipiente_coleta
-REL_040 -1- E_amostra
-
-relationship "Possui movimento" as REL_041 {
-}
-REL_041 -N- E_amostra
-REL_041 -1- E_movimento_amostra
-
-relationship "Recebe análise" as REL_042 {
-}
-REL_042 -N- E_amostra
-REL_042 -1- E_resultado_analise
 
 relationship "É responsável por" as REL_043 {
 }
@@ -1510,46 +1408,6 @@ relationship "Referencia catalogo_acao_id" as REL_090 {
 REL_090 -N- E_catalogo_acoes_controle
 REL_090 -1- E_registro_acao_controle
 
-relationship "Referencia expediente_id" as REL_091 {
-}
-REL_091 -N- E_expediente
-REL_091 -1- E_amostra
-
-relationship "Referencia coletor_id" as REL_092 {
-}
-REL_092 -N- E_vinculo_usuario
-REL_092 -1- E_amostra
-
-relationship "Referencia responsavel_id" as REL_093 {
-}
-REL_093 -N- E_vinculo_usuario
-REL_093 -1- E_movimento_amostra
-
-relationship "Referencia expediente_id" as REL_094 {
-}
-REL_094 -N- E_expediente
-REL_094 -1- E_movimento_amostra
-
-relationship "Referencia responsavel_id" as REL_095 {
-}
-REL_095 -N- E_vinculo_usuario
-REL_095 -1- E_resultado_analise
-
-relationship "Referencia expediente_id" as REL_096 {
-}
-REL_096 -N- E_expediente
-REL_096 -1- E_resultado_analise
-
-relationship "Referencia substitui_resultado_id" as REL_097 {
-}
-REL_097 -N- E_resultado_analise
-REL_097 -1- E_resultado_analise
-
-relationship "Referencia unidade_responsavel_id" as REL_098 {
-}
-REL_098 -N- E_unidade_organizacional
-REL_098 -1- E_resultado_analise
-
 relationship "Referencia autor_id" as REL_099 {
 }
 REL_099 -N- E_vinculo_usuario
@@ -1609,14 +1467,14 @@ REL_109 -1- E_politica_visibilidade
 ' 1. UNIQUE(prefeitura_id, operation_uuid); reenvio não gera visita.
 ' 2. Revisão e snapshot aprovados são imutáveis; correção gera versão nova.
 ' 3. Item de consolidação usa uma revisão por visita; FK comprova que a revisão pertence à visita.
-' 4. Proibir ciclos em unidade-pai, retorno de visita, original de anexo e substituição de resultado.
+' 4. Proibir ciclos em unidade-pai, retorno de visita e original de anexo.
 ' 5. Mapeamento externo: um alvo (imóvel OU território); anexo: uma origem principal.
 ' 6. Quantidades não negativas; zero, desconhecido e não aplicável são diferentes.
 ' 7. Não somar preparo da carga em cada aplicação; preservar produto/unidade.
 ' 8. Agenda/ocorrência/destinatário únicos; leitura e comunicação não comprovam execução.
 ' 9. Revalidar concessão/alocação/módulo, RLS por prefeitura/unidade e compartilhamento vigente.
-' 10. Amostra, tubito, espécime, depósito e imóvel possuem identidades/contagens distintas.
+' 10. Cada registro conserva a identidade e a unidade de medida do dado que representa.
 ' 11. RLS valida plataforma, prefeitura e secretaria autorizada; município não concede acesso.
 ' 12. Validar destinos de todos os campos FK antes de migrar. Dados reais exigem controle de finalidade.
-' TOTAL: 53 entidades; 411 atributos; 109 relações; 164 tipos A_DEFINIR.
+' TOTAL: 48 entidades; 372 atributos; 95 relações; 0 tipos A_DEFINIR.
 @endchen

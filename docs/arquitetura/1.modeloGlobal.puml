@@ -1,4 +1,4 @@
-    ' FONTE ÚNICA DE ARQUITETURA — Denguinhos
+    ' FONTE ÚNICA DE ARQUITETURA — VIGIA+
     ' Renderizar todos os blocos @startuml: cada bloco produz um diagrama independente.
     ' Base: docs/documento_de_requisitos.md, DESIGN.md e protótipo em app/, components/, backend/.
     ' Status: arquitetura ALVO. Apenas dashboard Next.js, dados demonstrativos e RBAC
@@ -6,7 +6,7 @@
     ' Referência atual: documento de requisitos v2.2, RNF-002 e RF-041.
     ' Tenant = cliente/prefeitura; secretaria = unidade; município = geografia.
 
-    @startuml Denguinhos_01_Visao_Global
+    @startuml Vigia_01_Visao_Global
     !theme plain
     left to right direction
     skinparam componentStyle uml2
@@ -59,7 +59,7 @@
     endlegend
     @enduml
 
-    @startuml Denguinhos_02_Design_System
+    @startuml Vigia_02_Design_System
     !theme plain
     top to bottom direction
     skinparam componentStyle uml2
@@ -118,7 +118,7 @@
     endlegend
     @enduml
 
-    @startuml Denguinhos_03_Consulta_Web_API
+    @startuml Vigia_03_Consulta_Web_API
     !theme plain
     skinparam shadowing false
     hide footbox
@@ -167,7 +167,7 @@
     end note
     @enduml
 
-    @startuml Denguinhos_04_Ingestao_ML
+    @startuml Vigia_04_Ingestao_ML
     !theme plain
     skinparam shadowing false
     hide footbox
@@ -238,7 +238,7 @@
     endlegend
     @enduml
 
-    @startuml Denguinhos_05_Jobs_API
+    @startuml Vigia_05_Jobs_API
     !theme plain
     skinparam shadowing false
     hide footbox
@@ -278,7 +278,7 @@
     end note
     @enduml
 
-    @startuml Denguinhos_06_Offline
+    @startuml Vigia_06_Offline
     !theme plain
     skinparam shadowing false
     hide footbox

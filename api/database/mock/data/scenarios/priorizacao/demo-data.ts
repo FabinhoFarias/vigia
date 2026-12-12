@@ -1,5 +1,5 @@
 import { neighborhoods } from "../territorios/demo-data";
-import type { TerritoryPrioritizationInput } from "../../../../../backend/domain/priorizacao/types";
+import type { TerritoryPrioritizationInput } from "../../../../../backend/domain/prioritization/types";
 
 export const demoTerritories: TerritoryPrioritizationInput[] = neighborhoods
   .slice(0, 8)

@@ -19,7 +19,7 @@ database/mock    fixtures, stores e repositórios em memória
 database/prisma adaptador persistente futuro
 ```
 
-A API é independente do framework de interface. Os casos de uso dependem de abstrações; a composição de `server/app.ts` injeta as implementações. Os dados de demonstração estão em `../database/mock`; os contratos ficam em `../backend/domain/repositories`. Para persistência real, implemente esses contratos em `../database/prisma` e faça a composição apontar para o adaptador escolhido.
+A API é independente do framework de interface. Os casos de uso dependem de portas em `../backend/application/ports`; a composição em `../bootstrap.ts` injeta as implementações. Os dados de demonstração estão em `../database/mock`. Para persistência real, implemente as portas outbound em `../database/prisma` e faça a composição apontar para o adaptador escolhido.
 
 ## Rodar localmente
 

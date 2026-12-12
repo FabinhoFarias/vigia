@@ -1,11 +1,11 @@
 /** Mockup independente para demonstração da Prefeitura do Recife. */
-import type { UserAccountRecord } from "../../../../../backend/domain/identity/user";
+import type { UserAccountRecord } from "../../../../../backend/domain/identity/user-account";
 import type {
   MunicipalityConfiguration,
-  Neighborhood,
-} from "../../../../../backend/domain/territorios/types";
+  NeighborhoodRecord,
+} from "../../../../../backend/domain/geography/territory";
 import type { CasaTerritorialDemo } from "../territorios/casas-demo";
-import type { TerritoryPrioritizationInput } from "../../../../../backend/domain/priorizacao/types";
+import type { TerritoryPrioritizationInput } from "../../../../../backend/domain/prioritization/types";
 
 export const recifeMunicipality: MunicipalityConfiguration = {
   name: "Recife",
@@ -25,7 +25,7 @@ const territorySeed = [
   ["madalena", "Madalena", "Distrito Sanitário IV"],
 ] as const;
 
-export const recifeNeighborhoods: Neighborhood[] = territorySeed.map(
+export const recifeNeighborhoods: NeighborhoodRecord[] = territorySeed.map(
   ([id, name, district], index) => ({
     id,
     name,

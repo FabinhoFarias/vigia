@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
+import { IdentityUseCases } from "@/api/backend/application/use-cases/identity-use-cases";
 
 Reflect.set(process.env, "NODE_ENV", "test");
 process.env.SENHA_DEMO = "vigia123";
 process.env.API_JWT_SECRET = "test-secret-vigia-plus-32-characters-long";
 
 let createApi: typeof import("@/api/server/app").createApi;
+let createMockApiDependencies: typeof import("@/api/backend/composition/api-dependencies").createMockApiDependencies;
 
 let server: import("node:http").Server;
 let baseUrl = "";
@@ -157,7 +159,10 @@ async function requestWithUnscopedPath(
 
 before(async () => {
   ({ createApi } = await import("@/api/server/app"));
-  const app = createApi();
+  ({ createMockApiDependencies } = await import(
+    "@/api/backend/composition/api-dependencies"
+  ));
+  const app = createApi(createMockApiDependencies());
   await new Promise<void>((resolve) => {
     server = app.listen(0, "127.0.0.1", () => {
       const address = server.address();
@@ -526,7 +531,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
 
   test("cliente de integração recebe só prefeitura e escopos configurados", async () => {
     const { MockIdentityProvider } = await import(
-      "@/api/server/mock-identity-provider"
+      "@/api/backend/adapters/outbound/mock/mock-identity-provider"
     );
     const previousClientsConfig = process.env.API_MOCK_INTEGRATION_CLIENTS_JSON;
     process.env.API_MOCK_INTEGRATION_CLIENTS_JSON = JSON.stringify([
@@ -569,7 +574,10 @@ describe("VIGIA+ API — segurança e contratos", () => {
         scopes: ["territory:read"],
       },
     ]);
-    const app = createApi(undefined, integrationProvider);
+    const app = createApi({
+      ...createMockApiDependencies(),
+      identity: new IdentityUseCases(integrationProvider),
+    });
     const testServer = await new Promise<import("node:http").Server>(
       (resolve) => {
         const instance = app.listen(0, "127.0.0.1", () => resolve(instance));
@@ -690,7 +698,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
 
   test("aumenta progressivamente o bloqueio após ciclos repetidos de falha", async () => {
     const { InMemoryLoginAttemptStore } = await import(
-      "@/api/server/login-rate-limit"
+      "@/api/backend/adapters/outbound/mock/in-memory-login-attempt-store"
     );
     const store = new InMemoryLoginAttemptStore();
     const key = "attempts-progressive-lockout-test";
@@ -1380,7 +1388,9 @@ describe("VIGIA+ API — segurança e contratos", () => {
   });
 
   test("aceita novo escopo municipal sem expor os dados dos mocks existentes", async () => {
-    const { signToken } = await import("@/api/server/security");
+    const { signToken } = await import(
+      "@/api/backend/adapters/outbound/mock/jwt-token-service"
+    );
     const foreignToken = signToken({
       id: "gestor-outra-prefeitura",
       email: "gestor@outra-prefeitura.local",
@@ -1485,7 +1495,9 @@ describe("VIGIA+ API — segurança e contratos", () => {
   });
 
   test("restringe o gestor às secretarias e unidades do token", async () => {
-    const { signToken } = await import("@/api/server/security");
+    const { signToken } = await import(
+      "@/api/backend/adapters/outbound/mock/jwt-token-service"
+    );
     const ruralManagerToken = signToken({
       id: "gestor-unidade-rural",
       email: "gestor-rural@vigia.local",
@@ -1659,8 +1671,12 @@ describe("VIGIA+ API — segurança e contratos", () => {
   });
 
   test("provedor demo mantém login por perfil, senha local e claims esperadas", async () => {
-    const { createDemoLogin } = await import("@/api/server/demo-auth");
-    const { verifyToken } = await import("@/api/server/security");
+    const { createDemoLogin } = await import(
+      "@/api/backend/adapters/outbound/mock/mock-demo-auth"
+    );
+    const { verifyToken } = await import(
+      "@/api/backend/adapters/outbound/mock/jwt-token-service"
+    );
     const roles = [
       "ADMIN",
       "GESTOR",

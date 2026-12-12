@@ -1,8 +1,8 @@
-import type { Property } from "../../../backend/domain/entities/property";
+import type { PropertyRecord } from "../../../backend/domain/geography/property";
 import { secretaryForUnit, unitScopeForBlock } from "./organization";
 
 const streets = ["Rua das Palmeiras", "Travessa do Sol", "Rua do Açude"];
-const types: Property["type"][] = [
+const types: PropertyRecord["type"][] = [
   "RESIDENCIAL",
   "COMERCIAL",
   "PREDIO",
@@ -40,7 +40,7 @@ const neighborhoods = [
 const recifeNeighborhoods = ["Boa Viagem", "Casa Amarela", "Várzea", "Ibura"];
 const municipalityIds = ["lagoa-de-itaenga", "recife"] as const;
 
-export const properties: Property[] = Array.from(
+export const properties: PropertyRecord[] = Array.from(
   { length: 6000 },
   (_, index) => {
     const number = index + 1;

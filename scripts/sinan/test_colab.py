@@ -74,7 +74,7 @@ class ColabTests(unittest.TestCase):
             (drive / source.name).write_bytes(b'old')
             namespace = {'PIPELINE_OK': True, 'SALVAR_NO_DRIVE': True, 'DESTINO_DRIVE': drive,
                          'CSV_FINAL': source, 'MANIFESTO': manifest,
-                         'PASTA_NO_DRIVE': 'Denguinhos/datasets', 'shutil': shutil}
+                         'PASTA_NO_DRIVE': 'VIGIA+/datasets', 'shutil': shutil}
             with contextlib.redirect_stdout(io.StringIO()):
                 exec(self.cells['salvar-drive'], namespace)
             self.assertEqual((drive / source.name).read_bytes(), source.read_bytes())

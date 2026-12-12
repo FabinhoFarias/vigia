@@ -1,38 +1,14 @@
 import crypto from "node:crypto";
-import express, { type Request, type Response } from "express";
+import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { GetPropertyUseCase } from "../backend/application/use-cases/get-property";
-import { ListPropertiesUseCase } from "../backend/application/use-cases/list-properties";
-import { GetOperationalReportSnapshotUseCase } from "../backend/application/use-cases/get-operational-report-snapshot";
-import type { PropertyRepository } from "../backend/domain/repositories/property-repository";
-import type { OperationalReportRepository } from "../backend/domain/repositories/operational-report-repository";
-import { MockPropertyRepository } from "../database/mock/repositories/mock-property-repository";
-import { MockOperationalReportRepository } from "../database/mock/repositories/mock-operational-report-repository";
-import { mockApiData } from "../database/mock";
-import {
-  mockOrganizations,
-  secretaryForUnit,
-  unitScopeForTerritory,
-} from "../database/mock/data/organization";
-import {
-  mockLocationEvents,
-  mockMapBounds,
-} from "../database/mock/data/hotspots";
-import { aceMemoryStore } from "../database/mock/stores/ace-memory-store";
-import { workflowMemoryStore } from "../database/mock/stores/workflow-memory-store";
+import type { ApiUseCases } from "../backend/application/ports/inbound/api-use-cases";
+import { summarizeVisitForms } from "../backend/domain/reporting/visit-form-summary";
 import { authenticate, requirePermission } from "./security";
-import { resolveReportPeriod } from "./report-period";
-import type { IdentityProvider } from "../backend/application/ports/identity-provider";
-import type { LoginAttemptStore } from "../backend/application/ports/login-attempt-store";
-import { mockIdentityProvider } from "./mock-identity-provider";
 import { auditAuthenticatedRequest, auditIdentityEvent } from "./request-audit";
-import {
-  loginClientKeyFromAddress,
-  memoryLoginAttemptStore,
-} from "./login-rate-limit";
+import { loginClientKeyFromAddress } from "./client-key";
 import {
   assignmentBodySchema,
   attachmentBodySchema,
@@ -65,66 +41,41 @@ function isValidDateOnly(value: string) {
   );
 }
 
-function mockPropertyMapPosition(
-  value: string | number,
-  municipalityId: string,
-) {
-  const number = Number(String(value).replace(/\D/g, "")) || 1;
-  const recife = municipalityId === "recife";
-  return {
-    latitude: (recife ? -8.11 : -7.95) + ((number * 11) % 140) / 10000,
-    longitude: (recife ? -34.96 : -35.31) + ((number * 7) % 190) / 10000,
-    pontoMapa: {
-      x: 8 + ((number * 37) % 840) / 10,
-      y: 8 + ((number * 53) % 840) / 10,
+export function createApi(dependencies: ApiUseCases): Express {
+  const {
+    properties: propertyQueries,
+    identity,
+    loginAttempts,
+    operationalReports,
+    resolveReportPeriod,
+    municipalAccess,
+    municipalCatalog,
+    aceOperations,
+    workflowOperations,
+  } = dependencies;
+  const catalogData = {
+    get usuarios() {
+      return municipalCatalog.users();
+    },
+    get territorios() {
+      return municipalCatalog.territories();
+    },
+    get ciclos() {
+      return municipalCatalog.cycles();
+    },
+    get amostras() {
+      return municipalCatalog.samples();
+    },
+    get estoque() {
+      return municipalCatalog.stock();
     },
   };
-}
-
-function summarizeVisitForms(visits: Array<Record<string, unknown>>) {
-  const keys = ["A1", "A2", "B", "C", "D1", "D2", "E"] as const;
-  const forms = visits.map(
-    (visit) => (visit.formulario ?? {}) as Record<string, unknown>,
-  );
-  const depositsByType = keys.map((key) =>
-    forms.reduce((sum, form) => {
-      const deposits = (form.depositos ?? {}) as Record<string, unknown>;
-      return sum + Number(deposits[key] ?? form[`deposito_${key}`] ?? 0);
-    }, 0),
-  );
-  return {
-    inspectedDeposits: depositsByType.reduce((sum, value) => sum + value, 0),
-    depositsByType,
-    samples: forms.reduce(
-      (sum, form) => sum + Number(form.quantidadeTubitos ?? 0),
-      0,
-    ),
-    treated: forms.filter(
-      (form) => form.imovelTratado === true || form.imovelTratado === "S",
-    ).length,
-  };
-}
-
-export function createApi(
-  repository: PropertyRepository = new MockPropertyRepository(),
-  identityProvider: IdentityProvider = mockIdentityProvider,
-  loginAttempts: LoginAttemptStore = memoryLoginAttemptStore,
-  reportRepository: OperationalReportRepository = new MockOperationalReportRepository(
-    repository,
-    aceMemoryStore,
-  ),
-) {
   const app = express();
   const trustedProxyHops = Number(
     process.env.TRUST_PROXY_HOPS ?? (process.env.VERCEL ? 1 : 0),
   );
   app.set("trust proxy", trustedProxyHops > 0 ? trustedProxyHops : false);
   app.use(requestContext);
-  const listProperties = new ListPropertiesUseCase(repository);
-  const getProperty = new GetPropertyUseCase(repository);
-  const getOperationalReportSnapshot = new GetOperationalReportSnapshotUseCase(
-    reportRepository,
-  );
 
   const allowedOrigins = new Set(
     (process.env.API_ALLOWED_ORIGINS ?? "http://localhost:3000")
@@ -235,7 +186,7 @@ export function createApi(
     }
     let session;
     try {
-      session = await identityProvider.authenticateDemoUser({
+      session = await identity.authenticateDemoUser({
         ...input.data,
         clientType,
       });
@@ -318,7 +269,7 @@ export function createApi(
     }
     let session;
     try {
-      session = await identityProvider.authenticateIntegrationClient({
+      session = await identity.authenticateIntegrationClient({
         clientId: input.data.client_id,
         clientSecret: input.data.client_secret,
       });
@@ -361,10 +312,7 @@ export function createApi(
       municipality_id: session.principal.municipalityId,
     });
   });
-  app.use(
-    "/v1",
-    authenticate(identityProvider.verifyAccessToken.bind(identityProvider)),
-  );
+  app.use("/v1", authenticate(identity.verifyAccessToken.bind(identity)));
   app.use("/v1", auditAuthenticatedRequest);
   app.post("/v1/auth/switch-role", async (request, response) => {
     const input = z
@@ -388,7 +336,7 @@ export function createApi(
         error: "A troca de perfil demonstrativo está disponível apenas na web",
       });
     }
-    const session = await identityProvider.switchDemoUserRole(
+    const session = await identity.switchDemoUserRole(
       request.user,
       input.data.role,
     );
@@ -396,7 +344,7 @@ export function createApi(
       return response.status(403).json({ error: "Perfil indisponível" });
     }
     if (request.accessToken) {
-      await identityProvider.revokeAccessToken(request.accessToken);
+      await identity.revokeAccessToken(request.accessToken);
     }
     response.cookie("vigia_access_token", session.accessToken, {
       httpOnly: true,
@@ -422,7 +370,7 @@ export function createApi(
 
   app.post("/v1/:municipalityId/auth/logout", async (request, response) => {
     if (request.accessToken) {
-      await identityProvider.revokeAccessToken(request.accessToken);
+      await identity.revokeAccessToken(request.accessToken);
     }
     response.clearCookie("vigia_access_token", { path: "/" });
     return response.status(204).send();
@@ -430,16 +378,13 @@ export function createApi(
 
   function resourceInScope(
     request: Request,
-    resource: { secretariaId?: string; unidadeId?: string },
+    resource: {
+      municipalityId?: string;
+      secretariaId?: string;
+      unidadeId?: string;
+    },
   ) {
-    const { secretariaIds, unidadeIds } = request.user!;
-    return Boolean(
-      resource.secretariaId &&
-        resource.unidadeId &&
-        secretariaIds.includes(resource.secretariaId) &&
-        unidadeIds.includes(resource.unidadeId) &&
-        secretaryForUnit(resource.unidadeId) === resource.secretariaId,
-    );
+    return municipalAccess.allowsResource(request.user!, resource);
   }
 
   function userInScope(
@@ -451,25 +396,12 @@ export function createApi(
       unidadeIds?: string[];
     },
   ) {
-    return (
-      target.municipalityId === request.user!.municipalityId &&
-      (request.user!.role !== "AGENTE_CAMPO" ||
-        target.id === request.user!.id) &&
-      Boolean(
-        target.secretariaId &&
-          request.user!.secretariaIds.includes(target.secretariaId) &&
-          target.unidadeIds?.some(
-            (unitId) =>
-              request.user!.unidadeIds.includes(unitId) &&
-              secretaryForUnit(unitId) === target.secretariaId,
-          ),
-      )
-    );
+    return municipalAccess.allowsUser(request.user!, target);
   }
 
   function territoryInScope(
     request: Request,
-    territory: (typeof mockApiData.territorios)[number],
+    territory: ReturnType<typeof municipalCatalog.territories>[number],
   ) {
     return resourceInScope(request, territory);
   }
@@ -478,25 +410,7 @@ export function createApi(
     request: Request,
     record: Record<string, unknown> | null,
   ) {
-    if (!record || record.municipalityId !== request.user!.municipalityId)
-      return false;
-    if (
-      request.user?.role === "AGENTE_CAMPO" &&
-      record.userId !== request.user.id
-    )
-      return false;
-    const secretariaIds = Array.isArray(record.secretariaIds)
-      ? (record.secretariaIds as string[])
-      : [];
-    const unidadeIds = Array.isArray(record.unidadeIds)
-      ? (record.unidadeIds as string[])
-      : [];
-    return (
-      secretariaIds.length > 0 &&
-      unidadeIds.length > 0 &&
-      secretariaIds.every((id) => request.user!.secretariaIds.includes(id)) &&
-      unidadeIds.every((id) => request.user!.unidadeIds.includes(id))
-    );
+    return municipalAccess.allowsSynchronization(request.user!, record);
   }
 
   async function operationalSnapshot(
@@ -504,7 +418,7 @@ export function createApi(
     cicloId?: string,
     request?: Request,
   ) {
-    const municipalityProperties = await repository.list({
+    const municipalityProperties = await propertyQueries.list.execute({
       municipalityId,
       ...(request?.user?.role === "AGENTE_CAMPO"
         ? { assignedAceId: request.user.id }
@@ -519,7 +433,7 @@ export function createApi(
       (property) => property.assignedAceId,
     );
     const propertyIds = new Set(properties.map((property) => property.id));
-    const visits = aceMemoryStore
+    const visits = aceOperations
       .visits({ municipalityId })
       .filter(
         (visit) =>
@@ -541,10 +455,7 @@ export function createApi(
     cycleId: string | undefined,
     request: Request,
   ) {
-    const snapshot = await getOperationalReportSnapshot.execute(
-      municipalityId,
-      cycleId,
-    );
+    const snapshot = await operationalReports.execute(municipalityId, cycleId);
     const properties = snapshot.properties.filter(
       (property) =>
         property.municipalityId === municipalityId &&
@@ -584,7 +495,7 @@ export function createApi(
   }
 
   async function getScopedProperties(request: Request) {
-    const properties = await repository.list({
+    const properties = await propertyQueries.list.execute({
       municipalityId: request.user!.municipalityId,
       ...(request.user?.role === "AGENTE_CAMPO"
         ? { assignedAceId: request.user.id }
@@ -619,13 +530,13 @@ export function createApi(
     );
     if (!property) return null;
 
-    const visit = aceMemoryStore.latestVisit(
+    const visit = aceOperations.latestVisit(
       property.id,
       request.user!.municipalityId,
     );
     const form = (visit?.formulario ?? {}) as Record<string, unknown>;
     const deposits = (form.depositos ?? {}) as Record<string, number>;
-    const collector = mockApiData.usuarios.find(
+    const collector = catalogData.usuarios.find(
       (item) =>
         item.id === visit?.aceId &&
         item.municipalityId === request.user!.municipalityId,
@@ -687,7 +598,7 @@ export function createApi(
   }
 
   async function scopedTerritories(request: Request) {
-    const territories = mockApiData.territorios.filter(
+    const territories = catalogData.territorios.filter(
       (territory) =>
         territory.municipalityId === request.user!.municipalityId &&
         territoryInScope(request, territory),
@@ -728,7 +639,7 @@ export function createApi(
 
   function defaultCycleId(municipalityId: string) {
     return (
-      mockApiData.ciclos.find(
+      catalogData.ciclos.find(
         (cycle) =>
           cycle.municipalityId === municipalityId && cycle.status === "ATIVO",
       )?.id ?? ""
@@ -736,14 +647,14 @@ export function createApi(
   }
 
   function cycleKeyForId(cycleId: string) {
-    const cycle = mockApiData.ciclos.find((item) => item.id === cycleId);
+    const cycle = catalogData.ciclos.find((item) => item.id === cycleId);
     if (!cycle) return undefined;
     const start = new Date(`${cycle.inicio}T12:00:00`);
     return `${start.getFullYear()}-${Math.floor(start.getMonth() / 2) + 1}`;
   }
 
   function visitIndexByPropertyAndCycle(municipalityId: string) {
-    const availableCycles = mockApiData.ciclos.filter(
+    const availableCycles = catalogData.ciclos.filter(
       (cycle) => cycle.municipalityId === municipalityId,
     );
     type CycleVisitSummary = {
@@ -753,7 +664,7 @@ export function createApi(
       formulario: { depositos: Record<string, number> };
     };
     const index = new Map<string, Record<string, CycleVisitSummary | null>>();
-    for (const visit of aceMemoryStore.visits({ municipalityId })) {
+    for (const visit of aceOperations.visits({ municipalityId })) {
       const propertyId = String(visit.imovelId ?? "");
       const cycleKey = cycleKeyForId(String(visit.cicloId ?? ""));
       if (!propertyId || !cycleKey) continue;
@@ -788,7 +699,7 @@ export function createApi(
   }
 
   function cycleBelongsToMunicipality(cycleId: string, municipalityId: string) {
-    return mockApiData.ciclos.some(
+    return catalogData.ciclos.some(
       (cycle) =>
         cycle.id === cycleId && cycle.municipalityId === municipalityId,
     );
@@ -799,7 +710,7 @@ export function createApi(
     request: Request,
   ) {
     if (typeof propertyId !== "string" || !propertyId) return null;
-    const property = await repository.findById(
+    const property = await propertyQueries.get.execute(
       propertyId,
       request.user!.municipalityId,
     );
@@ -815,13 +726,13 @@ export function createApi(
   }
 
   async function visitBelongsToRequest(visitId: string, request: Request) {
-    const visit = aceMemoryStore.visit(visitId, request.user!.municipalityId);
+    const visit = aceOperations.visit(visitId, request.user!.municipalityId);
     if (
       !visit ||
       (request.user?.role === "AGENTE_CAMPO" && visit.aceId !== request.user.id)
     )
       return null;
-    const property = await repository.findById(
+    const property = await propertyQueries.get.execute(
       String(visit.imovelId ?? ""),
       request.user!.municipalityId,
     );
@@ -833,7 +744,7 @@ export function createApi(
     requirePermission("users:read"),
     (request, response) =>
       response.json({
-        data: mockApiData.usuarios.filter((user) => userInScope(request, user)),
+        data: catalogData.usuarios.filter((user) => userInScope(request, user)),
       }),
   );
   app.get(
@@ -841,14 +752,14 @@ export function createApi(
     requirePermission("users:read"),
     (request, response) =>
       response.json({
-        data: mockApiData.usuarios.filter((user) => userInScope(request, user)),
+        data: catalogData.usuarios.filter((user) => userInScope(request, user)),
       }),
   );
   app.get(
     "/v1/:municipalityId/usuarios/:id",
     requirePermission("users:read"),
     (request, response) => {
-      const user = mockApiData.usuarios.find(
+      const user = catalogData.usuarios.find(
         (item) =>
           item.id === String(request.params.id) && userInScope(request, item),
       );
@@ -874,13 +785,13 @@ export function createApi(
     requirePermission("territory:read"),
     (request, response) => {
       const municipalityId = request.user!.municipalityId;
-      const organization = mockOrganizations.find(
+      const organization = municipalCatalog
+        .organizations()
+        .find((item) => item.municipalityId === municipalityId);
+      const territories = catalogData.territorios.filter(
         (item) => item.municipalityId === municipalityId,
       );
-      const territories = mockApiData.territorios.filter(
-        (item) => item.municipalityId === municipalityId,
-      );
-      const stock = mockApiData.estoque.filter(
+      const stock = catalogData.estoque.filter(
         (item) => item.municipalityId === municipalityId,
       );
       const moduleCatalog = [
@@ -1052,7 +963,7 @@ export function createApi(
       const blocks = [...new Set(properties.map((property) => property.block))]
         .sort((left, right) => left - right)
         .map((numero) => {
-          const assignment = aceMemoryStore
+          const assignment = aceOperations
             .assignments(undefined, municipalityId)
             .find(
               (item) =>
@@ -1100,7 +1011,7 @@ export function createApi(
     requirePermission("territory:read"),
     (request, response) =>
       response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .assignments(
             request.query.aceId ? String(request.query.aceId) : undefined,
             request.user!.municipalityId,
@@ -1109,7 +1020,7 @@ export function createApi(
             const block = Number(
               String(assignment.quarteiraoId).match(/(\d+)$/)?.[1],
             );
-            const unitId = unitScopeForTerritory(
+            const unitId = municipalCatalog.unitScopeForTerritory(
               request.user!.municipalityId,
               block > 30 ? "Rural" : "Urbana",
             );
@@ -1118,7 +1029,7 @@ export function createApi(
                 (request.user?.role !== "AGENTE_CAMPO" ||
                   assignment.aceId === request.user.id) &&
                 resourceInScope(request, {
-                  secretariaId: secretaryForUnit(unitId),
+                  secretariaId: municipalCatalog.secretaryForUnit(unitId),
                   unidadeId: unitId,
                 }),
             );
@@ -1141,7 +1052,7 @@ export function createApi(
           ? `quarteirao-${blockNumber}`
           : `${municipalityId}-quarteirao-${blockNumber}`;
       const scopedProperties = (
-        await repository.list({ municipalityId })
+        await propertyQueries.list.execute({ municipalityId })
       ).filter((property) => resourceInScope(request, property));
       const blockExists = scopedProperties.some(
         (property) => property.block === blockNumber,
@@ -1152,7 +1063,7 @@ export function createApi(
         blockNumber < 1 ||
         !blockExists ||
         (input.quarteiraoId !== scopedBlockId &&
-          !aceMemoryStore
+          !aceOperations
             .assignments(undefined, municipalityId)
             .some((item) => item.quarteiraoId === input.quarteiraoId)) ||
         !cycleBelongsToMunicipality(input.cicloId, municipalityId)
@@ -1162,13 +1073,13 @@ export function createApi(
           .json({ error: "Território ou ciclo não encontrado" });
       if (
         input.aceId !== null &&
-        !mockApiData.usuarios.some(
+        !catalogData.usuarios.some(
           (user) =>
             user.id === input.aceId &&
             user.funcao === "CAMPO" &&
             userInScope(request, user) &&
             user.unidadeIds?.includes(
-              unitScopeForTerritory(
+              municipalCatalog.unitScopeForTerritory(
                 municipalityId,
                 blockNumber > 30 ? "Rural" : "Urbana",
               ) ?? "",
@@ -1177,7 +1088,7 @@ export function createApi(
       )
         return response.status(404).json({ error: "ACE não encontrado" });
       return response.status(201).json({
-        data: aceMemoryStore.upsertAssignment(input, municipalityId),
+        data: aceOperations.upsertAssignment(input, municipalityId),
       });
     },
   );
@@ -1186,7 +1097,7 @@ export function createApi(
     requirePermission("planning:read"),
     (request, response) =>
       response.json({
-        data: mockApiData.ciclos.filter(
+        data: catalogData.ciclos.filter(
           (cycle) => cycle.municipalityId === request.user!.municipalityId,
         ),
       }),
@@ -1264,7 +1175,7 @@ export function createApi(
         request,
       );
       return response.json({
-        data: mockApiData.usuarios
+        data: catalogData.usuarios
           .filter((user) => userInScope(request, user))
           .map((user) => {
             const assigned = snapshot.assignedProperties.filter(
@@ -1331,7 +1242,7 @@ export function createApi(
     requirePermission("laboratory:read"),
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
-      const samples = mockApiData.amostras.filter(
+      const samples = catalogData.amostras.filter(
         (sample) =>
           sample.municipalityId === request.user!.municipalityId &&
           propertyIds.has(sample.imovelId),
@@ -1351,7 +1262,7 @@ export function createApi(
     requirePermission("stock:read"),
     (request, response) =>
       response.json({
-        data: mockApiData.estoque.filter(
+        data: catalogData.estoque.filter(
           (item) =>
             item.municipalityId === request.user!.municipalityId &&
             resourceInScope(request, item),
@@ -1392,7 +1303,7 @@ export function createApi(
         : undefined;
       if (
         requestedAceId &&
-        !mockApiData.usuarios.some(
+        !catalogData.usuarios.some(
           (user) =>
             user.id === requestedAceId &&
             user.funcao === "CAMPO" &&
@@ -1408,7 +1319,7 @@ export function createApi(
           : requestedAceId;
       const reportCycleId =
         cicloId ?? defaultCycleId(request.user!.municipalityId);
-      const cicloDoRelatorio = mockApiData.ciclos.find(
+      const cicloDoRelatorio = catalogData.ciclos.find(
         (cycle) =>
           cycle.id === reportCycleId &&
           cycle.municipalityId === request.user!.municipalityId,
@@ -1625,7 +1536,7 @@ export function createApi(
           neighborhoods
             .map(
               (name) =>
-                mockApiData.territorios.find(
+                catalogData.territorios.find(
                   (territory) =>
                     territory.municipalityId === request.user!.municipalityId &&
                     territory.nome === name,
@@ -1640,7 +1551,7 @@ export function createApi(
       const zoneLabel =
         zones.length > 1 ? "Mista" : (zones[0] ?? "Não informado");
       const agentName = aceId
-        ? (mockApiData.usuarios.find((user) => user.id === aceId)?.nome ??
+        ? (catalogData.usuarios.find((user) => user.id === aceId)?.nome ??
           aceId)
         : "Consolidado municipal";
       return response.json({
@@ -1773,7 +1684,7 @@ export function createApi(
       : undefined;
     if (
       requestedAceId &&
-      !mockApiData.usuarios.some(
+      !catalogData.usuarios.some(
         (user) =>
           user.id === requestedAceId &&
           user.funcao === "CAMPO" &&
@@ -1983,7 +1894,7 @@ export function createApi(
       : undefined;
     if (
       requestedAceId &&
-      !mockApiData.usuarios.some(
+      !catalogData.usuarios.some(
         (user) =>
           user.id === requestedAceId &&
           user.funcao === "CAMPO" &&
@@ -2056,7 +1967,13 @@ export function createApi(
     "/v1/:municipalityId/relatorios/periodo",
     requirePermission("reports:read"),
     (request, response) => {
-      const resolution = resolveReportPeriod(request);
+      const resolution = resolveReportPeriod.execute({
+        period: String(request.query.periodo ?? ""),
+        reference: String(request.query.referencia ?? ""),
+        municipalityId: request.user!.municipalityId,
+        aceId: request.query.aceId ? String(request.query.aceId) : undefined,
+        cycles: municipalCatalog.cycles(),
+      });
       if ("error" in resolution) {
         return response
           .status(resolution.status)
@@ -2077,13 +1994,13 @@ export function createApi(
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
       const visitIds = new Set(
-        aceMemoryStore
+        aceOperations
           .visits({ municipalityId: request.user!.municipalityId })
           .filter((visit) => propertyIds.has(String(visit.imovelId ?? "")))
           .map((visit) => visit.id),
       );
       return response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .occurrences(undefined, request.user!.municipalityId)
           .filter((occurrence) => visitIds.has(String(occurrence.visitId))),
       });
@@ -2099,10 +2016,10 @@ export function createApi(
         ),
       );
       return response.json({
-        data: workflowMemoryStore
+        data: workflowOperations
           .sanitationRows(request.user!.municipalityId)
           .filter((item) => {
-            const territory = mockApiData.territorios.find(
+            const territory = catalogData.territorios.find(
               (candidate) =>
                 candidate.municipalityId === item.municipalityId &&
                 candidate.nome === item.bairro,
@@ -2123,7 +2040,7 @@ export function createApi(
     validateBody(sanitationBodySchema, "Ocorrência ambiental inválida."),
     (request, response) => {
       const input = request.body as z.infer<typeof sanitationBodySchema>;
-      const territory = mockApiData.territorios.find(
+      const territory = catalogData.territorios.find(
         (item) =>
           item.id === input.territorioId &&
           item.municipalityId === request.user!.municipalityId,
@@ -2132,7 +2049,7 @@ export function createApi(
         return response
           .status(404)
           .json({ error: "Território não encontrado." });
-      const occurrence = workflowMemoryStore.createSanitationOccurrence(
+      const occurrence = workflowOperations.createSanitationOccurrence(
         { ...input, bairro: territory.nome },
         request.user!.municipalityId,
         request.user!.id,
@@ -2149,11 +2066,11 @@ export function createApi(
       "Atualização de ocorrência inválida.",
     ),
     (request, response) => {
-      const occurrence = workflowMemoryStore
+      const occurrence = workflowOperations
         .sanitationRows(request.user!.municipalityId)
         .find((item) => item.id === request.params.id);
       const territory = occurrence
-        ? mockApiData.territorios.find(
+        ? catalogData.territorios.find(
             (item) =>
               item.municipalityId === occurrence.municipalityId &&
               item.nome === occurrence.bairro,
@@ -2164,7 +2081,7 @@ export function createApi(
           .status(404)
           .json({ error: "Ocorrência não encontrada." });
       const input = request.body as z.infer<typeof sanitationStatusBodySchema>;
-      const updated = workflowMemoryStore.updateSanitationStatus(
+      const updated = workflowOperations.updateSanitationStatus(
         String(request.params.id),
         request.user!.municipalityId,
         input.status,
@@ -2179,7 +2096,7 @@ export function createApi(
     requirePermission("stock:read"),
     (request, response) =>
       response.json({
-        data: workflowMemoryStore
+        data: workflowOperations
           .stockMovements(request.user!.municipalityId)
           .filter((row) =>
             resourceInScope(request, {
@@ -2196,7 +2113,7 @@ export function createApi(
     validateBody(stockMovementBodySchema, "Movimentação de estoque inválida."),
     (request, response) => {
       const input = request.body as z.infer<typeof stockMovementBodySchema>;
-      const product = mockApiData.estoque.find(
+      const product = catalogData.estoque.find(
         (item) =>
           item.id === input.produtoId &&
           item.municipalityId === request.user!.municipalityId &&
@@ -2204,8 +2121,8 @@ export function createApi(
       );
       if (!product)
         return response.status(404).json({ error: "Produto não encontrado." });
-      const movement = workflowMemoryStore.recordStockMovement(
-        product,
+      const movement = workflowOperations.recordStockMovement(
+        { ...product },
         input,
         request.user!.municipalityId,
         request.user!.id,
@@ -2238,55 +2155,10 @@ export function createApi(
       }
 
       const municipalityId = request.user!.municipalityId;
-      const periods = [
-        [
-          1,
-          "janeiro–fevereiro",
-          "01-01",
-          `02-${new Date(requestedYear, 2, 0).getDate()}`,
-        ],
-        [2, "março–abril", "03-01", "04-30"],
-        [3, "maio–junho", "05-01", "06-30"],
-        [4, "julho–agosto", "07-01", "08-31"],
-        [5, "setembro–outubro", "09-01", "10-31"],
-        [6, "novembro–dezembro", "11-01", "12-31"],
-      ] as const;
-      for (const [number, label, start, end] of periods) {
-        const inicio = `${requestedYear}-${start}`;
-        const fim = `${requestedYear}-${end}`;
-        const exists = mockApiData.ciclos.some(
-          (cycle) =>
-            cycle.municipalityId === municipalityId && cycle.inicio === inicio,
-        );
-        if (!exists) {
-          const today = new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "America/Recife",
-          }).format(new Date());
-          const status =
-            today >= inicio && today <= fim
-              ? "ATIVO"
-              : today > fim
-                ? "ENCERRADO"
-                : "PLANEJADO";
-          mockApiData.ciclos.push({
-            id: `${municipalityId}-ciclo-${requestedYear}-${number}`,
-            municipalityId,
-            nome: `${label} / ${requestedYear}`,
-            inicio,
-            fim,
-            atividades: [],
-            status,
-          } as unknown as (typeof mockApiData.ciclos)[number]);
-        }
-      }
-
-      const cycles = mockApiData.ciclos
-        .filter(
-          (cycle) =>
-            cycle.municipalityId === municipalityId &&
-            cycle.inicio.startsWith(`${requestedYear}-`),
-        )
-        .sort((left, right) => left.inicio.localeCompare(right.inicio));
+      const cycles = municipalCatalog.ensureCyclesForYear(
+        municipalityId,
+        requestedYear,
+      );
       return response.json({ data: cycles });
     },
   );
@@ -2298,7 +2170,7 @@ export function createApi(
       if (!cycleBelongsToMunicipality(cycleId, request.user!.municipalityId))
         return response.status(404).json({ error: "Ciclo não encontrado" });
       return response.json({
-        data: workflowMemoryStore.cycleActions(
+        data: workflowOperations.cycleActions(
           cycleId,
           request.user!.municipalityId,
         ),
@@ -2320,7 +2192,7 @@ export function createApi(
             message: "O fim deve ser posterior ao início.",
           },
         });
-      const cycle = workflowMemoryStore.createCycle(
+      const cycle = workflowOperations.createCycle(
         input,
         request.user!.municipalityId,
         request.user!.id,
@@ -2333,7 +2205,7 @@ export function createApi(
     requirePermission("planning:manage"),
     validateBody(cycleBodySchema.partial(), "Atualização de ciclo inválida."),
     (request, response) => {
-      const cycle = workflowMemoryStore.updateCycle(
+      const cycle = workflowOperations.updateCycle(
         String(request.params.id),
         request.body as Record<string, unknown>,
         request.user!.municipalityId,
@@ -2349,7 +2221,7 @@ export function createApi(
     "/v1/:municipalityId/planejamento/ciclos/:id/publicar",
     requirePermission("planning:manage"),
     (request, response) => {
-      const cycle = workflowMemoryStore.publishCycle(
+      const cycle = workflowOperations.publishCycle(
         String(request.params.id),
         request.user!.municipalityId,
       );
@@ -2372,13 +2244,13 @@ export function createApi(
       const input = request.body as z.infer<typeof cycleActionBodySchema>;
       const territoryId = input.territorioId ?? input.bairroId;
       const territory = territoryId
-        ? mockApiData.territorios.find(
+        ? catalogData.territorios.find(
             (item) =>
               item.id === territoryId && item.municipalityId === municipalityId,
           )
         : undefined;
       const ace = input.aceId
-        ? mockApiData.usuarios.find(
+        ? catalogData.usuarios.find(
             (item) =>
               item.id === input.aceId &&
               item.funcao === "CAMPO" &&
@@ -2393,7 +2265,7 @@ export function createApi(
         return response
           .status(404)
           .json({ error: "Território ou ACE não encontrado." });
-      const action = workflowMemoryStore.addCycleAction(
+      const action = workflowOperations.addCycleAction(
         cycleId,
         input,
         municipalityId,
@@ -2420,23 +2292,24 @@ export function createApi(
     (request, response) => {
       const municipalityId = request.user!.municipalityId;
       const allowedAceIds = new Set(
-        mockApiData.usuarios
+        catalogData.usuarios
           .filter(
             (user) => userInScope(request, user) && user.funcao === "CAMPO",
           )
           .map((user) => user.id),
       );
-      const events = mockLocationEvents.filter(
-        (event) =>
-          event.municipalityId === municipalityId &&
-          allowedAceIds.has(event.agentId),
-      );
+      const events = municipalCatalog
+        .locationEvents()
+        .filter(
+          (event) =>
+            event.municipalityId === municipalityId &&
+            allowedAceIds.has(event.agentId),
+        );
       return response.json({
         data: {
           municipalityId,
           events,
-          mapBounds:
-            mockMapBounds[municipalityId as keyof typeof mockMapBounds] ?? null,
+          mapBounds: municipalCatalog.mapBounds(municipalityId),
           origem: "MOCK_API",
         },
       });
@@ -2575,7 +2448,7 @@ export function createApi(
         ? Number(request.query.quarteirao)
         : undefined;
       const result = (
-        await listProperties.execute({
+        await propertyQueries.list.execute({
           search: String(request.query.busca ?? ""),
           block: Number.isFinite(block) ? block : undefined,
           municipalityId: request.user!.municipalityId,
@@ -2612,10 +2485,6 @@ export function createApi(
       response.setHeader("X-Page-Size", String(limit));
       return response.json({
         data: pageItems.map((property) => {
-          const mapPosition = mockPropertyMapPosition(
-            property.number,
-            request.user!.municipalityId,
-          );
           return {
             ...property,
             numero: property.number,
@@ -2628,7 +2497,7 @@ export function createApi(
             territorioVersaoId: "mock-v1",
             situacaoCadastral: "ATIVO",
             zona:
-              mockApiData.territorios.find(
+              catalogData.territorios.find(
                 (territory) =>
                   territory.nome === property.neighborhood &&
                   territory.municipalityId === request.user!.municipalityId,
@@ -2638,14 +2507,14 @@ export function createApi(
             lado: "NORTE",
             sequenciaPercurso: Number(property.number),
             coordenadas: {
-              latitude: mapPosition.latitude,
-              longitude: mapPosition.longitude,
-              origem: "CADASTRO_DEMO",
+              latitude: property.latitude,
+              longitude: property.longitude,
+              origem: "CADASTRO",
             },
-            pontoMapa: mapPosition.pontoMapa,
+            pontoMapa: property.pontoMapa,
             visitasPorCiclo: visitsByCycle.get(property.id) ?? {},
             ultimaVisita: normalizeVisit(
-              aceMemoryStore.latestVisit(
+              aceOperations.latestVisit(
                 property.id,
                 request.user!.municipalityId,
               ),
@@ -2659,7 +2528,7 @@ export function createApi(
     "/v1/:municipalityId/imoveis/:id",
     requirePermission("visits:read"),
     async (request, response) => {
-      const property = await getProperty.execute(
+      const property = await propertyQueries.get.execute(
         String(request.params.id),
         request.user!.municipalityId,
       );
@@ -2675,10 +2544,6 @@ export function createApi(
       ) {
         return response.status(404).json({ error: "Imóvel não encontrado" });
       }
-      const mapPosition = mockPropertyMapPosition(
-        property.number,
-        request.user!.municipalityId,
-      );
       return response.json({
         data: {
           ...property,
@@ -2695,17 +2560,17 @@ export function createApi(
           lado: "NORTE",
           sequenciaPercurso: Number(property.number),
           coordenadas: {
-            latitude: mapPosition.latitude,
-            longitude: mapPosition.longitude,
-            origem: "CADASTRO_DEMO",
+            latitude: property.latitude,
+            longitude: property.longitude,
+            origem: "CADASTRO",
           },
-          pontoMapa: mapPosition.pontoMapa,
+          pontoMapa: property.pontoMapa,
           visitasPorCiclo:
             visitIndexByPropertyAndCycle(request.user!.municipalityId).get(
               property.id,
             ) ?? {},
           ultimaVisita: normalizeVisit(
-            aceMemoryStore.latestVisit(
+            aceOperations.latestVisit(
               property.id,
               request.user!.municipalityId,
             ),
@@ -2745,7 +2610,7 @@ export function createApi(
           },
         });
       const operationUuid = headerKey ?? bodyKey ?? crypto.randomUUID();
-      const result = aceMemoryStore.createVisit(
+      const result = aceOperations.createVisit(
         { ...request.body, imovelId: property.id, operationUuid },
         request.user!.id,
         request.user!.municipalityId,
@@ -2783,7 +2648,7 @@ export function createApi(
       if (
         request.user?.role !== "AGENTE_CAMPO" &&
         requestedAceId &&
-        !mockApiData.usuarios.some(
+        !catalogData.usuarios.some(
           (user) =>
             user.id === requestedAceId &&
             user.funcao === "CAMPO" &&
@@ -2793,7 +2658,7 @@ export function createApi(
         return response.status(404).json({ error: "ACE não encontrado" });
       const propertyIds = await scopedPropertyIds(request);
       return response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .visits({
             aceId:
               request.user?.role === "AGENTE_CAMPO"
@@ -2842,7 +2707,7 @@ export function createApi(
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
       return response.json({
-        data: aceMemoryStore.occurrences(
+        data: aceOperations.occurrences(
           String(request.params.id),
           request.user!.municipalityId,
         ),
@@ -2861,7 +2726,7 @@ export function createApi(
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
       return response.status(201).json({
-        data: aceMemoryStore.createOccurrence(
+        data: aceOperations.createOccurrence(
           String(request.params.id),
           request.body,
           request.user!.municipalityId,
@@ -2899,7 +2764,7 @@ export function createApi(
               "A extensão do arquivo não corresponde ao tipo de imagem informado.",
           },
         });
-      const attachment = aceMemoryStore.createAttachment(
+      const attachment = aceOperations.createAttachment(
         String(request.params.id),
         {
           nome: input.nome,
@@ -2927,7 +2792,7 @@ export function createApi(
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
       return response.json({
-        data: aceMemoryStore.attachments(
+        data: aceOperations.attachments(
           String(request.params.id),
           request.user!.municipalityId,
         ),
@@ -2955,13 +2820,13 @@ export function createApi(
             : undefined;
       if (
         aceId &&
-        !mockApiData.usuarios.some(
+        !catalogData.usuarios.some(
           (user) => user.id === aceId && userInScope(request, user),
         )
       )
         return response.status(404).json({ error: "ACE não encontrado" });
       return response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .returns({
             aceId,
             propertyId: request.query.imovelId
@@ -2989,7 +2854,7 @@ export function createApi(
       if (!cycleBelongsToMunicipality(cycleId, request.user!.municipalityId))
         return response.status(404).json({ error: "Ciclo não encontrado" });
       return response.status(201).json({
-        data: aceMemoryStore.createReturn(
+        data: aceOperations.createReturn(
           { ...request.body, imovelId: property.id, cicloId: cycleId },
           request.user!.id,
           request.user!.municipalityId,
@@ -3008,7 +2873,7 @@ export function createApi(
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
       return response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .visitsByProperty(property.id, request.user!.municipalityId)
           .map((visit) => normalizeVisit(visit)),
       });
@@ -3025,7 +2890,7 @@ export function createApi(
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
       return response.json({
-        data: aceMemoryStore.returns({
+        data: aceOperations.returns({
           propertyId: property.id,
           municipalityId: request.user!.municipalityId,
         }),
@@ -3046,7 +2911,7 @@ export function createApi(
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       if (
-        !mockApiData.usuarios.some(
+        !catalogData.usuarios.some(
           (user) =>
             user.id === aceId &&
             user.funcao === "CAMPO" &&
@@ -3056,7 +2921,7 @@ export function createApi(
         return response.status(404).json({ error: "ACE não encontrado" });
       if (request.user?.role === "AGENTE_CAMPO" && aceId !== request.user.id)
         return response.status(404).json({ error: "ACE não encontrado" });
-      const visits = aceMemoryStore
+      const visits = aceOperations
         .visitsByAce(aceId, request.user!.municipalityId)
         .filter(
           (visit) =>
@@ -3067,7 +2932,7 @@ export function createApi(
         );
       const visited = new Set(visits.map((item) => item.imovelId)).size;
       const properties = (
-        await repository.list({
+        await propertyQueries.list.execute({
           assignedAceId: aceId,
           municipalityId: request.user!.municipalityId,
         })
@@ -3086,7 +2951,7 @@ export function createApi(
           atribuidos,
           pendentes: Math.max(0, atribuidos - visited),
           cobertura: atribuidos ? Math.round((visited / atribuidos) * 100) : 0,
-          retornos: aceMemoryStore.returns({
+          retornos: aceOperations.returns({
             aceId,
             cicloId,
             municipalityId: request.user!.municipalityId,
@@ -3123,7 +2988,7 @@ export function createApi(
         );
         return `${thursday.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
       };
-      const visits = aceMemoryStore
+      const visits = aceOperations
         .visitsByAce(aceId, request.user!.municipalityId)
         .filter((visit) => {
           if (visit.aceId !== request.user!.id) return false;
@@ -3134,7 +2999,7 @@ export function createApi(
           return true;
         });
       const properties = (
-        await repository.list({
+        await propertyQueries.list.execute({
           assignedAceId: aceId,
           municipalityId: request.user!.municipalityId,
         })
@@ -3148,7 +3013,7 @@ export function createApi(
           municipalityId: request.user!.municipalityId,
           aceId,
           visitas: visits,
-          retornos: aceMemoryStore.returns({
+          retornos: aceOperations.returns({
             aceId,
             cicloId,
             municipalityId: request.user!.municipalityId,
@@ -3164,7 +3029,7 @@ export function createApi(
     requirePermission("visits:read"),
     async (request, response) => {
       const aceId = String(request.params.id);
-      const ace = mockApiData.usuarios.find(
+      const ace = catalogData.usuarios.find(
         (user) =>
           user.id === aceId &&
           user.funcao === "CAMPO" &&
@@ -3175,7 +3040,7 @@ export function createApi(
       if (request.user?.role === "AGENTE_CAMPO" && aceId !== request.user.id)
         return response.status(404).json({ error: "ACE não encontrado" });
       const assignedProperties = (
-        await listProperties.execute({
+        await propertyQueries.list.execute({
           assignedAceId: aceId,
           municipalityId: request.user!.municipalityId,
         })
@@ -3189,7 +3054,7 @@ export function createApi(
       const properties = assignedProperties
         .map((property) => ({
           property,
-          latestVisit: aceMemoryStore.latestVisit(
+          latestVisit: aceOperations.latestVisit(
             property.id,
             request.user!.municipalityId,
           ),
@@ -3252,7 +3117,7 @@ export function createApi(
           },
         });
       const operationUuid = headerKey ?? bodyKey ?? crypto.randomUUID();
-      const result = aceMemoryStore.synchronize(
+      const result = aceOperations.synchronize(
         operationUuid,
         {
           ...request.body,
@@ -3280,7 +3145,7 @@ export function createApi(
     "/v1/:municipalityId/sincronizacao/:operationUuid",
     requirePermission("visits:read"),
     (request, response) => {
-      const record = aceMemoryStore.synchronization(
+      const record = aceOperations.synchronization(
         String(request.params.operationUuid),
         request.user!.municipalityId,
       );
@@ -3294,7 +3159,7 @@ export function createApi(
     requirePermission("visits:read"),
     (request, response) =>
       response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .synchronizations(request.user!.municipalityId)
           .filter((record) => synchronizationInScope(request, record)),
         municipalityId: request.user!.municipalityId,
@@ -3306,7 +3171,7 @@ export function createApi(
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
       return response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .visits({ municipalityId: request.user!.municipalityId })
           .filter(
             (visit) =>
@@ -3323,7 +3188,7 @@ export function createApi(
     validateBody(manualFormBodySchema, "Ficha manual inválida."),
     async (request, response) => {
       const input = request.body as z.infer<typeof manualFormBodySchema>;
-      const ace = mockApiData.usuarios.find(
+      const ace = catalogData.usuarios.find(
         (user) =>
           user.id === input.aceId &&
           user.funcao === "CAMPO" &&
@@ -3339,7 +3204,7 @@ export function createApi(
       )
         return response.status(404).json({ error: "Ciclo não encontrado." });
       const operationUuid = input.operationUuid ?? crypto.randomUUID();
-      const result = aceMemoryStore.createVisit(
+      const result = aceOperations.createVisit(
         {
           ...input,
           imovelId: property.id,
@@ -3371,7 +3236,7 @@ export function createApi(
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
       return response.json({
-        data: aceMemoryStore
+        data: aceOperations
           .visits({ municipalityId: request.user!.municipalityId })
           .filter(
             (visit) =>
@@ -3398,7 +3263,7 @@ export function createApi(
     requirePermission("maps:read"),
     (request, response) =>
       response.json({
-        data: mockApiData.usuarios
+        data: catalogData.usuarios
           .filter((user) => userInScope(request, user))
           .map((user, index) => ({
             municipalityId: user.municipalityId,
@@ -3416,7 +3281,7 @@ export function createApi(
     requirePermission("laboratory:read"),
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
-      const sample = mockApiData.amostras.find(
+      const sample = catalogData.amostras.find(
         (item) =>
           item.id === request.params.id &&
           item.municipalityId === request.user!.municipalityId &&
@@ -3436,7 +3301,7 @@ export function createApi(
     validateBody(sampleReceiptBodySchema, "Recebimento de amostra inválido."),
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
-      const sample = mockApiData.amostras.find(
+      const sample = catalogData.amostras.find(
         (item) =>
           item.id === request.params.id &&
           item.municipalityId === request.user!.municipalityId &&
@@ -3445,7 +3310,7 @@ export function createApi(
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada." });
       const input = request.body as z.infer<typeof sampleReceiptBodySchema>;
-      const result = workflowMemoryStore.receiveSample(
+      const result = workflowOperations.receiveSample(
         sample.id,
         request.user!.municipalityId,
         request.user!.id,
@@ -3467,7 +3332,7 @@ export function createApi(
     validateBody(sampleAnalysisBodySchema, "Início da análise inválido."),
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
-      const sample = mockApiData.amostras.find(
+      const sample = catalogData.amostras.find(
         (item) =>
           item.id === request.params.id &&
           item.municipalityId === request.user!.municipalityId &&
@@ -3475,7 +3340,7 @@ export function createApi(
       );
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada." });
-      const result = workflowMemoryStore.startSampleAnalysis(
+      const result = workflowOperations.startSampleAnalysis(
         sample.id,
         request.user!.municipalityId,
         request.user!.id,
@@ -3497,7 +3362,7 @@ export function createApi(
     async (request, response) => {
       const input = request.body as z.infer<typeof sampleResultBodySchema>;
       const propertyIds = await scopedPropertyIds(request);
-      const sample = mockApiData.amostras.find(
+      const sample = catalogData.amostras.find(
         (item) =>
           item.id === request.params.id &&
           item.municipalityId === request.user!.municipalityId &&
@@ -3505,7 +3370,7 @@ export function createApi(
       );
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada" });
-      const result = workflowMemoryStore.completeSampleAnalysis(
+      const result = workflowOperations.completeSampleAnalysis(
         sample.id,
         request.user!.municipalityId,
         request.user!.id,
