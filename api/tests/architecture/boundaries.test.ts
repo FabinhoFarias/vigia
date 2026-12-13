@@ -31,10 +31,49 @@ test("domain, application e server não importam adapters concretos mockados", a
   for (const file of files) {
     const source = await readFile(file, "utf8");
     for (const match of source.matchAll(
-      /(?:from\s*["']([^"']+)["']|import\s*["']([^"']+)["'])/g,
+      /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g,
     )) {
-      const dependency = match[1] ?? match[2] ?? "";
+      const dependency = match[1] ?? "";
       if (prohibited.test(dependency))
+        violations.push(`${file}: ${dependency}`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("ports têm um único local canônico, separados em entrada e saída", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const portsRoot = path.join(root, "backend/application/ports");
+  const entries = await readdir(portsRoot, { withFileTypes: true });
+  assert.deepEqual(
+    entries.filter((entry) => entry.isFile()).map((entry) => entry.name),
+    [],
+    "mantenha os contratos apenas em inbound/ ou outbound/",
+  );
+});
+
+test("somente composition instancia os adapters mockados concretos", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const backendFiles = await sourceFiles(path.join(root, "backend"));
+  const candidateFiles = backendFiles.filter(
+    (file) =>
+      !file.includes(`${path.sep}adapters${path.sep}`) &&
+      !file.includes(`${path.sep}composition${path.sep}`),
+  );
+  const violations: string[] = [];
+  for (const file of candidateFiles) {
+    const source = await readFile(file, "utf8");
+    for (const match of source.matchAll(
+      /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g,
+    )) {
+      const dependency = match[1] ?? "";
+      if (dependency.includes("adapters/outbound/mock"))
         violations.push(`${file}: ${dependency}`);
     }
   }

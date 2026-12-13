@@ -1,0 +1,329 @@
+import type { TransactionPort } from "../../backend/application/ports/outbound/transaction-port";
+import {
+  relationalEntityNames,
+  relationalForeignKeys,
+  relationalUniqueKeys,
+  type RelationalEntityName,
+} from "./relational-model";
+
+export type RelationalRow = Record<string, unknown> & {
+  id: string;
+  prefeitura_id: string;
+};
+export type RelationalSeed = Partial<
+  Record<RelationalEntityName, RelationalRow[]>
+>;
+export type RelationalFilters = Record<string, unknown>;
+
+export class PersistenceConstraintError extends Error {
+  constructor(
+    message: string,
+    readonly code:
+      | "PERSISTENCE_TENANT_REQUIRED"
+      | "PERSISTENCE_TENANT_MISMATCH"
+      | "PERSISTENCE_FK_CONFLICT"
+      | "PERSISTENCE_UNIQUE_CONFLICT"
+      | "PERSISTENCE_NOT_FOUND"
+      | "PERSISTENCE_DELETE_RESTRICTED",
+    readonly statusCode: 404 | 409,
+  ) {
+    super(message);
+    this.name = "PersistenceConstraintError";
+  }
+}
+
+function emptyCollections(): Record<
+  RelationalEntityName,
+  Map<string, RelationalRow>
+> {
+  return Object.fromEntries(
+    relationalEntityNames.map((name) => [
+      name,
+      new Map<string, RelationalRow>(),
+    ]),
+  ) as Record<RelationalEntityName, Map<string, RelationalRow>>;
+}
+
+/** Banco relacional volátil com cópia defensiva, escopo municipal e constraints. */
+export class RelationalMemoryDatabase implements TransactionPort {
+  private tables = emptyCollections();
+  private transactionQueue: Promise<void> = Promise.resolve();
+  private currentRevision = 0;
+
+  /** Revisão para invalidar projeções derivadas após uma gravação. */
+  get revision() {
+    return this.currentRevision;
+  }
+
+  constructor(seed: RelationalSeed = {}) {
+    this.loadSeed(seed);
+    this.validateAll();
+  }
+
+  private loadSeed(seed: RelationalSeed) {
+    for (const table of relationalEntityNames)
+      for (const input of seed[table] ?? []) {
+        this.requireTenant(input.prefeitura_id);
+        if (!input.id || typeof input.id !== "string")
+          throw new PersistenceConstraintError(
+            `A tabela ${table} exige uma chave id textual.`,
+            "PERSISTENCE_UNIQUE_CONFLICT",
+            409,
+          );
+        if (this.tables[table].has(input.id))
+          throw this.uniqueError(table, "id");
+        this.tables[table].set(input.id, structuredClone(input));
+      }
+  }
+
+  private requireTenant(prefeituraId: string) {
+    if (typeof prefeituraId !== "string" || prefeituraId.trim() === "")
+      throw new PersistenceConstraintError(
+        "Toda operação de persistência exige o identificador da prefeitura.",
+        "PERSISTENCE_TENANT_REQUIRED",
+        409,
+      );
+  }
+
+  private scopedRow(
+    table: RelationalEntityName,
+    id: string,
+    prefeituraId: string,
+  ) {
+    this.requireTenant(prefeituraId);
+    const row = this.tables[table].get(id);
+    return row?.prefeitura_id === prefeituraId ? row : undefined;
+  }
+
+  findById<T extends RelationalRow = RelationalRow>(
+    table: RelationalEntityName,
+    id: string,
+    prefeituraId: string,
+  ): T | null {
+    const row = this.scopedRow(table, id, prefeituraId);
+    return row ? (structuredClone(row) as T) : null;
+  }
+
+  findMany<T extends RelationalRow = RelationalRow>(
+    table: RelationalEntityName,
+    prefeituraId: string,
+    filters: RelationalFilters = {},
+  ): T[] {
+    this.requireTenant(prefeituraId);
+    return [...this.tables[table].values()]
+      .filter(
+        (row) =>
+          row.prefeitura_id === prefeituraId &&
+          Object.entries(filters).every(([field, value]) =>
+            Array.isArray(value)
+              ? value.includes(row[field])
+              : row[field] === value,
+          ),
+      )
+      .map((row) => structuredClone(row) as T);
+  }
+
+  insert<T extends RelationalRow>(
+    table: RelationalEntityName,
+    prefeituraId: string,
+    input: T,
+  ): T {
+    this.requireTenant(prefeituraId);
+    if (input.prefeitura_id !== prefeituraId)
+      throw new PersistenceConstraintError(
+        "O registro não pertence à prefeitura da operação.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
+    const candidate = structuredClone(input);
+    if (this.tables[table].has(candidate.id))
+      throw this.uniqueError(table, "id");
+    this.validateRow(table, candidate);
+    this.tables[table].set(candidate.id, candidate);
+    this.currentRevision += 1;
+    return structuredClone(candidate);
+  }
+
+  update<T extends RelationalRow>(
+    table: RelationalEntityName,
+    id: string,
+    prefeituraId: string,
+    changes: Partial<T>,
+  ): T {
+    const existing = this.scopedRow(table, id, prefeituraId);
+    if (!existing)
+      throw new PersistenceConstraintError(
+        "O registro não foi encontrado para a prefeitura informada.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (
+      (changes.id !== undefined && changes.id !== id) ||
+      (changes.prefeitura_id !== undefined &&
+        changes.prefeitura_id !== prefeituraId)
+    )
+      throw new PersistenceConstraintError(
+        "A chave e a prefeitura do registro são imutáveis.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
+    const candidate = {
+      ...structuredClone(existing),
+      ...structuredClone(changes),
+      id,
+      prefeitura_id: prefeituraId,
+    } as T;
+    this.validateRow(table, candidate, id);
+    this.tables[table].set(id, candidate);
+    this.currentRevision += 1;
+    return structuredClone(candidate);
+  }
+
+  delete(
+    table: RelationalEntityName,
+    id: string,
+    prefeituraId: string,
+  ): boolean {
+    const existing = this.scopedRow(table, id, prefeituraId);
+    if (!existing) return false;
+    const reference = relationalForeignKeys.find(
+      (foreignKey) =>
+        foreignKey.target === table &&
+        [...this.tables[foreignKey.table].values()].some(
+          (row) =>
+            row.prefeitura_id === prefeituraId && row[foreignKey.field] === id,
+        ),
+    );
+    if (reference)
+      throw new PersistenceConstraintError(
+        `O registro ainda é referenciado por ${reference.table}.${reference.field}.`,
+        "PERSISTENCE_DELETE_RESTRICTED",
+        409,
+      );
+    const deleted = this.tables[table].delete(id);
+    if (deleted) this.currentRevision += 1;
+    return deleted;
+  }
+
+  async execute<T>(operation: () => T | Promise<T>): Promise<T> {
+    let release!: () => void;
+    const previous = this.transactionQueue;
+    this.transactionQueue = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await previous;
+    const snapshot = this.snapshot();
+    const revision = this.currentRevision;
+    try {
+      return await operation();
+    } catch (error) {
+      this.tables = snapshot;
+      this.currentRevision = revision;
+      throw error;
+    } finally {
+      release();
+    }
+  }
+
+  private snapshot() {
+    const snapshot = emptyCollections();
+    for (const table of relationalEntityNames)
+      for (const [id, row] of this.tables[table])
+        snapshot[table].set(id, structuredClone(row));
+    return snapshot;
+  }
+
+  private validateAll() {
+    const uniqueValues = new Map<string, Set<string>>();
+    for (const table of relationalEntityNames) {
+      for (const row of this.tables[table].values()) {
+        this.requireTenant(row.prefeitura_id);
+        for (const foreignKey of relationalForeignKeys) {
+          if (foreignKey.table !== table) continue;
+          const targetId = row[foreignKey.field];
+          if (targetId === null || targetId === undefined || targetId === "") {
+            if (foreignKey.optional) continue;
+            throw new PersistenceConstraintError(
+              `A referência ${table}.${foreignKey.field} é obrigatória.`,
+              "PERSISTENCE_FK_CONFLICT",
+              409,
+            );
+          }
+          const target = this.tables[foreignKey.target].get(String(targetId));
+          if (!target || target.prefeitura_id !== row.prefeitura_id)
+            throw new PersistenceConstraintError(
+              `A referência ${table}.${foreignKey.field} não existe na mesma prefeitura.`,
+              "PERSISTENCE_FK_CONFLICT",
+              409,
+            );
+        }
+        for (const fields of relationalUniqueKeys[table] ?? []) {
+          const values = fields.map((field) => row[field]);
+          if (
+            values.some(
+              (value) => value === null || value === undefined || value === "",
+            )
+          )
+            continue;
+          const indexName = `${table}:${fields.join("+")}`;
+          const key = JSON.stringify([row.prefeitura_id, ...values]);
+          const seen = uniqueValues.get(indexName) ?? new Set<string>();
+          if (seen.has(key)) throw this.uniqueError(table, fields.join("+"));
+          seen.add(key);
+          uniqueValues.set(indexName, seen);
+        }
+      }
+    }
+  }
+
+  private validateRow(
+    table: RelationalEntityName,
+    row: RelationalRow,
+    ignoreId?: string,
+  ) {
+    this.requireTenant(row.prefeitura_id);
+    for (const foreignKey of relationalForeignKeys) {
+      if (foreignKey.table !== table) continue;
+      const targetId = row[foreignKey.field];
+      if (targetId === null || targetId === undefined || targetId === "") {
+        if (foreignKey.optional) continue;
+        throw new PersistenceConstraintError(
+          `A referência ${table}.${foreignKey.field} é obrigatória.`,
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
+      }
+      const target = this.tables[foreignKey.target].get(String(targetId));
+      if (!target || target.prefeitura_id !== row.prefeitura_id)
+        throw new PersistenceConstraintError(
+          `A referência ${table}.${foreignKey.field} não existe na mesma prefeitura.`,
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
+    }
+    for (const fields of relationalUniqueKeys[table] ?? []) {
+      const values = fields.map((field) => row[field]);
+      if (
+        values.some(
+          (value) => value === null || value === undefined || value === "",
+        )
+      )
+        continue;
+      const duplicate = [...this.tables[table].values()].find(
+        (other) =>
+          other.id !== ignoreId &&
+          other.prefeitura_id === row.prefeitura_id &&
+          fields.every((field, index) => other[field] === values[index]),
+      );
+      if (duplicate) throw this.uniqueError(table, fields.join("+"));
+    }
+  }
+
+  private uniqueError(table: RelationalEntityName, key: string) {
+    return new PersistenceConstraintError(
+      `Já existe um registro em ${table} com a chave única ${key}.`,
+      "PERSISTENCE_UNIQUE_CONFLICT",
+      409,
+    );
+  }
+}

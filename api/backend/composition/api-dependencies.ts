@@ -41,7 +41,7 @@ export function createInMemoryDependencies(
   const database = createMockDatabase(seed.database);
   const propertyRepository = new MockPropertyRepository(database);
   const identityProvider = new MockIdentityProvider(database);
-  const aceRepository = new InMemoryAceOperationsRepository(seed.ace);
+  const aceRepository = new InMemoryAceOperationsRepository(seed.ace, database);
   const workflowRepository = new MockWorkflowRepository(
     database,
     seed.workflow,

@@ -82,7 +82,7 @@ export interface AceOperations {
   upsertAssignment(
     payload: Record<string, unknown>,
     municipalityId: string,
-  ): OperationalRecord;
+  ): OperationalRecord | Promise<OperationalRecord>;
   assignments(
     aceId: string | undefined,
     municipalityId: string,

@@ -1862,7 +1862,9 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
-          imovelId: "property-1",
+          // O teste de atribuições anterior move o quarteirão 1 para u-5.
+          // O imóvel 100 permanece no setor atribuído ao ACE u-4.
+          imovelId: "property-100",
           cicloId: "ciclo-2026-6",
         }),
       },
@@ -1975,7 +1977,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
-          imovelId: "property-1",
+          imovelId: "property-100",
           motivo: "FECHADO",
           cicloId: "ciclo-2026-6",
         }),
@@ -2021,8 +2023,8 @@ describe("VIGIA+ API — segurança e contratos", () => {
       method: "POST",
       body: JSON.stringify({
         nome: "Ciclo de demonstração da API",
-        inicio: "2026-11-01",
-        fim: "2026-12-31",
+        inicio: "2027-01-01",
+        fim: "2027-02-28",
         modalidades: ["LI", "T"],
       }),
     });
@@ -2030,6 +2032,20 @@ describe("VIGIA+ API — segurança e contratos", () => {
     const cycleBody = (await cycleResponse.json()) as {
       data: { id: string };
     };
+    const duplicateCycle = await request("/v1/planejamento/ciclos", {
+      method: "POST",
+      body: JSON.stringify({
+        nome: "Ciclo duplicado",
+        inicio: "2027-01-01",
+        fim: "2027-02-28",
+        modalidades: ["LI"],
+      }),
+    });
+    assert.equal(duplicateCycle.status, 409);
+    assert.equal(
+      ((await duplicateCycle.json()) as { error: { code: string } }).error.code,
+      "PERSISTENCE_UNIQUE_CONFLICT",
+    );
     const actionResponse = await request(
       `/v1/planejamento/ciclos/${cycleBody.data.id}/acoes`,
       {

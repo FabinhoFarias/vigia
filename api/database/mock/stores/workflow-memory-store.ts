@@ -51,6 +51,13 @@ export class InMemoryWorkflowOperationsStore implements WorkflowRepository {
       criadoEm: new Date().toISOString(),
       origem: "MOCK",
     };
+    this.database.relational.insert("ciclo", municipalityId, {
+      id: cycle.id,
+      prefeitura_id: municipalityId,
+      periodo_inicio: String(values.inicio),
+      periodo_fim: String(values.fim),
+      status: cycle.status,
+    });
     this.database.api.ciclos.push(
       cycle as unknown as (typeof this.database.api.ciclos)[number],
     );
@@ -63,6 +70,10 @@ export class InMemoryWorkflowOperationsStore implements WorkflowRepository {
   ) {
     const cycle = this.findCycle(cycleId, municipalityId);
     if (!cycle || cycle.status === "ENCERRADO") return null;
+    this.database.relational.update("ciclo", cycleId, municipalityId, {
+      periodo_inicio: String(values.inicio ?? cycle.inicio),
+      periodo_fim: String(values.fim ?? cycle.fim),
+    });
     Object.assign(cycle, values, { atualizadoEm: new Date().toISOString() });
     return cycle;
   }
@@ -71,6 +82,9 @@ export class InMemoryWorkflowOperationsStore implements WorkflowRepository {
     if (!cycle || cycle.status === "ENCERRADO") return null;
     cycle.status = "ATIVO";
     Object.assign(cycle, { publicadoEm: new Date().toISOString() });
+    this.database.relational.update("ciclo", cycleId, municipalityId, {
+      status: cycle.status,
+    });
     return cycle;
   }
   addCycleAction(

@@ -9,7 +9,7 @@
     "web:dev": "next dev",
     "api:dev": "npm --prefix api run dev",
     "api:start": "npm --prefix api run start",
-    "build": "npm run api:docs:generate && next build && node scripts/update-progress.js",
+    "build": "next build && node scripts/update-progress.js",
     "api:docs:generate": "node api/scripts/gerar-documentacao-openapi.mjs",
     "start": "next start",
     "lint": "node scripts/quality.mjs lint",
@@ -45,10 +45,16 @@
     "count-lines": "rg --files --hidden -0 -g !node_modules -g !.next -g !.git | xargs -0 wc -l",
     "test": "node scripts/quality.mjs test"
   },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "unrs-resolver@1.12.2": true
+  },
   "dependencies": {
+    "@fastify/express": "^4.0.14",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
+    "fastify": "^5.12.9",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "0.468.0",

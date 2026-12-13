@@ -1,6 +1,6 @@
 # VIGIA+ API
 
-Esta pasta contém a implementação executável da API e pode ser copiada para um repositório independente. O servidor Express, a lógica de aplicação, o domínio, os adaptadores mockados, o contrato OpenAPI e os testes HTTP ficam juntos aqui. A API não importa componentes ou módulos do front-end.
+Esta pasta contém a implementação executável da API e pode ser copiada para um repositório independente. A borda HTTP usa Fastify, a aplicação e o domínio são independentes do transporte, e os adaptadores mockados, contrato OpenAPI e testes ficam juntos aqui. As rotas Express existentes são hospedadas temporariamente por `@fastify/express` enquanto são migradas. A API não importa componentes ou módulos do front-end.
 
 ## Estrutura
 
@@ -16,7 +16,7 @@ api/
 │   ├── mock/              # fixtures e stores demonstrativos
 │   ├── prisma/            # futura persistência
 │   └── schema/            # catálogo lógico gerado do PUML
-├── server/                # adapter Express HTTP e composição atual
+├── server/                # adapter Fastify e rotas Express legadas em migração
 ├── tests/                 # testes de API, repositórios e contrato OpenAPI
 ├── docs/                  # documentação funcional e de governança
 ├── openapi-v1.json        # contrato HTTP
@@ -25,11 +25,13 @@ api/
 └── package.json           # dependências e comandos independentes
 ```
 
-Os casos de uso extraídos dependem de contratos em `backend/application/ports/outbound`. As implementações ficam em `backend/adapters/outbound/mock` e consultam as fixtures em `database/mock`. `backend/composition/api-plugin.ts` compõe plugins de infraestrutura, e `createApiWithPlugins` permite construir uma instância escolhendo essas implementações. O Express é o adapter de entrada e pode ser trocado sem levar regras de domínio junto.
+Os casos de uso extraídos dependem de contratos em `backend/application/ports/outbound`. As implementações ficam em `backend/adapters/outbound/mock` e consultam as fixtures em `database/mock`. `backend/composition/api-plugin.ts` compõe plugins de infraestrutura, e `createApiWithPlugins` permite construir uma instância escolhendo essas implementações. `buildApp(dependencies)` cria a borda Fastify e permite testes com `inject`; os handlers Express existentes estão em migração e permanecem fora do domínio e da aplicação.
 
 O modelo lógico em `docs/arquitetura/banco/modelo_completo.puml` e o catálogo em `database/schema/modelo-relacional.json` são referências documentais. Eles não geram código executável. O domínio é mantido manualmente por contexto, com entidades comportamentais e regras independentes do banco; veja [`backend/README.md`](backend/README.md). A modelagem laboratorial permanece em standby até validação do protocolo.
 
 **Estado atual:** o domínio executável está separado por contextos e os adapters mock são injetados pela composição. O PUML e seu snapshot relacional são documentais; a camada de domínio não é regenerada. As regras comportamentais implementadas têm testes unitários próprios, mas isso não significa que cada tabela do DER tenha uma entidade runtime: projeções de leitura usam tipos `*Record`, e o contexto laboratorial permanece em standby.
+
+O mock relacional executável (`database/mock/relational-memory-database.ts`) já é criado no composition root e é usado pelo repositório de imóveis para ler os dados cadastrais, territórios, ciclos, planejamentos e atribuições. A alteração de atribuição por quarteirão atualiza a tabela relacional dentro de uma operação transacional em memória; criação, edição e publicação de ciclo mantêm a tabela `ciclo` alinhada ao catálogo. O restante dos fluxos ainda usa stores mockados próprios. Tudo é volátil e reiniciar o processo restaura os seeds; isto prepara e exercita contratos relacionais, mas não equivale a PostgreSQL ou persistência de produção.
 
 ## Executar em um repositório separado
 

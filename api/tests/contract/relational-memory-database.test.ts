@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+  PersistenceConstraintError,
+  RelationalMemoryDatabase,
+} from "../../database/mock/relational-memory-database";
+
+function makeDatabase() {
+  return new RelationalMemoryDatabase({
+    plataforma: [
+      { id: "platform-a", prefeitura_id: "pref-a" },
+      { id: "platform-b", prefeitura_id: "pref-b" },
+    ],
+    municipio: [
+      { id: "city-a", prefeitura_id: "pref-a", codigo_ibge: "000001" },
+      { id: "city-b", prefeitura_id: "pref-b", codigo_ibge: "000002" },
+    ],
+    prefeitura: [
+      {
+        id: "pref-a",
+        prefeitura_id: "pref-a",
+        plataforma_id: "platform-a",
+        municipio_id: "city-a",
+      },
+      {
+        id: "pref-b",
+        prefeitura_id: "pref-b",
+        plataforma_id: "platform-b",
+        municipio_id: "city-b",
+      },
+    ],
+    bairro: [
+      {
+        id: "neighborhood-a",
+        prefeitura_id: "pref-a",
+        municipio_id: "city-a",
+        codigo: "CENTRO",
+      },
+      {
+        id: "neighborhood-b",
+        prefeitura_id: "pref-b",
+        municipio_id: "city-b",
+        codigo: "CENTRO",
+      },
+    ],
+  });
+}
+
+function assertCode(
+  operation: () => unknown,
+  code: PersistenceConstraintError["code"],
+) {
+  assert.throws(
+    operation,
+    (error) =>
+      error instanceof PersistenceConstraintError && error.code === code,
+  );
+}
+
+function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
+  test("filtra toda leitura pela prefeitura", () => {
+    const database = factory();
+    assert.equal(database.findById("bairro", "neighborhood-a", "pref-b"), null);
+    assert.deepEqual(
+      database.findMany("bairro", "pref-b").map((row) => row.id),
+      ["neighborhood-b"],
+    );
+  });
+
+  test("devolve cópias e não permite mutação por referência", () => {
+    const database = factory();
+    const row = database.findById("bairro", "neighborhood-a", "pref-a");
+    assert.ok(row);
+    row.codigo = "ALTERADO";
+    assert.equal(
+      database.findById("bairro", "neighborhood-a", "pref-a")?.codigo,
+      "CENTRO",
+    );
+    const saved = database.update("bairro", "neighborhood-a", "pref-a", {
+      nome: "Centro",
+    });
+    saved.nome = "Fora do banco";
+    assert.equal(
+      database.findById("bairro", "neighborhood-a", "pref-a")?.nome,
+      "Centro",
+    );
+  });
+
+  test("rejeita referência inexistente ou de outra prefeitura", () => {
+    const database = factory();
+    assertCode(
+      () =>
+        database.insert("bairro", "pref-a", {
+          id: "bad-fk",
+          prefeitura_id: "pref-a",
+          municipio_id: "city-b",
+        }),
+      "PERSISTENCE_FK_CONFLICT",
+    );
+    assertCode(
+      () =>
+        database.insert("bairro", "pref-a", {
+          id: "wrong-tenant",
+          prefeitura_id: "pref-b",
+          municipio_id: "city-a",
+        }),
+      "PERSISTENCE_TENANT_MISMATCH",
+    );
+  });
+
+  test("aplica unicidade por prefeitura", () => {
+    const database = factory();
+    assertCode(
+      () =>
+        database.insert("bairro", "pref-a", {
+          id: "duplicate",
+          prefeitura_id: "pref-a",
+          municipio_id: "city-a",
+          codigo: "CENTRO",
+        }),
+      "PERSISTENCE_UNIQUE_CONFLICT",
+    );
+    assert.doesNotThrow(() =>
+      database.insert("bairro", "pref-b", {
+        id: "other-tenant-code",
+        prefeitura_id: "pref-b",
+        municipio_id: "city-b",
+        codigo: "BAIRRO-2",
+      }),
+    );
+  });
+
+  test("rollback restaura todas as tabelas após erro", async () => {
+    const database = factory();
+    await assert.rejects(
+      database.execute(async () => {
+        database.insert("bairro", "pref-a", {
+          id: "temporary",
+          prefeitura_id: "pref-a",
+          municipio_id: "city-a",
+          codigo: "TEMP",
+        });
+        await Promise.resolve();
+        throw new Error("forçar rollback");
+      }),
+      /forçar rollback/,
+    );
+    assert.equal(database.findById("bairro", "temporary", "pref-a"), null);
+  });
+
+  test("impede remoção de registro ainda referenciado", () => {
+    const database = factory();
+    assertCode(
+      () => database.delete("municipio", "city-a", "pref-a"),
+      "PERSISTENCE_DELETE_RESTRICTED",
+    );
+  });
+}
+
+describe("contrato de repositórios relacionais in-memory", () => {
+  runRepositoryContractTests(makeDatabase);
+});

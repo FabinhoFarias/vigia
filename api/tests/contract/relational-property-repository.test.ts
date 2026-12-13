@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { MockPropertyRepository } from "../../backend/adapters/outbound/mock/mock-property-repository";
+import { InMemoryAceOperationsRepository } from "../../backend/adapters/outbound/mock/mock-ace-operations-repository";
+import { createMockDatabase } from "../../database/mock/create-mock-database";
+
+test("repositório de imóveis consulta as tabelas relacionais e monta a projeção", async () => {
+  const database = createMockDatabase();
+  const repository = new MockPropertyRepository(database);
+  const fixture = database.properties.find(
+    (property) =>
+      property.municipalityId === "lagoa-de-itaenga" &&
+      property.assignedAceId !== null,
+  );
+  assert.ok(fixture);
+
+  const row = database.relational.findById(
+    "imovel",
+    fixture.id,
+    "lagoa-de-itaenga",
+  );
+  assert.ok(row);
+  const version = database.relational.findMany(
+    "versao_cadastro_imovel",
+    "lagoa-de-itaenga",
+    { imovel_id: fixture.id },
+  )[0];
+  assert.ok(version);
+  database.relational.update(
+    "versao_cadastro_imovel",
+    version.id,
+    "lagoa-de-itaenga",
+    { numero: "9999" },
+  );
+
+  // A lista antiga é apenas a origem do seed; consultas não a leem depois.
+  database.properties.splice(0, database.properties.length);
+  const property = await repository.findById(fixture.id, "lagoa-de-itaenga");
+  assert.ok(property);
+  assert.equal(property.number, "9999");
+  assert.equal(property.street, fixture.street);
+  assert.equal(property.neighborhood, fixture.neighborhood);
+  assert.equal(property.block, fixture.block);
+  assert.equal(property.sector, fixture.sector);
+  assert.equal(property.assignedAceId, fixture.assignedAceId);
+});
+
+test("alterar uma atribuição atualiza a projeção relacional de imóveis", async () => {
+  const database = createMockDatabase();
+  const properties = new MockPropertyRepository(database);
+  const assignments = new InMemoryAceOperationsRepository({}, database);
+  const before = await properties.list({
+    municipalityId: "lagoa-de-itaenga",
+    block: 1,
+  });
+  assert.ok(before.length > 0);
+  assert.ok(before.some((property) => property.assignedAceId === "u-4"));
+
+  await assignments.upsertAssignment(
+    {
+      quarteiraoId: "quarteirao-1",
+      aceId: "u-10",
+      cicloId: "ciclo-2026-6",
+    },
+    "lagoa-de-itaenga",
+  );
+
+  const after = await properties.list({
+    municipalityId: "lagoa-de-itaenga",
+    block: 1,
+  });
+  assert.ok(after.length > 0);
+  assert.ok(after.every((property) => property.assignedAceId === "u-10"));
+  const recifeBefore = await properties.list({
+    municipalityId: "recife",
+    block: 1,
+  });
+  assert.ok(
+    database.relational
+      .findMany("planejamento", "lagoa-de-itaenga", {
+        ciclo_id: "ciclo-2026-6",
+      })
+      .some((planning) =>
+        database.relational
+          .findMany("atribuicao", "lagoa-de-itaenga", {
+            planejamento_id: planning.id,
+          })
+          .some((assignment) => assignment.responsavel_id === "vinculo:u-10"),
+      ),
+  );
+
+  await assignments.upsertAssignment(
+    {
+      quarteiraoId: "quarteirao-1",
+      aceId: null,
+      cicloId: "ciclo-2026-6",
+    },
+    "lagoa-de-itaenga",
+  );
+  const cleared = await properties.list({
+    municipalityId: "lagoa-de-itaenga",
+    block: 1,
+  });
+  assert.ok(cleared.every((property) => property.assignedAceId === null));
+  assert.deepEqual(
+    await properties.list({ municipalityId: "recife", block: 1 }),
+    recifeBefore,
+  );
+});
+
+test("lista relacional aplica filtros e escopo municipal", async () => {
+  const database = createMockDatabase();
+  const repository = new MockPropertyRepository(database);
+  const expected = database.properties.filter(
+    (property) => property.municipalityId === "recife",
+  ).length;
+  const recife = await repository.list({ municipalityId: "recife" });
+  const ace = recife.find((property) => property.assignedAceId);
+  assert.equal(recife.length, expected);
+  assert.ok(ace);
+
+  const assigned = await repository.list({
+    municipalityId: "recife",
+    assignedAceId: ace.assignedAceId ?? undefined,
+  });
+  assert.ok(assigned.length > 0);
+  assert.ok(
+    assigned.every((property) => property.assignedAceId === ace.assignedAceId),
+  );
+  assert.ok(assigned.every((property) => property.municipalityId === "recife"));
+  assert.deepEqual(
+    await repository.list({
+      municipalityId: "lagoa-de-itaenga",
+      assignedAceId: "recife-u-4",
+    }),
+    [],
+  );
+});

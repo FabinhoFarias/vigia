@@ -6,17 +6,19 @@
 
 ```text
 Cliente HTTP
-  → server/app.ts (Express: valida HTTP, autentica e serializa a resposta)
+  → server/fastify-app.ts (Fastify + inject; bridge temporário para rotas Express)
+  → server/app.ts (handlers HTTP atuais)
   → application (caso de uso + porta de entrada)
   → porta de saída
   → adapter escolhido na composition root
   → database/mock (na configuração demonstrativa atual)
 ```
 
-O Express é o adapter de entrada existente. Ele permanece responsável pelo
-protocolo HTTP, validação do payload e códigos de resposta. As regras de
-negócio pertencem ao domínio ou aos casos de uso; a camada HTTP recebe as
-dependências pela interface `ApiUseCases` e não seleciona repositórios.
+Fastify é a borda pública e permite testes HTTP por `app.inject()`. Como as
+rotas existentes ainda usam o contrato Express, `@fastify/express` as hospeda
+durante a migração. O bridge é transitório: não deve receber regras de negócio
+nem ser usado como dependência por aplicação ou domínio. Os handlers recebem
+`ApiUseCases`; regras e persistência continuam atrás das portas.
 
 ## Responsabilidade das pastas
 
@@ -28,7 +30,7 @@ dependências pela interface `ApiUseCases` e não seleciona repositórios.
 | Portas de saída      | `backend/application/ports/outbound/` | Contratos de persistência, identidade e demais serviços externos.                           |
 | Adapters de saída    | `backend/adapters/outbound/`          | Implementações concretas das portas, incluindo os adapters mockados atuais.                 |
 | Composição           | `backend/composition/`                | Instanciar adapters, injetar portas nos casos de uso e montar `ApiUseCases`.                |
-| Transporte           | `server/`                             | Express, autenticação HTTP, validação de DTOs e apresentação de erros/respostas.            |
+| Transporte           | `server/`                             | Fastify como borda HTTP; bridge Express temporário, autenticação, DTOs e apresentação.      |
 | Dados demonstrativos | `database/mock/`                      | Seeds por domínio e stores voláteis usados pelos adapters mockados.                         |
 
 As antigas portas em `backend/application/ports/identity-provider.ts` e
@@ -44,10 +46,12 @@ repositórios e serviços em memória, e injeta cada dependência nos casos de u
 `createMockApiDependencies` permanece como nome compatível para os consumidores
 existentes e também cria um grafo novo em cada chamada.
 
-O servidor Express é montado por `createApi(dependencies)` (`buildApp` é um
-alias explícito). Para trocar o mock pelo banco, outra composição implementa as
-mesmas portas de saída, cria os mesmos casos de uso e entrega um `ApiUseCases`
-ao transporte. As rotas não precisam importar Prisma nem conhecer o adapter.
+`buildApp(dependencies)` cria a aplicação Fastify; `createApi(dependencies)`
+monta os handlers Express legados hospedados pelo bridge. `createApiWithPlugins`
+é assíncrona porque conclui a composição Fastify. Para trocar o mock pelo
+banco, outra composição implementa as mesmas portas de saída, cria os mesmos
+casos de uso e entrega `ApiUseCases` ao transporte. As rotas não importam Prisma
+nem conhecem os adapters.
 
 Os seeds de módulo são tratados como modelos de leitura. A fábrica os clona
 antes de entregá-los aos repositórios; mutações em ciclos, amostras, estoque,
@@ -55,6 +59,17 @@ saneamento, visitas, atribuições, tentativas de login ou revogações JWT fica
 na instância que recebeu a requisição. Reiniciar a API descarta esses dados.
 Isso isola instâncias de aplicação e testes, mas não é persistência nem uma
 garantia de compartilhamento entre processos.
+
+O `RelationalMemoryDatabase` é instanciado junto à base mock no composition
+root. O `MockPropertyRepository` lê dele o cadastro de imóveis e monta a
+projeção de endereço, território e ACE atribuído. O adapter de operações ACE
+sincroniza alterações de atribuição com as tabelas `planejamento` e
+`atribuicao` usando a porta transacional; o store de ciclos também espelha
+criação, edição e publicação na tabela `ciclo`. Assim, estes fluxos exercitam
+as chaves estrangeiras, unicidade e isolamento municipal definidos no modelo
+relacional. Os demais domínios ainda usam stores mockados próprios e não foram
+migrados para esse banco em memória. A integração não grava em disco e não
+substitui um banco real.
 
 ## Regras de dependência verificadas
 
@@ -68,14 +83,16 @@ garantia de compartilhamento entre processos.
   persistentes sem alterar os casos de uso.
 
 O teste de fronteira está em `tests/architecture/boundaries.test.ts`. Ele
-varre os imports estáticos das três camadas indicadas e falha se encontrar
-dependência direta de implementação mockada.
+varre os imports das três camadas indicadas e falha se encontrar dependência
+direta de implementação mockada. A suíte HTTP usa `buildApp(...).inject()` e
+cria uma composição nova por teste para evitar estado compartilhado.
 
 ## Testes
 
 ```bash
 npm --prefix api test
 npm --prefix api run build
+npx tsc -p api/tsconfig.json --noEmit
 npm run typecheck
 npm run test:integration
 ```

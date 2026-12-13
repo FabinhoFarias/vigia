@@ -1088,7 +1088,7 @@ export function createApi(dependencies: ApiUseCases): Express {
       )
         return response.status(404).json({ error: "ACE não encontrado" });
       return response.status(201).json({
-        data: aceOperations.upsertAssignment(input, municipalityId),
+        data: await aceOperations.upsertAssignment(input, municipalityId),
       });
     },
   );

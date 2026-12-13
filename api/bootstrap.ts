@@ -1,4 +1,4 @@
-import { createApi } from "./server/app";
+import { buildApp } from "./server/fastify-app";
 import {
   composeApiDependencies,
   type ApiPlugin,
@@ -10,5 +10,5 @@ export function createApiWithPlugins(
   plugins: readonly ApiPlugin[],
   overrides: Partial<ApiUseCases> = {},
 ) {
-  return createApi(composeApiDependencies(plugins, overrides));
+  return buildApp(composeApiDependencies(plugins, overrides));
 }

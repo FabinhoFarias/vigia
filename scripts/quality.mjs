@@ -69,6 +69,7 @@ const commands = {
     "node_modules/tsx/dist/cli.mjs",
     "--test",
     "--test-concurrency=1",
+    ...collectTests("api/tests"),
     ...collectTests("tests"),
   ],
 };

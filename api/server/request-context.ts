@@ -114,11 +114,20 @@ export function apiErrorHandler(
   _next: NextFunction,
 ) {
   void _next;
-  const status =
-    typeof error === "object" && error !== null && "status" in error
-      ? Number((error as { status?: unknown }).status)
-      : 500;
+  const errorRecord =
+    typeof error === "object" && error !== null
+      ? (error as { status?: unknown; statusCode?: unknown; code?: unknown })
+      : undefined;
+  const status = Number(errorRecord?.status ?? errorRecord?.statusCode ?? 500);
   const isClientError = status >= 400 && status < 500;
+  const errorCode =
+    typeof errorRecord?.code === "string"
+      ? errorRecord.code
+      : status === 413
+        ? "PAYLOAD_TOO_LARGE"
+        : isClientError
+          ? (codigoPorStatus[status] ?? "REQUEST_FAILED")
+          : "INTERNAL_ERROR";
   const message =
     status === 400
       ? "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
@@ -129,7 +138,7 @@ export function apiErrorHandler(
           : "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde.";
   return response.status(isClientError ? status : 500).json({
     error: {
-      code: status === 413 ? "PAYLOAD_TOO_LARGE" : "INTERNAL_ERROR",
+      code: errorCode,
       message,
     },
   });

@@ -57,11 +57,3 @@ export function requirePermission(permission: ApiPermission) {
     return next();
   };
 }
-
-declare module "express-serve-static-core" {
-  interface Request {
-    user?: IdentityPrincipal;
-    /** Token bruto somente para encaminhar à porta de revogação; nunca logar. */
-    accessToken?: string;
-  }
-}

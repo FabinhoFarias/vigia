@@ -605,7 +605,10 @@ export class InMemoryAceOperationsStore {
         item.municipalityId === filters.municipalityId,
     );
   }
-  upsertAssignment(payload: Record<string, unknown>, municipalityId: string) {
+  async upsertAssignment(
+    payload: Record<string, unknown>,
+    municipalityId: string,
+  ) {
     const current = this.assignmentRows.find(
       (item) =>
         item.quarteiraoId === payload.quarteiraoId &&
