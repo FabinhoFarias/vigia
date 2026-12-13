@@ -141,30 +141,19 @@ function relationalSeed(
       imovel_id: property.id,
       sequencia_percurso: Number(property.number) || 0,
     });
+
+    if (property.assignedAceId) {
+      const assignmentId = `atribuicao:${planningId}:${property.assignedAceId}`;
+      assignmentRows.set(assignmentId, {
+        id: assignmentId,
+        prefeitura_id: property.municipalityId,
+        planejamento_id: planningId,
+        responsavel_id: `vinculo:${property.assignedAceId}`,
+      });
+    }
   }
 
   const seedAce = createInitialAceOperationsSeed();
-  for (const assignment of seedAce.assignments ?? []) {
-    const municipalityId = String(assignment.municipalityId);
-    const blockNumber = String(assignment.quarteiraoId).match(/(\d+)$/)?.[1];
-    const planning = [...planningRows.values()].find((candidate) => {
-      if (
-        candidate.prefeitura_id !== municipalityId ||
-        candidate.ciclo_id !== assignment.cicloId
-      )
-        return false;
-      const territory = territories.get(String(candidate.territorio_id));
-      return String(territory?.codigo_local ?? "").endsWith(`:${blockNumber}`);
-    });
-    if (!planning || !blockNumber) continue;
-    const assignmentId = `atribuicao:${municipalityId}:${assignment.cicloId}:${blockNumber}`;
-    assignmentRows.set(assignmentId, {
-      id: assignmentId,
-      prefeitura_id: municipalityId,
-      planejamento_id: planning.id,
-      responsavel_id: `vinculo:${String(assignment.aceId)}`,
-    });
-  }
   const usersById = new Map(
     database.api.usuarios.map((user) => [user.id, user]),
   );
@@ -431,14 +420,12 @@ function relationalSeed(
     stockLoadRows.push({
       id: `carga-produto:${String(product.id)}`,
       prefeitura_id: municipalityId,
-      produto_id: product.id,
+      produto_insumo_id: product.id,
       unidade_responsavel_id: product.unidade_responsavel_id,
-      lote: product.lote,
-      quantidade_inicial: product.saldo,
-      saldo_atual: product.saldo,
-      validade: product.validade,
-      recebido_em: "2026-11-01",
-      origem: "MOCK",
+      preparada_em: "2026-11-01T08:00:00.000Z",
+      volume_calda: product.saldo,
+      unidade: product.unidade,
+      referencia_lote: product.lote,
     });
   }
   for (const visit of visitRows) {
@@ -493,14 +480,11 @@ function relationalSeed(
         productApplicationRows.push({
           id: `aplicacao-produto:${String(visit.id)}:${suffix}`,
           prefeitura_id: municipalityId,
-          visita_id: visit.id,
-          produto_id: product.id,
-          responsavel_id: linkId,
-          quantidade: quantity,
-          depositos_tratados: Number(
-            form?.[`larvicida${suffix}Depositos`] ?? 0,
-          ),
-          aplicada_em: visit.createdAt,
+          registro_acao_id: actionId,
+          produto_insumo_id: product.id,
+          carga_id: `carga-produto:${String(product.id)}`,
+          quantidade_consumida: quantity,
+          unidade: product.unidade,
         });
     }
   }
@@ -725,7 +709,19 @@ function relationalSeed(
   return relational;
 }
 
-/** Cria um conjunto de dados mutável e isolado para uma instância da API. */
+const DEFAULT_DATABASE: Omit<InMemoryMockDatabase, "relational"> = {
+  api: mockApiData,
+  properties,
+  organizations: mockOrganizations,
+  userScopes: mockOrganizationScopesByUser,
+  locationEvents: mockLocationEvents,
+  mapBounds: mockMapBounds,
+  sanitation: [...mockSanitation, ...mockRecifeSanitation],
+};
+
+let defaultRelationalTemplate: RelationalMemoryDatabase | undefined;
+
+/** Cria dados isolados por composição a partir do template imutável verificado. */
 export function createMockDatabase(
   seed: InMemoryMockDatabaseSeed = {},
 ): InMemoryMockDatabase {
@@ -742,8 +738,15 @@ export function createMockDatabase(
       seed.sanitation ?? [...mockSanitation, ...mockRecifeSanitation],
     ),
   };
+  const usesDefaultSeed = Object.keys(seed).length === 0;
+  if (usesDefaultSeed && !defaultRelationalTemplate)
+    defaultRelationalTemplate = new RelationalMemoryDatabase(
+      relationalSeed(DEFAULT_DATABASE),
+    );
   return {
     ...database,
-    relational: new RelationalMemoryDatabase(relationalSeed(database)),
+    relational: usesDefaultSeed
+      ? defaultRelationalTemplate!.fork()
+      : new RelationalMemoryDatabase(relationalSeed(database)),
   };
 }

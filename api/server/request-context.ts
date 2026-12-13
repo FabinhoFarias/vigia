@@ -27,6 +27,14 @@ export const requestContext: RequestHandler = (request, response, next) => {
 
   const json = response.json.bind(response);
   response.json = ((body: unknown) => {
+    const sendJson = (payload: unknown) => {
+      // The Fastify/Express bridge returns a thenable from res.send(). Express
+      // handlers conventionally return res.json(), so passing that thenable
+      // back to Express 5's router triggers a deprecation warning. Preserve
+      // Express' chaining contract while returning the response object itself.
+      json(payload);
+      return response;
+    };
     if (
       response.statusCode >= 400 &&
       typeof body === "object" &&
@@ -52,7 +60,7 @@ export const requestContext: RequestHandler = (request, response, next) => {
         typeof details?.code === "string"
           ? details.code
           : (codigoPorStatus[response.statusCode] ?? "REQUEST_FAILED");
-      return json({
+      return sendJson({
         error: {
           code,
           message,
@@ -79,10 +87,10 @@ export const requestContext: RequestHandler = (request, response, next) => {
             : request.method === "GET"
               ? "Consulta realizada com sucesso."
               : "Operação realizada com sucesso.";
-      return json({ message, ...body });
+      return sendJson({ message, ...body });
     }
 
-    return json(body);
+    return sendJson(body);
   }) as Response["json"];
 
   return next();

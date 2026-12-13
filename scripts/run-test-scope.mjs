@@ -36,9 +36,15 @@ if (files.length === 0) {
   process.exit(0);
 }
 
+const concurrency = Number(process.env.TEST_CONCURRENCY ?? 2);
+if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 4) {
+  console.error("TEST_CONCURRENCY deve ser um inteiro entre 1 e 4.");
+  process.exit(2);
+}
+
 const result = spawnSync(
   process.execPath,
-  ["--import", "tsx", "--test", "--test-concurrency=1", ...files],
+  ["--import", "tsx", "--test", `--test-concurrency=${concurrency}`, ...files],
   { cwd: root, stdio: "inherit", env: process.env },
 );
 if (result.error) throw result.error;

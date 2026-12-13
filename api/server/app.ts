@@ -1,7 +1,7 @@
 import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import type { ApiUseCases } from "../backend/application/ports/inbound/api-use-cases";

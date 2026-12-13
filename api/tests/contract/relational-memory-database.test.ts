@@ -149,6 +149,41 @@ function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
     assert.equal(database.findById("bairro", "temporary", "pref-a"), null);
   });
 
+  test("fork do template compartilha leitura e isola escrita e rollback", () => {
+    const template = createMockDatabase().relational;
+    const first = template.fork();
+    const second = template.fork();
+    const municipalityId = "lagoa-de-itaenga";
+    const row = {
+      id: "bairro-fork-isolado",
+      prefeitura_id: municipalityId,
+      municipio_id: municipalityId,
+      codigo: "FORK-ISOLADO",
+      nome: "Bairro de teste do fork",
+      status: "ATIVO",
+    };
+
+    assert.equal(
+      first.findMany("bairro", municipalityId).length,
+      second.findMany("bairro", municipalityId).length,
+    );
+    assert.throws(() =>
+      first.executeSync(() => {
+        first.insert("bairro", municipalityId, row);
+        throw new Error("rollback do fork");
+      }),
+    );
+    assert.equal(first.findById("bairro", row.id, municipalityId), null);
+
+    first.insert("bairro", municipalityId, row);
+    assert.equal(
+      first.findById("bairro", row.id, municipalityId)?.nome,
+      row.nome,
+    );
+    assert.equal(second.findById("bairro", row.id, municipalityId), null);
+    assert.equal(template.findById("bairro", row.id, municipalityId), null);
+  });
+
   test("impede remoção de registro ainda referenciado", () => {
     const database = factory();
     assertCode(

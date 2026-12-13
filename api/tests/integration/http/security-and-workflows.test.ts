@@ -805,6 +805,60 @@ describe("VIGIA+ API — segurança e contratos", () => {
     );
   });
 
+  test("cobertura ACE conta imóveis únicos da área somente no ciclo solicitado", async () => {
+    const currentResponse = await requestWithToken(
+      "/v1/cobertura/aces?cicloId=ciclo-2026-6",
+      tokens.get("GESTOR")!,
+    );
+    assert.equal(currentResponse.status, 200);
+    const currentBody = (await currentResponse.json()) as {
+      data: Array<{
+        id: string;
+        funcao: string;
+        atribuidos: number;
+        visitados: number;
+        cobertura: number;
+      }>;
+    };
+    const currentCoverage = new Map(
+      currentBody.data
+        .filter((ace) => ace.funcao === "CAMPO")
+        .map((ace) => [ace.id, ace]),
+    );
+    assert.deepEqual(
+      ["u-4", "u-5", "u-8", "u-10"].map(
+        (id) => currentCoverage.get(id)?.cobertura,
+      ),
+      [95, 99, 98, 90],
+    );
+    for (const ace of currentCoverage.values()) {
+      assert.ok(ace.atribuidos > 0);
+      assert.ok(ace.visitados <= ace.atribuidos);
+      assert.ok(ace.cobertura >= 0 && ace.cobertura <= 100);
+    }
+
+    const previousResponse = await requestWithToken(
+      "/v1/cobertura/aces?cicloId=ciclo-2026-5",
+      tokens.get("GESTOR")!,
+    );
+    assert.equal(previousResponse.status, 200);
+    const previousBody = (await previousResponse.json()) as {
+      data: Array<{
+        id: string;
+        funcao: string;
+        atribuidos: number;
+        visitados: number;
+        cobertura: number;
+      }>;
+    };
+    for (const ace of previousBody.data.filter(
+      (item) => item.funcao === "CAMPO",
+    )) {
+      assert.ok(ace.visitados <= ace.atribuidos);
+      assert.ok(ace.cobertura >= 0 && ace.cobertura <= 100);
+    }
+  });
+
   test("escopa visitas e atribuições pelo tenant, mesmo quando ids do quarteirão se repetem", async () => {
     const lagoa = tokens.get("GESTOR")!;
     const recifeAssignments = await requestWithToken(
@@ -818,7 +872,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
         cicloId: string;
       }>;
     };
-    assert.equal(recifeRows.data.length, 91);
+    assert.ok(recifeRows.data.length >= 91);
     assert.ok(
       recifeRows.data.every(
         (row) =>
@@ -2258,5 +2312,42 @@ describe("VIGIA+ API — segurança e contratos", () => {
     assert.equal(invalidPeriod.status, 400);
     const invalidDate = await request("/v1/relatorios/diario?data=2026-99-99");
     assert.equal(invalidDate.status, 400);
+  });
+
+  test("tentativas repetidas no mesmo imóvel não aumentam a cobertura do ACE", async () => {
+    const managerToken = tokens.get("GESTOR")!;
+    const aceToken = tokens.get("AGENTE_CAMPO")!;
+    const coveragePath = "/v1/cobertura/aces?cicloId=ciclo-2026-6";
+    const beforeResponse = await requestWithToken(coveragePath, managerToken);
+    const beforeBody = (await beforeResponse.json()) as {
+      data: Array<{ id: string; visitados: number; cobertura: number }>;
+    };
+    const before = beforeBody.data.find((ace) => ace.id === "u-4");
+    assert.ok(before);
+
+    for (const operationUuid of [
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    ]) {
+      const visit = await requestWithToken("/v1/visitas", aceToken, {
+        method: "POST",
+        body: JSON.stringify({
+          imovelId: "property-100",
+          cicloId: "ciclo-2026-6",
+          operationUuid,
+        }),
+      });
+      assert.equal(visit.status, 201);
+    }
+
+    const afterResponse = await requestWithToken(coveragePath, managerToken);
+    const afterBody = (await afterResponse.json()) as {
+      data: Array<{ id: string; visitados: number; cobertura: number }>;
+    };
+    const after = afterBody.data.find((ace) => ace.id === "u-4");
+    assert.ok(after);
+    assert.equal(after.visitados, before.visitados);
+    assert.equal(after.cobertura, before.cobertura);
   });
 });

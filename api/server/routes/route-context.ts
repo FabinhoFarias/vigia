@@ -3,6 +3,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
 import { summarizeVisitForms } from "../../backend/domain/reporting/visit-form-summary";
+import { calculateTerritorialCoverage } from "../../backend/domain/reporting/territorial-coverage";
 import { auditIdentityEvent } from "../request-audit";
 import { loginClientKeyFromAddress } from "../client-key";
 import type { RouteUtilities } from "./route-utilities";
@@ -171,6 +172,7 @@ export function createApiRouteContext(
     cicloId?: string,
     request?: Request,
   ) {
+    const cicloAtivo = cicloId ?? defaultCycleId(municipalityId);
     const municipalityProperties = await propertyQueries.list.execute({
       municipalityId,
       ...(request?.user?.role === "AGENTE_CAMPO"
@@ -193,14 +195,19 @@ export function createApiRouteContext(
           propertyIds.has(String(visit.imovelId ?? "")) &&
           (request?.user?.role !== "AGENTE_CAMPO" ||
             visit.aceId === request.user.id) &&
-          (!cicloId ||
-            String(visit.cicloId ?? defaultCycleId(municipalityId)) ===
-              cicloId),
+          String(visit.cicloId ?? defaultCycleId(municipalityId)) ===
+            cicloAtivo,
       );
     const visitedPropertyIds = new Set(
       visits.map((visit) => String(visit.imovelId ?? "")),
     );
-    return { properties, assignedProperties, visits, visitedPropertyIds };
+    return {
+      properties,
+      assignedProperties,
+      visits,
+      visitedPropertyIds,
+      cicloId: cicloAtivo,
+    };
   }
 
   async function operationalReportSnapshot(
@@ -511,7 +518,7 @@ export function createApiRouteContext(
   const weeklyReportHandler = async (request: Request, response: Response) => {
     const cicloId = request.query.cicloId
       ? String(request.query.cicloId)
-      : undefined;
+      : defaultCycleId(request.user!.municipalityId);
     if (
       cicloId &&
       !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
@@ -646,22 +653,15 @@ export function createApiRouteContext(
       if (visit.acesso === "REALIZADO") current.concluidas += 1;
       byDate.set(date, current);
     }
-    const visitedInPeriod = new Set(
-      visitsInPeriod.map((visit) => String(visit.imovelId)),
-    );
     const assignedForAce = aceId
       ? snapshot.assignedProperties.filter(
           (property) => property.assignedAceId === aceId,
         )
       : snapshot.assignedProperties;
-    const cobertura = assignedForAce.length
-      ? Math.round(
-          (assignedForAce.filter((property) => visitedInPeriod.has(property.id))
-            .length /
-            assignedForAce.length) *
-            100,
-        )
-      : 0;
+    const cobertura = calculateTerritorialCoverage(
+      assignedForAce.map((property) => property.id),
+      visitsInPeriod.map((visit) => String(visit.imovelId)),
+    ).percentage;
     return response.json({
       data: {
         municipalityId: request.user!.municipalityId,
@@ -746,23 +746,15 @@ export function createApiRouteContext(
       ? snapshot.visits.filter((visit) => visit.aceId === aceId)
       : snapshot.visits;
     const formTotals = summarizeVisitForms(visits);
-    const visitedPropertyIds = new Set(
-      visits.map((visit) => String(visit.imovelId)),
-    );
     const assignedForAce = aceId
       ? snapshot.assignedProperties.filter(
           (property) => property.assignedAceId === aceId,
         )
       : snapshot.assignedProperties;
-    const cobertura = assignedForAce.length
-      ? Math.round(
-          (assignedForAce.filter((property) =>
-            visitedPropertyIds.has(property.id),
-          ).length /
-            assignedForAce.length) *
-            100,
-        )
-      : 0;
+    const cobertura = calculateTerritorialCoverage(
+      assignedForAce.map((property) => property.id),
+      visits.map((visit) => String(visit.imovelId)),
+    ).percentage;
     return response.json({
       data: {
         municipalityId: request.user!.municipalityId,

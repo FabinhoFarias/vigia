@@ -1,5 +1,6 @@
 import type { Express, Request } from "express";
 import type { ApiRouteContext } from "./route-context";
+import { calculateTerritorialCoverage } from "../../backend/domain/reporting/territorial-coverage";
 
 export function registerRoutes(app: Express, context: ApiRouteContext) {
   const {
@@ -464,6 +465,8 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
       const cicloId = request.query.cicloId
         ? String(request.query.cicloId)
         : undefined;
+      const cicloDeCobertura =
+        cicloId ?? defaultCycleId(request.user!.municipalityId);
       if (
         cicloId &&
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
@@ -489,7 +492,6 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
               visit.cicloId ?? defaultCycleId(request.user!.municipalityId),
             ) === cicloId,
         );
-      const visited = new Set(visits.map((item) => item.imovelId)).size;
       const properties = (
         await propertyQueries.list.execute({
           assignedAceId: aceId,
@@ -500,16 +502,25 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
           property.municipalityId === request.user!.municipalityId &&
           resourceInScope(request, property),
       );
-      const atribuidos = properties.length;
+      const coverage = calculateTerritorialCoverage(
+        properties.map((property) => property.id),
+        visits
+          .filter(
+            (visit) =>
+              String(visit.cicloId ?? cicloDeCobertura) === cicloDeCobertura,
+          )
+          .map((visit) => String(visit.imovelId)),
+      );
       return response.json({
         data: {
           municipalityId: request.user!.municipalityId,
           aceId,
+          cicloId: cicloDeCobertura,
           visitas: visits,
-          visitados: visited,
-          atribuidos,
-          pendentes: Math.max(0, atribuidos - visited),
-          cobertura: atribuidos ? Math.round((visited / atribuidos) * 100) : 0,
+          visitados: coverage.visited,
+          atribuidos: coverage.total,
+          pendentes: coverage.pending,
+          cobertura: coverage.percentage,
           retornos: aceOperations.returns({
             aceId,
             cicloId,

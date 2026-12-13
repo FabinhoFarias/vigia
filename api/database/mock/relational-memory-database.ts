@@ -47,12 +47,20 @@ function emptyCollections(): Record<
     ]),
   ) as Record<RelationalEntityName, Map<string, RelationalRow>>;
 }
+type RelationalTables = ReturnType<typeof emptyCollections>;
 
 /** Banco relacional volátil com cópia defensiva, escopo municipal e constraints. */
 export class RelationalMemoryDatabase implements TransactionPort {
   private tables = emptyCollections();
   private transactionQueue: Promise<void> = Promise.resolve();
   private currentRevision = 0;
+  private sharedTables = new Set<RelationalEntityName>();
+  private transactionContext?: {
+    originalTables: RelationalTables;
+    originalRevision: number;
+    originalSharedTables: Set<RelationalEntityName>;
+    dirtyTables: Set<RelationalEntityName>;
+  };
 
   /** Revisão para invalidar projeções derivadas após uma gravação. */
   get revision() {
@@ -72,6 +80,30 @@ export class RelationalMemoryDatabase implements TransactionPort {
   constructor(seed: RelationalSeed = {}) {
     this.loadSeed(seed);
     this.validateAll();
+  }
+
+  /** Forka um template validado; tabelas e linhas são compartilhadas até a primeira escrita. */
+  fork(): RelationalMemoryDatabase {
+    const forked = new RelationalMemoryDatabase();
+    const tables = emptyCollections();
+    for (const table of relationalEntityNames)
+      tables[table] = this.tables[table];
+    forked.tables = tables;
+    forked.sharedTables = new Set(relationalEntityNames);
+    forked.currentRevision = this.currentRevision;
+    return forked;
+  }
+
+  private ensureWritable(table: RelationalEntityName) {
+    const wasShared = this.sharedTables.delete(table);
+    const transaction = this.transactionContext;
+    if (wasShared || (transaction && !transaction.dirtyTables.has(table))) {
+      this.tables = {
+        ...this.tables,
+        [table]: new Map(this.tables[table]),
+      } as typeof this.tables;
+    }
+    transaction?.dirtyTables.add(table);
   }
 
   private loadSeed(seed: RelationalSeed) {
@@ -153,6 +185,7 @@ export class RelationalMemoryDatabase implements TransactionPort {
     if (this.tables[table].has(candidate.id))
       throw this.uniqueError(table, "id");
     this.validateRow(table, candidate);
+    this.ensureWritable(table);
     this.tables[table].set(candidate.id, candidate);
     this.currentRevision += 1;
     return structuredClone(candidate);
@@ -234,6 +267,7 @@ export class RelationalMemoryDatabase implements TransactionPort {
       prefeitura_id: prefeituraId,
     } as T;
     this.validateRow(table, candidate, id);
+    this.ensureWritable(table);
     this.tables[table].set(id, candidate);
     this.currentRevision += 1;
     return structuredClone(candidate);
@@ -260,6 +294,7 @@ export class RelationalMemoryDatabase implements TransactionPort {
         "PERSISTENCE_DELETE_RESTRICTED",
         409,
       );
+    this.ensureWritable(table);
     const deleted = this.tables[table].delete(id);
     if (deleted) this.currentRevision += 1;
     return deleted;
@@ -272,41 +307,53 @@ export class RelationalMemoryDatabase implements TransactionPort {
       release = resolve;
     });
     await previous;
-    const snapshot = this.snapshot();
-    const revision = this.currentRevision;
+    const previousContext = this.transactionContext;
+    const ownsTransaction = !previousContext;
+    if (ownsTransaction)
+      this.transactionContext = {
+        originalTables: this.tables,
+        originalRevision: this.currentRevision,
+        originalSharedTables: new Set(this.sharedTables),
+        dirtyTables: new Set(),
+      };
     try {
       return await operation();
     } catch (error) {
-      this.tables = snapshot;
-      this.currentRevision = revision;
+      if (ownsTransaction && this.transactionContext) {
+        this.tables = this.transactionContext.originalTables;
+        this.currentRevision = this.transactionContext.originalRevision;
+        this.sharedTables = this.transactionContext.originalSharedTables;
+      }
       throw error;
     } finally {
+      if (ownsTransaction) this.transactionContext = previousContext;
       release();
     }
   }
 
-  /** Transação síncrona usada por portas legadas síncronas; rollback cobre toda tabela. */
+  /** Transação síncrona com snapshot por tabela na primeira escrita. */
   executeSync<T>(operation: () => T): T {
-    const snapshot = this.snapshot();
-    const revision = this.currentRevision;
+    if (this.transactionContext) return operation();
+    const previousContext = this.transactionContext;
+    this.transactionContext = {
+      originalTables: this.tables,
+      originalRevision: this.currentRevision,
+      originalSharedTables: new Set(this.sharedTables),
+      dirtyTables: new Set(),
+    };
     try {
       const result = operation();
       if (result && typeof (result as { then?: unknown }).then === "function")
         throw new TypeError("executeSync não aceita operações assíncronas.");
       return result;
     } catch (error) {
-      this.tables = snapshot;
-      this.currentRevision = revision;
+      this.tables = this.transactionContext.originalTables;
+      this.currentRevision = this.transactionContext.originalRevision;
+      this.sharedTables = this.transactionContext.originalSharedTables;
       throw error;
+    } finally {
+      this.transactionContext = previousContext;
     }
-  }
-
-  private snapshot() {
-    const snapshot = emptyCollections();
-    for (const table of relationalEntityNames)
-      for (const [id, row] of this.tables[table])
-        snapshot[table].set(id, structuredClone(row));
-    return snapshot;
   }
 
   private validateAll() {

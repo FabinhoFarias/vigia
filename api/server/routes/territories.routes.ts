@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Express, Request, Response } from "express";
+import { calculateTerritorialCoverage } from "../../backend/domain/reporting/territorial-coverage";
 import type { ApiRouteContext } from "./route-context";
 
 export function registerRoutes(app: Express, context: ApiRouteContext) {
@@ -78,9 +79,12 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
             (item) =>
               item.block === numero && item.assignedAceId === assignment?.aceId,
           );
-          const visited = assignedProperties.filter((item) =>
-            snapshot.visitedPropertyIds.has(item.id),
-          ).length;
+          const coverage = calculateTerritorialCoverage(
+            assignedProperties.map((item) => item.id),
+            snapshot.visits
+              .filter((visit) => visit.aceId === assignment?.aceId)
+              .map((visit) => String(visit.imovelId)),
+          );
           return {
             id:
               assignment?.quarteiraoId ??
@@ -94,12 +98,10 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
             municipalityId,
             secretariaId: property?.secretariaId ?? null,
             unidadeId: property?.unidadeId ?? null,
-            imoveisTotal: assignedProperties.length,
-            visitados: visited,
-            pendentes: Math.max(0, assignedProperties.length - visited),
-            cobertura: assignedProperties.length
-              ? Math.round((visited / assignedProperties.length) * 100)
-              : 0,
+            imoveisTotal: coverage.total,
+            visitados: coverage.visited,
+            pendentes: coverage.pending,
+            cobertura: coverage.percentage,
           };
         });
       return response.json({ data: blocks });
@@ -211,17 +213,18 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
         cicloId,
         request,
       );
-      const atribuidos = snapshot.assignedProperties.length;
-      const visitados = snapshot.assignedProperties.filter((property) =>
-        snapshot.visitedPropertyIds.has(property.id),
-      ).length;
-      const visitadosMunicipais = snapshot.properties.filter((property) =>
-        snapshot.visitedPropertyIds.has(property.id),
-      ).length;
-      const pendentesMunicipais = Math.max(
-        0,
-        snapshot.properties.length - visitadosMunicipais,
+      const coverage = calculateTerritorialCoverage(
+        snapshot.assignedProperties.map((property) => property.id),
+        snapshot.visitedPropertyIds,
       );
+      const municipalCoverage = calculateTerritorialCoverage(
+        snapshot.properties.map((property) => property.id),
+        snapshot.visitedPropertyIds,
+      );
+      const atribuidos = coverage.total;
+      const visitados = coverage.visited;
+      const visitadosMunicipais = municipalCoverage.visited;
+      const pendentesMunicipais = municipalCoverage.pending;
       const semAtribuicao = Math.max(
         0,
         snapshot.properties.length - atribuidos,
@@ -232,19 +235,13 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
           cicloId: cicloId ?? defaultCycleId(request.user!.municipalityId),
           atribuidos,
           visitados,
-          pendentes: Math.max(0, atribuidos - visitados),
-          percentual: atribuidos
-            ? Math.round((visitados / atribuidos) * 100)
-            : 0,
+          pendentes: coverage.pending,
+          percentual: coverage.percentage,
           totalImoveisMunicipais: snapshot.properties.length,
           visitadosMunicipais,
           pendentesMunicipais,
           semAtribuicao,
-          percentualMunicipal: snapshot.properties.length
-            ? Math.round(
-                (visitadosMunicipais / snapshot.properties.length) * 100,
-              )
-            : 0,
+          percentualMunicipal: municipalCoverage.percentage,
         },
       });
     },
@@ -274,19 +271,18 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
             const assigned = snapshot.assignedProperties.filter(
               (property) => property.assignedAceId === user.id,
             );
-            const visited = new Set(
+            const coverage = calculateTerritorialCoverage(
+              assigned.map((property) => property.id),
               snapshot.visits
                 .filter((visit) => visit.aceId === user.id)
                 .map((visit) => String(visit.imovelId)),
-            ).size;
+            );
             return {
               ...user,
-              atribuidos: assigned.length,
-              visitados: visited,
-              pendentes: Math.max(0, assigned.length - visited),
-              cobertura: assigned.length
-                ? Math.round((visited / assigned.length) * 100)
-                : 0,
+              atribuidos: coverage.total,
+              visitados: coverage.visited,
+              pendentes: coverage.pending,
+              cobertura: coverage.percentage,
             };
           }),
       });
@@ -315,17 +311,16 @@ export function registerRoutes(app: Express, context: ApiRouteContext) {
           const territoryProperties = snapshot.assignedProperties.filter(
             (property) => property.neighborhood === territory.nome,
           );
-          const visited = territoryProperties.filter((property) =>
-            snapshot.visitedPropertyIds.has(property.id),
-          ).length;
+          const coverage = calculateTerritorialCoverage(
+            territoryProperties.map((property) => property.id),
+            snapshot.visitedPropertyIds,
+          );
           return {
             ...territory,
-            atribuidos: territoryProperties.length,
-            visitados: visited,
-            pendentes: territoryProperties.length - visited,
-            cobertura: territoryProperties.length
-              ? Math.round((visited / territoryProperties.length) * 100)
-              : 0,
+            atribuidos: coverage.total,
+            visitados: coverage.visited,
+            pendentes: coverage.pending,
+            cobertura: coverage.percentage,
           };
         }),
       });
