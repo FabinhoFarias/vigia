@@ -1448,7 +1448,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
     assert.equal(response.status, 401);
   });
 
-  test("aceita novo escopo municipal sem expor os dados dos mocks existentes", async () => {
+  test("recusa prefeitura sem cadastro e vínculo explícito com uma plataforma", async () => {
     const { JwtTokenService } = await import(
       "@/api/backend/adapters/outbound/mock/jwt-token-service"
     );
@@ -1457,10 +1457,11 @@ describe("VIGIA+ API — segurança e contratos", () => {
       email: "gestor@outra-prefeitura.local",
       role: "GESTOR",
       municipalityId: "outra-prefeitura",
+      platformId: "plataforma-outra-prefeitura",
       secretariaIds: [],
       unidadeIds: [],
     });
-    const collectionPaths = [
+    const protectedPaths = [
       "/v1/imoveis",
       "/v1/visitas",
       "/v1/usuarios",
@@ -1482,48 +1483,6 @@ describe("VIGIA+ API — segurança e contratos", () => {
       "/v1/fichas-manuais",
       "/v1/mapas/aces",
       "/v1/priorizacao",
-    ];
-    for (const path of collectionPaths) {
-      const response = await request(path, {
-        headers: { Authorization: `Bearer ${foreignToken}` },
-      });
-      assert.equal(response.status, 200, path);
-      const body = (await response.json()) as { data: unknown[] };
-      assert.deepEqual(
-        body.data,
-        [],
-        `${path} deve estar vazio para o tenant novo`,
-      );
-    }
-    const diagnosisResponse = await request("/v1/diagnostico", {
-      headers: { Authorization: `Bearer ${foreignToken}` },
-    });
-    assert.equal(diagnosisResponse.status, 200);
-    const diagnosisBody = (await diagnosisResponse.json()) as {
-      data: {
-        municipalityId: string;
-        territories: unknown[];
-        weeklySeries: { labels: string[]; aps: number[]; sinan: number[] };
-        metrics: {
-          antecedenciaMediaDias: number;
-          atendimentosFebris7Dias: number;
-          notificacoesPendentes: number;
-        };
-      };
-    };
-    assert.equal(diagnosisBody.data.municipalityId, "outra-prefeitura");
-    assert.deepEqual(diagnosisBody.data.territories, []);
-    assert.deepEqual(diagnosisBody.data.weeklySeries, {
-      labels: [],
-      aps: [],
-      sinan: [],
-    });
-    assert.deepEqual(diagnosisBody.data.metrics, {
-      antecedenciaMediaDias: 0,
-      atendimentosFebris7Dias: 0,
-      notificacoesPendentes: 0,
-    });
-    for (const path of [
       "/v1/auth/me",
       "/v1/permissoes",
       "/v1/configuracao-municipal",
@@ -1533,15 +1492,12 @@ describe("VIGIA+ API — segurança e contratos", () => {
       "/v1/relatorios/ciclo",
       "/v1/mapas",
       "/v1/ingestao",
-    ]) {
+    ];
+    for (const path of protectedPaths) {
       const response = await request(path, {
         headers: { Authorization: `Bearer ${foreignToken}` },
       });
-      assert.equal(response.status, 200, path);
-      const body = (await response.json()) as {
-        data: { municipalityId?: string };
-      };
-      assert.equal(body.data.municipalityId, "outra-prefeitura", path);
+      assert.equal(response.status, 404, path);
     }
     const response = await request("/v1/atribuicoes", {
       method: "POST",
@@ -1565,6 +1521,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       email: "gestor-rural@vigia.local",
       role: "GESTOR",
       municipalityId: "lagoa-de-itaenga",
+      platformId: "plataforma-vigia",
       secretariaIds: ["li-saude"],
       unidadeIds: ["li-vigilancia-rural"],
     });
@@ -1693,6 +1650,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       email: "gestor-obras@vigia.local",
       role: "GESTOR",
       municipalityId: "lagoa-de-itaenga",
+      platformId: "plataforma-vigia",
       secretariaIds: ["li-obras"],
       unidadeIds: ["li-cadastro-imobiliario"],
     });

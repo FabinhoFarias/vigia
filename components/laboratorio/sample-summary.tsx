@@ -44,12 +44,14 @@ export function SampleSummary({
         />
       </div>
       <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-200 pt-4">
-        <Link
-          href={`/visitas/${sample.property.id}`}
-          className="inline-flex min-h-10 items-center border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Abrir imóvel de origem
-        </Link>
+        {sample.property.id && (
+          <Link
+            href={`/visitas/${sample.property.id}`}
+            className="inline-flex min-h-10 items-center border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Abrir imóvel de origem
+          </Link>
+        )}
         {sample.status === "COLETADA" && (
           <ActionButton onClick={onReceive}>Confirmar recebimento</ActionButton>
         )}

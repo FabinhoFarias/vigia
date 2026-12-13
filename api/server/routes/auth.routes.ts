@@ -1,12 +1,12 @@
 import type { Express } from "express";
 import { z } from "zod";
-import type { ApiRouteContext } from "./route-context";
-import { auditIdentityEvent } from "../request-audit";
-import { loginClientKeyFromAddress } from "../client-key";
+import type { ApiRouteServices } from "../../core/adapters/http/module-route-services";
+import { auditIdentityEvent } from "../../core/adapters/http/request-audit";
+import { loginClientKeyFromAddress } from "../../core/adapters/http/client-key";
 
 export function registerPublicAuthRoutes(
   app: Express,
-  context: ApiRouteContext,
+  context: ApiRouteServices,
 ) {
   const { demoUserLogin, identity, loginAttempts } = context;
   app.post("/v1/auth/login", (request, response) =>
@@ -86,7 +86,7 @@ export function registerPublicAuthRoutes(
 
 export function registerRoleSwitchRoute(
   app: Express,
-  context: ApiRouteContext,
+  context: ApiRouteServices,
 ) {
   const { identity } = context;
   app.post("/v1/auth/switch-role", async (request, response) => {
@@ -137,7 +137,7 @@ export function registerRoleSwitchRoute(
 
 export function registerMunicipalAuthRoutes(
   app: Express,
-  context: ApiRouteContext,
+  context: ApiRouteServices,
 ) {
   const { identity } = context;
   app.get("/v1/:municipalityId/auth/me", (request, response) =>

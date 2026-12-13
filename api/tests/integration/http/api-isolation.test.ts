@@ -83,6 +83,38 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
     assert.equal(response.statusCode, 404);
   });
 
+  test("cada prefeitura permanece vinculada à sua plataforma", async () => {
+    assert.equal(
+      dependencies.moduleEntitlementGuard?.platformMatches(
+        "lagoa-de-itaenga",
+        "plataforma-vigia",
+      ),
+      true,
+    );
+    assert.equal(
+      dependencies.moduleEntitlementGuard?.platformMatches(
+        "recife",
+        "plataforma-parceira-demo",
+      ),
+      true,
+    );
+    assert.equal(
+      dependencies.moduleEntitlementGuard?.platformMatches(
+        "recife",
+        "plataforma-vigia",
+      ),
+      false,
+    );
+
+    const token = await login("GESTOR", "gestor@recife.vigia.local");
+    const response = await app.inject({
+      method: "GET",
+      url: "/v1/recife/imoveis",
+      headers: { authorization: `Bearer ${token}` },
+    });
+    assert.equal(response.statusCode, 200, response.body);
+  });
+
   test("uma mutação em uma composição não aparece na composição seguinte", async () => {
     const { createInMemoryDependencies } = await import(
       "../../../backend/composition/api-dependencies"

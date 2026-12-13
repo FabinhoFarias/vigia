@@ -302,6 +302,14 @@ export class WorkflowUseCases implements WorkflowOperations {
   cycleActions(...args: Parameters<WorkflowRepository["cycleActions"]>) {
     return this.repository.cycleActions(...args);
   }
+  createExternalSample(
+    ...args: Parameters<WorkflowRepository["createExternalSample"]>
+  ) {
+    return this.repository.createExternalSample(...args);
+  }
+  samples(...args: Parameters<WorkflowRepository["samples"]>) {
+    return this.repository.samples(...args);
+  }
   receiveSample(...args: Parameters<WorkflowRepository["receiveSample"]>) {
     return this.repository.receiveSample(...args);
   }

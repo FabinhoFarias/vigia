@@ -19,6 +19,7 @@ export const relationalEntityNames = [
   "papel",
   "concessao_papel",
   "permissao",
+  "service_client",
   "papel_permissao",
   "politica_visibilidade",
   "municipio",
@@ -63,6 +64,7 @@ export const relationalEntityNames = [
   "decisao_gerencial",
   "acao_ciclo",
   "movimentacao_estoque",
+  "outbox_integracao",
 ] as const;
 
 export type RelationalEntityName = (typeof relationalEntityNames)[number];
@@ -75,9 +77,23 @@ export interface ForeignKeyDefinition {
 }
 
 export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
+  { table: "prefeitura_modulo", field: "prefeitura_id", target: "prefeitura" },
+  { table: "prefeitura_modulo", field: "modulo_id", target: "modulo" },
+  {
+    table: "unidade_modulo",
+    field: "prefeitura_modulo_id",
+    target: "prefeitura_modulo",
+  },
+  {
+    table: "unidade_modulo",
+    field: "unidade_id",
+    target: "unidade_organizacional",
+  },
   { table: "vinculo_usuario", field: "usuario_id", target: "usuario" },
   { table: "prefeitura", field: "plataforma_id", target: "plataforma" },
   { table: "prefeitura", field: "municipio_id", target: "municipio" },
+  { table: "service_client", field: "prefeitura_id", target: "prefeitura" },
+  { table: "service_client", field: "plataforma_id", target: "plataforma" },
   {
     table: "unidade_organizacional",
     field: "unidade_pai_id",
@@ -296,6 +312,7 @@ export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
     table: "aplicacao_produto",
     field: "produto_insumo_id",
     target: "produto_insumo",
+    optional: true,
   },
   {
     table: "aplicacao_produto",
@@ -303,16 +320,25 @@ export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
     target: "carga_produto",
     optional: true,
   },
-  { table: "amostra", field: "visita_id", target: "visita" },
-  { table: "amostra", field: "recipiente_id", target: "recipiente_coleta" },
+  { table: "amostra", field: "visita_id", target: "visita", optional: true },
+  {
+    table: "amostra",
+    field: "recipiente_id",
+    target: "recipiente_coleta",
+    optional: true,
+  },
   {
     table: "amostra",
     field: "observacao_id",
     target: "observacao_deposito",
     optional: true,
   },
-  { table: "amostra", field: "visita_id", target: "visita" },
-  { table: "amostra", field: "expediente_id", target: "expediente" },
+  {
+    table: "amostra",
+    field: "expediente_id",
+    target: "expediente",
+    optional: true,
+  },
   { table: "amostra", field: "coletor_id", target: "vinculo_usuario" },
   { table: "movimento_amostra", field: "amostra_id", target: "amostra" },
   {
@@ -320,7 +346,12 @@ export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
     field: "responsavel_id",
     target: "vinculo_usuario",
   },
-  { table: "movimento_amostra", field: "expediente_id", target: "expediente" },
+  {
+    table: "movimento_amostra",
+    field: "expediente_id",
+    target: "expediente",
+    optional: true,
+  },
   { table: "resultado_analise", field: "amostra_id", target: "amostra" },
   {
     table: "resultado_analise",
@@ -459,6 +490,14 @@ export const relationalUniqueKeys: Partial<
   recipiente_coleta: [["prefeitura_id", "codigo"]],
   resultado_analise: [["prefeitura_id", "amostra_id", "versao"]],
   acao_ciclo: [["prefeitura_id", "id"]],
-  movimentacao_estoque: [["prefeitura_id", "id"]],
+  movimentacao_estoque: [
+    ["prefeitura_id", "id"],
+    ["prefeitura_id", "operation_uuid"],
+  ],
   produto_insumo: [["prefeitura_id", "codigo"]],
+  prefeitura_modulo: [["prefeitura_id", "modulo_codigo"]],
+  service_client: [["prefeitura_id", "client_id"]],
+  unidade_modulo: [["prefeitura_id", "prefeitura_modulo_id", "unidade_id"]],
+  outbox_integracao: [["prefeitura_id", "operation_uuid"]],
+  aplicacao_produto: [["prefeitura_id", "operation_uuid"]],
 };

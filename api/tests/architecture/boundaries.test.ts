@@ -126,7 +126,7 @@ test("stores operacionais legados não existem nem são importados", async () =>
   assert.deepEqual(imports, []);
 });
 
-test("app.ts é composition root e os endpoints ficam em módulos por domínio", async () => {
+test("app.ts é composition root e handlers HTTP vivem nas fatias verticais", async () => {
   const root = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
     "../..",
@@ -135,24 +135,17 @@ test("app.ts é composition root e os endpoints ficam em módulos por domínio",
   assert.ok(appSource.split("\n").length < 250);
   assert.doesNotMatch(appSource, /app\.(?:get|post|patch|put|delete)\(/);
 
-  const routesDirectory = path.join(root, "server/routes");
-  const expected = [
-    "health.routes.ts",
-    "auth.routes.ts",
-    "territories.routes.ts",
-    "visits.routes.ts",
-    "laboratory.routes.ts",
-    "inventory.routes.ts",
-    "planning.routes.ts",
-    "occurrences.routes.ts",
-    "reports.routes.ts",
-    "admin.routes.ts",
+  const routeFiles = [
+    "modules/territorios/adapters/http/routes.ts",
+    "modules/campo/adapters/http/routes.ts",
+    "modules/laboratorio/adapters/http/routes.ts",
+    "modules/estoque/adapters/http/routes.ts",
+    "modules/gestao/adapters/http/planning.routes.ts",
+    "modules/gestao/adapters/http/occurrences.routes.ts",
+    "modules/gestao/adapters/http/reports.routes.ts",
   ];
-  const available = new Set(await readdir(routesDirectory));
-  for (const file of expected) assert.ok(available.has(file), file);
-
   const routeSources = await Promise.all(
-    expected.map((file) => readFile(path.join(routesDirectory, file), "utf8")),
+    routeFiles.map((file) => readFile(path.join(root, file), "utf8")),
   );
   const mountedEndpoints = routeSources.reduce(
     (total, source) =>
@@ -161,4 +154,130 @@ test("app.ts é composition root e os endpoints ficam em módulos por domínio",
     0,
   );
   assert.ok(mountedEndpoints >= 60);
+});
+
+test("o contexto HTTP legado foi removido e módulos exportam rotas pela fachada", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  await assert.rejects(
+    readFile(path.join(root, "server/routes/route-context.ts"), "utf8"),
+    { code: "ENOENT" },
+  );
+  for (const [moduleName, exportName] of [
+    ["territorios", "registerHttpRoutes"],
+    ["campo", "registerHttpRoutes"],
+    ["laboratorio", "registerHttpRoutes"],
+    ["estoque", "registerHttpRoutes"],
+    ["gestao", "registerPlanningHttpRoutes"],
+  ]) {
+    const source = await readFile(
+      path.join(root, "modules", moduleName, "index.ts"),
+      "utf8",
+    );
+    assert.match(source, new RegExp(exportName));
+  }
+});
+
+test("cada módulo contém as quatro camadas verticais", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  for (const moduleName of [
+    "territorios",
+    "campo",
+    "laboratorio",
+    "estoque",
+    "gestao",
+  ]) {
+    const moduleRoot = path.join(root, "modules", moduleName);
+    for (const layer of [
+      "domain",
+      "application",
+      "adapters/http",
+      "adapters/mock",
+    ]) {
+      const layerPath = path.join(moduleRoot, layer);
+      const entries = await readdir(layerPath);
+      assert.ok(
+        entries.length > 0,
+        `${moduleName}/${layer} não pode estar vazio`,
+      );
+    }
+    await readFile(path.join(moduleRoot, "index.ts"), "utf8");
+  }
+});
+
+test("módulos não importam internos de outros módulos e preservam a direção das camadas", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const moduleNames = [
+    "territorios",
+    "campo",
+    "laboratorio",
+    "estoque",
+    "gestao",
+  ];
+  const violations: string[] = [];
+  const coreFiles = await sourceFiles(path.join(root, "core"));
+  for (const file of coreFiles) {
+    const source = await readFile(file, "utf8");
+    if (/from\s*["'][^"']*modules\//.test(source)) violations.push(file);
+  }
+
+  for (const moduleName of moduleNames) {
+    const moduleRoot = path.join(root, "modules", moduleName);
+    const files = await sourceFiles(moduleRoot);
+    for (const file of files) {
+      const source = await readFile(file, "utf8");
+      const relative = path.relative(moduleRoot, file);
+      const layer = relative.split(path.sep)[0];
+      for (const match of source.matchAll(
+        /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g,
+      )) {
+        const dependency = match[1] ?? "";
+        if (/(?:^|\/)server\//.test(dependency)) {
+          violations.push(
+            `${file}: módulo depende da camada server: ${dependency}`,
+          );
+        }
+        if (dependency.startsWith(".")) {
+          const resolved = path.resolve(path.dirname(file), dependency);
+          for (const other of moduleNames) {
+            if (other === moduleName) continue;
+            const otherRoot = path.join(root, "modules", other);
+            const relativeTarget = path.relative(otherRoot, resolved);
+            const targetsOtherModule =
+              relativeTarget === "" ||
+              (!relativeTarget.startsWith("..") &&
+                !path.isAbsolute(relativeTarget));
+            const targetsPublicFacade =
+              relativeTarget === "" ||
+              /^index(?:\.(?:ts|tsx|js))?$/.test(relativeTarget);
+            if (targetsOtherModule && !targetsPublicFacade) {
+              violations.push(`${file}: ${dependency}`);
+            }
+          }
+        }
+        if (
+          layer === "domain" &&
+          /(?:application|adapters)\//.test(dependency)
+        ) {
+          violations.push(
+            `${file}: camada de domínio depende de ${dependency}`,
+          );
+        }
+        if (layer === "application" && /adapters\//.test(dependency)) {
+          violations.push(
+            `${file}: camada de aplicação depende de ${dependency}`,
+          );
+        }
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
 });

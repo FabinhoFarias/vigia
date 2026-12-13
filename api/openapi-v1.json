@@ -57,7 +57,7 @@
       "post": {
         "operationId": "postV1AuthLogin",
         "summary": "Autenticar usuário da demonstração",
-        "tags": ["Autenticação"],
+        "tags": ["Territorios", "Autenticação"],
         "parameters": [],
         "responses": {
           "200": {
@@ -114,14 +114,15 @@
             }
           }
         },
-        "description": "Executa ou registra sessão do usuário. Esta rota não usa escopo municipal no caminho. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra sessão do usuário. Esta rota não usa escopo municipal no caminho. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/auth/mobile/login": {
       "post": {
         "operationId": "postV1AuthMobileLogin",
         "summary": "Autenticar aplicativo móvel",
-        "tags": ["Autenticação"],
+        "tags": ["Territorios", "Autenticação"],
         "parameters": [],
         "responses": {
           "200": {
@@ -178,14 +179,15 @@
             }
           }
         },
-        "description": "Executa ou registra sessão do usuário. Esta rota não usa escopo municipal no caminho. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra sessão do usuário. Esta rota não usa escopo municipal no caminho. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/auth/token": {
       "post": {
         "operationId": "postV1AuthToken",
         "summary": "Emitir credencial de integração",
-        "tags": ["Autenticação"],
+        "tags": ["Territorios", "Autenticação"],
         "parameters": [],
         "responses": {
           "200": {
@@ -242,14 +244,15 @@
             }
           }
         },
-        "description": "Executa ou registra token de integração. Esta rota não usa escopo municipal no caminho. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra token de integração. Esta rota não usa escopo municipal no caminho. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/auth/me": {
       "get": {
         "operationId": "getV1MunicipalityIdAuthMe",
         "summary": "Consultar identidade autenticada",
-        "tags": ["Autenticação"],
+        "tags": ["CorePlataforma", "Autenticação"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -313,7 +316,7 @@
       "post": {
         "operationId": "postV1MunicipalityIdAuthLogout",
         "summary": "Encerrar sessão",
-        "tags": ["Autenticação"],
+        "tags": ["CorePlataforma", "Autenticação"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -380,7 +383,7 @@
       "get": {
         "operationId": "getV1MunicipalityIdUsuarios",
         "summary": "Consultar usuários",
-        "tags": ["Usuários e permissões"],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -437,14 +440,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
       }
     },
     "/v1/{municipalityId}/usuarios/aces": {
       "get": {
         "operationId": "getV1MunicipalityIdUsuariosAces",
         "summary": "Consultar agentes de combate às endemias",
-        "tags": ["Usuários e permissões"],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -501,14 +506,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna agentes de combate às endemias. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna agentes de combate às endemias. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
       }
     },
     "/v1/{municipalityId}/usuarios/{id}": {
       "get": {
         "operationId": "getV1MunicipalityIdUsuariosId",
         "summary": "Consultar usuários por identificador",
-        "tags": ["Usuários e permissões"],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -577,14 +584,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
       }
     },
     "/v1/{municipalityId}/permissoes": {
       "get": {
         "operationId": "getV1MunicipalityIdPermissoes",
         "summary": "Consultar permissões efetivas",
-        "tags": ["Usuários e permissões"],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -641,14 +650,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna permissões efetivas. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna permissões efetivas. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
       }
     },
     "/v1/{municipalityId}/configuracao-municipal": {
       "get": {
         "operationId": "getV1MunicipalityIdConfiguracao municipal",
         "summary": "Consultar configuração municipal",
-        "tags": ["Configuração municipal"],
+        "tags": ["CorePlataforma", "Configuração municipal"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -705,14 +716,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"]
       }
     },
     "/v1/{municipalityId}/territorios": {
       "get": {
         "operationId": "getV1MunicipalityIdTerritorios",
         "summary": "Consultar territórios municipais",
-        "tags": ["Gestão territorial"],
+        "tags": ["Territorios", "Gestão territorial"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -769,14 +782,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna territórios municipais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna territórios municipais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/quarteiroes": {
       "get": {
         "operationId": "getV1MunicipalityIdQuarteiroes",
         "summary": "Consultar quarteirões",
-        "tags": ["Gestão territorial"],
+        "tags": ["Territorios", "Gestão territorial"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -838,14 +854,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna quarteirões. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna quarteirões. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/atribuicoes": {
       "get": {
         "operationId": "getV1MunicipalityIdAtribuicoes",
         "summary": "Consultar atribuições territoriais",
-        "tags": ["Gestão territorial"],
+        "tags": ["Territorios", "Gestão territorial"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -902,12 +921,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna atribuições territoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna atribuições territoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"],
+        "x-required-module": "TERRITORIOS"
       },
       "post": {
         "operationId": "postV1MunicipalityIdAtribuicoes",
         "summary": "Registrar atribuições territoriais",
-        "tags": ["Gestão territorial"],
+        "tags": ["Territorios", "Gestão territorial"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -977,14 +999,17 @@
             }
           }
         },
-        "description": "Executa ou registra atribuições territoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra atribuições territoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/ciclos": {
       "get": {
         "operationId": "getV1MunicipalityIdCiclos",
         "summary": "Consultar ciclos operacionais",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1041,14 +1066,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna ciclos operacionais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna ciclos operacionais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/cobertura": {
       "get": {
         "operationId": "getV1MunicipalityIdCobertura",
         "summary": "Consultar indicadores de cobertura",
-        "tags": ["Cobertura"],
+        "tags": ["Gestao", "Cobertura"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1110,14 +1138,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna indicadores de cobertura. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna indicadores de cobertura. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/cobertura/aces": {
       "get": {
         "operationId": "getV1MunicipalityIdCoberturaAces",
         "summary": "Consultar cobertura por ACE",
-        "tags": ["Cobertura"],
+        "tags": ["Gestao", "Cobertura"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1179,14 +1210,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna cobertura por ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna cobertura por ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/cobertura/territorios": {
       "get": {
         "operationId": "getV1MunicipalityIdCoberturaTerritorios",
         "summary": "Consultar cobertura por território",
-        "tags": ["Cobertura"],
+        "tags": ["Gestao", "Cobertura"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1248,14 +1282,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna cobertura por território. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna cobertura por território. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/amostras": {
       "get": {
         "operationId": "getV1MunicipalityIdAmostras",
         "summary": "Consultar amostras laboratoriais",
-        "tags": ["Laboratório"],
+        "tags": ["Laboratorio", "Laboratório"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1312,14 +1349,88 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna amostras laboratoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna amostras laboratoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:read"],
+        "x-integration-scopes": [
+          "laboratorio:read",
+          "laboratorio:results:write"
+        ],
+        "x-required-module": "LABORATORIO"
+      },
+      "post": {
+        "operationId": "postV1MunicipalityIdAmostras",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Dados da amostra inválidos.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["Laboratorio", "Laboratório"],
+        "summary": "Registrar amostras laboratoriais",
+        "description": "Executa ou registra amostras laboratoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ExternalSampleInput" }
+            }
+          }
+        },
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
       }
     },
     "/v1/{municipalityId}/estoque": {
       "get": {
         "operationId": "getV1MunicipalityIdEstoque",
         "summary": "Consultar estoque e movimentações de insumos",
-        "tags": ["Estoque"],
+        "tags": ["Estoque", "Estoque"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1376,14 +1487,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna estoque e movimentações de insumos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna estoque e movimentações de insumos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["stock:read"],
+        "x-integration-scopes": ["estoque:read", "estoque:sync"],
+        "x-required-module": "ESTOQUE"
       }
     },
     "/v1/{municipalityId}/relatorios/diario": {
       "get": {
         "operationId": "getV1MunicipalityIdRelatoriosDiario",
         "summary": "Gerar relatório diário",
-        "tags": ["Relatórios"],
+        "tags": ["Gestao", "Relatórios"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1466,14 +1580,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna relatório diário. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna relatório diário. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/relatorios/semanal": {
       "get": {
         "operationId": "getV1MunicipalityIdRelatoriosSemanal",
         "summary": "Gerar relatório semanal",
-        "tags": ["Relatórios"],
+        "tags": ["Gestao", "Relatórios"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1572,14 +1689,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna relatório semanal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna relatório semanal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/relatorios/ciclo": {
       "get": {
         "operationId": "getV1MunicipalityIdRelatoriosCiclo",
         "summary": "Gerar relatório do ciclo",
-        "tags": ["Relatórios"],
+        "tags": ["Gestao", "Relatórios"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1650,14 +1770,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna relatório do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna relatório do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/ocorrencias": {
       "get": {
         "operationId": "getV1MunicipalityIdOcorrencias",
         "summary": "Consultar ocorrências ambientais",
-        "tags": ["Vigilância ambiental"],
+        "tags": ["Gestao", "Vigilância ambiental"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1714,14 +1837,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna ocorrências ambientais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna ocorrências ambientais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/saneamento": {
       "get": {
         "operationId": "getV1MunicipalityIdSaneamento",
         "summary": "Consultar registros de saneamento",
-        "tags": ["Vigilância ambiental"],
+        "tags": ["Gestao", "Vigilância ambiental"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1778,12 +1904,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna registros de saneamento. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna registros de saneamento. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"],
+        "x-required-module": "GESTAO"
       },
       "post": {
         "operationId": "postV1MunicipalityIdSaneamento",
         "summary": "Registrar registros de saneamento",
-        "tags": ["Vigilância ambiental"],
+        "tags": ["Gestao", "Vigilância ambiental"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1853,14 +1982,17 @@
             }
           }
         },
-        "description": "Executa ou registra registros de saneamento. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra registros de saneamento. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/saneamento/{id}/status": {
       "patch": {
         "operationId": "patchV1MunicipalityIdSaneamentoIdStatus",
         "summary": "Atualizar situação da ocorrência",
-        "tags": ["Vigilância ambiental"],
+        "tags": ["Gestao", "Vigilância ambiental"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -1937,14 +2069,17 @@
             }
           }
         },
-        "description": "Atualiza registros de saneamento. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Atualiza registros de saneamento. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/estoque/movimentacoes": {
       "get": {
         "operationId": "getV1MunicipalityIdEstoqueMovimentacoes",
         "summary": "Consultar movimentações de estoque",
-        "tags": ["Estoque"],
+        "tags": ["Estoque", "Estoque"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2001,12 +2136,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna movimentações de estoque. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna movimentações de estoque. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["stock:read"],
+        "x-integration-scopes": ["estoque:read", "estoque:sync"],
+        "x-required-module": "ESTOQUE"
       },
       "post": {
         "operationId": "postV1MunicipalityIdEstoqueMovimentacoes",
         "summary": "Registrar movimentações de estoque",
-        "tags": ["Estoque"],
+        "tags": ["Estoque", "Estoque"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2081,14 +2219,17 @@
             }
           }
         },
-        "description": "Executa ou registra movimentações de estoque. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra movimentações de estoque. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["stock:manage"],
+        "x-integration-scopes": ["estoque:sync"],
+        "x-required-module": "ESTOQUE"
       }
     },
     "/v1/{municipalityId}/planejamento/ciclos": {
       "get": {
         "operationId": "getV1MunicipalityIdPlanejamentoCiclos",
         "summary": "Consultar planejamento dos ciclos",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2145,12 +2286,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna planejamento dos ciclos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna planejamento dos ciclos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       },
       "post": {
         "operationId": "postV1MunicipalityIdPlanejamentoCiclos",
         "summary": "Registrar planejamento dos ciclos",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2215,14 +2359,17 @@
             }
           }
         },
-        "description": "Executa ou registra planejamento dos ciclos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra planejamento dos ciclos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/planejamento/ciclos/{id}/acoes": {
       "get": {
         "operationId": "getV1MunicipalityIdPlanejamentoCiclosIdAcoes",
         "summary": "Consultar ações específicas do ciclo",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2291,12 +2438,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna ações específicas do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna ações específicas do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
       },
       "post": {
         "operationId": "postV1MunicipalityIdPlanejamentoCiclosIdAcoes",
         "summary": "Registrar ações específicas do ciclo",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2373,14 +2523,17 @@
             }
           }
         },
-        "description": "Executa ou registra ações específicas do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra ações específicas do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/planejamento/ciclos/{id}": {
       "patch": {
         "operationId": "patchV1MunicipalityIdPlanejamentoCiclosId",
         "summary": "Atualizar parcialmente planejamento dos ciclos",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2457,14 +2610,17 @@
             }
           }
         },
-        "description": "Atualiza planejamento dos ciclos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Atualiza planejamento dos ciclos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/planejamento/ciclos/{id}/publicar": {
       "post": {
         "operationId": "postV1MunicipalityIdPlanejamentoCiclosIdPublicar",
         "summary": "Publicar ciclo operacional",
-        "tags": ["Planejamento"],
+        "tags": ["Gestao", "Planejamento"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2533,14 +2689,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Executa ou registra publicação do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra publicação do ciclo. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["planning:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/mapas": {
       "get": {
         "operationId": "getV1MunicipalityIdMapas",
         "summary": "Consultar dados para mapas",
-        "tags": ["Mapas e hotspots"],
+        "tags": ["Territorios", "Mapas e hotspots"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2597,14 +2756,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna dados para mapas. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna dados para mapas. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["maps:read"],
+        "x-integration-scopes": ["gestao:read"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/hotspots": {
       "get": {
         "operationId": "getV1MunicipalityIdHotspots",
         "summary": "Consultar pontos de atenção geográfica",
-        "tags": ["Mapas e hotspots"],
+        "tags": ["Gestao", "Mapas e hotspots"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2661,14 +2823,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna pontos de atenção geográfica. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna pontos de atenção geográfica. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["maps:read"],
+        "x-integration-scopes": ["gestao:read"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/ingestao": {
       "get": {
         "operationId": "getV1MunicipalityIdIngestao",
         "summary": "Consultar estado da ingestão de dados",
-        "tags": ["Ingestão"],
+        "tags": ["Territorios", "Ingestão"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2725,14 +2890,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna estado da ingestão de dados. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna estado da ingestão de dados. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/priorizacao": {
       "get": {
         "operationId": "getV1MunicipalityIdPriorizacao",
         "summary": "Consultar priorização territorial",
-        "tags": ["Inteligência territorial"],
+        "tags": ["Gestao", "Inteligência territorial"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2789,14 +2957,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna priorização territorial. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna priorização territorial. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["prioritization:read"],
+        "x-integration-scopes": ["gestao:read"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/diagnostico": {
       "get": {
         "operationId": "getV1MunicipalityIdDiagnostico",
         "summary": "Consultar diagnóstico territorial",
-        "tags": ["Inteligência territorial"],
+        "tags": ["Gestao", "Inteligência territorial"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2853,14 +3024,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna diagnóstico territorial. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna diagnóstico territorial. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["diagnosis:read"],
+        "x-integration-scopes": ["gestao:read"],
+        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/imoveis": {
       "get": {
         "operationId": "getV1MunicipalityIdImoveis",
         "summary": "Consultar imóveis",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Territorios", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2917,14 +3091,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna imóveis. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna imóveis. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/imoveis/{id}": {
       "get": {
         "operationId": "getV1MunicipalityIdImoveisId",
         "summary": "Consultar imóveis por identificador",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Territorios", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -2993,14 +3170,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna imóveis. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna imóveis. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/visitas": {
       "post": {
         "operationId": "postV1MunicipalityIdVisitas",
         "summary": "Registrar fichas de visita",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3091,12 +3271,15 @@
             }
           }
         },
-        "description": "Executa ou registra fichas de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra fichas de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:write"],
+        "x-integration-scopes": ["campo:write"],
+        "x-required-module": "CAMPO"
       },
       "get": {
         "operationId": "getV1MunicipalityIdVisitas",
         "summary": "Consultar fichas de visita",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3158,14 +3341,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna fichas de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna fichas de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/visitas/{id}": {
       "get": {
         "operationId": "getV1MunicipalityIdVisitasId",
         "summary": "Consultar fichas de visita por identificador",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3234,14 +3420,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna fichas de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna fichas de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/visitas/{id}/ocorrencias": {
       "get": {
         "operationId": "getV1MunicipalityIdVisitasIdOcorrencias",
         "summary": "Listar ocorrências da visita",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3310,12 +3499,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna ocorrências registradas durante a visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna ocorrências registradas durante a visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       },
       "post": {
         "operationId": "postV1MunicipalityIdVisitasIdOcorrencias",
         "summary": "Registrar ocorrência da visita",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3392,14 +3584,17 @@
             }
           }
         },
-        "description": "Executa ou registra ocorrências registradas durante a visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra ocorrências registradas durante a visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:write"],
+        "x-integration-scopes": ["campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/visitas/{id}/anexos": {
       "post": {
         "operationId": "postV1MunicipalityIdVisitasIdAnexos",
         "summary": "Enviar anexo da visita",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3476,12 +3671,15 @@
             }
           }
         },
-        "description": "Executa ou registra anexos da ficha de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra anexos da ficha de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:write"],
+        "x-integration-scopes": ["campo:write"],
+        "x-required-module": "CAMPO"
       },
       "get": {
         "operationId": "getV1MunicipalityIdVisitasIdAnexos",
         "summary": "Listar anexos da visita",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3550,14 +3748,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna anexos da ficha de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna anexos da ficha de visita. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/retornos": {
       "get": {
         "operationId": "getV1MunicipalityIdRetornos",
         "summary": "Consultar retornos pendentes",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3619,12 +3820,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna retornos pendentes. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna retornos pendentes. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       },
       "post": {
         "operationId": "postV1MunicipalityIdRetornos",
         "summary": "Registrar retornos pendentes",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3694,14 +3898,17 @@
             }
           }
         },
-        "description": "Executa ou registra retornos pendentes. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra retornos pendentes. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:write"],
+        "x-integration-scopes": ["campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/imoveis/{id}/visitas": {
       "get": {
         "operationId": "getV1MunicipalityIdImoveisIdVisitas",
         "summary": "Consultar histórico de visitas do imóvel",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3770,14 +3977,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna histórico de visitas do imóvel. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna histórico de visitas do imóvel. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/imoveis/{id}/retornos": {
       "get": {
         "operationId": "getV1MunicipalityIdImoveisIdRetornos",
         "summary": "Consultar retornos do imóvel",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Campo", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3846,14 +4056,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna retornos do imóvel. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna retornos do imóvel. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/usuarios/aces/{id}/historico": {
       "get": {
         "operationId": "getV1MunicipalityIdUsuariosAcesIdHistorico",
         "summary": "Consultar histórico operacional do ACE",
-        "tags": ["Usuários e permissões"],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3922,14 +4135,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna histórico operacional do ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna histórico operacional do ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"]
       }
     },
     "/v1/{municipalityId}/me/historico": {
       "get": {
         "operationId": "getV1MunicipalityIdMeHistorico",
         "summary": "Consultar histórico do ACE autenticado",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["Territorios", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -3991,14 +4206,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna histórico do ACE autenticado. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna histórico do ACE autenticado. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/usuarios/aces/{id}/imoveis": {
       "get": {
         "operationId": "getV1MunicipalityIdUsuariosAcesIdImoveis",
         "summary": "Consultar imóveis atribuídos ao ACE",
-        "tags": ["Visitas e imóveis"],
+        "tags": ["CorePlataforma", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4067,14 +4285,16 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna imóveis atribuídos ao ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna imóveis atribuídos ao ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"]
       }
     },
     "/v1/{municipalityId}/sincronizacao": {
       "post": {
         "operationId": "postV1MunicipalityIdSincronizacao",
         "summary": "Registrar operações de sincronização",
-        "tags": ["Sincronização"],
+        "tags": ["Campo", "Sincronização"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4153,12 +4373,15 @@
             }
           }
         },
-        "description": "Executa ou registra operações de sincronização. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra operações de sincronização. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:write"],
+        "x-integration-scopes": ["campo:write"],
+        "x-required-module": "CAMPO"
       },
       "get": {
         "operationId": "getV1MunicipalityIdSincronizacao",
         "summary": "Consultar operações de sincronização",
-        "tags": ["Sincronização"],
+        "tags": ["Campo", "Sincronização"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4215,14 +4438,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna operações de sincronização. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna operações de sincronização. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/sincronizacao/{operationUuid}": {
       "get": {
         "operationId": "getV1MunicipalityIdSincronizacaoOperationUuid",
         "summary": "Consultar detalhes de uma operação de sincronização por identificador",
-        "tags": ["Sincronização"],
+        "tags": ["Campo", "Sincronização"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4291,14 +4517,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna detalhes de uma operação de sincronização. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna detalhes de uma operação de sincronização. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/fichas-manuais": {
       "get": {
         "operationId": "getV1MunicipalityIdFichas manuais",
         "summary": "Consultar fichas manuais",
-        "tags": ["Digitação de fichas"],
+        "tags": ["Campo", "Digitação de fichas"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4355,12 +4584,15 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna fichas manuais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna fichas manuais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"],
+        "x-required-module": "CAMPO"
       },
       "post": {
         "operationId": "postV1MunicipalityIdFichas manuais",
         "summary": "Registrar fichas manuais",
-        "tags": ["Digitação de fichas"],
+        "tags": ["Campo", "Digitação de fichas"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4444,14 +4676,17 @@
             }
           }
         },
-        "description": "Executa ou registra fichas manuais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra fichas manuais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:write"],
+        "x-integration-scopes": ["campo:write"],
+        "x-required-module": "CAMPO"
       }
     },
     "/v1/{municipalityId}/estoque/consumo": {
       "get": {
         "operationId": "getV1MunicipalityIdEstoqueConsumo",
         "summary": "Consultar consumo de insumos",
-        "tags": ["Estoque"],
+        "tags": ["Estoque", "Estoque"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4508,14 +4743,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna consumo de insumos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna consumo de insumos. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["stock:read"],
+        "x-integration-scopes": ["estoque:read", "estoque:sync"],
+        "x-required-module": "ESTOQUE"
       }
     },
     "/v1/{municipalityId}/mapas/aces": {
       "get": {
         "operationId": "getV1MunicipalityIdMapasAces",
         "summary": "Consultar localizações dos ACEs para exibição no mapa",
-        "tags": ["Mapas e hotspots"],
+        "tags": ["Territorios", "Mapas e hotspots"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4572,14 +4810,17 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna localizações dos ACEs para exibição no mapa. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna localizações dos ACEs para exibição no mapa. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["maps:read"],
+        "x-integration-scopes": ["gestao:read"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/amostras/{id}": {
       "get": {
         "operationId": "getV1MunicipalityIdAmostrasId",
         "summary": "Consultar detalhes da amostra por identificador",
-        "tags": ["Laboratório"],
+        "tags": ["Laboratorio", "Laboratório"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4648,14 +4889,20 @@
           }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna detalhes da amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Retorna detalhes da amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:read"],
+        "x-integration-scopes": [
+          "laboratorio:read",
+          "laboratorio:results:write"
+        ],
+        "x-required-module": "LABORATORIO"
       }
     },
     "/v1/{municipalityId}/amostras/{id}/recebimento": {
       "post": {
         "operationId": "postV1MunicipalityIdAmostrasIdRecebimento",
         "summary": "Registrar recebimento de amostra",
-        "tags": ["Laboratório"],
+        "tags": ["Laboratorio", "Laboratório"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4737,14 +4984,17 @@
             }
           }
         },
-        "description": "Executa ou registra recebimento de amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra recebimento de amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
       }
     },
     "/v1/{municipalityId}/amostras/{id}/analise": {
       "post": {
         "operationId": "postV1MunicipalityIdAmostrasIdAnalise",
         "summary": "Registrar análise laboratorial",
-        "tags": ["Laboratório"],
+        "tags": ["Laboratorio", "Laboratório"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4826,14 +5076,17 @@
             }
           }
         },
-        "description": "Executa ou registra análise da amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra análise da amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
       }
     },
     "/v1/{municipalityId}/amostras/{id}/resultado": {
       "post": {
         "operationId": "postV1MunicipalityIdAmostrasIdResultado",
         "summary": "Registrar resultado laboratorial",
-        "tags": ["Laboratório"],
+        "tags": ["Laboratorio", "Laboratório"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -4915,7 +5168,10 @@
             }
           }
         },
-        "description": "Executa ou registra resultado da análise. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+        "description": "Executa ou registra resultado da análise. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
       }
     },
     "/v1/auth/switch-role": {
@@ -4989,8 +5245,9 @@
             "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
           }
         },
-        "tags": ["Autenticação"],
-        "parameters": []
+        "tags": ["Territorios", "Autenticação"],
+        "parameters": [],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/relatorios/periodo": {
@@ -4998,7 +5255,7 @@
         "operationId": "getV1MunicipalityIdRelatoriosPeriodo",
         "summary": "Gerar relatório por período",
         "description": "Retorna relatório por período. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
-        "tags": ["Relatórios"],
+        "tags": ["Gestao", "Relatórios"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -5078,7 +5335,80 @@
             "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
           }
         },
-        "security": [{ "BearerAuth": [] }]
+        "security": [{ "BearerAuth": [] }],
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"],
+        "x-required-module": "GESTAO"
+      }
+    },
+    "/v1/{municipalityId}/laboratorio/amostras": {
+      "post": {
+        "operationId": "postV1MunicipalityIdLaboratorioAmostras",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Dados da amostra inválidos.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["Laboratorio", "Visitas e imóveis"],
+        "summary": "Registrar laboratorio",
+        "description": "Executa ou registra laboratorio. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ExternalSampleInput" }
+            }
+          }
+        },
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
       }
     }
   },
@@ -5693,6 +6023,24 @@
             "maxLength": 256
           }
         }
+      },
+      "ExternalSampleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["codigo"],
+        "properties": {
+          "codigo": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "visitaId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "imovelId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "coletadaEm": { "type": "string", "format": "date-time" },
+          "origemSistema": { "type": "string", "maxLength": 120 },
+          "observacao": { "type": "string", "maxLength": 2000 },
+          "operationUuid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+          }
+        },
+        "description": "Amostra recebida pelo laboratório; visitaId é opcional para coleta externa."
       }
     },
     "responses": {
@@ -5774,6 +6122,30 @@
     {
       "name": "Digitação de fichas",
       "description": "Fichas transcritas a partir de registros preenchidos em papel."
+    },
+    {
+      "name": "CorePlataforma",
+      "description": "Autenticação, autorização e contexto da plataforma municipal."
+    },
+    {
+      "name": "Territorios",
+      "description": "Cadastro municipal de territórios e imóveis."
+    },
+    {
+      "name": "Campo",
+      "description": "Visitas, retornos, expedientes e sincronização de campo."
+    },
+    {
+      "name": "Laboratorio",
+      "description": "Coleta, rastreabilidade e análise laboratorial."
+    },
+    {
+      "name": "Estoque",
+      "description": "Insumos, cargas, saldos e movimentações."
+    },
+    {
+      "name": "Gestao",
+      "description": "Planejamento, relatórios, ocorrências e inteligência territorial."
     }
   ]
 }

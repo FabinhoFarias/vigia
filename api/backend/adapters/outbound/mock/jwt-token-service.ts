@@ -47,6 +47,7 @@ export class JwtTokenService {
         clientType: user.clientType ?? "WEB",
         scopes,
         clientId: user.clientId,
+        platformId: user.platformId,
         municipalityId: user.municipalityId,
         secretariaIds: user.secretariaIds,
         unidadeIds: user.unidadeIds,
@@ -92,6 +93,8 @@ export class JwtTokenService {
         ) ||
         typeof payload.municipalityId !== "string" ||
         !payload.municipalityId ||
+        typeof payload.platformId !== "string" ||
+        !payload.platformId ||
         !Array.isArray(payload.secretariaIds) ||
         !payload.secretariaIds.every((id) => typeof id === "string") ||
         !Array.isArray(payload.unidadeIds) ||
@@ -102,6 +105,7 @@ export class JwtTokenService {
         id: payload.sub,
         email: payload.email,
         role: payload.role as ApiRole,
+        platformId: payload.platformId,
         clientType: payload.clientType as IdentityPrincipal["clientType"],
         scopes: payload.scopes as ApiPermission[],
         clientId:

@@ -22,11 +22,25 @@ const integrationClientSchema = z.object({
   municipalityId: z.string().min(1).max(100),
   secretariaIds: z.array(z.string().min(1)).min(1),
   unidadeIds: z.array(z.string().min(1)).min(1),
+  platformId: z.string().min(1).max(100).optional(),
   scopes: z
     .array(
       z
         .string()
-        .refine((scope) => allApiPermissions.includes(scope as ApiPermission)),
+        .refine(
+          (scope) =>
+            allApiPermissions.includes(scope as ApiPermission) ||
+            [
+              "campo:read",
+              "campo:write",
+              "laboratorio:read",
+              "laboratorio:results:write",
+              "estoque:read",
+              "estoque:sync",
+              "gestao:read",
+              "gestao:write",
+            ].includes(scope),
+        ),
     )
     .min(1),
 });
@@ -48,8 +62,8 @@ function constantTimeSecretMatch(provided: string, expected: string) {
 
 function parseConfiguredClients(
   raw: string | undefined,
-  organizations: InMemoryMockDatabase["organizations"],
-): MockIntegrationClient[] {
+  database: InMemoryMockDatabase,
+): Array<MockIntegrationClient & { platformId: string }> {
   if (!raw) return [];
   let value: unknown;
   try {
@@ -72,7 +86,7 @@ function parseConfiguredClients(
     );
   }
   for (const client of parsed.data) {
-    const municipality = organizations.find(
+    const municipality = database.organizations.find(
       (organization) => organization.municipalityId === client.municipalityId,
     );
     const secretaries = new Set<string>(
@@ -81,8 +95,16 @@ function parseConfiguredClients(
     const units = new Map<string, string>(
       municipality?.unidades.map((item) => [item.id, item.secretariaId]) ?? [],
     );
+    const prefeitura = database.relational.findById(
+      "prefeitura",
+      client.municipalityId,
+      client.municipalityId,
+    );
+    const platformId = String(prefeitura?.plataforma_id ?? "");
     if (
       !municipality ||
+      !platformId ||
+      (client.platformId !== undefined && client.platformId !== platformId) ||
       client.secretariaIds.some((id) => !secretaries.has(id)) ||
       client.unidadeIds.some(
         (id) =>
@@ -94,7 +116,18 @@ function parseConfiguredClients(
       );
     }
   }
-  return parsed.data;
+  return parsed.data.map((client) => ({
+    ...client,
+    platformId:
+      client.platformId ??
+      String(
+        database.relational.findById(
+          "prefeitura",
+          client.municipalityId,
+          client.municipalityId,
+        )?.plataforma_id,
+      ),
+  }));
 }
 
 /**
@@ -103,18 +136,72 @@ function parseConfiguredClients(
  * adaptador por OIDC ou outro provedor sem alterar as rotas HTTP.
  */
 export class MockIdentityProvider implements IdentityProvider {
-  private readonly integrationClients: MockIntegrationClient[];
+  private readonly integrationClients: Array<
+    MockIntegrationClient & { platformId: string }
+  >;
   private readonly tokens: JwtTokenService;
 
   constructor(
     private readonly database: InMemoryMockDatabase,
-    clients = parseConfiguredClients(
-      process.env.API_MOCK_INTEGRATION_CLIENTS_JSON,
-      database.organizations,
-    ),
+    clients?: MockIntegrationClient[],
   ) {
-    this.integrationClients = clients;
+    this.integrationClients = parseConfiguredClients(
+      clients
+        ? JSON.stringify(clients)
+        : process.env.API_MOCK_INTEGRATION_CLIENTS_JSON,
+      database,
+    );
     this.tokens = new JwtTokenService();
+    for (const client of this.integrationClients) {
+      const existing = database.relational.findMany(
+        "service_client",
+        client.municipalityId,
+        { client_id: client.clientId },
+      )[0];
+      if (!existing) {
+        database.relational.insert("service_client", client.municipalityId, {
+          id: `service-client:${client.clientId}`,
+          prefeitura_id: client.municipalityId,
+          plataforma_id: client.platformId,
+          client_id: client.clientId,
+          secretaria_ids: [...client.secretariaIds],
+          unidade_ids: [...client.unidadeIds],
+          scopes: [...client.scopes],
+          ativo: true,
+          tipo_credencial: "CLIENT_SECRET_CONFIGURADO_POR_AMBIENTE",
+        });
+      }
+      const actorId = `integration:${client.clientId}`;
+      if (
+        !database.relational.findById("usuario", actorId, client.municipalityId)
+      ) {
+        database.relational.insert("usuario", client.municipalityId, {
+          id: actorId,
+          prefeitura_id: client.municipalityId,
+          identidade_externa: `${client.clientId}@clients.vigia.invalid`,
+          nome: `Integração ${client.clientId}`,
+          ativo: true,
+          tipo_usuario: "INTEGRACAO",
+        });
+      }
+      const linkId = `vinculo:${actorId}`;
+      if (
+        !database.relational.findById(
+          "vinculo_usuario",
+          linkId,
+          client.municipalityId,
+        )
+      ) {
+        database.relational.insert("vinculo_usuario", client.municipalityId, {
+          id: linkId,
+          prefeitura_id: client.municipalityId,
+          usuario_id: actorId,
+          status: "ATIVO",
+          vinculo_institucional: "INTEGRACAO",
+          unidade_id: client.unidadeIds[0] ?? null,
+        });
+      }
+    }
   }
 
   async authenticateDemoUser(
@@ -202,6 +289,7 @@ export class MockIdentityProvider implements IdentityProvider {
       id: `integration:${client.clientId}`,
       email: `${client.clientId}@clients.vigia.invalid`,
       role: "INTEGRATION",
+      platformId: client.platformId,
       municipalityId: client.municipalityId,
       secretariaIds: [...client.secretariaIds],
       unidadeIds: [...client.unidadeIds],

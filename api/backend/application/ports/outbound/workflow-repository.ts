@@ -25,6 +25,17 @@ export interface WorkflowRepository {
     actorId: string,
   ): OperationalRecord;
   cycleActions(cycleId: string, municipalityId: string): OperationalRecord[];
+  createExternalSample(
+    values: Record<string, unknown>,
+    municipalityId: string,
+    actorId: string,
+    clientId: string | undefined,
+    operationUuid: string,
+  ): {
+    outcome: "created" | "replayed" | "conflict";
+    sample: OperationalRecord;
+  };
+  samples(municipalityId: string): OperationalRecord[];
   receiveSample(
     sampleId: string,
     municipalityId: string,

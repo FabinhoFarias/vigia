@@ -11,6 +11,16 @@ export interface WorkflowOperationsSeed {
   sanitation?: OperationalRecord[];
 }
 const now = () => new Date().toISOString();
+const stableJson = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, item]) => `${JSON.stringify(key)}:${stableJson(item)}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+};
 const publicRow = (row: Row): OperationalRecord => ({
   ...row,
   municipalityId: row.prefeitura_id,
@@ -209,6 +219,118 @@ export class MockWorkflowRepository implements WorkflowRepository {
     return this.db()
       .findMany<Row>("acao_ciclo", municipalityId, { ciclo_id: cycleId })
       .map(publicRow);
+  }
+
+  createExternalSample(
+    values: Record<string, unknown>,
+    municipalityId: string,
+    actorId: string,
+    clientId: string | undefined,
+    operationUuid: string,
+  ) {
+    const fingerprint = crypto
+      .createHash("sha256")
+      .update(stableJson(values))
+      .digest("hex");
+    const previous = this.db().findMany<Row>("amostra", municipalityId, {
+      operation_uuid: operationUuid,
+    })[0];
+    if (previous) {
+      return {
+        outcome:
+          previous.operation_fingerprint === fingerprint
+            ? ("replayed" as const)
+            : ("conflict" as const),
+        sample: publicRow(previous),
+      };
+    }
+    const visitId = values.visitaId ? String(values.visitaId) : undefined;
+    const visit = visitId
+      ? this.db().findById<Row>("visita", visitId, municipalityId)
+      : null;
+    if (visitId && !visit) {
+      throw new PersistenceConstraintError(
+        "A visita de origem não pertence à prefeitura informada.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    }
+    const propertyId = values.imovelId ? String(values.imovelId) : undefined;
+    const property = propertyId
+      ? this.db().findById<Row>("imovel", propertyId, municipalityId)
+      : null;
+    if (propertyId && !property) {
+      throw new PersistenceConstraintError(
+        "O imóvel informado não pertence à prefeitura da amostra.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    }
+    if (visit && property && String(visit.imovel_id) !== String(property.id)) {
+      throw new PersistenceConstraintError(
+        "A visita e o imóvel informados não correspondem.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    }
+    const actor = this.actorLink(actorId, municipalityId);
+    if (!actor) {
+      throw new PersistenceConstraintError(
+        "A integração não possui vínculo de auditoria ativo nesta prefeitura.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    }
+    const sampleId = `amostra-externa:${municipalityId}:${operationUuid}`;
+    const occurredAt = String(values.coletadaEm ?? now());
+    return this.db().executeSync(() => {
+      const sample = this.db().insert("amostra", municipalityId, {
+        id: sampleId,
+        prefeitura_id: municipalityId,
+        visita_id: visit?.id ?? null,
+        imovel_id: property?.id ?? visit?.imovel_id ?? null,
+        recipiente_id: null,
+        observacao_id: null,
+        expediente_id: null,
+        coletor_id: actor.id,
+        secretaria_id: actor.secretaria_id ?? actor.secretariaId ?? null,
+        unidade_responsavel_id:
+          actor.unidade_id ??
+          actor.unidadeId ??
+          actor.unidade_responsavel_id ??
+          null,
+        codigo: String(values.codigo),
+        status: "COLETADA",
+        estado: "COLETADA",
+        coletada_em: occurredAt,
+        origem_externa: !visit,
+        origem_sistema: String(values.origemSistema ?? "PARCEIRO_LABORATORIO"),
+        origem_cliente_id: clientId ?? null,
+        operation_uuid: operationUuid,
+        operation_fingerprint: fingerprint,
+        observacao: String(values.observacao ?? ""),
+      });
+      this.db().insert("movimento_amostra", municipalityId, {
+        id: `movimento-amostra:${sampleId}:coleta`,
+        prefeitura_id: municipalityId,
+        amostra_id: sampleId,
+        estado: "COLETADA",
+        ocorrido_em: occurredAt,
+        responsavel_id: actor.id,
+        expediente_id: null,
+        motivo: "Amostra avulsa recebida pela API do laboratório.",
+      });
+      return {
+        outcome: "created" as const,
+        sample: this.sampleProjection(sample, municipalityId),
+      };
+    });
+  }
+
+  samples(municipalityId: string) {
+    return this.db()
+      .findMany<Row>("amostra", municipalityId)
+      .map((row) => this.sampleProjection(row, municipalityId));
   }
 
   receiveSample(

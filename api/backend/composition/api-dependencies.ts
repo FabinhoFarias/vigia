@@ -25,6 +25,14 @@ import {
 } from "../../database/mock/create-mock-database";
 import type { AceOperationsSeed } from "../../database/mock/data/ace-operations";
 import type { WorkflowOperationsSeed } from "../adapters/outbound/mock/mock-workflow-repository";
+import { ModuleEntitlementGuard } from "../../core/application/module-entitlement-guard";
+import { RelationalMockModuleEntitlementReader } from "../../core/adapters/mock/relational-module-entitlement-reader";
+import { ConfiguredStockDeductionAdapter } from "../../modules/campo/adapters/mock/configured-stock-deduction-adapter";
+import type { StockDeductionPort } from "../../modules/campo/application/stock-deduction-port";
+import type {
+  IntegrationMode,
+  PlatformModuleCode,
+} from "../../core/domain/module-entitlement";
 
 export type { ApiUseCases as ApiDependencies } from "../application/ports/inbound/api-use-cases";
 
@@ -32,16 +40,49 @@ export interface InMemoryDependenciesSeed {
   database?: InMemoryMockDatabaseSeed;
   ace?: AceOperationsSeed;
   workflow?: WorkflowOperationsSeed;
+  moduleEntitlements?: Array<{
+    municipalityId: string;
+    moduleCode: PlatformModuleCode;
+    active: boolean;
+    integrationMode: IntegrationMode;
+  }>;
+}
+
+export interface InMemoryDependencyOptions {
+  stockDeduction?: StockDeductionPort;
 }
 
 /** Único composition root: seleciona adapters e cria um grafo de dependências isolado. */
 export function createInMemoryDependencies(
   seed: InMemoryDependenciesSeed = {},
+  options: InMemoryDependencyOptions = {},
 ): ApiUseCases {
   const database = createMockDatabase(seed.database);
+  for (const entitlement of seed.moduleEntitlements ?? []) {
+    const row = database.relational.findMany(
+      "prefeitura_modulo",
+      entitlement.municipalityId,
+      { modulo_codigo: entitlement.moduleCode },
+    )[0];
+    if (row) {
+      database.relational.update(
+        "prefeitura_modulo",
+        row.id,
+        entitlement.municipalityId,
+        {
+          ativo: entitlement.active,
+          modo_integracao: entitlement.integrationMode,
+        },
+      );
+    }
+  }
   const propertyRepository = new MockPropertyRepository(database);
   const identityProvider = new MockIdentityProvider(database);
-  const aceRepository = new InMemoryAceOperationsRepository(database, seed.ace);
+  const aceRepository = new InMemoryAceOperationsRepository(
+    database,
+    seed.ace,
+    options.stockDeduction ?? new ConfiguredStockDeductionAdapter(database),
+  );
   const workflowRepository = new MockWorkflowRepository(
     database,
     seed.workflow,
@@ -51,6 +92,9 @@ export function createInMemoryDependencies(
   );
 
   return {
+    moduleEntitlementGuard: new ModuleEntitlementGuard(
+      new RelationalMockModuleEntitlementReader(database),
+    ),
     properties: {
       get: new GetPropertyUseCase(propertyRepository),
       list: new ListPropertiesUseCase(propertyRepository),

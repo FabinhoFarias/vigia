@@ -6,9 +6,23 @@ import prettier from "prettier";
 
 const diretorio = dirname(fileURLToPath(import.meta.url));
 const arquivoContrato = resolve(diretorio, "../openapi-v1.json");
-const arquivoRotas = resolve(diretorio, "../server/app.ts");
+const diretorioContratos = resolve(diretorio, "..");
+const arquivosRotas = [
+  "../server/app.ts",
+  "../server/routes/auth.routes.ts",
+  "../server/routes/admin.routes.ts",
+  "../modules/territorios/adapters/http/routes.ts",
+  "../modules/campo/adapters/http/routes.ts",
+  "../modules/laboratorio/adapters/http/routes.ts",
+  "../modules/estoque/adapters/http/routes.ts",
+  "../modules/gestao/adapters/http/planning.routes.ts",
+  "../modules/gestao/adapters/http/occurrences.routes.ts",
+  "../modules/gestao/adapters/http/reports.routes.ts",
+].map((arquivo) => resolve(diretorio, arquivo));
 const contrato = JSON.parse(readFileSync(arquivoContrato, "utf8"));
-const codigoRotas = readFileSync(arquivoRotas, "utf8");
+const codigoRotas = arquivosRotas
+  .map((arquivo) => readFileSync(arquivo, "utf8"))
+  .join("\n");
 
 const dominios = {
   Sistema: "Disponibilidade e informações técnicas da API.",
@@ -41,6 +55,112 @@ const dominios = {
     "Operações enviadas por clientes e consulta de seu estado de processamento.",
   "Digitação de fichas":
     "Fichas transcritas a partir de registros preenchidos em papel.",
+};
+
+const tagsDeFrente = {
+  CorePlataforma:
+    "Autenticação, autorização e contexto da plataforma municipal.",
+  Territorios: "Cadastro municipal de territórios e imóveis.",
+  Campo: "Visitas, retornos, expedientes e sincronização de campo.",
+  Laboratorio: "Coleta, rastreabilidade e análise laboratorial.",
+  Estoque: "Insumos, cargas, saldos e movimentações.",
+  Gestao: "Planejamento, relatórios, ocorrências e inteligência territorial.",
+};
+
+function frenteDaRota(caminho) {
+  const rotaMunicipal = caminho.replace(/^\/v1\/\{municipalityId\}/, "");
+  if (
+    rotaMunicipal.startsWith("/auth") ||
+    rotaMunicipal.startsWith("/usuarios") ||
+    rotaMunicipal.startsWith("/permissoes") ||
+    rotaMunicipal.startsWith("/configuracao-municipal") ||
+    caminho === "/health"
+  ) {
+    return "CorePlataforma";
+  }
+  if (
+    /\/(visitas|retornos|sincronizacao|expedientes|fichas-manuais)(\/|$)/.test(
+      rotaMunicipal,
+    )
+  )
+    return "Campo";
+  if (/\/(amostras|laboratorio)(\/|$)/.test(rotaMunicipal))
+    return "Laboratorio";
+  if (/\/estoque(\/|$)/.test(rotaMunicipal)) return "Estoque";
+  if (
+    /\/(planejamento|ciclos|ocorrencias|saneamento|relatorios|priorizacao|diagnostico|cobertura|hotspots)(\/|$)/.test(
+      rotaMunicipal,
+    )
+  )
+    return "Gestao";
+  return "Territorios";
+}
+
+const permissaoEscoposIntegracao = {
+  "visits:read": ["campo:read", "campo:write"],
+  "visits:write": ["campo:write"],
+  "laboratory:read": ["laboratorio:read", "laboratorio:results:write"],
+  "laboratory:write": ["laboratorio:results:write"],
+  "stock:read": ["estoque:read", "estoque:sync"],
+  "stock:manage": ["estoque:sync"],
+  "reports:read": ["gestao:read", "gestao:write"],
+  "reports:export": ["gestao:read", "gestao:write"],
+  "planning:read": ["gestao:read", "gestao:write"],
+  "planning:manage": ["gestao:write"],
+  "territory:read": ["campo:read", "campo:write", "gestao:read"],
+  "territory:manage": ["gestao:write"],
+  "maps:read": ["gestao:read"],
+  "prioritization:read": ["gestao:read"],
+  "diagnosis:read": ["gestao:read"],
+};
+
+function permissoesDasRotas(source) {
+  const arquivo = ts.createSourceFile(
+    "rotas.ts",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  const permissoes = new Map();
+  function visitar(no) {
+    if (
+      ts.isCallExpression(no) &&
+      ts.isPropertyAccessExpression(no.expression) &&
+      ts.isIdentifier(no.expression.expression) &&
+      no.expression.expression.text === "app" &&
+      ["get", "post", "patch", "put", "delete"].includes(
+        no.expression.name.text,
+      ) &&
+      ts.isStringLiteral(no.arguments[0])
+    ) {
+      const encontrados = new Set();
+      function procurarPermissao(interno) {
+        if (
+          ts.isCallExpression(interno) &&
+          ts.isIdentifier(interno.expression) &&
+          interno.expression.text === "requirePermission" &&
+          ts.isStringLiteral(interno.arguments[0])
+        ) {
+          encontrados.add(interno.arguments[0].text);
+        }
+        ts.forEachChild(interno, procurarPermissao);
+      }
+      no.arguments.slice(1).forEach(procurarPermissao);
+      const key = `${no.expression.name.text.toUpperCase()} ${caminhoOpenApi(no.arguments[0].text)}`;
+      permissoes.set(key, [...encontrados]);
+    }
+    ts.forEachChild(no, visitar);
+  }
+  visitar(arquivo);
+  return permissoes;
+}
+
+const dependenciasDeFrente = {
+  Campo: ["CorePlataforma", "Territorios", "Campo"],
+  Laboratorio: ["CorePlataforma", "Laboratorio"],
+  Estoque: ["CorePlataforma", "Estoque"],
+  Gestao: ["CorePlataforma", "Territorios", "Gestao"],
 };
 
 const recursos = {
@@ -144,7 +264,7 @@ const descricoesHttp = {
 
 function respostasDasRotas(expressSource) {
   const arquivo = ts.createSourceFile(
-    arquivoRotas,
+    arquivosRotas[0],
     expressSource,
     ts.ScriptTarget.Latest,
     true,
@@ -246,7 +366,7 @@ function respostasDasRotas(expressSource) {
 
 function mensagensDeclaradasNasRotas(expressSource) {
   const arquivo = ts.createSourceFile(
-    arquivoRotas,
+    arquivosRotas[0],
     expressSource,
     ts.ScriptTarget.Latest,
     true,
@@ -634,6 +754,7 @@ const rotasExpress = Array.from(
 );
 const respostasPorRota = respostasDasRotas(codigoRotas);
 const mensagensPorRota = mensagensDeclaradasNasRotas(codigoRotas);
+const permissoesPorRota = permissoesDasRotas(codigoRotas);
 
 for (const [metodo, caminho] of rotasExpress) {
   contrato.paths[caminho] ??= {};
@@ -654,7 +775,29 @@ for (const [metodo, caminho] of rotasExpress) {
       : [],
   });
   const metadata = descricaoOperacao(caminho, metodo);
-  operacao.tags = [metadata.dominio];
+  operacao.tags = [frenteDaRota(caminho), metadata.dominio];
+  const permissoes = permissoesPorRota.get(`${metodo} ${caminho}`) ?? [];
+  if (permissoes.length > 0) {
+    operacao["x-required-permissions"] = permissoes;
+    operacao["x-integration-scopes"] = [
+      ...new Set(
+        permissoes.flatMap(
+          (permissao) => permissaoEscoposIntegracao[permissao] ?? [],
+        ),
+      ),
+    ];
+  }
+  const moduloObrigatorio = {
+    CorePlataforma: "CORE",
+    Territorios: "TERRITORIOS",
+    Campo: "CAMPO",
+    Laboratorio: "LABORATORIO",
+    Estoque: "ESTOQUE",
+    Gestao: "GESTAO",
+  }[frenteDaRota(caminho)];
+  if (moduloObrigatorio !== "CORE") {
+    operacao["x-required-module"] = moduloObrigatorio;
+  }
   operacao.summary = metadata.summary;
   operacao.description = metadata.description;
   normalizarRespostas(
@@ -731,12 +874,81 @@ contrato.tags = Object.entries(dominios).map(([name, description]) => ({
   name,
   description,
 }));
+contrato.tags.push(
+  ...Object.entries(tagsDeFrente).map(([name, description]) => ({
+    name,
+    description,
+  })),
+);
 contrato.info.description =
   "Contrato HTTP público da API VIGIA+. Use este documento para explorar os domínios, parâmetros, modelos de entrada e respostas. Rotas operacionais usam escopo municipal e autorização por sessão. Os dados operacionais atuais são demonstrativos e mantidos em memória.";
 const contratoFormatado = await prettier.format(JSON.stringify(contrato), {
   filepath: arquivoContrato,
 });
-writeFileSync(arquivoContrato, contratoFormatado);
+
+contrato.components.schemas.ExternalSampleInput = {
+  type: "object",
+  additionalProperties: false,
+  required: ["codigo"],
+  properties: {
+    codigo: { type: "string", minLength: 1, maxLength: 120 },
+    visitaId: { type: "string", minLength: 1, maxLength: 120 },
+    imovelId: { type: "string", minLength: 1, maxLength: 120 },
+    coletadaEm: { type: "string", format: "date-time" },
+    origemSistema: { type: "string", maxLength: 120 },
+    observacao: { type: "string", maxLength: 2000 },
+    operationUuid: { type: "string", pattern: "^[A-Za-z0-9._:-]{1,100}$" },
+  },
+  description:
+    "Amostra recebida pelo laboratório; visitaId é opcional para coleta externa.",
+};
+for (const caminho of [
+  "/v1/{municipalityId}/amostras",
+  "/v1/{municipalityId}/laboratorio/amostras",
+]) {
+  const criacao = contrato.paths[caminho]?.post;
+  if (criacao) {
+    criacao.requestBody = {
+      required: true,
+      content: {
+        "application/json": {
+          schema: { $ref: "#/components/schemas/ExternalSampleInput" },
+        },
+      },
+    };
+  }
+}
+
+const contratoFormatadoFinal = await prettier.format(JSON.stringify(contrato), {
+  filepath: arquivoContrato,
+});
+writeFileSync(arquivoContrato, contratoFormatadoFinal);
+
+for (const [produto, frentes] of Object.entries(dependenciasDeFrente)) {
+  const contratoProduto = structuredClone(contrato);
+  contratoProduto.info.title = `${contrato.info.title} — ${produto}`;
+  contratoProduto.info.description = `${tagsDeFrente[produto]} Este contrato contém as rotas do produto ${produto} e as dependências públicas necessárias.`;
+  contratoProduto.paths = Object.fromEntries(
+    Object.entries(contrato.paths).filter(([, operacoes]) =>
+      Object.values(operacoes).some((operacao) =>
+        (operacao.tags ?? []).some((tag) => frentes.includes(tag)),
+      ),
+    ),
+  );
+  contratoProduto.tags = contrato.tags.filter((tag) =>
+    frentes.includes(tag.name),
+  );
+  const destino = resolve(
+    diretorioContratos,
+    `openapi-${produto.toLocaleLowerCase("pt-BR")}-v1.json`,
+  );
+  writeFileSync(
+    destino,
+    await prettier.format(JSON.stringify(contratoProduto), {
+      filepath: destino,
+    }),
+  );
+}
 console.log(
-  `Documentação OpenAPI atualizada: ${rotasExpress.length} operações verificadas.`,
+  `Documentação OpenAPI atualizada: ${rotasExpress.length} operações verificadas e contratos por produto gerados.`,
 );

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { NextFunction, Request, Response } from "express";
 import { DomainError } from "../../../backend/domain/shared/domain-error";
-import { apiErrorHandler } from "../../../server/error-handler";
+import { apiErrorHandler } from "../../../core/adapters/http/error-handler";
 
 function responseRecorder() {
   const result: { status?: number; body?: unknown } = {};

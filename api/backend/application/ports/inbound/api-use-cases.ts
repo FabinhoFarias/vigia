@@ -9,6 +9,7 @@ import type { GetOperationalReportSnapshotPort } from "./operational-reports";
 import type { GetPropertyPort, ListPropertiesPort } from "./property-queries";
 import type { ResolveReportPeriodPort } from "./report-period";
 import type { MunicipalAccessPort } from "./municipal-access";
+import type { ModuleEntitlementGuard } from "../../../../core/application/module-entitlement-guard";
 import type { CycleRecord } from "../../../domain/planning/cycle";
 import type { MapBoundsRecord } from "../../../domain/geography/map-bounds";
 import type { MunicipalityOrganizationRecord } from "../../../domain/organization/organization";
@@ -20,6 +21,7 @@ import type { MunicipalAgentLocationEvent } from "../../../domain/geography/loca
 
 /** Casos de uso disponibilizados à borda HTTP da aplicação. */
 export interface ApiUseCases {
+  moduleEntitlementGuard?: ModuleEntitlementGuard;
   properties: { get: GetPropertyPort; list: ListPropertiesPort };
   identity: IdentityOperationsPort;
   loginAttempts: LoginAttemptOperationsPort;

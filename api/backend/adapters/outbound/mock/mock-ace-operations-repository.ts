@@ -7,6 +7,7 @@ import {
 import type { AceOperationsSeed } from "../../../../database/mock/data/ace-operations";
 import type { OperationalRecord } from "../../../domain/shared/operational-record";
 import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
+import type { StockDeductionPort } from "../../../../modules/campo/application/stock-deduction-port";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 const now = () => new Date().toISOString();
@@ -36,11 +37,20 @@ export class InMemoryAceOperationsRepository
   implements AceOperationsRepository
 {
   private readonly database: InMemoryMockDatabase;
-  constructor(database: InMemoryMockDatabase, seed?: AceOperationsSeed);
-  constructor(seed?: AceOperationsSeed, database?: InMemoryMockDatabase);
+  constructor(
+    database: InMemoryMockDatabase,
+    seed?: AceOperationsSeed,
+    stockDeduction?: StockDeductionPort,
+  );
+  constructor(
+    seed?: AceOperationsSeed,
+    database?: InMemoryMockDatabase,
+    stockDeduction?: StockDeductionPort,
+  );
   constructor(
     first: InMemoryMockDatabase | AceOperationsSeed = {},
     second?: InMemoryMockDatabase | AceOperationsSeed,
+    private readonly stockDeduction?: StockDeductionPort,
   ) {
     if ("relational" in first) {
       this.database = first;
@@ -198,6 +208,16 @@ export class InMemoryAceOperationsRepository
         imovel_inspecionado: payload.imovelInspecionado ?? false,
         criado_em: row.createdAt,
       });
+      this.recordProductApplications({
+        db,
+        payload,
+        municipalityId,
+        operationUuid,
+        visitId: publicId,
+        propertyId,
+        actorLinkId: link.id,
+        occurredAt: row.createdAt,
+      });
       const syncRecord = {
         id: `sync:${municipalityId}:${operationUuid}`,
         prefeitura_id: municipalityId,
@@ -213,6 +233,103 @@ export class InMemoryAceOperationsRepository
       db.insert("sync_operacoes", municipalityId, syncRecord);
       return { outcome: "created" as const, record: this.visitPublic(row) };
     });
+  }
+
+  private recordProductApplications(input: {
+    db: InMemoryMockDatabase["relational"];
+    payload: Record<string, unknown>;
+    municipalityId: string;
+    operationUuid: string;
+    visitId: string;
+    propertyId: string;
+    actorLinkId: string;
+    occurredAt: string;
+  }) {
+    const form = (input.payload.formulario ?? input.payload) as Record<
+      string,
+      unknown
+    >;
+    const products = input.db.findMany<Row>(
+      "produto_insumo",
+      input.municipalityId,
+    );
+    const platform = input.db.findById<Row>(
+      "prefeitura",
+      input.municipalityId,
+      input.municipalityId,
+    );
+    const actionId = `registro-acao:${input.visitId}:tratamento`;
+    const actionCatalogId = `acao-controle:${input.municipalityId}:tratamento`;
+    const doses = ["1", "2"].flatMap((slot) => {
+      const name = String(form[`larvicida${slot}Tipo`] ?? "").trim();
+      const quantity = Number(form[`larvicida${slot}Quantidade`] ?? 0);
+      if (!name || !Number.isFinite(quantity) || quantity <= 0) return [];
+      const normalizedName = name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase("pt-BR");
+      const product = products.find((candidate) => {
+        const candidateName = String(candidate.nome ?? "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLocaleLowerCase("pt-BR");
+        const candidateCode = String(candidate.codigo ?? "").toLocaleLowerCase(
+          "pt-BR",
+        );
+        return (
+          candidateName.includes(normalizedName) ||
+          candidateCode === normalizedName
+        );
+      });
+      return [{ slot, name, quantity, product }];
+    });
+    if (doses.length === 0) return;
+
+    input.db.insert("registro_acao_controle", input.municipalityId, {
+      id: actionId,
+      prefeitura_id: input.municipalityId,
+      visita_id: input.visitId,
+      catalogo_acao_id: actionCatalogId,
+      responsavel_id: input.actorLinkId,
+      codigo_acao: "TRATAMENTO",
+      ocorreu_em: input.occurredAt,
+      detalhes: { origem: "FICHA_DE_CAMPO" },
+    });
+
+    for (const dose of doses) {
+      const product = dose.product;
+      const code = String(product?.codigo ?? product?.id ?? dose.name);
+      const operationUuid = `${input.operationUuid}:dose:${dose.slot}`;
+      const applicationId = `aplicacao-produto:${input.visitId}:${dose.slot}`;
+      input.db.insert("aplicacao_produto", input.municipalityId, {
+        id: applicationId,
+        prefeitura_id: input.municipalityId,
+        registro_acao_id: actionId,
+        produto_insumo_id: product?.id ?? null,
+        carga_id: product ? `carga-produto:${product.id}` : null,
+        operation_uuid: operationUuid,
+        codigo_insumo: code,
+        unidade_medida: String(product?.unidade ?? "DOSE"),
+        quantidade_doses: dose.quantity,
+        quantidade_consumida: dose.quantity,
+        unidade: String(product?.unidade ?? "DOSE"),
+        criado_em: input.occurredAt,
+      });
+      this.stockDeduction?.registrarDose({
+        prefeituraId: input.municipalityId,
+        plataformaId: String(platform?.plataforma_id ?? ""),
+        operationUuid,
+        visitaId: input.visitId,
+        imovelId: input.propertyId,
+        responsavelId: input.actorLinkId,
+        insumoCodigo: code,
+        ...(product?.id ? { produtoId: String(product.id) } : {}),
+        ...(product ? { cargaId: `carga-produto:${product.id}` } : {}),
+        unidadeMedida: String(product?.unidade ?? "DOSE"),
+        quantidadeDoses: dose.quantity,
+        ocorridoEm: input.occurredAt,
+      });
+    }
   }
   visit(id: string, municipalityId: string) {
     const row = this.requireVisit(id, municipalityId);

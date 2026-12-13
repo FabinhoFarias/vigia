@@ -370,8 +370,6 @@ function relationalSeed(
     }
     const containerId = `recipiente:${sample.id}`;
     const sampleProperty = propertyById.get(sample.imovelId)!;
-    const sampleAce = String(visit.aceId ?? sampleProperty.assignedAceId ?? "");
-    const actionLinkId = String(visit.autor_id);
     collectionContainerRows.push({
       id: containerId,
       prefeitura_id: municipalityId,
@@ -389,6 +387,27 @@ function relationalSeed(
       observacao_id: `observacao-deposito:${visit.id}`,
       expediente_id: String(visit.expediente_id),
       coletor_id: collectorId,
+      coletor_nome:
+        database.api.usuarios.find(
+          (user) =>
+            user.id ===
+            String(visit.aceId ?? sampleProperty.assignedAceId ?? ""),
+        )?.nome ?? "Agente de campo",
+      secretaria_id: sampleProperty.secretariaId ?? null,
+      unidade_responsavel_id: sampleProperty.unidadeId ?? null,
+      imovel: {
+        id: sampleProperty.id,
+        localCode: sampleProperty.id,
+        street: sampleProperty.street,
+        number: sampleProperty.number,
+        block: String(sampleProperty.block),
+        sector: sampleProperty.sector,
+      },
+      quantidadeTubitos: Number(
+        (visit.formulario as Record<string, unknown> | undefined)
+          ?.quantidadeTubitos ?? 1,
+      ),
+      deposito_origem: "A1",
       estado: sample.status,
       numero_amostra: sample.id,
       resultado: sample.resultado,
@@ -554,11 +573,30 @@ function relationalSeed(
   }
   const relational: RelationalSeed = {
     plataforma: municipalityIds.map((prefeituraId) => ({
-      id: `plataforma-demo:${prefeituraId}`,
+      id:
+        prefeituraId === "recife"
+          ? "plataforma-parceira-demo"
+          : "plataforma-vigia",
       prefeitura_id: prefeituraId,
-      codigo: "vigia-demo",
-      nome: "VIGIA+",
+      codigo: prefeituraId === "recife" ? "PARCEIRA-DEMO" : "VIGIA",
+      nome:
+        prefeituraId === "recife"
+          ? "Plataforma parceira demonstrativa"
+          : "VIGIA+",
+      ativo: true,
+      status: "ATIVO",
     })),
+    modulo: municipalityIds.flatMap((prefeituraId) =>
+      ["TERRITORIOS", "CAMPO", "LABORATORIO", "ESTOQUE", "GESTAO"].map(
+        (codigo) => ({
+          id: `modulo:${prefeituraId}:${codigo}`,
+          prefeitura_id: prefeituraId,
+          codigo,
+          nome: codigo,
+          versao_contrato: "1",
+        }),
+      ),
+    ),
     municipio: municipalityIds.map((prefeituraId) => ({
       id: prefeituraId,
       prefeitura_id: prefeituraId,
@@ -567,13 +605,29 @@ function relationalSeed(
     prefeitura: municipalityIds.map((prefeituraId) => ({
       id: prefeituraId,
       prefeitura_id: prefeituraId,
-      plataforma_id: `plataforma-demo:${prefeituraId}`,
+      plataforma_id:
+        prefeituraId === "recife"
+          ? "plataforma-parceira-demo"
+          : "plataforma-vigia",
       municipio_id: prefeituraId,
       nome_oficial:
         prefeituraId === "recife"
           ? "Prefeitura do Recife"
           : "Prefeitura de Lagoa de Itaenga",
     })),
+    prefeitura_modulo: municipalityIds.flatMap((prefeituraId) =>
+      ["TERRITORIOS", "CAMPO", "LABORATORIO", "ESTOQUE", "GESTAO"].map(
+        (moduloCodigo) => ({
+          id: `prefeitura-modulo:${prefeituraId}:${moduloCodigo}`,
+          prefeitura_id: prefeituraId,
+          modulo_id: `modulo:${prefeituraId}:${moduloCodigo}`,
+          modulo_codigo: moduloCodigo,
+          ativo: true,
+          status: "ATIVO",
+          modo_integracao: "INTERNO",
+        }),
+      ),
+    ),
     secretaria: database.organizations.flatMap((organization) =>
       organization.secretarias.map((secretaria) => ({
         id: secretaria.id,

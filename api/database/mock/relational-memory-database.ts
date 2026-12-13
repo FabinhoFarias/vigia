@@ -1,4 +1,4 @@
-import type { TransactionPort } from "../../backend/application/ports/outbound/transaction-port";
+import type { TransactionPort } from "../../core/application/transaction-port";
 import {
   relationalEntityNames,
   relationalForeignKeys,

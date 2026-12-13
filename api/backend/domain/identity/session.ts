@@ -4,6 +4,7 @@ export interface IdentityPrincipal {
   id: string;
   email: string;
   role: string;
+  platformId?: string;
   municipalityId: string;
   secretariaIds: string[];
   unidadeIds: string[];

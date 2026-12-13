@@ -100,6 +100,10 @@ export function createDemoLogin(
     id,
     email,
     role,
+    platformId:
+      municipalityId === "recife"
+        ? "plataforma-parceira-demo"
+        : "plataforma-vigia",
     municipalityId,
     clientType,
     scopes: permissionsForRole(role),

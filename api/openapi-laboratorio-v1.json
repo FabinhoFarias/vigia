@@ -1,0 +1,1858 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VIGIA+ API — Laboratorio",
+    "version": "1.0.0",
+    "description": "Coleta, rastreabilidade e análise laboratorial. Este contrato contém as rotas do produto Laboratorio e as dependências públicas necessárias."
+  },
+  "servers": [{ "url": "/", "description": "Origem que hospeda a aplicação" }],
+  "paths": {
+    "/v1/{municipalityId}/auth/me": {
+      "get": {
+        "operationId": "getV1MunicipalityIdAuthMe",
+        "summary": "Consultar identidade autenticada",
+        "tags": ["CorePlataforma", "Autenticação"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna sessão e credenciais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+      }
+    },
+    "/v1/{municipalityId}/auth/logout": {
+      "post": {
+        "operationId": "postV1MunicipalityIdAuthLogout",
+        "summary": "Encerrar sessão",
+        "tags": ["CorePlataforma", "Autenticação"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Operação concluída sem conteúdo de resposta. Este status não possui corpo JSON.",
+            "x-mensagem-retorno": ""
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "additionalProperties": true }
+            }
+          }
+        },
+        "description": "Executa ou registra sessão autenticada. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+      }
+    },
+    "/v1/{municipalityId}/usuarios": {
+      "get": {
+        "operationId": "getV1MunicipalityIdUsuarios",
+        "summary": "Consultar usuários",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
+      }
+    },
+    "/v1/{municipalityId}/usuarios/aces": {
+      "get": {
+        "operationId": "getV1MunicipalityIdUsuariosAces",
+        "summary": "Consultar agentes de combate às endemias",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna agentes de combate às endemias. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
+      }
+    },
+    "/v1/{municipalityId}/usuarios/{id}": {
+      "get": {
+        "operationId": "getV1MunicipalityIdUsuariosId",
+        "summary": "Consultar usuários por identificador",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Usuário não encontrado\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
+      }
+    },
+    "/v1/{municipalityId}/permissoes": {
+      "get": {
+        "operationId": "getV1MunicipalityIdPermissoes",
+        "summary": "Consultar permissões efetivas",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna permissões efetivas. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
+      }
+    },
+    "/v1/{municipalityId}/configuracao-municipal": {
+      "get": {
+        "operationId": "getV1MunicipalityIdConfiguracao municipal",
+        "summary": "Consultar configuração municipal",
+        "tags": ["CorePlataforma", "Configuração municipal"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"]
+      }
+    },
+    "/v1/{municipalityId}/amostras": {
+      "get": {
+        "operationId": "getV1MunicipalityIdAmostras",
+        "summary": "Consultar amostras laboratoriais",
+        "tags": ["Laboratorio", "Laboratório"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna amostras laboratoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:read"],
+        "x-integration-scopes": [
+          "laboratorio:read",
+          "laboratorio:results:write"
+        ],
+        "x-required-module": "LABORATORIO"
+      },
+      "post": {
+        "operationId": "postV1MunicipalityIdAmostras",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Dados da amostra inválidos.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["Laboratorio", "Laboratório"],
+        "summary": "Registrar amostras laboratoriais",
+        "description": "Executa ou registra amostras laboratoriais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ExternalSampleInput" }
+            }
+          }
+        },
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
+      }
+    },
+    "/v1/{municipalityId}/usuarios/aces/{id}/historico": {
+      "get": {
+        "operationId": "getV1MunicipalityIdUsuariosAcesIdHistorico",
+        "summary": "Consultar histórico operacional do ACE",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Ciclo não encontrado\nACE não encontrado\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna histórico operacional do ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["reports:read"],
+        "x-integration-scopes": ["gestao:read", "gestao:write"]
+      }
+    },
+    "/v1/{municipalityId}/usuarios/aces/{id}/imoveis": {
+      "get": {
+        "operationId": "getV1MunicipalityIdUsuariosAcesIdImoveis",
+        "summary": "Consultar imóveis atribuídos ao ACE",
+        "tags": ["CorePlataforma", "Visitas e imóveis"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "ACE não encontrado\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna imóveis atribuídos ao ACE. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["visits:read"],
+        "x-integration-scopes": ["campo:read", "campo:write"]
+      }
+    },
+    "/v1/{municipalityId}/amostras/{id}": {
+      "get": {
+        "operationId": "getV1MunicipalityIdAmostrasId",
+        "summary": "Consultar detalhes da amostra por identificador",
+        "tags": ["Laboratorio", "Laboratório"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Amostra não encontrada\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna detalhes da amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:read"],
+        "x-integration-scopes": [
+          "laboratorio:read",
+          "laboratorio:results:write"
+        ],
+        "x-required-module": "LABORATORIO"
+      }
+    },
+    "/v1/{municipalityId}/amostras/{id}/recebimento": {
+      "post": {
+        "operationId": "postV1MunicipalityIdAmostrasIdRecebimento",
+        "summary": "Registrar recebimento de amostra",
+        "tags": ["Laboratorio", "Laboratório"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Recebimento de amostra inválido.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Amostra não encontrada.\nRota não encontrada"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": "A amostra não pode ser recebida neste estado."
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SampleReceiptInput" }
+            }
+          }
+        },
+        "description": "Executa ou registra recebimento de amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
+      }
+    },
+    "/v1/{municipalityId}/amostras/{id}/analise": {
+      "post": {
+        "operationId": "postV1MunicipalityIdAmostrasIdAnalise",
+        "summary": "Registrar análise laboratorial",
+        "tags": ["Laboratorio", "Laboratório"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Início da análise inválido.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Amostra não encontrada.\nRota não encontrada"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": "A amostra precisa ser recebida antes da análise."
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SampleAnalysisInput" }
+            }
+          }
+        },
+        "description": "Executa ou registra análise da amostra. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
+      }
+    },
+    "/v1/{municipalityId}/amostras/{id}/resultado": {
+      "post": {
+        "operationId": "postV1MunicipalityIdAmostrasIdResultado",
+        "summary": "Registrar resultado laboratorial",
+        "tags": ["Laboratorio", "Laboratório"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do recurso id informado no caminho."
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Registro criado. O corpo contém o registro criado e a mensagem ‘Registro criado com sucesso.’.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            },
+            "x-mensagem-retorno": "Registro criado com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Resultado laboratorial inválido.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Amostra não encontrada\nRota não encontrada"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": "A amostra não pode ser finalizada neste estado."
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SampleResultInput" }
+            }
+          }
+        },
+        "description": "Executa ou registra resultado da análise. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
+      }
+    },
+    "/v1/{municipalityId}/laboratorio/amostras": {
+      "post": {
+        "operationId": "postV1MunicipalityIdLaboratorioAmostras",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Dados da amostra inválidos.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["Laboratorio", "Visitas e imóveis"],
+        "summary": "Registrar laboratorio",
+        "description": "Executa ou registra laboratorio. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ExternalSampleInput" }
+            }
+          }
+        },
+        "x-required-permissions": ["laboratory:write"],
+        "x-integration-scopes": ["laboratorio:results:write"],
+        "x-required-module": "LABORATORIO"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT mobile/integração; na web, a sessão BFF usa cookie HttpOnly."
+      }
+    },
+    "schemas": {
+      "SuccessEnvelope": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "description": "Resultado específico do recurso.",
+            "oneOf": [
+              { "type": "object", "additionalProperties": true },
+              {
+                "type": "array",
+                "items": { "type": "object", "additionalProperties": true }
+              }
+            ]
+          },
+          "meta": { "type": "object", "additionalProperties": true },
+          "message": {
+            "type": "string",
+            "description": "Texto literal retornado pela API para esta resposta HTTP."
+          }
+        }
+      },
+      "ApiErrorEnvelope": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message", "request_id"],
+            "properties": {
+              "code": { "type": "string" },
+              "message": {
+                "type": "string",
+                "description": "Texto literal de erro retornado pela API. O valor varia conforme a causa e o recurso solicitado."
+              },
+              "request_id": { "type": "string" },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path", "code"],
+                  "properties": {
+                    "path": { "type": "string" },
+                    "code": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "AttachmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nome", "tipoMime", "tamanhoBytes"],
+        "properties": {
+          "nome": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "tipoMime": {
+            "type": "string",
+            "enum": ["image/jpeg", "image/png", "image/webp"]
+          },
+          "tamanhoBytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5242880,
+            "description": "Tamanho declarado; o mock não recebe bytes para verificação real."
+          },
+          "descricao": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "DemoLoginInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password", "role"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "minLength": 8 },
+          "role": { "type": "string" }
+        }
+      },
+      "VisitInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "imovelId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "cicloId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "municipalityId": { "type": "string", "maxLength": 120 },
+          "aceId": { "type": "string", "maxLength": 120 },
+          "operationUuid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+          },
+          "atividade": {
+            "type": "string",
+            "enum": ["LI", "LI_T", "PE", "T", "DF", "PVE"]
+          },
+          "dataAtividade": { "type": "string", "format": "date" },
+          "dataAtividadeBr": { "type": "string", "maxLength": 10 },
+          "horaEntrada": { "type": "string", "pattern": "^\\\\d{2}:\\\\d{2}$" },
+          "acesso": {
+            "type": "string",
+            "enum": ["REALIZADO", "RECUSA", "FECHADO"]
+          },
+          "tipoVisita": { "type": "string", "enum": ["N", "R"] },
+          "supervisor": { "type": "string", "maxLength": 500 },
+          "quarteirao": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "sequenciaQuarteirao": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "lado": { "type": "string", "maxLength": 500 },
+          "logradouro": { "type": "string", "maxLength": 500 },
+          "numero": { "type": "string", "maxLength": 500 },
+          "sequenciaNumero": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "complemento": { "type": "string", "maxLength": 500 },
+          "deposito_A1": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_A2": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_B": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_C": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_D1": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_D2": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_E": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "imovelInspecionado": { "type": "string", "enum": ["S", "N"] },
+          "amostraInicial": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "amostraFinal": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "quantidadeTubitos": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "depositosEliminados": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "imovelTratado": { "type": "string", "enum": ["S", "N"] },
+          "larvicida1Tipo": { "type": "string", "maxLength": 500 },
+          "larvicida1Quantidade": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "larvicida1Depositos": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "larvicida2Tipo": { "type": "string", "maxLength": 500 },
+          "larvicida2Quantidade": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "larvicida2Depositos": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "perifocalTipo": { "type": "string", "maxLength": 500 },
+          "perifocalCargas": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "observacoes": { "type": "string", "maxLength": 4000 },
+          "versaoFormulario": { "type": "string", "maxLength": 30 }
+        },
+        "required": ["imovelId", "cicloId"]
+      },
+      "OccurrenceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tipo": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "municipalityId": { "type": "string", "maxLength": 120 },
+          "visitId": { "type": "string", "maxLength": 120 },
+          "descricao": { "type": "string", "maxLength": 2000 },
+          "categoria": { "type": "string", "maxLength": 80 },
+          "local": { "type": "string", "maxLength": 500 },
+          "risco": { "type": "string", "enum": ["BAIXO", "MEDIO", "ALTO"] }
+        },
+        "required": ["tipo"]
+      },
+      "ReturnInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "imovelId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "cicloId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "municipalityId": { "type": "string", "maxLength": 120 },
+          "aceId": { "type": "string", "maxLength": 120 },
+          "motivo": {
+            "type": "string",
+            "enum": ["RECUSA", "FECHADO", "RETORNO", "OUTRO"]
+          },
+          "observacao": { "type": "string", "maxLength": 2000 },
+          "dataPrevista": { "type": "string", "format": "date" },
+          "visitaId": { "type": "string", "maxLength": 120 }
+        },
+        "required": ["imovelId", "cicloId", "motivo"]
+      },
+      "SynchronizationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "operationUuid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+          },
+          "tipo": { "type": "string", "maxLength": 80 },
+          "entidade": { "type": "string", "maxLength": 80 },
+          "registroId": { "type": "string", "maxLength": 120 },
+          "payload": { "type": "object", "additionalProperties": true },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDENTE",
+              "ENVIANDO",
+              "SINCRONIZADO",
+              "CONFLITO",
+              "REJEITADO"
+            ]
+          }
+        }
+      },
+      "AssignmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "quarteiraoId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "aceId": {
+            "oneOf": [
+              { "type": "string", "minLength": 1, "maxLength": 120 },
+              { "type": "null" }
+            ]
+          },
+          "cicloId": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "required": ["quarteiraoId", "aceId", "cicloId"]
+      },
+      "CycleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "nome": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "inicio": { "type": "string", "format": "date" },
+          "fim": { "type": "string", "format": "date" },
+          "modalidades": {
+            "type": "array",
+            "maxItems": 12,
+            "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+          },
+          "observacao": { "type": "string", "maxLength": 1000 }
+        },
+        "required": ["nome", "inicio", "fim"]
+      },
+      "CyclePatchInput": {
+        "allOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "nome": { "type": "string", "minLength": 1, "maxLength": 120 },
+              "inicio": { "type": "string", "format": "date" },
+              "fim": { "type": "string", "format": "date" },
+              "modalidades": {
+                "type": "array",
+                "maxItems": 12,
+                "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+              },
+              "observacao": { "type": "string", "maxLength": 1000 }
+            }
+          }
+        ]
+      },
+      "CycleActionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "titulo": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "descricao": { "type": "string", "maxLength": 2000 },
+          "bairroId": { "type": "string", "maxLength": 120 },
+          "territorioId": { "type": "string", "maxLength": 120 },
+          "aceId": { "type": "string", "maxLength": 120 },
+          "tipo": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "dataInicio": { "type": "string", "format": "date" },
+          "dataFim": { "type": "string", "format": "date" }
+        },
+        "required": ["titulo", "tipo"]
+      },
+      "StockMovementInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "produtoId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "tipo": { "type": "string", "enum": ["ENTRADA", "SAIDA", "AJUSTE"] },
+          "quantidade": { "type": "number", "minimum": 0 },
+          "data": { "type": "string", "format": "date" },
+          "observacao": { "type": "string", "maxLength": 1000 }
+        },
+        "required": ["produtoId", "tipo", "quantidade"]
+      },
+      "SanitationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tipo": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "endereco": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "territorioId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "responsavel": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "prazo": { "type": "string", "format": "date" },
+          "observacoes": { "type": "string", "maxLength": 2000 },
+          "risco": { "type": "string", "enum": ["BAIXO", "MEDIO", "ALTO"] }
+        },
+        "required": ["tipo", "endereco", "territorioId", "responsavel", "prazo"]
+      },
+      "SanitationStatusInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ABERTO", "EM_TRATATIVA", "RESOLVIDO"]
+          },
+          "observacao": { "type": "string", "maxLength": 1000 }
+        },
+        "required": ["status"]
+      },
+      "SampleReceiptInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "recebidaEm": { "type": "string", "format": "date-time" },
+          "observacao": { "type": "string", "maxLength": 1000 }
+        }
+      },
+      "SampleAnalysisInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": { "observacao": { "type": "string", "maxLength": 1000 } }
+      },
+      "SampleResultInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resultado": {
+            "type": "string",
+            "enum": ["POSITIVO", "NEGATIVO", "INCONCLUSIVO"]
+          },
+          "observacao": { "type": "string", "maxLength": 2000 }
+        },
+        "required": ["resultado"]
+      },
+      "ManualFormInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "aceId": { "type": "string", "maxLength": 120 },
+          "imovelId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "cicloId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "municipalityId": { "type": "string", "maxLength": 120 },
+          "operationUuid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+          },
+          "atividade": {
+            "type": "string",
+            "enum": ["LI", "LI_T", "PE", "T", "DF", "PVE"]
+          },
+          "dataAtividade": { "type": "string", "format": "date" },
+          "dataAtividadeBr": { "type": "string", "maxLength": 10 },
+          "horaEntrada": { "type": "string", "pattern": "^\\\\d{2}:\\\\d{2}$" },
+          "acesso": {
+            "type": "string",
+            "enum": ["REALIZADO", "RECUSA", "FECHADO"]
+          },
+          "tipoVisita": { "type": "string", "enum": ["N", "R"] },
+          "supervisor": { "type": "string", "maxLength": 500 },
+          "quarteirao": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "sequenciaQuarteirao": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "lado": { "type": "string", "maxLength": 500 },
+          "logradouro": { "type": "string", "maxLength": 500 },
+          "numero": { "type": "string", "maxLength": 500 },
+          "sequenciaNumero": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "complemento": { "type": "string", "maxLength": 500 },
+          "deposito_A1": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_A2": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_B": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_C": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_D1": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_D2": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "deposito_E": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "imovelInspecionado": { "type": "string", "enum": ["S", "N"] },
+          "amostraInicial": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "amostraFinal": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "quantidadeTubitos": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "depositosEliminados": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "imovelTratado": { "type": "string", "enum": ["S", "N"] },
+          "larvicida1Tipo": { "type": "string", "maxLength": 500 },
+          "larvicida1Quantidade": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "larvicida1Depositos": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "larvicida2Tipo": { "type": "string", "maxLength": 500 },
+          "larvicida2Quantidade": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "larvicida2Depositos": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "perifocalTipo": { "type": "string", "maxLength": 500 },
+          "perifocalCargas": {
+            "oneOf": [
+              { "type": "number", "minimum": 0 },
+              { "type": "string", "pattern": "^\\\\d+(?:[.,]\\\\d+)?$" }
+            ]
+          },
+          "observacoes": { "type": "string", "maxLength": 4000 },
+          "versaoFormulario": { "type": "string", "maxLength": 30 }
+        },
+        "required": ["aceId", "imovelId", "cicloId"]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "const": "ok" },
+          "message": {
+            "type": "string",
+            "description": "Mensagem legível do resultado: confirma a consulta, operação ou criação do registro."
+          }
+        }
+      },
+      "IntegrationTokenInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["grant_type", "client_id", "client_secret"],
+        "properties": {
+          "grant_type": { "type": "string", "const": "client_credentials" },
+          "client_id": { "type": "string", "minLength": 3, "maxLength": 100 },
+          "client_secret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "ExternalSampleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["codigo"],
+        "properties": {
+          "codigo": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "visitaId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "imovelId": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "coletadaEm": { "type": "string", "format": "date-time" },
+          "origemSistema": { "type": "string", "maxLength": 120 },
+          "observacao": { "type": "string", "maxLength": 2000 },
+          "operationUuid": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._:-]{1,100}$"
+          }
+        },
+        "description": "Amostra recebida pelo laboratório; visitaId é opcional para coleta externa."
+      }
+    },
+    "responses": {
+      "ApiError": {
+        "description": "Erro com identificador de correlação.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ApiErrorEnvelope" }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "CorePlataforma",
+      "description": "Autenticação, autorização e contexto da plataforma municipal."
+    },
+    {
+      "name": "Laboratorio",
+      "description": "Coleta, rastreabilidade e análise laboratorial."
+    }
+  ]
+}

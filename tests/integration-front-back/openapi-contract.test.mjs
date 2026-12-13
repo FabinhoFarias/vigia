@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 const specification = JSON.parse(
   readFileSync(new URL("../../api/openapi-v1.json", import.meta.url), "utf8"),
 );
-const routesDirectory = new URL("../../api/server/routes/", import.meta.url);
-const expressSources = readdirSync(routesDirectory)
-  .filter((name) => name.endsWith(".routes.ts"))
-  .map((name) => readFileSync(new URL(name, routesDirectory), "utf8"));
+const routeFiles = [
+  "../../api/server/routes/auth.routes.ts",
+  "../../api/server/routes/admin.routes.ts",
+  "../../api/server/routes/health.routes.ts",
+  "../../api/modules/territorios/adapters/http/routes.ts",
+  "../../api/modules/campo/adapters/http/routes.ts",
+  "../../api/modules/laboratorio/adapters/http/routes.ts",
+  "../../api/modules/estoque/adapters/http/routes.ts",
+  "../../api/modules/gestao/adapters/http/planning.routes.ts",
+  "../../api/modules/gestao/adapters/http/occurrences.routes.ts",
+  "../../api/modules/gestao/adapters/http/reports.routes.ts",
+];
+const expressSources = routeFiles.map((file) =>
+  readFileSync(new URL(file, import.meta.url), "utf8"),
+);
 
 function expressPathToOpenApi(path) {
   return path.replace(/:([A-Za-z0-9_]+)/g, "{$1}");

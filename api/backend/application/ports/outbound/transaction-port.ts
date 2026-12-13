@@ -1,4 +1,2 @@
-/** Fronteira para executar uma operação composta de forma atômica. */
-export interface TransactionPort {
-  execute<T>(operation: () => T | Promise<T>): Promise<T>;
-}
+/** Compatibilidade de importação; contrato canônico vive no núcleo da API. */
+export type { TransactionPort } from "../../../../core/application/transaction-port";

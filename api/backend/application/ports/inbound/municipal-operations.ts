@@ -1,4 +1,5 @@
 import type { OperationalRecord } from "../../../domain/shared/operational-record";
+import type { WorkflowRepository } from "../outbound/workflow-repository";
 
 /** Operações da aplicação chamadas pelos controllers municipais. */
 export interface MunicipalCatalogOperations<
@@ -125,6 +126,14 @@ export interface WorkflowOperations {
     actorId: string,
   ): OperationalRecord;
   cycleActions(cycleId: string, municipalityId: string): OperationalRecord[];
+  createExternalSample(
+    values: Record<string, unknown>,
+    municipalityId: string,
+    actorId: string,
+    clientId: string | undefined,
+    operationUuid: string,
+  ): ReturnType<WorkflowRepository["createExternalSample"]>;
+  samples(municipalityId: string): OperationalRecord[];
   receiveSample(
     sampleId: string,
     municipalityId: string,
