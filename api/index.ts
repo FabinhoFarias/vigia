@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildHostWithPlugins } from "./hosts/full-platform";
-import { mockApiPlugin } from "./backend/composition/api-dependencies";
+import { mockApiPlugin } from "./hosts/api-dependencies";
 
 export { createApiWithPlugins } from "./bootstrap";
 

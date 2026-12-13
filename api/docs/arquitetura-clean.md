@@ -22,27 +22,27 @@ nem ser usado como dependência por aplicação ou domínio. Os handlers recebem
 
 ## Responsabilidade das pastas
 
-| Camada               | Caminho                               | Responsabilidade                                                                            |
-| -------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Domínio              | `backend/domain/`                     | Entidades/agregados, invariantes, tipos e políticas independentes de HTTP e infraestrutura. |
-| Aplicação            | `backend/application/use-cases/`      | Orquestrar operações e aplicar regras que coordenam o domínio e as portas.                  |
-| Portas de entrada    | `backend/application/ports/inbound/`  | Contratos dos casos de uso consumidos pela camada HTTP.                                     |
-| Portas de saída      | `backend/application/ports/outbound/` | Contratos de persistência, identidade e demais serviços externos.                           |
-| Adapters de saída    | `backend/adapters/outbound/`          | Implementações concretas das portas, incluindo os adapters mockados atuais.                 |
-| Composição           | `backend/composition/`                | Instanciar adapters, injetar portas nos casos de uso e montar `ApiUseCases`.                |
-| Transporte           | `server/`                             | Fastify como borda HTTP; bridge Express temporário, autenticação, DTOs e apresentação.      |
-| Módulos              | `modules/<contexto>/`                 | Fatias verticais de território, campo, estoque, laboratório e gestão.                       |
-| Contratos HTTP       | `http-contracts.ts`                    | Contratos compartilhados de composição entre adapters HTTP e hosts.                         |
-| Dados demonstrativos | `database/mock/`                      | Seeds por domínio e stores voláteis usados pelos adapters mockados.                         |
+| Camada               | Caminho                  | Responsabilidade                                                                            |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------- |
+| Domínio              | `modules/*/domain/`      | Entidades/agregados, invariantes, tipos e políticas independentes de HTTP e infraestrutura. |
+| Aplicação            | `modules/*/application/` | Orquestrar operações e aplicar regras que coordenam o domínio e as portas.                  |
+| Portas de entrada    | `modules/*/application/` | Contratos dos casos de uso consumidos pela camada HTTP.                                     |
+| Portas de saída      | `modules/*/application/` | Contratos de persistência, identidade e demais serviços externos.                           |
+| Adapters de saída    | `modules/*/adapters/`    | Implementações concretas das portas, incluindo os adapters mockados atuais.                 |
+| Composição           | `hosts/`                 | Instanciar adapters, injetar portas nos casos de uso e montar `ApiUseCases`.                |
+| Transporte           | `server/`                | Fastify como borda HTTP; bridge Express temporário, autenticação, DTOs e apresentação.      |
+| Módulos              | `modules/<contexto>/`    | Fatias verticais de território, campo, estoque, laboratório e gestão.                       |
+| Contratos HTTP       | `http-contracts.ts`      | Contratos compartilhados de composição entre adapters HTTP e hosts.                         |
+| Dados demonstrativos | `database/mock/`         | Seeds por domínio e stores voláteis usados pelos adapters mockados.                         |
 
-As antigas portas em `backend/application/ports/identity-provider.ts` e
+As antigas portas em `core/application/ports/identity-provider.ts` e
 `login-attempt-store.ts` foram removidas. Os contratos canônicos são os de
 `ports/outbound/`.
 
 ## Composição e substituição do mock
 
 `createInMemoryDependencies(seed?)`, em
-`backend/composition/api-dependencies.ts`, é o composition root da configuração
+`hosts/api-dependencies.ts`, é o composition root da configuração
 mockada. Ele cria uma base por chamada com `createMockDatabase`, instancia os
 repositórios e serviços em memória, e injeta cada dependência nos casos de uso.
 `createMockApiDependencies` permanece como nome compatível para os consumidores
@@ -55,14 +55,14 @@ banco, outra composição implementa as mesmas portas de saída, cria os mesmos
 casos de uso e entrega `ApiUseCases` ao transporte. As rotas não importam Prisma
 nem conhecem os adapters.
 
-O composition root HTTP está em `server/app.ts`. Ele usa as fachadas públicas
-`registerTerritoriosModule`, `registerCampoModule`, `registerEstoqueModule`,
-`registerLaboratorioModule` e `registerGestaoModule`. O contexto HTTP comum é
-mantido pelo módulo de Gestão em `modules/gestao/route-context.ts`, que ainda
-concentra helpers compartilhados e deve ser decomposto junto das frentes. O
-contrato compartilhado fica em `http-contracts.ts`; `core` fica restrito aos
-mecanismos transversais da borda. As agregações de cobertura territorial e de
-fichas ficam em funções de aplicação nos módulos `territorios` e `gestao`.
+O servidor registra as rotas das cinco frentes por suas fachadas públicas.
+`ModuleHttpRegistrationContext` fornece somente infraestrutura de transporte
+e plataforma: aplicação HTTP, referência opaca à base, barramento de eventos,
+modos de driver, autenticação, autorização de licença e helpers neutros de
+paginação, erro e correlação. Cada fachada recebe seus overrides e registra
+as rotas pela própria fatia. A configuração mock continua sendo instanciada em
+`hosts/api-dependencies.ts` e os helpers HTTP derivados permanecem em
+`hosts/http-services.ts` durante a migração gradual dos contratos de rota.
 
 ### Composição híbrida por módulo
 
@@ -111,6 +111,9 @@ substitui um banco real.
 - `core` não contém mais a antiga fábrica `module-route-services` nem importa
   implementações de `modules/`.
 - Adapters HTTP dos módulos não importam bancos nem adapters mockados diretamente.
+- Não há imports entre as fatias `modules/territorios`, `campo`, `estoque`,
+  `laboratorio` e `gestao`; os modelos necessários a relatórios e catálogos
+  são projeções/read models locais ao consumidor.
 - A camada HTTP recebe somente contratos de entrada da aplicação.
 - Apenas a composição escolhe implementações concretas para criar a API mockada.
 - Repositórios de imóveis, catálogo e operações recebem a base por construtor.
@@ -166,13 +169,12 @@ limitação compartilhadas, persistência, transações e isolamento no banco; o
 testes de duas composições provam isolamento de instâncias mockadas, não
 isolamento do PostgreSQL nem segurança de produção.
 
-`backend/domain`, `backend/application` e `backend/adapters` são as camadas
-compartilhadas de domínio, aplicação e adapters de saída; `modules/` contém as
-fatias verticais e os adapters HTTP. Essa divisão ainda está em migração:
-handlers e montagem de helpers permanecem em arquivos grandes, especialmente
-em `territorios/adapters/http/routes.ts` e
-`gestao/adapters/http/reports.routes.ts`. Agregações de cobertura e fichas já
-estão em funções de aplicação. Os cálculos e DTOs dos relatórios diário,
-semanal, por ciclo e histórico do ACE também ficam em `gestao/application/`;
-adapters HTTP permanecem responsáveis por validar parâmetros, autorizar,
-buscar dados via portas e enviar a resposta.
+As fatias verticais não importam código umas das outras, inclusive por suas
+fachadas públicas. Essa fronteira está coberta por uma fitness function que
+resolve os imports relativos e falha diante de qualquer dependência cruzada.
+O contrato do contexto HTTP não carrega repositórios nem casos de uso de
+domínio. A composição ainda mantém helpers HTTP derivados compartilhados em
+`hosts/http-services.ts`; a extração desses helpers para contratos locais de
+cada fatia pode ser feita sem reintroduzir imports cruzados. Os relatórios
+diário, semanal, por ciclo e de histórico do ACE calculam suas projeções em
+`modules/gestao/application/`.

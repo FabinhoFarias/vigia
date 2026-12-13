@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { DomainError } from "../../../backend/domain/shared/domain-error";
+import { DomainError } from "../../../core/domain/domain-error";
 
 type PersistenceErrorLike = Error & {
   code: string;

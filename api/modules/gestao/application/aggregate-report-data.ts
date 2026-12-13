@@ -4,7 +4,7 @@ export type VisitAggregateInput = Record<string, unknown> & {
   readonly dataAtividade?: unknown;
   readonly createdAt?: unknown;
   readonly formulario?: unknown;
-}
+};
 
 export interface VisitAggregate {
   readonly visits: number;
@@ -31,7 +31,10 @@ const depositTypes = ["A1", "A2", "B", "C", "D1", "D2", "E"] as const;
 export function aggregateVisitData(
   visits: readonly VisitAggregateInput[],
 ): VisitAggregate {
-  const byDate = new Map<string, { visits: number; refusals: number; closed: number; completed: number }>();
+  const byDate = new Map<
+    string,
+    { visits: number; refusals: number; closed: number; completed: number }
+  >();
   const properties = new Set<string>();
   const depositsByType = depositTypes.map((type) =>
     visits.reduce((total, visit) => {
@@ -45,8 +48,16 @@ export function aggregateVisitData(
   let treated = 0;
   for (const visit of visits) {
     if (visit.imovelId != null) properties.add(String(visit.imovelId));
-    const date = String(visit.dataAtividade ?? visit.createdAt ?? "").slice(0, 10);
-    const row = byDate.get(date) ?? { visits: 0, refusals: 0, closed: 0, completed: 0 };
+    const date = String(visit.dataAtividade ?? visit.createdAt ?? "").slice(
+      0,
+      10,
+    );
+    const row = byDate.get(date) ?? {
+      visits: 0,
+      refusals: 0,
+      closed: 0,
+      completed: 0,
+    };
     row.visits += 1;
     if (visit.acesso === "RECUSA") row.refusals += 1;
     if (visit.acesso === "FECHADO") row.closed += 1;
@@ -64,7 +75,10 @@ export function aggregateVisitData(
     refusals: visits.filter((visit) => visit.acesso === "RECUSA").length,
     closed: visits.filter((visit) => visit.acesso === "FECHADO").length,
     distinctProperties: properties.size,
-    inspectedDeposits: depositsByType.reduce((total, value) => total + value, 0),
+    inspectedDeposits: depositsByType.reduce(
+      (total, value) => total + value,
+      0,
+    ),
     depositsByType,
     samples,
     treated,

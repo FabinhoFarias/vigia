@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ApiUseCases } from "../../../backend/application/ports/inbound/api-use-cases";
+import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
 import {
   composeHybridDependencies,
   ModuleDriverConfigurationError,
@@ -22,6 +22,7 @@ const emptyUseCases = {
   aceOperations: { name: "mock-campo" },
   workflowOperations: { name: "mock-workflows" },
 } as unknown as ApiUseCases;
+const emptyAceOperations = {} as unknown as ApiUseCases["aceOperations"];
 
 test("cada módulo fica em modo mock por padrão e aceita modo explícito", () => {
   assert.deepEqual(readModuleDriverModes({}), {
@@ -52,11 +53,12 @@ test("Campo real e Estoque real substituem portas distintas sem trocar Laborató
     [
       {
         module: "CAMPO",
-        createDependencies: () => ({ aceOperations: campoReal } as never),
+        createDependencies: () => ({ aceOperations: campoReal }) as never,
       },
       {
         module: "ESTOQUE",
-        createDependencies: () => ({ inventoryOperations: estoqueReal } as never),
+        createDependencies: () =>
+          ({ inventoryOperations: estoqueReal }) as never,
       },
     ],
     {
@@ -70,7 +72,10 @@ test("Campo real e Estoque real substituem portas distintas sem trocar Laborató
   assert.equal(dependencies.aceOperations, campoReal);
   assert.equal(dependencies.inventoryOperations, estoqueReal);
   assert.equal(dependencies.laboratoryOperations, undefined);
-  assert.equal(dependencies.workflowOperations, emptyUseCases.workflowOperations);
+  assert.equal(
+    dependencies.workflowOperations,
+    emptyUseCases.workflowOperations,
+  );
 });
 
 test("modo real sem driver é recusado e não aceita drivers duplicados", () => {
@@ -90,8 +95,14 @@ test("modo real sem driver é recusado e não aceita drivers duplicados", () => 
       composeHybridDependencies(
         emptyUseCases,
         [
-          { module: "CAMPO", createDependencies: () => ({ aceOperations: {} }) },
-          { module: "CAMPO", createDependencies: () => ({ aceOperations: {} }) },
+          {
+            module: "CAMPO",
+            createDependencies: () => ({ aceOperations: emptyAceOperations }),
+          },
+          {
+            module: "CAMPO",
+            createDependencies: () => ({ aceOperations: emptyAceOperations }),
+          },
         ],
         { ...modes, estoque: "mock" },
       ),
@@ -128,8 +139,14 @@ test("Campo encaminha abatimento por porta e publica evento com UUID idempotente
 
   assert.deepEqual(deductions, [dose]);
   assert.equal(received.length, 1);
-  assert.equal((received[0] as { eventId: string }).eventId, dose.operationUuid);
-  assert.equal((received[0] as { prefeituraId: string }).prefeituraId, dose.prefeituraId);
+  assert.equal(
+    (received[0] as { eventId: string }).eventId,
+    dose.operationUuid,
+  );
+  assert.equal(
+    (received[0] as { prefeituraId: string }).prefeituraId,
+    dose.prefeituraId,
+  );
 });
 
 test("agregações de relatório e cobertura são determinísticas e contam imóveis únicos", () => {
@@ -138,7 +155,11 @@ test("agregações de relatório e cobertura são determinísticas e contam imó
       acesso: "REALIZADO",
       imovelId: "imovel-1",
       dataAtividade: "2026-12-12",
-      formulario: { depositos: { A1: 2 }, quantidadeTubitos: 1, imovelTratado: true },
+      formulario: {
+        depositos: { A1: 2 },
+        quantidadeTubitos: 1,
+        imovelTratado: true,
+      },
     },
     {
       acesso: "RECUSA",
@@ -153,10 +174,46 @@ test("agregações de relatório e cobertura são determinísticas e contam imó
   assert.equal(totals.inspectedDeposits, 3);
   assert.equal(totals.samples, 1);
   assert.equal(totals.visitsByDate[0]?.refusals, 1);
-  assert.deepEqual(calculateCoverage(["imovel-1", "imovel-1", "imovel-2"], ["imovel-1"]), {
-    total: 2,
-    visited: 1,
-    pending: 1,
-    percentage: 50,
-  });
+  assert.deepEqual(
+    calculateCoverage(["imovel-1", "imovel-1", "imovel-2"], ["imovel-1"]),
+    {
+      total: 2,
+      visited: 1,
+      pending: 1,
+      percentage: 50,
+    },
+  );
+});
+
+test("Campo real preserva as portas mockadas dos outros módulos", () => {
+  const mocks = {
+    ...emptyUseCases,
+    inventoryOperations: {},
+    laboratoryOperations: {},
+    planningOperations: {},
+    sanitationOperations: {},
+  } as ApiUseCases;
+  const campoReal = { ...mocks.aceOperations, visits: () => [] };
+  const dependencies = composeHybridDependencies(
+    mocks,
+    [
+      {
+        module: "CAMPO",
+        createDependencies: () => ({ aceOperations: campoReal }),
+      },
+    ],
+    readModuleDriverModes({ MODULE_MODE_CAMPO: "real" }),
+  );
+
+  assert.equal(dependencies.aceOperations, campoReal);
+  for (const port of [
+    "properties",
+    "inventoryOperations",
+    "laboratoryOperations",
+    "planningOperations",
+    "sanitationOperations",
+    "operationalReports",
+  ] as const) {
+    assert.equal(dependencies[port], mocks[port]);
+  }
 });

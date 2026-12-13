@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { InMemoryAceOperationsRepository } from "../../backend/adapters/outbound/mock/mock-ace-operations-repository";
-import { MockWorkflowRepository } from "../../backend/adapters/outbound/mock/mock-workflow-repository";
+import { InMemoryAceOperationsRepository } from "../../modules/campo/adapters/mock/mock-ace-operations-repository";
+import { MockWorkflowRepository } from "../../modules/gestao/adapters/mock/mock-workflow-repository";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
 import { PersistenceConstraintError } from "../../database/mock/relational-memory-database";
 

@@ -15,7 +15,10 @@
   "include": [
     "index.ts",
     "server/**/*.ts",
-    "backend/**/*.ts",
+    "core/**/*.ts",
+    "modules/**/*.ts",
+    "hosts/**/*.ts",
+    "database/prisma-adapters/**/*.ts",
     "database/prisma/**/*.ts"
   ],
   "exclude": ["dist", "node_modules", "tests"]

@@ -23,8 +23,8 @@ test("domain, application e server não importam adapters concretos mockados", a
     path.dirname(fileURLToPath(import.meta.url)),
     "../..",
   );
-  const roots = ["backend/domain", "backend/application", "server"].map(
-    (item) => path.join(root, item),
+  const roots = ["core/domain", "core/application", "server"].map((item) =>
+    path.join(root, item),
   );
   const files = (await Promise.all(roots.map(sourceFiles))).flat();
   const violations: string[] = [];
@@ -46,8 +46,8 @@ test("domain, application e server não dependem do Prisma ou dos adapters", asy
     path.dirname(fileURLToPath(import.meta.url)),
     "../..",
   );
-  const roots = ["backend/domain", "backend/application", "server"].map(
-    (item) => path.join(root, item),
+  const roots = ["core/domain", "core/application", "server"].map((item) =>
+    path.join(root, item),
   );
   const files = (await Promise.all(roots.map(sourceFiles))).flat();
   const violations: string[] = [];
@@ -62,43 +62,20 @@ test("domain, application e server não dependem do Prisma ou dos adapters", asy
   assert.deepEqual(violations, []);
 });
 
-test("ports têm um único local canônico, separados em entrada e saída", async () => {
+test("os caminhos legados foram removidos", async () => {
   const root = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
     "../..",
   );
-  const portsRoot = path.join(root, "backend/application/ports");
-  const entries = await readdir(portsRoot, { withFileTypes: true });
-  assert.deepEqual(
-    entries.filter((entry) => entry.isFile()).map((entry) => entry.name),
-    [],
-    "mantenha os contratos apenas em inbound/ ou outbound/",
-  );
-});
-
-test("somente composition instancia os adapters mockados concretos", async () => {
-  const root = path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "../..",
-  );
-  const backendFiles = await sourceFiles(path.join(root, "backend"));
-  const candidateFiles = backendFiles.filter(
-    (file) =>
-      !file.includes(`${path.sep}adapters${path.sep}`) &&
-      !file.includes(`${path.sep}composition${path.sep}`),
-  );
-  const violations: string[] = [];
-  for (const file of candidateFiles) {
-    const source = await readFile(file, "utf8");
-    for (const match of source.matchAll(
-      /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g,
-    )) {
-      const dependency = match[1] ?? "";
-      if (dependency.includes("adapters/outbound/mock"))
-        violations.push(`${file}: ${dependency}`);
-    }
+  for (const parts of [
+    ["backend"],
+    ["database", "mock", "repositories"],
+    ["modules", "gestao", "route-context.ts"],
+  ]) {
+    await assert.rejects(readdir(path.join(root, ...parts)), {
+      code: "ENOENT",
+    });
   }
-  assert.deepEqual(violations, []);
 });
 
 test("stores operacionais legados não existem nem são importados", async () => {
@@ -166,7 +143,10 @@ test("o contexto HTTP legado foi removido e módulos exportam rotas pela fachada
     { code: "ENOENT" },
   );
   await assert.rejects(
-    readFile(path.join(root, "server/composition/http-route-composition.ts"), "utf8"),
+    readFile(
+      path.join(root, "server/composition/http-route-composition.ts"),
+      "utf8",
+    ),
     { code: "ENOENT" },
   );
   for (const [moduleName, exportName] of [
@@ -228,6 +208,42 @@ test("adapters HTTP não importam diretamente mocks nem infraestrutura mockada",
       if (/(?:adapters\/mock|database\/mock)/.test(dependency)) {
         violations.push(`${file}: ${dependency}`);
       }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("módulos não importam arquivos de outras fatias verticais", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const modulesRoot = path.join(root, "modules");
+  const moduleNames = [
+    "territorios",
+    "campo",
+    "estoque",
+    "laboratorio",
+    "gestao",
+  ];
+  const files = await sourceFiles(modulesRoot);
+  const violations: string[] = [];
+  const importPattern =
+    /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g;
+
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    const owner = path.relative(modulesRoot, file).split(path.sep)[0];
+    for (const match of source.matchAll(importPattern)) {
+      const specifier = match[1] ?? "";
+      if (!specifier.startsWith(".")) continue;
+      const resolved = path.resolve(path.dirname(file), specifier);
+      const relative = path.relative(modulesRoot, resolved);
+      const target = relative.split(path.sep)[0];
+      if (moduleNames.includes(target) && target !== owner)
+        violations.push(
+          `${path.relative(root, file)} -> ${specifier} (${target})`,
+        );
     }
   }
   assert.deepEqual(violations, []);
@@ -341,7 +357,10 @@ test("core não possui fábrica de serviços de módulos nem importa módulos", 
     "../..",
   );
   await assert.rejects(
-    readFile(path.join(root, "core/adapters/http/module-route-services.ts"), "utf8"),
+    readFile(
+      path.join(root, "core/adapters/http/module-route-services.ts"),
+      "utf8",
+    ),
     { code: "ENOENT" },
   );
   const files = await sourceFiles(path.join(root, "core"));
@@ -362,12 +381,19 @@ test("adapters HTTP não importam mock ou banco diretamente", async () => {
   );
   const moduleFiles = await sourceFiles(path.join(root, "modules"));
   const routeFiles = moduleFiles.filter(
-    (file) => file.includes(`${path.sep}adapters${path.sep}http${path.sep}`) && file.endsWith(".routes.ts") || file.endsWith(`${path.sep}routes.ts`),
+    (file) =>
+      (file.includes(`${path.sep}adapters${path.sep}http${path.sep}`) &&
+        file.endsWith(".routes.ts")) ||
+      file.endsWith(`${path.sep}routes.ts`),
   );
   const violations: string[] = [];
   for (const file of routeFiles) {
     const source = await readFile(file, "utf8");
-    if (/(?:from\s*|import\s*\(?\s*)["'][^"']*(?:database\/mock|adapters\/(?:mock|outbound\/mock))/.test(source)) {
+    if (
+      /(?:from\s*|import\s*\(?\s*)["'][^"']*(?:database\/mock|adapters\/(?:mock|outbound\/mock))/.test(
+        source,
+      )
+    ) {
       violations.push(file);
     }
   }

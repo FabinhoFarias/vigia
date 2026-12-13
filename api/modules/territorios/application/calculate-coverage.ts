@@ -21,7 +21,10 @@ export function calculateCoverage(
     visited: visitedCount,
     pending: Math.max(0, assigned.size - visitedCount),
     percentage: assigned.size
-      ? Math.min(100, Math.max(0, Math.round((visitedCount / assigned.size) * 100)))
+      ? Math.min(
+          100,
+          Math.max(0, Math.round((visitedCount / assigned.size) * 100)),
+        )
       : 0,
   };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MockWorkflowRepository } from "../../backend/adapters/outbound/mock/mock-workflow-repository";
+import { MockWorkflowRepository } from "../../modules/gestao/adapters/mock/mock-workflow-repository";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
 
 test("criar, editar e publicar ciclos mantém catálogo e tabela relacional alinhados", () => {

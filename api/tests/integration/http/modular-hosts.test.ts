@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import { createMockDatabase } from "../../../database/mock/create-mock-database";
 import { ConfiguredStockDeductionAdapter } from "../../../modules/campo/adapters/mock/configured-stock-deduction-adapter";
-import { InMemoryAceOperationsRepository } from "../../../backend/adapters/outbound/mock/mock-ace-operations-repository";
+import { InMemoryAceOperationsRepository } from "../../../modules/campo/adapters/mock/mock-ace-operations-repository";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
 import type { PlatformModuleCode } from "../../../core/domain/module-entitlement";
 

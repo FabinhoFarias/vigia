@@ -1,10 +1,11 @@
+import { createApiRouteServices } from "../hosts/http-services";
 import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
-import type { ApiUseCases } from "../backend/application/ports/inbound/api-use-cases";
+import type { ApiUseCases } from "../modules/gestao";
 import {
   authenticate,
   requirePermission,
@@ -27,6 +28,8 @@ import {
   validateBody,
 } from "../core/adapters/http/request-context";
 import type { RouteUtilities } from "../http-contracts";
+import type { ModuleHttpRegistrationContext } from "../core/adapters/http/module-http-context";
+import { InMemoryDomainEventBus } from "../core/adapters/mock/in-memory-domain-event-bus";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
 import { mockModuleDriverModes } from "../core/domain/module-driver-mode";
 import { registerRoutes as registerHealthRoutes } from "./routes/health.routes";
@@ -40,13 +43,12 @@ import { registerTerritoriosModule } from "../modules/territorios";
 import { registerCampoModule } from "../modules/campo";
 import { registerLaboratorioModule } from "../modules/laboratorio";
 import { registerEstoqueModule } from "../modules/estoque";
-import {
-  registerGestaoModule,
-} from "../modules/gestao";
+import { registerGestaoModule } from "../modules/gestao";
 
 export interface ApiHostOptions {
   enabledModules?: readonly PlatformModuleCode[];
   moduleModes?: ModuleDriverModes;
+  moduleDatabase?: unknown;
 }
 
 export function createApi(
@@ -202,18 +204,39 @@ export function createApi(
   }
   registerMunicipalIdentityModule(app, dependencies, utilities);
   registerAdminModule(app, dependencies, utilities);
-  registerTerritoriosModule(app, dependencies, utilities);
-  registerGestaoModule(app, dependencies, utilities, {
+  const routeServices = createApiRouteServices(dependencies, utilities);
+  const moduleContext: ModuleHttpRegistrationContext = {
+    app,
+    database: options.moduleDatabase,
+    eventBus: new InMemoryDomainEventBus(),
+    driverModes: options.moduleModes ?? mockModuleDriverModes,
+    entitlementMiddleware: (moduleCode) =>
+      licensed(moduleCode as PlatformModuleCode),
+    authenticate: authenticate(identity.verifyAccessToken.bind(identity)),
+    paginate: <T>(items: readonly T[], page: number, limit: number) => ({
+      items: items.slice((page - 1) * limit, page * limit),
+      page,
+      limit,
+      total: items.length,
+    }),
+    respondError: (response, status, code, message) => {
+      response.status(status).json({ error: { code, message } });
+    },
+    requestId: (request) => String(request.header("x-request-id") ?? ""),
+  };
+  registerTerritoriosModule(moduleContext, { services: routeServices });
+  registerGestaoModule(moduleContext, {
+    services: routeServices,
     enabled: enabledModules.has("GESTAO"),
     occurrencesEnabled:
       enabledModules.has("GESTAO") || enabledModules.has("CAMPO"),
   });
   if (enabledModules.has("ESTOQUE"))
-    registerEstoqueModule(app, dependencies, utilities);
+    registerEstoqueModule(moduleContext, { services: routeServices });
   if (enabledModules.has("CAMPO"))
-    registerCampoModule(app, dependencies, utilities);
+    registerCampoModule(moduleContext, { services: routeServices });
   if (enabledModules.has("LABORATORIO"))
-    registerLaboratorioModule(app, dependencies, utilities);
+    registerLaboratorioModule(moduleContext, { services: routeServices });
   app.use("/v1", (_request, response) =>
     response.status(404).json({ error: "Rota não encontrada" }),
   );

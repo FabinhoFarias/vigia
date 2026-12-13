@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateTerritorialCoverage } from "../../../../api/backend/domain/reporting/territorial-coverage";
+import { calculateTerritorialCoverage } from "../../../modules/gestao/domain/operational-territorial-coverage";
 
 test("cobertura conta imóveis únicos e limita visitas à área atribuída", () => {
   const coverage = calculateTerritorialCoverage(

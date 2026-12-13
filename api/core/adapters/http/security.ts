@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
-import type { IdentityPrincipal } from "../../../backend/domain/identity/session";
-import type { ApiPermission } from "../../../backend/domain/identity/access-control";
+import type { IdentityPrincipal } from "../../../core/domain/identity/session";
+import type { ApiPermission } from "../../../core/domain/identity/access-control";
 import { auditIdentityEvent } from "./request-audit";
 
 // Reexports preservam os imports existentes enquanto as políticas vivem no domínio.
@@ -11,7 +11,7 @@ export {
   permissionsForRole,
   type ApiPermission,
   type ApiRole,
-} from "../../../backend/domain/identity/access-control";
+} from "../../../core/domain/identity/access-control";
 export function authenticate(
   verifyAccessToken: (
     token: string,

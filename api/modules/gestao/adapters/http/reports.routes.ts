@@ -111,7 +111,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         requestedDate,
         aceId,
         aceName: aceId
-          ? catalogData.usuarios.find((user) => user.id === aceId)?.nome ?? aceId
+          ? (catalogData.usuarios.find((user) => user.id === aceId)?.nome ??
+            aceId)
           : undefined,
         properties: snapshot.properties,
         visits: aceVisits,

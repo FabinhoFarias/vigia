@@ -5,7 +5,7 @@ import type { ApiRouteServices } from "../../../../http-contracts";
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     aceOperations,
-    workflowOperations,
+    sanitationOperations,
     catalogData,
     territoryInScope,
     scopedPropertyIds,
@@ -48,7 +48,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         ),
       );
       return response.json({
-        data: workflowOperations
+        data: sanitationOperations
           .sanitationRows(request.user!.municipalityId)
           .filter((item) => {
             const territory = catalogData.territorios.find(
@@ -82,7 +82,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         return response
           .status(404)
           .json({ error: "Território não encontrado." });
-      const occurrence = workflowOperations.createSanitationOccurrence(
+      const occurrence = sanitationOperations.createSanitationOccurrence(
         { ...input, bairro: territory.nome },
         request.user!.municipalityId,
         request.user!.id,
@@ -100,7 +100,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       "Atualização de ocorrência inválida.",
     ),
     (request, response) => {
-      const occurrence = workflowOperations
+      const occurrence = sanitationOperations
         .sanitationRows(request.user!.municipalityId)
         .find((item) => item.id === request.params.id);
       const territory = occurrence
@@ -115,7 +115,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           .status(404)
           .json({ error: "Ocorrência não encontrada." });
       const input = request.body as z.infer<typeof sanitationStatusBodySchema>;
-      const updated = workflowOperations.updateSanitationStatus(
+      const updated = sanitationOperations.updateSanitationStatus(
         String(request.params.id),
         request.user!.municipalityId,
         input.status,

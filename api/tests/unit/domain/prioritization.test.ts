@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateTerritoryPriority } from "../../../../api/backend/domain/prioritization/evaluate-territory";
-import { recommendationsFor } from "../../../../api/backend/domain/prioritization/recommendations";
-import type { NeighborhoodRecord } from "../../../../api/backend/domain/geography/territory";
+import { evaluateTerritoryPriority } from "../../../modules/gestao/domain/evaluate-territory";
+import { recommendationsFor } from "../../../modules/gestao/domain/recommendations";
+import type { NeighborhoodRecord } from "../../../modules/territorios/domain/operational-territory";
 
 const territory = {
   id: "bairro-1",

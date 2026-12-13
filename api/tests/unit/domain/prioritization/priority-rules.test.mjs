@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateTerritoryPriority } from "../../../../backend/domain/prioritization/evaluate-territory.ts";
+import { evaluateTerritoryPriority } from "../../../../modules/gestao/domain/evaluate-territory";
 
 const territory = (overrides = {}) => ({
   id: "territorio-teste",

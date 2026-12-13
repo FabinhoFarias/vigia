@@ -1,6 +1,6 @@
-import type { OperationalRecord } from "../../../backend/domain/shared/operational-record";
+import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { coveragePercentage } from "../domain/territorial-coverage";
-import type { Property } from "../../../backend/domain/geography/property";
+import type { ReportProperty } from "../domain/operational-report-snapshot";
 
 export interface AceHistoryFilters {
   cycleId?: string;
@@ -40,11 +40,15 @@ export function summarizeAceHistory(input: {
   aceId: string;
   coverageCycleId: string;
   visits: readonly OperationalRecord[];
-  assignedProperties: readonly Property[];
+  assignedProperties: readonly ReportProperty[];
 }) {
   const visitedIds = new Set(
     input.visits
-      .filter((visit) => String(visit.cicloId ?? input.coverageCycleId) === input.coverageCycleId)
+      .filter(
+        (visit) =>
+          String(visit.cicloId ?? input.coverageCycleId) ===
+          input.coverageCycleId,
+      )
       .map((visit) => String(visit.imovelId)),
   );
   const propertyIds = input.assignedProperties.map((property) => property.id);
@@ -65,13 +69,14 @@ export function summarizePersonalVisitHistory(input: {
   municipalityId: string;
   aceId: string;
   visits: readonly OperationalRecord[];
-  assignedProperties: readonly Property[];
+  assignedProperties: readonly ReportProperty[];
 }) {
   return {
     municipalityId: input.municipalityId,
     aceId: input.aceId,
     visitas: [...input.visits],
     atribuidos: input.assignedProperties.length,
-    visitados: new Set(input.visits.map((visit) => String(visit.imovelId))).size,
+    visitados: new Set(input.visits.map((visit) => String(visit.imovelId)))
+      .size,
   };
 }

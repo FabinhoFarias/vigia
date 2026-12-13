@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MockPropertyRepository } from "../../backend/adapters/outbound/mock/mock-property-repository";
-import { InMemoryAceOperationsRepository } from "../../backend/adapters/outbound/mock/mock-ace-operations-repository";
+import { MockPropertyRepository } from "../../modules/territorios/adapters/mock/mock-property-repository";
+import { InMemoryAceOperationsRepository } from "../../modules/campo/adapters/mock/mock-ace-operations-repository";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
 
 test("repositório de imóveis consulta as tabelas relacionais e monta a projeção", async () => {

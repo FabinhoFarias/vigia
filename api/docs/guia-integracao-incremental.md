@@ -72,10 +72,13 @@ Gestão, separe leituras do catálogo por contexto e remova o uso de
 compatibilidade. O modo `real` é um seletor de composição; ele não cria por si
 só adapter, conexão ou migração de banco.
 
-Os registradores HTTP públicos ficam nos `index.ts` de cada frente. O contexto
-HTTP compartilhado ainda está em `modules/gestao/route-context.ts`; ao adicionar
-uma regra específica de domínio, mova-a para o `application/` do módulo dono e
-mantenha esse contexto apenas para políticas e utilitários realmente comuns.
+Os registradores públicos ficam nos `index.ts` das frentes. O host reúne
+os helpers HTTP em `hosts/http-services.ts`. Para plugar somente Campo,
+registre um driver `CAMPO` que forneça `aceOperations` ao chamar
+`buildFullPlatformHost` e configure `MODULE_MODE_CAMPO=real`.
+As outras quatro frentes conservam as portas fornecidas pela composição
+mock. O contrato HTTP compartilhado e as dependências entre fachadas
+ainda precisam ser reduzidos para que cada registrador seja autossuficiente.
 
 ## Verificação local
 

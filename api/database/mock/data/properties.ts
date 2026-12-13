@@ -1,4 +1,4 @@
-import type { PropertyRecord } from "../../../backend/domain/geography/property";
+import type { PropertyRecord } from "../../../modules/territorios/domain/property";
 import { secretaryForUnit, unitScopeForBlock } from "./organization";
 
 const streets = ["Rua das Palmeiras", "Travessa do Sol", "Rua do Açude"];

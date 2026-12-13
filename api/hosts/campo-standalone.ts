@@ -1,10 +1,13 @@
 import {
   createInMemoryDependencies,
   type InMemoryDependenciesSeed,
-} from "../backend/composition/api-dependencies";
+} from "./api-dependencies";
 import { buildApp } from "../server/fastify-app";
 import { NoOpStockDeductionAdapter } from "../modules/campo";
-import { composeHybridDependencies, type ModuleDriver } from "./hybrid-composition";
+import {
+  composeHybridDependencies,
+  type ModuleDriver,
+} from "./hybrid-composition";
 import { readModuleDriverModes } from "../server/module-driver-config";
 
 /** Host demonstrativo Só Campo: território e execução de visitas, sem Lab/Estoque/Gestão. */

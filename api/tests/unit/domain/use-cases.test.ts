@@ -3,9 +3,9 @@ import test from "node:test";
 import {
   AceOperationUseCases,
   WorkflowUseCases,
-} from "../../../../api/backend/application/use-cases/municipal-operations";
-import type { AceOperationsRepository } from "../../../../api/backend/application/ports/outbound/ace-operations-repository";
-import type { WorkflowRepository } from "../../../../api/backend/application/ports/outbound/workflow-repository";
+} from "../../../modules/gestao/application/municipal-operation-use-cases";
+import type { AceOperationsRepository } from "../../../modules/campo/application/ace-operations-repository";
+import type { WorkflowRepository } from "../../../modules/gestao/application/workflow-repository";
 
 const validCycle = {
   id: "ciclo-1",

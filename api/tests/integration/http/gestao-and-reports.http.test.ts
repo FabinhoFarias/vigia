@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { IdentityUseCases } from "@/api/backend/application/use-cases/identity-use-cases";
+import { IdentityUseCases } from "@/api/core/application/use-cases/identity-use-cases";
 
 Reflect.set(process.env, "NODE_ENV", "test");
 process.env.SENHA_DEMO = "vigia123";
 process.env.API_JWT_SECRET = "test-secret-vigia-plus-32-characters-long";
 
 let buildApp: typeof import("@/api/server/fastify-app").buildApp;
-let createMockApiDependencies: typeof import("@/api/backend/composition/api-dependencies").createMockApiDependencies;
+let createMockApiDependencies: typeof import("@/api/hosts/api-dependencies").createMockApiDependencies;
 
 let api: FastifyInstance;
 const baseUrl = "http://api.test";
@@ -30,8 +30,8 @@ async function injectResponse(
   return new Response(
     [204, 205, 304].includes(reply.statusCode) ? null : reply.body,
     {
-    status: reply.statusCode,
-    headers: new Headers(reply.headers as HeadersInit),
+      status: reply.statusCode,
+      headers: new Headers(reply.headers as HeadersInit),
     },
   );
 }
@@ -182,7 +182,7 @@ async function requestWithUnscopedPath(
 before(async () => {
   ({ buildApp } = await import("@/api/server/fastify-app"));
   ({ createMockApiDependencies } = await import(
-    "@/api/backend/composition/api-dependencies"
+    "@/api/hosts/api-dependencies"
   ));
   api = await buildApp(createMockApiDependencies());
   await login("GESTOR");
@@ -198,240 +198,240 @@ after(async () => api.close());
 
 describe("VIGIA+ API — segurança e contratos", () => {
   test("fluxos mockados de planejamento, laboratório, estoque, saneamento e papel", async () => {
-      const cycleResponse = await request("/v1/planejamento/ciclos", {
-        method: "POST",
-        body: JSON.stringify({
-          nome: "Ciclo de demonstração da API",
-          inicio: "2027-01-01",
-          fim: "2027-02-28",
-          modalidades: ["LI", "T"],
-        }),
-      });
-      assert.equal(cycleResponse.status, 201);
-      const cycleBody = (await cycleResponse.json()) as {
-        data: { id: string };
-      };
-      const duplicateCycle = await request("/v1/planejamento/ciclos", {
-        method: "POST",
-        body: JSON.stringify({
-          nome: "Ciclo duplicado",
-          inicio: "2027-01-01",
-          fim: "2027-02-28",
-          modalidades: ["LI"],
-        }),
-      });
-      assert.equal(duplicateCycle.status, 409);
-      assert.equal(
-        ((await duplicateCycle.json()) as { error: { code: string } }).error.code,
-        "PERSISTENCE_UNIQUE_CONFLICT",
-      );
-      const actionResponse = await request(
-        `/v1/planejamento/ciclos/${cycleBody.data.id}/acoes`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            titulo: "Revisitar setor prioritário",
-            tipo: "RETORNO",
-            territorioId: "centro",
-            aceId: "u-4",
-          }),
-        },
-      );
-      assert.equal(actionResponse.status, 201);
-      const cycleUpdate = await request(
-        `/v1/planejamento/ciclos/${cycleBody.data.id}`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ nome: "Ciclo de demonstração revisado" }),
-        },
-      );
-      assert.equal(cycleUpdate.status, 200);
-      assert.equal(
-        ((await cycleUpdate.json()) as { data: { nome: string } }).data.nome,
-        "Ciclo de demonstração revisado",
-      );
-      const publishedCycle = await request(
-        `/v1/planejamento/ciclos/${cycleBody.data.id}/publicar`,
-        { method: "POST", body: "{}" },
-      );
-      assert.equal(publishedCycle.status, 200);
-      assert.equal(
-        ((await publishedCycle.json()) as { data: { status: string } }).data
-          .status,
-        "ATIVO",
-      );
-      const actionsResponse = await request(
-        `/v1/planejamento/ciclos/${cycleBody.data.id}/acoes`,
-      );
-      assert.equal(
-        ((await actionsResponse.json()) as { data: unknown[] }).data.length,
-        1,
-      );
-  
-      const laboratoryToken = tokens.get("LABORATORISTA");
-      assert.ok(laboratoryToken);
-      const receipt = await requestWithToken(
-        "/v1/amostras/amostra-002/recebimento",
-        laboratoryToken,
-        { method: "POST", body: JSON.stringify({ observacao: "Recebida" }) },
-      );
-      assert.equal(receipt.status, 200);
-      const analysis = await requestWithToken(
-        "/v1/amostras/amostra-002/analise",
-        laboratoryToken,
-        {
-          method: "POST",
-          body: JSON.stringify({ observacao: "Triagem iniciada" }),
-        },
-      );
-      assert.equal(analysis.status, 200);
-      const sampleResult = await requestWithToken(
-        "/v1/amostras/amostra-002/resultado",
-        laboratoryToken,
-        { method: "POST", body: JSON.stringify({ resultado: "NEGATIVO" }) },
-      );
-      assert.equal(sampleResult.status, 201);
-  
-      const stockMovement = await request("/v1/estoque/movimentacoes", {
-        method: "POST",
-        body: JSON.stringify({
-          produtoId: "bti-granulado",
-          tipo: "ENTRADA",
-          quantidade: 5,
-          observacao: "Conferência física de teste",
-        }),
-      });
-      assert.equal(stockMovement.status, 201);
-      const movementList = await request("/v1/estoque/movimentacoes");
-      assert.ok(
-        ((await movementList.json()) as { data: unknown[] }).data.length > 0,
-      );
-  
-      const sanitation = await request("/v1/saneamento", {
-        method: "POST",
-        body: JSON.stringify({
-          tipo: "Água parada em recipiente",
-          endereco: "Rua de teste, 10",
-          territorioId: "centro",
-          responsavel: "Vigilância Ambiental",
-          prazo: "2026-12-20",
-        }),
-      });
-      assert.equal(sanitation.status, 201);
-      const sanitationBody = (await sanitation.json()) as {
-        data: { id: string };
-      };
-      const sanitationUpdate = await request(
-        `/v1/saneamento/${sanitationBody.data.id}/status`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ status: "EM_TRATATIVA" }),
-        },
-      );
-      assert.equal(sanitationUpdate.status, 200);
-  
-      const paperForm = await request(
-        "/v1/fichas-manuais",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            imovelId: "property-1",
-            cicloId: "ciclo-2026-6",
-            aceId: "u-4",
-            dataAtividade: "2026-11-20",
-            acesso: "REALIZADO",
-          }),
-        },
-        "DIGITADOR",
-      );
-      assert.equal(paperForm.status, 201);
-      const paperList = await request("/v1/fichas-manuais", {}, "DIGITADOR");
-      const paperData = (await paperList.json()) as {
-        data: Array<{ origemRegistro?: string }>;
-      };
-      assert.ok(paperData.data.some((item) => item.origemRegistro === "PAPEL"));
+    const cycleResponse = await request("/v1/planejamento/ciclos", {
+      method: "POST",
+      body: JSON.stringify({
+        nome: "Ciclo de demonstração da API",
+        inicio: "2027-01-01",
+        fim: "2027-02-28",
+        modalidades: ["LI", "T"],
+      }),
     });
+    assert.equal(cycleResponse.status, 201);
+    const cycleBody = (await cycleResponse.json()) as {
+      data: { id: string };
+    };
+    const duplicateCycle = await request("/v1/planejamento/ciclos", {
+      method: "POST",
+      body: JSON.stringify({
+        nome: "Ciclo duplicado",
+        inicio: "2027-01-01",
+        fim: "2027-02-28",
+        modalidades: ["LI"],
+      }),
+    });
+    assert.equal(duplicateCycle.status, 409);
+    assert.equal(
+      ((await duplicateCycle.json()) as { error: { code: string } }).error.code,
+      "PERSISTENCE_UNIQUE_CONFLICT",
+    );
+    const actionResponse = await request(
+      `/v1/planejamento/ciclos/${cycleBody.data.id}/acoes`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          titulo: "Revisitar setor prioritário",
+          tipo: "RETORNO",
+          territorioId: "centro",
+          aceId: "u-4",
+        }),
+      },
+    );
+    assert.equal(actionResponse.status, 201);
+    const cycleUpdate = await request(
+      `/v1/planejamento/ciclos/${cycleBody.data.id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ nome: "Ciclo de demonstração revisado" }),
+      },
+    );
+    assert.equal(cycleUpdate.status, 200);
+    assert.equal(
+      ((await cycleUpdate.json()) as { data: { nome: string } }).data.nome,
+      "Ciclo de demonstração revisado",
+    );
+    const publishedCycle = await request(
+      `/v1/planejamento/ciclos/${cycleBody.data.id}/publicar`,
+      { method: "POST", body: "{}" },
+    );
+    assert.equal(publishedCycle.status, 200);
+    assert.equal(
+      ((await publishedCycle.json()) as { data: { status: string } }).data
+        .status,
+      "ATIVO",
+    );
+    const actionsResponse = await request(
+      `/v1/planejamento/ciclos/${cycleBody.data.id}/acoes`,
+    );
+    assert.equal(
+      ((await actionsResponse.json()) as { data: unknown[] }).data.length,
+      1,
+    );
+
+    const laboratoryToken = tokens.get("LABORATORISTA");
+    assert.ok(laboratoryToken);
+    const receipt = await requestWithToken(
+      "/v1/amostras/amostra-002/recebimento",
+      laboratoryToken,
+      { method: "POST", body: JSON.stringify({ observacao: "Recebida" }) },
+    );
+    assert.equal(receipt.status, 200);
+    const analysis = await requestWithToken(
+      "/v1/amostras/amostra-002/analise",
+      laboratoryToken,
+      {
+        method: "POST",
+        body: JSON.stringify({ observacao: "Triagem iniciada" }),
+      },
+    );
+    assert.equal(analysis.status, 200);
+    const sampleResult = await requestWithToken(
+      "/v1/amostras/amostra-002/resultado",
+      laboratoryToken,
+      { method: "POST", body: JSON.stringify({ resultado: "NEGATIVO" }) },
+    );
+    assert.equal(sampleResult.status, 201);
+
+    const stockMovement = await request("/v1/estoque/movimentacoes", {
+      method: "POST",
+      body: JSON.stringify({
+        produtoId: "bti-granulado",
+        tipo: "ENTRADA",
+        quantidade: 5,
+        observacao: "Conferência física de teste",
+      }),
+    });
+    assert.equal(stockMovement.status, 201);
+    const movementList = await request("/v1/estoque/movimentacoes");
+    assert.ok(
+      ((await movementList.json()) as { data: unknown[] }).data.length > 0,
+    );
+
+    const sanitation = await request("/v1/saneamento", {
+      method: "POST",
+      body: JSON.stringify({
+        tipo: "Água parada em recipiente",
+        endereco: "Rua de teste, 10",
+        territorioId: "centro",
+        responsavel: "Vigilância Ambiental",
+        prazo: "2026-12-20",
+      }),
+    });
+    assert.equal(sanitation.status, 201);
+    const sanitationBody = (await sanitation.json()) as {
+      data: { id: string };
+    };
+    const sanitationUpdate = await request(
+      `/v1/saneamento/${sanitationBody.data.id}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status: "EM_TRATATIVA" }),
+      },
+    );
+    assert.equal(sanitationUpdate.status, 200);
+
+    const paperForm = await request(
+      "/v1/fichas-manuais",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          imovelId: "property-1",
+          cicloId: "ciclo-2026-6",
+          aceId: "u-4",
+          dataAtividade: "2026-11-20",
+          acesso: "REALIZADO",
+        }),
+      },
+      "DIGITADOR",
+    );
+    assert.equal(paperForm.status, 201);
+    const paperList = await request("/v1/fichas-manuais", {}, "DIGITADOR");
+    const paperData = (await paperList.json()) as {
+      data: Array<{ origemRegistro?: string }>;
+    };
+    assert.ok(paperData.data.some((item) => item.origemRegistro === "PAPEL"));
+  });
 
   test("relatórios calculam dados por período e identificam a geração", async () => {
-      const dailyResponse = await request(
-        "/v1/relatorios/diario?data=2026-11-17&cicloId=ciclo-2026-6&aceId=u-4",
-      );
-      assert.equal(dailyResponse.status, 200);
-      const daily = (await dailyResponse.json()) as {
-        data: {
-          visitas: number;
-          rows: unknown[][];
-          totals: { properties: number; inspectedDeposits: number };
-          fieldSummary: { depositsInspected: number[]; pending: number[] };
-          generatedAt: string;
-          generationId: string;
-          templateVersion: string;
-          parameters: { aceId: string; data: string };
-        };
+    const dailyResponse = await request(
+      "/v1/relatorios/diario?data=2026-11-17&cicloId=ciclo-2026-6&aceId=u-4",
+    );
+    assert.equal(dailyResponse.status, 200);
+    const daily = (await dailyResponse.json()) as {
+      data: {
+        visitas: number;
+        rows: unknown[][];
+        totals: { properties: number; inspectedDeposits: number };
+        fieldSummary: { depositsInspected: number[]; pending: number[] };
+        generatedAt: string;
+        generationId: string;
+        templateVersion: string;
+        parameters: { aceId: string; data: string };
       };
-      assert.ok(daily.data.visitas > 0);
-      assert.equal(daily.data.rows.length, daily.data.visitas);
-      assert.equal(daily.data.totals.properties, daily.data.visitas);
-      assert.ok(daily.data.fieldSummary.depositsInspected.length > 0);
-      assert.equal(daily.data.parameters.aceId, "u-4");
-      assert.equal(daily.data.parameters.data, "2026-11-17");
-      assert.ok(daily.data.generatedAt);
-      assert.ok(daily.data.generationId);
-      assert.equal(daily.data.templateVersion, "resumo-diario-v1");
-  
-      const weeklyResponse = await request(
-        "/v1/relatorios/semanal?semana=2026-W47&cicloId=ciclo-2026-6&aceId=u-4",
-      );
-      assert.equal(weeklyResponse.status, 200);
-      const weekly = (await weeklyResponse.json()) as {
-        data: {
-          dataInicio: string;
-          dataFim: string;
-          visitas: number;
-          dias: Array<{ data: string; visitas: number }>;
-          parameters: { aceId: string };
-          totals: { inspectedDeposits: number; samples: number; treated: number };
-        };
+    };
+    assert.ok(daily.data.visitas > 0);
+    assert.equal(daily.data.rows.length, daily.data.visitas);
+    assert.equal(daily.data.totals.properties, daily.data.visitas);
+    assert.ok(daily.data.fieldSummary.depositsInspected.length > 0);
+    assert.equal(daily.data.parameters.aceId, "u-4");
+    assert.equal(daily.data.parameters.data, "2026-11-17");
+    assert.ok(daily.data.generatedAt);
+    assert.ok(daily.data.generationId);
+    assert.equal(daily.data.templateVersion, "resumo-diario-v1");
+
+    const weeklyResponse = await request(
+      "/v1/relatorios/semanal?semana=2026-W47&cicloId=ciclo-2026-6&aceId=u-4",
+    );
+    assert.equal(weeklyResponse.status, 200);
+    const weekly = (await weeklyResponse.json()) as {
+      data: {
+        dataInicio: string;
+        dataFim: string;
+        visitas: number;
+        dias: Array<{ data: string; visitas: number }>;
+        parameters: { aceId: string };
+        totals: { inspectedDeposits: number; samples: number; treated: number };
       };
-      assert.equal(weekly.data.dataInicio, "2026-11-16");
-      assert.equal(weekly.data.dataFim, "2026-11-22");
-      assert.ok(weekly.data.visitas > 0);
-      assert.ok(weekly.data.totals.inspectedDeposits >= 0);
-      assert.ok(weekly.data.totals.samples >= 0);
-      assert.ok(
-        weekly.data.dias.every(
-          (day) => day.data >= "2026-11-16" && day.data <= "2026-11-22",
-        ),
-      );
-      assert.equal(weekly.data.parameters.aceId, "u-4");
-  
-      const cycleResponse = await request(
-        "/v1/relatorios/ciclo?cicloId=ciclo-2026-6&aceId=u-4",
-      );
-      assert.equal(cycleResponse.status, 200);
-      const cycle = (await cycleResponse.json()) as {
-        data: { visitas: number; aceId: string; templateVersion: string };
-      };
-      assert.ok(cycle.data.visitas > 0);
-      assert.equal(cycle.data.aceId, "u-4");
-      assert.equal(cycle.data.templateVersion, "resumo-ciclo-v1");
-  
-      const periodResponse = await request(
-        "/v1/relatorios/periodo?periodo=CICLO&referencia=6%2F2026&aceId=u-4",
-      );
-      assert.equal(periodResponse.status, 200);
-      const period = (await periodResponse.json()) as {
-        data: { cicloId: string; aceId: string; templateVersion: string };
-      };
-      assert.equal(period.data.cicloId, "ciclo-2026-6");
-      assert.equal(period.data.aceId, "u-4");
-      assert.equal(period.data.templateVersion, "resumo-ciclo-v1");
-  
-      const invalidPeriod = await request(
-        "/v1/relatorios/semanal?semana=semana-qualquer",
-      );
-      assert.equal(invalidPeriod.status, 400);
-      const invalidDate = await request("/v1/relatorios/diario?data=2026-99-99");
-      assert.equal(invalidDate.status, 400);
-    });
+    };
+    assert.equal(weekly.data.dataInicio, "2026-11-16");
+    assert.equal(weekly.data.dataFim, "2026-11-22");
+    assert.ok(weekly.data.visitas > 0);
+    assert.ok(weekly.data.totals.inspectedDeposits >= 0);
+    assert.ok(weekly.data.totals.samples >= 0);
+    assert.ok(
+      weekly.data.dias.every(
+        (day) => day.data >= "2026-11-16" && day.data <= "2026-11-22",
+      ),
+    );
+    assert.equal(weekly.data.parameters.aceId, "u-4");
+
+    const cycleResponse = await request(
+      "/v1/relatorios/ciclo?cicloId=ciclo-2026-6&aceId=u-4",
+    );
+    assert.equal(cycleResponse.status, 200);
+    const cycle = (await cycleResponse.json()) as {
+      data: { visitas: number; aceId: string; templateVersion: string };
+    };
+    assert.ok(cycle.data.visitas > 0);
+    assert.equal(cycle.data.aceId, "u-4");
+    assert.equal(cycle.data.templateVersion, "resumo-ciclo-v1");
+
+    const periodResponse = await request(
+      "/v1/relatorios/periodo?periodo=CICLO&referencia=6%2F2026&aceId=u-4",
+    );
+    assert.equal(periodResponse.status, 200);
+    const period = (await periodResponse.json()) as {
+      data: { cicloId: string; aceId: string; templateVersion: string };
+    };
+    assert.equal(period.data.cicloId, "ciclo-2026-6");
+    assert.equal(period.data.aceId, "u-4");
+    assert.equal(period.data.templateVersion, "resumo-ciclo-v1");
+
+    const invalidPeriod = await request(
+      "/v1/relatorios/semanal?semana=semana-qualquer",
+    );
+    assert.equal(invalidPeriod.status, 400);
+    const invalidDate = await request("/v1/relatorios/diario?data=2026-99-99");
+    assert.equal(invalidDate.status, 400);
+  });
 });

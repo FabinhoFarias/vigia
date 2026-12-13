@@ -5,7 +5,7 @@ import type { ApiRouteServices } from "../../../../http-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
-    workflowOperations,
+    laboratoryOperations,
     resourceInScope,
     z,
     requirePermission,
@@ -170,7 +170,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       });
     }
     const operationUuid = headerUuid ?? bodyUuid ?? crypto.randomUUID();
-    const result = workflowOperations.createExternalSample(
+    const result = laboratoryOperations.createExternalSample(
       request.body,
       request.user!.municipalityId,
       request.user!.id,
@@ -212,7 +212,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/amostras",
     requirePermission("laboratory:read"),
     async (request, response) => {
-      const samples = workflowOperations
+      const samples = laboratoryOperations
         .samples(request.user!.municipalityId)
         .filter((sample) => sampleInScope(sample, request));
       return response.json({
@@ -225,7 +225,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/amostras/:id",
     requirePermission("laboratory:read"),
     async (request, response) => {
-      const sample = workflowOperations
+      const sample = laboratoryOperations
         .samples(request.user!.municipalityId)
         .find(
           (item) =>
@@ -242,7 +242,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("laboratory:write"),
     validateBody(sampleReceiptBodySchema, "Recebimento de amostra inválido."),
     async (request, response) => {
-      const sample = workflowOperations
+      const sample = laboratoryOperations
         .samples(request.user!.municipalityId)
         .find(
           (item) =>
@@ -251,7 +251,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada." });
       const input = request.body as z.infer<typeof sampleReceiptBodySchema>;
-      const result = workflowOperations.receiveSample(
+      const result = laboratoryOperations.receiveSample(
         sample.id,
         request.user!.municipalityId,
         request.user!.id,
@@ -273,7 +273,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("laboratory:write"),
     validateBody(sampleAnalysisBodySchema, "Início da análise inválido."),
     async (request, response) => {
-      const sample = workflowOperations
+      const sample = laboratoryOperations
         .samples(request.user!.municipalityId)
         .find(
           (item) =>
@@ -281,7 +281,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         );
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada." });
-      const result = workflowOperations.startSampleAnalysis(
+      const result = laboratoryOperations.startSampleAnalysis(
         sample.id,
         request.user!.municipalityId,
         request.user!.id,
@@ -303,7 +303,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     validateBody(sampleResultBodySchema, "Resultado laboratorial inválido."),
     async (request, response) => {
       const input = request.body as z.infer<typeof sampleResultBodySchema>;
-      const sample = workflowOperations
+      const sample = laboratoryOperations
         .samples(request.user!.municipalityId)
         .find(
           (item) =>
@@ -311,7 +311,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         );
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada" });
-      const result = workflowOperations.completeSampleAnalysis(
+      const result = laboratoryOperations.completeSampleAnalysis(
         sample.id,
         request.user!.municipalityId,
         request.user!.id,

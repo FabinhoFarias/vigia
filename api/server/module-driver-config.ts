@@ -1,4 +1,7 @@
-import { platformModuleCodes, type PlatformModuleCode } from "../core/domain/module-entitlement";
+import {
+  platformModuleCodes,
+  type PlatformModuleCode,
+} from "../core/domain/module-entitlement";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
 
 const environmentKeys: Record<PlatformModuleCode, keyof NodeJS.ProcessEnv> = {
@@ -10,11 +13,13 @@ const environmentKeys: Record<PlatformModuleCode, keyof NodeJS.ProcessEnv> = {
 };
 
 export function readModuleDriverModes(
-  environment: NodeJS.ProcessEnv = process.env,
+  environment: Partial<NodeJS.ProcessEnv> = process.env,
 ): ModuleDriverModes {
   const modes = {} as ModuleDriverModes;
   for (const code of platformModuleCodes) {
-    const key = code.toLocaleLowerCase("pt-BR") as Lowercase<PlatformModuleCode>;
+    const key = code.toLocaleLowerCase(
+      "pt-BR",
+    ) as Lowercase<PlatformModuleCode>;
     const configured = environment[environmentKeys[code]]?.trim().toLowerCase();
     if (configured && configured !== "mock" && configured !== "real") {
       throw new Error(`${environmentKeys[code]} deve ser mock ou real.`);

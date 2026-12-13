@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   NeighborhoodAggregate,
   type NeighborhoodRecord,
-} from "../../../../api/backend/domain/geography/territory";
+} from "../../../modules/territorios/domain/operational-territory";
 
 const record: NeighborhoodRecord = {
   id: "bairro-1",

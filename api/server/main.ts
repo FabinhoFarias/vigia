@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { buildHostWithPlugins } from "../hosts/full-platform";
-import { mockApiPlugin } from "../backend/composition/api-dependencies";
+import { mockApiPlugin } from "../hosts/api-dependencies";
 
 const port = Number(process.env.API_PORT ?? 4000);
 

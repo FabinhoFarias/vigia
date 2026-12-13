@@ -1,7 +1,5 @@
-import type { Express } from "express";
-import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
-import type { RouteUtilities } from "../../http-contracts";
-import { createApiRouteServices } from "../gestao";
+import type { ApiRouteServices } from "../../http-contracts";
+import type { ModuleHttpRegistrationContext } from "../../core/adapters/http/module-http-context";
 import { registerRoutes } from "./adapters/http/routes";
 
 export const laboratorioModule = {
@@ -9,14 +7,18 @@ export const laboratorioModule = {
   paths: ["/amostras", "/laboratorio/amostras"],
 } as const;
 
+export interface LaboratorioOverrides {
+  services: ApiRouteServices;
+}
+
 export function registerLaboratorioModule(
-  app: Express,
-  dependencies: ApiUseCases,
-  utilities: RouteUtilities,
+  context: ModuleHttpRegistrationContext,
+  overrides: LaboratorioOverrides,
 ) {
-  registerRoutes(app, createApiRouteServices(dependencies, utilities));
+  registerRoutes(context.app, overrides.services);
 }
 
 export type { LaboratorySample, SampleState } from "./domain/sample";
 export type { LaboratorySampleRepository } from "./application/sample-repository";
 export { RelationalMockLaboratorySampleRepository } from "./adapters/mock/relational-laboratory-sample-repository";
+export * from "./domain/sample-record";

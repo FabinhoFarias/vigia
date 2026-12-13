@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Cycle } from "../../../../api/backend/domain/planning/cycle";
-import { DomainError } from "../../../../api/backend/domain/shared/domain-error";
+import { Cycle } from "../../../modules/gestao/domain/cycle";
+import { DomainError } from "../../../../api/core/domain/domain-error";
 
 const cycleRecord = {
   id: "ciclo-1",

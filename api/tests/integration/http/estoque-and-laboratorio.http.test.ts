@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { IdentityUseCases } from "@/api/backend/application/use-cases/identity-use-cases";
+import { IdentityUseCases } from "@/api/core/application/use-cases/identity-use-cases";
 
 Reflect.set(process.env, "NODE_ENV", "test");
 process.env.SENHA_DEMO = "vigia123";
 process.env.API_JWT_SECRET = "test-secret-vigia-plus-32-characters-long";
 
 let buildApp: typeof import("@/api/server/fastify-app").buildApp;
-let createMockApiDependencies: typeof import("@/api/backend/composition/api-dependencies").createMockApiDependencies;
+let createMockApiDependencies: typeof import("@/api/hosts/api-dependencies").createMockApiDependencies;
 
 let api: FastifyInstance;
 const baseUrl = "http://api.test";
@@ -30,8 +30,8 @@ async function injectResponse(
   return new Response(
     [204, 205, 304].includes(reply.statusCode) ? null : reply.body,
     {
-    status: reply.statusCode,
-    headers: new Headers(reply.headers as HeadersInit),
+      status: reply.statusCode,
+      headers: new Headers(reply.headers as HeadersInit),
     },
   );
 }
@@ -182,7 +182,7 @@ async function requestWithUnscopedPath(
 before(async () => {
   ({ buildApp } = await import("@/api/server/fastify-app"));
   ({ createMockApiDependencies } = await import(
-    "@/api/backend/composition/api-dependencies"
+    "@/api/hosts/api-dependencies"
   ));
   api = await buildApp(createMockApiDependencies());
   await login("GESTOR");
@@ -198,24 +198,24 @@ after(async () => api.close());
 
 describe("VIGIA+ API — segurança e contratos", () => {
   test("território e laboratório mantêm contratos de escrita", async () => {
-      const assignment = await request(
-        "/v1/atribuicoes",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            quarteiraoId: "quarteirao-30",
-            aceId: "u-4",
-            cicloId: "ciclo-2026-6",
-          }),
-        },
-        "GESTOR",
-      );
-      assert.equal(assignment.status, 201);
-      const sampleResult = await request(
-        "/v1/amostras/amostra-001/resultado",
-        { method: "POST", body: JSON.stringify({ resultado: "NEGATIVO" }) },
-        "LABORATORISTA",
-      );
-      assert.equal(sampleResult.status, 201);
-    });
+    const assignment = await request(
+      "/v1/atribuicoes",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          quarteiraoId: "quarteirao-30",
+          aceId: "u-4",
+          cicloId: "ciclo-2026-6",
+        }),
+      },
+      "GESTOR",
+    );
+    assert.equal(assignment.status, 201);
+    const sampleResult = await request(
+      "/v1/amostras/amostra-001/resultado",
+      { method: "POST", body: JSON.stringify({ resultado: "NEGATIVO" }) },
+      "LABORATORISTA",
+    );
+    assert.equal(sampleResult.status, 201);
+  });
 });

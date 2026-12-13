@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Visit } from "../../../../api/backend/domain/field-operations/visit";
-import { DomainError } from "../../../../api/backend/domain/shared/domain-error";
+import { Visit } from "../../../modules/campo/domain/visit";
+import { DomainError } from "../../../../api/core/domain/domain-error";
 
 const visitRecord = {
   id: "visita-1",

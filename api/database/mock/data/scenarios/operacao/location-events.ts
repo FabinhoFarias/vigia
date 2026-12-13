@@ -1,4 +1,4 @@
-import type { AgentLocationEvent } from "../../../../../backend/domain/geography/location-event";
+import type { AgentLocationEvent } from "../../../../../modules/territorios/domain/location-event";
 
 export const demoLocationEvents: AgentLocationEvent[] = [
   {

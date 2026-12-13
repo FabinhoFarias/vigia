@@ -1,11 +1,11 @@
 /** Mockup independente para demonstração da Prefeitura do Recife. */
-import type { UserAccountRecord } from "../../../../../backend/domain/identity/user-account";
+import type { UserAccountRecord } from "../../../../../core/domain/identity/user-account";
 import type {
   MunicipalityConfiguration,
   NeighborhoodRecord,
-} from "../../../../../backend/domain/geography/territory";
+} from "../../../../../modules/territorios/domain/operational-territory";
 import type { CasaTerritorialDemo } from "../territorios/casas-demo";
-import type { TerritoryPrioritizationInput } from "../../../../../backend/domain/prioritization/types";
+import type { TerritoryPrioritizationInput } from "../../../../../modules/gestao/domain/types";
 
 export const recifeMunicipality: MunicipalityConfiguration = {
   name: "Recife",

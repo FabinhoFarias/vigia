@@ -10,18 +10,18 @@ Cliente web/mobile/integração
             ▼
 server/       Express, validação, autenticação, autorização, rotas e auditoria
             ▼
-backend/application  casos de uso e portas inbound/outbound
+modules/*/application  casos de uso e portas inbound/outbound
             ▼                 ▲
-backend/domain       regras, entidades e agregados
+modules/*/domain       regras, entidades e agregados
             ▲
-backend/adapters/outbound  implementação das portas
+modules/*/adapters  implementação das portas
             ▲
-backend/composition  escolhe e injeta adapters
+hosts  escolhe e injeta adapters
             │
 database/mock    seeds e stores voláteis
 ```
 
-A API é independente do framework de interface. `server/app.ts` recebe `ApiUseCases`; os casos de uso dependem das portas em `../backend/application/ports`; `../backend/composition/api-dependencies.ts` cria um grafo isolado com os adapters mockados. A fábrica `createInMemoryDependencies(seed?)` fornece uma base mock nova por instância. Para persistência real, implemente as portas outbound em `../database/prisma` e conecte-as por uma nova composição, sem alterar as rotas.
+A API é independente do framework de interface. `server/app.ts` recebe `ApiUseCases`; os casos de uso dependem das portas em `../core/application/ports`; `../hosts/api-dependencies.ts` cria um grafo isolado com os adapters mockados. A fábrica `createInMemoryDependencies(seed?)` fornece uma base mock nova por instância. Para persistência real, implemente as portas outbound em `../database/prisma` e conecte-as por uma nova composição, sem alterar as rotas.
 
 ## Rodar localmente
 

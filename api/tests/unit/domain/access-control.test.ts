@@ -4,7 +4,7 @@ import {
   allApiPermissions,
   hasPermission,
   permissionsForRole,
-} from "../../../../api/backend/domain/identity/access-control";
+} from "../../../../api/core/domain/identity/access-control";
 
 test("papéis conhecidos recebem apenas permissões declaradas", () => {
   for (const role of [

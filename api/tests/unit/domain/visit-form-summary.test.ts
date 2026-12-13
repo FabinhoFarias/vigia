@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { summarizeVisitForms } from "../../../../api/backend/domain/reporting/visit-form-summary";
+import { summarizeVisitForms } from "../../../modules/gestao/domain/visit-form-summary";
 
 test("soma depósitos, tubitos e imóveis tratados de fichas", () => {
   const summary = summarizeVisitForms([

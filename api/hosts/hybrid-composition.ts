@@ -1,4 +1,4 @@
-import type { ApiUseCases } from "../backend/application/ports/inbound/api-use-cases";
+import type { ApiUseCases } from "../modules/gestao/application/api-use-cases";
 import type { PlatformModuleCode } from "../core/domain/module-entitlement";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
 import { readModuleDriverModes } from "../server/module-driver-config";
@@ -16,18 +16,19 @@ export class ModuleDriverConfigurationError extends Error {
   }
 }
 
-const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> = {
-  TERRITORIOS: ["properties"],
-  CAMPO: ["aceOperations"],
-  ESTOQUE: ["inventoryOperations"],
-  LABORATORIO: ["laboratoryOperations"],
-  GESTAO: [
-    "planningOperations",
-    "sanitationOperations",
-    "operationalReports",
-    "resolveReportPeriod",
-  ],
-};
+const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
+  {
+    TERRITORIOS: ["properties"],
+    CAMPO: ["aceOperations"],
+    ESTOQUE: ["inventoryOperations"],
+    LABORATORIO: ["laboratoryOperations"],
+    GESTAO: [
+      "planningOperations",
+      "sanitationOperations",
+      "operationalReports",
+      "resolveReportPeriod",
+    ],
+  };
 
 /**
  * A implementação mock é a base de todas as capacidades. Drivers reais
@@ -40,7 +41,9 @@ export function composeHybridDependencies(
   drivers: readonly ModuleDriver[],
   modes: ModuleDriverModes = readModuleDriverModes(),
 ): ApiUseCases {
-  const driverByModule = new Map(drivers.map((driver) => [driver.module, driver]));
+  const driverByModule = new Map(
+    drivers.map((driver) => [driver.module, driver]),
+  );
   if (driverByModule.size !== drivers.length) {
     throw new ModuleDriverConfigurationError(
       "Há mais de um driver registrado para o mesmo módulo.",
@@ -88,4 +91,3 @@ export function composeHybridDependencies(
 
   return composed as ApiUseCases;
 }
-

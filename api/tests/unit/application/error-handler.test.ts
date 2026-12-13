@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { NextFunction, Request, Response } from "express";
-import { DomainError } from "../../../backend/domain/shared/domain-error";
+import { DomainError } from "../../../core/domain/domain-error";
 import { apiErrorHandler } from "../../../core/adapters/http/error-handler";
 
 function responseRecorder() {

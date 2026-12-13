@@ -1,7 +1,5 @@
-import type { Express } from "express";
-import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
-import type { RouteUtilities } from "../../http-contracts";
-import { createApiRouteServices } from "../gestao";
+import type { ApiRouteServices } from "../../http-contracts";
+import type { ModuleHttpRegistrationContext } from "../../core/adapters/http/module-http-context";
 import { registerRoutes } from "./adapters/http/routes";
 
 export const campoModule = {
@@ -9,12 +7,15 @@ export const campoModule = {
   paths: ["/visitas", "/expedientes", "/retornos", "/sincronizacao"],
 } as const;
 
+export interface CampoOverrides {
+  services: ApiRouteServices;
+}
+
 export function registerCampoModule(
-  app: Express,
-  dependencies: ApiUseCases,
-  utilities: RouteUtilities,
+  context: ModuleHttpRegistrationContext,
+  overrides: CampoOverrides,
 ) {
-  registerRoutes(app, createApiRouteServices(dependencies, utilities));
+  registerRoutes(context.app, overrides.services);
 }
 
 export type { FieldVisit, FieldVisitOutcome } from "./domain/field-visit";
@@ -27,3 +28,6 @@ export { ConfiguredStockDeductionAdapter } from "./adapters/mock/configured-stoc
 export { InternalStockDeductionAdapter } from "./adapters/mock/internal-stock-deduction-adapter";
 export { NoOpStockDeductionAdapter } from "./adapters/mock/noop-stock-deduction-adapter";
 export { OutboxWebhookStockAdapter } from "./adapters/mock/outbox-webhook-stock-adapter";
+export * from "./application/ace-operations-repository";
+export * from "./domain/visit";
+export { createFieldRouteHelpers } from "./adapters/http/field-route-helpers";

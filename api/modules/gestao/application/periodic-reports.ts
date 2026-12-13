@@ -1,5 +1,5 @@
-import type { Property } from "../../../backend/domain/geography/property";
-import type { OperationalRecord } from "../../../backend/domain/shared/operational-record";
+import type { ReportProperty } from "../domain/operational-report-snapshot";
+import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { aggregateVisitData } from "./aggregate-report-data";
 import { coveragePercentage } from "../domain/territorial-coverage";
 
@@ -8,7 +8,7 @@ export interface PeriodicReportInput {
   cycleId: string;
   aceId?: string;
   visits: readonly OperationalRecord[];
-  assignedProperties: readonly Property[];
+  assignedProperties: readonly ReportProperty[];
   returns: readonly OperationalRecord[];
   generatedAt: string;
   generationId: string;
@@ -29,28 +29,46 @@ function weekBounds(week: string) {
   const januaryFourth = new Date(Date.UTC(Number(yearText), 0, 4));
   const weekday = januaryFourth.getUTCDay() || 7;
   const monday = new Date(januaryFourth);
-  monday.setUTCDate(januaryFourth.getUTCDate() - weekday + 1 + (Number(weekText) - 1) * 7);
+  monday.setUTCDate(
+    januaryFourth.getUTCDate() - weekday + 1 + (Number(weekText) - 1) * 7,
+  );
   const sunday = new Date(monday);
   sunday.setUTCDate(monday.getUTCDate() + 6);
-  return { startDate: monday.toISOString().slice(0, 10), endDate: sunday.toISOString().slice(0, 10) };
+  return {
+    startDate: monday.toISOString().slice(0, 10),
+    endDate: sunday.toISOString().slice(0, 10),
+  };
 }
 
 function currentWeekBounds(visits: readonly OperationalRecord[]) {
   const latest = visits.map(dateOf).filter(Boolean).sort().at(-1);
-  const monday = new Date(`${latest ?? new Date().toISOString().slice(0, 10)}T12:00:00Z`);
+  const monday = new Date(
+    `${latest ?? new Date().toISOString().slice(0, 10)}T12:00:00Z`,
+  );
   const weekday = monday.getUTCDay() || 7;
   monday.setUTCDate(monday.getUTCDate() - weekday + 1);
   const sunday = new Date(monday);
   sunday.setUTCDate(monday.getUTCDate() + 6);
-  return { startDate: monday.toISOString().slice(0, 10), endDate: sunday.toISOString().slice(0, 10) };
+  return {
+    startDate: monday.toISOString().slice(0, 10),
+    endDate: sunday.toISOString().slice(0, 10),
+  };
 }
 
-function summarizeVisits(input: PeriodicReportInput, visits: readonly OperationalRecord[]) {
+function summarizeVisits(
+  input: PeriodicReportInput,
+  visits: readonly OperationalRecord[],
+) {
   const aggregate = aggregateVisitData(visits);
   const assignedIds = input.assignedProperties
-    .filter((property) => !input.aceId || property.assignedAceId === input.aceId)
+    .filter(
+      (property) => !input.aceId || property.assignedAceId === input.aceId,
+    )
     .map((property) => property.id);
-  const coverage = coveragePercentage(assignedIds, visits.map((visit) => String(visit.imovelId ?? "")));
+  const coverage = coveragePercentage(
+    assignedIds,
+    visits.map((visit) => String(visit.imovelId ?? "")),
+  );
   return {
     visits,
     completed: visits.filter((visit) => visit.acesso === "REALIZADO").length,
@@ -79,10 +97,12 @@ export function generateWeeklyOperationalReport(input: WeeklyReportInput) {
   let startDate = input.startDate;
   let endDate = input.endDate;
   if (input.week) ({ startDate, endDate } = weekBounds(input.week));
-  else if (!startDate && !endDate) ({ startDate, endDate } = currentWeekBounds(input.visits));
+  else if (!startDate && !endDate)
+    ({ startDate, endDate } = currentWeekBounds(input.visits));
   startDate ??= endDate;
   endDate ??= startDate;
-  const period = input.week ?? (startDate && endDate ? `${startDate}/${endDate}` : "");
+  const period =
+    input.week ?? (startDate && endDate ? `${startDate}/${endDate}` : "");
   const visits = input.visits.filter((visit) => {
     const date = dateOf(visit);
     return (!startDate || date >= startDate) && (!endDate || date <= endDate);
@@ -90,8 +110,11 @@ export function generateWeeklyOperationalReport(input: WeeklyReportInput) {
   const summary = summarizeVisits(input, visits);
   const returns = input.returns.filter((item) => {
     const date = String(item.createdAt ?? "").slice(0, 10);
-    return (!input.aceId || item.aceId === input.aceId) &&
-      (!startDate || date >= startDate) && (!endDate || date <= endDate);
+    return (
+      (!input.aceId || item.aceId === input.aceId) &&
+      (!startDate || date >= startDate) &&
+      (!endDate || date <= endDate)
+    );
   }).length;
   return {
     municipalityId: input.municipalityId,
@@ -133,7 +156,9 @@ export function generateCycleOperationalReport(input: PeriodicReportInput) {
     concluidas: summary.completed,
     recusas: summary.refusals,
     fechados: summary.closed,
-    retornos: input.returns.filter((item) => !input.aceId || item.aceId === input.aceId).length,
+    retornos: input.returns.filter(
+      (item) => !input.aceId || item.aceId === input.aceId,
+    ).length,
     totals: summary.totals,
     cobertura: summary.coverage,
     origem: "MOCK",

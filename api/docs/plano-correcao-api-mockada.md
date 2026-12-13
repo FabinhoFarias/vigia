@@ -1,6 +1,6 @@
 # Plano de correção da API mockada
 
-**Revisão:** 08/12/2026. **Base:** requisitos do sistema e do protótipo, rotas de `api/server/app.ts`, segurança em `security.ts`, repositórios em `../backend/`, testes em `../../tests/api.test.ts` e documentação da API. Este documento separa o que foi implementado no mock do que ainda falta para produção.
+**Revisão:** 08/12/2026. **Base:** requisitos do sistema e do protótipo, rotas de `api/server/app.ts`, segurança em `security.ts`, repositórios em `../modules/`, testes em `../../tests/api.test.ts` e documentação da API. Este documento separa o que foi implementado no mock do que ainda falta para produção.
 
 ## Estado verificado
 

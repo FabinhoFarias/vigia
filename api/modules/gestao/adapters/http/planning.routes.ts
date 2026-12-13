@@ -5,7 +5,7 @@ import type { ApiRouteServices } from "../../../../http-contracts";
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     municipalCatalog,
-    workflowOperations,
+    planningOperations,
     catalogData,
     userInScope,
     territoryInScope,
@@ -62,7 +62,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!cycleBelongsToMunicipality(cycleId, request.user!.municipalityId))
         return response.status(404).json({ error: "Ciclo não encontrado" });
       return response.json({
-        data: workflowOperations.cycleActions(
+        data: planningOperations.cycleActions(
           cycleId,
           request.user!.municipalityId,
         ),
@@ -85,7 +85,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
             message: "O fim deve ser posterior ao início.",
           },
         });
-      const cycle = workflowOperations.createCycle(
+      const cycle = planningOperations.createCycle(
         input,
         request.user!.municipalityId,
         request.user!.id,
@@ -99,7 +99,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("planning:manage"),
     validateBody(cycleBodySchema.partial(), "Atualização de ciclo inválida."),
     (request, response) => {
-      const cycle = workflowOperations.updateCycle(
+      const cycle = planningOperations.updateCycle(
         String(request.params.id),
         request.body as Record<string, unknown>,
         request.user!.municipalityId,
@@ -116,7 +116,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/planejamento/ciclos/:id/publicar",
     requirePermission("planning:manage"),
     (request, response) => {
-      const cycle = workflowOperations.publishCycle(
+      const cycle = planningOperations.publishCycle(
         String(request.params.id),
         request.user!.municipalityId,
       );
@@ -161,7 +161,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         return response
           .status(404)
           .json({ error: "Território ou ACE não encontrado." });
-      const action = workflowOperations.addCycleAction(
+      const action = planningOperations.addCycleAction(
         cycleId,
         input,
         municipalityId,

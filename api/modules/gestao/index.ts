@@ -1,8 +1,5 @@
-import type { Express } from "express";
-import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
-import type { RouteUtilities } from "../../http-contracts";
 import type { ApiRouteServices } from "../../http-contracts";
-import { createApiRouteServices } from "./route-context";
+import type { ModuleHttpRegistrationContext } from "../../core/adapters/http/module-http-context";
 import { registerRoutes as registerPlanningRoutes } from "./adapters/http/planning.routes";
 import { registerRoutes as registerOccurrenceRoutes } from "./adapters/http/occurrences.routes";
 import { registerRoutes as registerReportRoutes } from "./adapters/http/reports.routes";
@@ -18,25 +15,27 @@ export const gestaoModule = {
   ],
 } as const;
 
-export function registerGestaoModule(
-  app: Express,
-  apiDependencies: ApiUseCases,
-  utilities: RouteUtilities,
-  options: { enabled: boolean; occurrencesEnabled: boolean },
-) {
-  const dependencies: ApiRouteServices = createApiRouteServices(
-    apiDependencies,
-    utilities,
-  );
-  if (options.enabled) {
-    registerPlanningRoutes(app, dependencies);
-    registerReportRoutes(app, dependencies);
-  }
-  if (options.occurrencesEnabled) registerOccurrenceRoutes(app, dependencies);
+export interface GestaoOverrides {
+  services: ApiRouteServices;
+  enabled: boolean;
+  occurrencesEnabled: boolean;
 }
 
-export { createApiRouteServices } from "./route-context";
+export function registerGestaoModule(
+  context: ModuleHttpRegistrationContext,
+  overrides: GestaoOverrides,
+) {
+  const { services, enabled, occurrencesEnabled } = overrides;
+  if (enabled) {
+    registerPlanningRoutes(context.app, services);
+    registerReportRoutes(context.app, services);
+  }
+  if (occurrencesEnabled) registerOccurrenceRoutes(context.app, services);
+}
 
 export { coveragePercentage } from "./domain/territorial-coverage";
 export type { OperationalReadModelReader } from "./application/operational-read-model";
 export { CallbackOperationalReadModel } from "./adapters/mock/callback-operational-read-model";
+export * from "./application/api-use-cases";
+export * from "./domain/cycle";
+export { createReportRouteHelpers } from "./adapters/http/report-route-helpers";

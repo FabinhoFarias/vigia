@@ -5,7 +5,7 @@ import type { ApiRouteServices } from "../../../../http-contracts";
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     aceOperations,
-    workflowOperations,
+    inventoryOperations,
     catalogData,
     resourceInScope,
     scopedPropertyIds,
@@ -33,7 +33,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("stock:read"),
     (request, response) =>
       response.json({
-        data: workflowOperations
+        data: inventoryOperations
           .stockMovements(request.user!.municipalityId)
           .filter((row) =>
             resourceInScope(request, {
@@ -59,7 +59,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       );
       if (!product)
         return response.status(404).json({ error: "Produto não encontrado." });
-      const movement = workflowOperations.recordStockMovement(
+      const movement = inventoryOperations.recordStockMovement(
         { ...product },
         input,
         request.user!.municipalityId,

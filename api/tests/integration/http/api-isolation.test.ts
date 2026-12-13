@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import type { ApiUseCases } from "../../../backend/application/ports/inbound/api-use-cases";
+import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
 
 type ApiApp = Awaited<
   ReturnType<typeof import("../../../server/fastify-app").buildApp>
@@ -17,7 +17,7 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
   beforeEach(async () => {
     const [{ buildApp }, { createInMemoryDependencies }] = await Promise.all([
       import("../../../server/fastify-app"),
-      import("../../../backend/composition/api-dependencies"),
+      import("../../../hosts/api-dependencies"),
     ]);
     dependencies = createInMemoryDependencies();
     app = await buildApp(dependencies);
@@ -117,7 +117,7 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
 
   test("uma mutação em uma composição não aparece na composição seguinte", async () => {
     const { createInMemoryDependencies } = await import(
-      "../../../backend/composition/api-dependencies"
+      "../../../hosts/api-dependencies"
     );
     const outraComposicao = createInMemoryDependencies();
     const operationUuid = "isolamento-visita-0001";

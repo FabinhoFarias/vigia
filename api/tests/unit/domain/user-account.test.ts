@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   UserAccount,
   type UserAccountRecord,
-} from "../../../../api/backend/domain/identity/user-account";
-import { DomainError } from "../../../../api/backend/domain/shared/domain-error";
+} from "../../../../api/core/domain/identity/user-account";
+import { DomainError } from "../../../../api/core/domain/domain-error";
 
 const record: UserAccountRecord = {
   id: "usuario-1",

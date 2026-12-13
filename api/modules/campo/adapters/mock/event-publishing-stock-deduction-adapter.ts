@@ -1,8 +1,13 @@
 import type { DomainEventBus } from "../../../../core/application/domain-event-bus";
-import type { StockDeductionPort, DoseMinistrada } from "../../application/stock-deduction-port";
+import type {
+  StockDeductionPort,
+  DoseMinistrada,
+} from "../../application/stock-deduction-port";
 
 /** Encaminha abatimento ao Estoque e publica evento sem acoplar seus adapters. */
-export class EventPublishingStockDeductionAdapter implements StockDeductionPort {
+export class EventPublishingStockDeductionAdapter
+  implements StockDeductionPort
+{
   constructor(
     private readonly estoque: StockDeductionPort,
     private readonly eventos: DomainEventBus,

@@ -1,9 +1,6 @@
-import type { ApiUseCases } from "../backend/application/ports/inbound/api-use-cases";
-import {
-  composeApiDependencies,
-  type ApiPlugin,
-} from "../backend/composition/api-plugin";
-import { mockApiPlugin } from "../backend/composition/api-dependencies";
+import type { ApiUseCases } from "../modules/gestao/application/api-use-cases";
+import { composeApiDependencies, type ApiPlugin } from "./api-plugin";
+import { mockApiPlugin } from "./api-dependencies";
 import { buildApp } from "../server/fastify-app";
 import { platformModuleCodes } from "../core/domain/module-entitlement";
 import {

@@ -1,8 +1,8 @@
 import type { Express } from "express";
 import { z } from "zod";
-import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
+import type { ApiUseCases } from "../../modules/gestao";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
-import { createApiRouteServices } from "../../modules/gestao";
+import { createApiRouteServices } from "../../hosts/http-services";
 import { auditIdentityEvent } from "../../core/adapters/http/request-audit";
 import { loginClientKeyFromAddress } from "../../core/adapters/http/client-key";
 
@@ -171,10 +171,7 @@ export function registerDemoRoleSwitchModule(
   dependencies: ApiUseCases,
   utilities: RouteUtilities,
 ) {
-  registerRoleSwitchRoute(
-    app,
-    createApiRouteServices(dependencies, utilities),
-  );
+  registerRoleSwitchRoute(app, createApiRouteServices(dependencies, utilities));
 }
 
 export function registerMunicipalIdentityModule(

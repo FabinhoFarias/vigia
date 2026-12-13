@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DomainError } from "../../../../api/backend/domain/shared/domain-error";
+import { DomainError } from "../../../../api/core/domain/domain-error";
 import {
   Property,
   type PropertyRecord,
-} from "../../../../api/backend/domain/geography/property";
+} from "../../../modules/territorios/domain/property";
 
 const record: PropertyRecord = {
   id: "imovel-1",

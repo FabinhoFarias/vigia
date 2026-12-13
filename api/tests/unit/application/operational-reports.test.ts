@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Property } from "../../../backend/domain/geography/property";
-import type { OperationalRecord } from "../../../backend/domain/shared/operational-record";
+import type { Property } from "../../../modules/territorios/domain/property";
+import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { generateDailyOperationalReport } from "../../../modules/gestao/application/daily-report";
 import {
   generateCycleOperationalReport,

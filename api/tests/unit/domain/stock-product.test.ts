@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { StockProduct } from "../../../../api/backend/domain/inventory/stock-product";
-import { DomainError } from "../../../../api/backend/domain/shared/domain-error";
+import { StockProduct } from "../../../modules/estoque/domain/operational-stock-product";
+import { DomainError } from "../../../../api/core/domain/domain-error";
 
 const product = () =>
   StockProduct.rehydrate({

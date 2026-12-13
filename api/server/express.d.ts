@@ -1,4 +1,4 @@
-import type { IdentityPrincipal } from "../backend/domain/identity/session";
+import type { IdentityPrincipal } from "../core/domain/identity/session";
 import type { TenantContext } from "../core/domain/tenant-context";
 
 declare global {

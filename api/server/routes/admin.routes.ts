@@ -1,7 +1,7 @@
 import type { Express } from "express";
-import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
+import type { ApiUseCases } from "../../modules/gestao";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
-import { createApiRouteServices } from "../../modules/gestao";
+import { createApiRouteServices } from "../../hosts/http-services";
 
 function registerRoutes(app: Express, context: ApiRouteServices) {
   const {

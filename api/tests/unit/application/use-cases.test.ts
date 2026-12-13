@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GetPropertyUseCase } from "../../../backend/application/use-cases/get-property";
-import { ListPropertiesUseCase } from "../../../backend/application/use-cases/list-properties";
-import { MunicipalAccessPolicy } from "../../../backend/application/use-cases/municipal-access-policy";
-import { ResolveReportPeriodUseCase } from "../../../backend/application/use-cases/resolve-report-period";
+import { GetPropertyUseCase } from "../../../modules/territorios/application/get-property";
+import { ListPropertiesUseCase } from "../../../modules/territorios/application/list-properties";
+import { MunicipalAccessPolicy } from "../../../core/application/use-cases/municipal-access-policy";
+import { ResolveReportPeriodUseCase } from "../../../modules/gestao/application/resolve-report-period";
 
 test("casos de uso de imóvel delegam à porta injetada e propagam o tenant", async () => {
   const observed: string[] = [];

@@ -1,4 +1,4 @@
-import type { MunicipalAgentLocationEvent } from "../../../backend/domain/geography/location-event";
+import type { MunicipalAgentLocationEvent } from "../../../modules/territorios/domain/location-event";
 
 export type MockLocationEvent = MunicipalAgentLocationEvent;
 

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Cycle } from "../../../backend/domain/planning/cycle";
-import { Visit } from "../../../backend/domain/field-operations/visit";
-import { hasPermission } from "../../../backend/domain/identity/access-control";
-import { StockProduct } from "../../../backend/domain/inventory/stock-product";
-import { evaluateTerritoryPriority } from "../../../backend/domain/prioritization/evaluate-territory";
+import { Cycle } from "../../../modules/gestao/domain/cycle";
+import { Visit } from "../../../modules/campo/domain/visit";
+import { hasPermission } from "../../../core/domain/identity/access-control";
+import { StockProduct } from "../../../modules/estoque/domain/operational-stock-product";
+import { evaluateTerritoryPriority } from "../../../modules/gestao/domain/evaluate-territory";
 
 test("Cycle rejeita período invertido e protege ciclos encerrados", () => {
   assert.throws(() =>

@@ -1,6 +1,9 @@
-import { createInMemoryDependencies } from "../backend/composition/api-dependencies";
+import { createInMemoryDependencies } from "./api-dependencies";
 import { buildApp } from "../server/fastify-app";
-import { composeHybridDependencies, type ModuleDriver } from "./hybrid-composition";
+import {
+  composeHybridDependencies,
+  type ModuleDriver,
+} from "./hybrid-composition";
 import { readModuleDriverModes } from "../server/module-driver-config";
 
 /** Host demonstrativo de laboratório, isolado das demais frentes HTTP. */
@@ -9,7 +12,11 @@ export function buildLaboratoryStandaloneHost(
 ) {
   const modes = readModuleDriverModes();
   return buildApp(
-    composeHybridDependencies(createInMemoryDependencies(), moduleDrivers, modes),
+    composeHybridDependencies(
+      createInMemoryDependencies(),
+      moduleDrivers,
+      modes,
+    ),
     { enabledModules: ["LABORATORIO"], moduleModes: modes },
   );
 }
