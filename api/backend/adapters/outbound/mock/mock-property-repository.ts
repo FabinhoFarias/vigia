@@ -3,7 +3,7 @@ import {
   Property,
   type PropertyRecord,
 } from "../../../domain/geography/property";
-import { properties } from "../../../../database/mock/data/properties";
+import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 
 function adicionarCoordenadasDemonstrativas(
   property: PropertyRecord,
@@ -21,8 +21,10 @@ function adicionarCoordenadasDemonstrativas(
   };
 }
 
-/** Adaptador mock da porta de imóveis. Toda consulta respeita o tenant. */
+/** Adaptador mock de imóveis ligado à base isolada da composição. */
 export class MockPropertyRepository implements PropertyRepository {
+  constructor(private readonly database: InMemoryMockDatabase) {}
+
   async list(filters: {
     search?: string;
     block?: number;
@@ -30,7 +32,7 @@ export class MockPropertyRepository implements PropertyRepository {
     municipalityId: string;
   }): Promise<Property[]> {
     const search = filters.search?.trim().toLocaleLowerCase("pt-BR");
-    return properties
+    return this.database.properties
       .filter((property) => {
         if (property.municipalityId !== filters.municipalityId) return false;
         if (filters.block !== undefined && property.block !== filters.block)
@@ -51,9 +53,8 @@ export class MockPropertyRepository implements PropertyRepository {
   }
 
   async findById(id: string, municipalityId: string) {
-    const property = properties.find(
-      (property) =>
-        property.id === id && property.municipalityId === municipalityId,
+    const property = this.database.properties.find(
+      (item) => item.id === id && item.municipalityId === municipalityId,
     );
     return property
       ? Property.rehydrate(adicionarCoordenadasDemonstrativas(property))

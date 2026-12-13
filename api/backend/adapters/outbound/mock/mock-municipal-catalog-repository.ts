@@ -12,16 +12,7 @@ import type { SampleRecord } from "../../../domain/laboratory/sample-record";
 import type { StockProductRecord } from "../../../domain/inventory/stock-product";
 import type { TerritoryRecord } from "../../../domain/geography/territory";
 import type { MunicipalAgentLocationEvent } from "../../../domain/geography/location-event";
-import { mockApiData } from "../../../../database/mock";
-import {
-  mockOrganizations,
-  secretaryForUnit,
-  unitScopeForTerritory,
-} from "../../../../database/mock/data/organization";
-import {
-  mockLocationEvents,
-  mockMapBounds,
-} from "../../../../database/mock/data/hotspots";
+import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 
 /** Adapter do catálogo de demonstração em memória. */
 export class MockMunicipalCatalogRepository
@@ -37,8 +28,10 @@ export class MockMunicipalCatalogRepository
       MapBoundsRecord
     >
 {
+  constructor(private readonly database: InMemoryMockDatabase) {}
+
   users() {
-    return mockApiData.usuarios.map((user) => {
+    return this.database.api.usuarios.map((user) => {
       const account = UserAccount.rehydrate({
         id: user.id,
         name: user.name,
@@ -67,35 +60,51 @@ export class MockMunicipalCatalogRepository
     });
   }
   territories() {
-    return mockApiData.territorios;
+    return this.database.api.territorios;
   }
   cycles() {
-    return mockApiData.ciclos;
+    return this.database.api.ciclos;
   }
   samples() {
-    return mockApiData.amostras;
+    return this.database.api.amostras;
   }
   stock() {
-    return mockApiData.estoque;
+    return this.database.api.estoque;
   }
   organizations() {
-    return mockOrganizations;
+    return this.database.organizations;
   }
   locationEvents() {
-    return mockLocationEvents;
+    return this.database.locationEvents;
   }
   mapBounds(municipalityId: string) {
-    return mockMapBounds[municipalityId as keyof typeof mockMapBounds] ?? null;
+    return (
+      this.database.mapBounds[
+        municipalityId as keyof typeof this.database.mapBounds
+      ] ?? null
+    );
   }
   secretaryForUnit(unitId: string) {
-    return secretaryForUnit(unitId);
+    for (const organization of this.database.organizations) {
+      const unit = organization.unidades.find((item) => item.id === unitId);
+      if (unit) return unit.secretariaId;
+    }
+    return undefined;
   }
   unitScopeForTerritory(municipalityId: string, zone: string | undefined) {
-    return unitScopeForTerritory(municipalityId, zone);
+    const rural = zone?.toLocaleLowerCase("pt-BR") === "rural";
+    const organization = this.database.organizations.find(
+      (item) => item.municipalityId === municipalityId,
+    );
+    return (
+      organization?.unidades.find((unit) =>
+        rural ? unit.id.includes("rural") : unit.id.includes("urbana"),
+      )?.id ?? null
+    );
   }
   addCycle(cycle: CycleRecord) {
-    mockApiData.ciclos.push(
-      cycle as unknown as (typeof mockApiData.ciclos)[number],
+    this.database.api.ciclos.push(
+      cycle as unknown as (typeof this.database.api.ciclos)[number],
     );
   }
 }

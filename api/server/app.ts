@@ -3394,3 +3394,6 @@ export function createApi(dependencies: ApiUseCases): Express {
   app.use(apiErrorHandler);
   return app;
 }
+
+/** Nome explícito para integração com bootstrap e testes HTTP. */
+export const buildApp = createApi;

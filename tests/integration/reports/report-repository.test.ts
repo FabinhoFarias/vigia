@@ -4,15 +4,17 @@ import { GetOperationalReportSnapshotUseCase } from "@/api/backend/application/u
 import { InMemoryOperationalReportRepository } from "@/api/database/mock/repositories/in-memory-operational-report-repository";
 import { MockOperationalReportRepository } from "@/api/database/mock/repositories/mock-operational-report-repository";
 import { MockPropertyRepository } from "@/api/database/mock/repositories/mock-property-repository";
-import { aceMemoryStore } from "@/api/database/mock/stores/ace-memory-store";
+import { InMemoryAceOperationsRepository } from "@/api/backend/adapters/outbound/mock/mock-ace-operations-repository";
+import { createMockDatabase } from "@/api/database/mock/create-mock-database";
 
 describe("caso de uso de snapshot de relatórios", () => {
   test("mantém o mesmo resultado com o repositório mockado e o adaptador em memória", async () => {
     const municipalityId = "lagoa-de-itaenga";
     const cycleId = "ciclo-2026-6";
+    const database = createMockDatabase();
     const mockRepository = new MockOperationalReportRepository(
-      new MockPropertyRepository(),
-      aceMemoryStore,
+      new MockPropertyRepository(database),
+      new InMemoryAceOperationsRepository(),
     );
     const fixture = await mockRepository.snapshot({ municipalityId });
     const inMemoryRepository = new InMemoryOperationalReportRepository(fixture);

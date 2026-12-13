@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json",
     "docs:generate": "node scripts/gerar-documentacao-openapi.mjs",
     "start": "node dist/server/main.js",
-    "test": "tsx --test --test-concurrency=1 tests/*.test.ts && node --test tests/openapi-contract.test.mjs"
+    "test": "node --import tsx --test --test-concurrency=1 tests/architecture/*.test.ts tests/unit/domain/*.test.ts tests/unit/application/*.test.ts tests/integration/http/*.test.ts && node --test ../tests/integration/api/openapi-contract.test.mjs"
   },
   "dependencies": {
     "cors": "^2.8.6",

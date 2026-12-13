@@ -88,5 +88,3 @@ export class InMemoryLoginAttemptStore implements LoginAttemptStore {
     }
   }
 }
-
-export const memoryLoginAttemptStore = new InMemoryLoginAttemptStore();

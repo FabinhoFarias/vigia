@@ -112,6 +112,9 @@ const scopedUsers: Record<string, Record<string, OrganizationScope>> = {
   },
 };
 
+/** Escopos de usuários demonstrativos, injetados junto com o seed da API. */
+export const mockOrganizationScopesByUser = scopedUsers;
+
 export function organizationScopeForUser(
   municipalityId: string,
   userId: string,

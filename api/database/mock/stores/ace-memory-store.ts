@@ -352,15 +352,19 @@ const assignments: StoredRecord[] = Array.from({ length: 60 }, (_, index) => ({
     createdAt: "2026-11-01T08:00:00-03:00",
   })),
 );
-const syncOperations = new Map<string, StoredRecord[]>();
-const visitIdempotency = new Map<
-  string,
-  { actorId: string; fingerprint: string }
->();
-const syncIdempotency = new Map<
-  string,
-  { actorId: string; fingerprint: string }
->();
+function congelarSeed<T>(valor: T): T {
+  if (valor && typeof valor === "object" && !Object.isFrozen(valor)) {
+    Object.freeze(valor);
+    for (const item of Object.values(valor)) congelarSeed(item);
+  }
+  return valor;
+}
+
+const VISITAS_INICIAIS = congelarSeed(visitas);
+const OCORRENCIAS_INICIAIS = congelarSeed(occurrences);
+const ANEXOS_INICIAIS = congelarSeed(attachments);
+const RETORNOS_INICIAIS = congelarSeed(returns);
+const ATRIBUICOES_INICIAIS = congelarSeed(assignments);
 
 function stableValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stableValue);
@@ -390,7 +394,43 @@ function record(
   return { ...payload, id: `${prefix}-${crypto.randomUUID()}` };
 }
 
-export const aceMemoryStore = {
+export interface AceMemoryStoreSeed {
+  visits?: StoredRecord[];
+  occurrences?: StoredRecord[];
+  attachments?: StoredRecord[];
+  returns?: StoredRecord[];
+  assignments?: StoredRecord[];
+}
+
+/** Store de ACE independente por instância; os seeds compartilhados são imutáveis. */
+export class InMemoryAceOperationsStore {
+  private readonly visitRows: StoredRecord[];
+  private readonly occurrenceRows: StoredRecord[];
+  private readonly attachmentRows: StoredRecord[];
+  private readonly returnRows: StoredRecord[];
+  private readonly assignmentRows: StoredRecord[];
+  private readonly syncOperationRows = new Map<string, StoredRecord[]>();
+  private readonly visitIdempotencyRows = new Map<
+    string,
+    { actorId: string; fingerprint: string }
+  >();
+  private readonly syncIdempotencyRows = new Map<
+    string,
+    { actorId: string; fingerprint: string }
+  >();
+
+  constructor(seed: AceMemoryStoreSeed = {}) {
+    this.visitRows = structuredClone(seed.visits ?? VISITAS_INICIAIS);
+    this.occurrenceRows = structuredClone(
+      seed.occurrences ?? OCORRENCIAS_INICIAIS,
+    );
+    this.attachmentRows = structuredClone(seed.attachments ?? ANEXOS_INICIAIS);
+    this.returnRows = structuredClone(seed.returns ?? RETORNOS_INICIAIS);
+    this.assignmentRows = structuredClone(
+      seed.assignments ?? ATRIBUICOES_INICIAIS,
+    );
+  }
+
   createVisit(
     payload: Record<string, unknown>,
     userId: string,
@@ -399,13 +439,13 @@ export const aceMemoryStore = {
   ) {
     const key = idempotencyKey(municipalityId, operationUuid);
     const digest = fingerprint(payload);
-    const existingVisit = visitas.find(
+    const existingVisit = this.visitRows.find(
       (item) =>
         item.municipalityId === municipalityId &&
         item.operationUuid === operationUuid,
     );
     if (existingVisit) {
-      const prior = visitIdempotency.get(key);
+      const prior = this.visitIdempotencyRows.get(key);
       if (prior?.actorId === userId && prior.fingerprint === digest) {
         return { outcome: "replayed" as const, record: existingVisit };
       }
@@ -435,40 +475,43 @@ export const aceMemoryStore = {
       status: "SINCRONIZADO",
       origem: "API_MOCK",
     });
-    visitas.push(item);
-    visitIdempotency.set(key, { actorId: userId, fingerprint: digest });
+    this.visitRows.push(item);
+    this.visitIdempotencyRows.set(key, {
+      actorId: userId,
+      fingerprint: digest,
+    });
     return { outcome: "created" as const, record: item };
-  },
+  }
   visit(id: string, municipalityId: string) {
     return (
-      visitas.find(
+      this.visitRows.find(
         (item) => item.id === id && item.municipalityId === municipalityId,
       ) ?? null
     );
-  },
+  }
   visitsByProperty(propertyId: string, municipalityId: string) {
-    return visitas.filter(
+    return this.visitRows.filter(
       (item) =>
         item.imovelId === propertyId && item.municipalityId === municipalityId,
     );
-  },
+  }
   visitsByAce(aceId: string, municipalityId: string) {
-    return visitas.filter(
+    return this.visitRows.filter(
       (item) => item.aceId === aceId && item.municipalityId === municipalityId,
     );
-  },
+  }
   visits(filters: {
     aceId?: string;
     propertyId?: string;
     municipalityId: string;
   }) {
-    return visitas.filter(
+    return this.visitRows.filter(
       (item) =>
         (!filters.aceId || item.aceId === filters.aceId) &&
         (!filters.propertyId || item.imovelId === filters.propertyId) &&
         item.municipalityId === filters.municipalityId,
     );
-  },
+  }
   latestVisit(propertyId: string, municipalityId: string) {
     return (
       this.visitsByProperty(propertyId, municipalityId).sort((left, right) =>
@@ -477,7 +520,7 @@ export const aceMemoryStore = {
         ),
       )[0] ?? null
     );
-  },
+  }
   createOccurrence(
     visitId: string,
     payload: Record<string, unknown>,
@@ -491,17 +534,19 @@ export const aceMemoryStore = {
       visitId,
       createdAt: new Date().toISOString(),
     });
-    occurrences.push(item);
+    this.occurrenceRows.push(item);
     return item;
-  },
+  }
   occurrences(visitId: string | undefined, municipalityId: string) {
     return visitId
-      ? occurrences.filter(
+      ? this.occurrenceRows.filter(
           (item) =>
             item.visitId === visitId && item.municipalityId === municipalityId,
         )
-      : occurrences.filter((item) => item.municipalityId === municipalityId);
-  },
+      : this.occurrenceRows.filter(
+          (item) => item.municipalityId === municipalityId,
+        );
+  }
   createAttachment(
     visitId: string,
     payload: Record<string, unknown>,
@@ -523,15 +568,15 @@ export const aceMemoryStore = {
       createdAt: new Date().toISOString(),
       status: "VALIDADO_MOCK",
     };
-    attachments.push(item);
+    this.attachmentRows.push(item);
     return item;
-  },
+  }
   attachments(visitId: string, municipalityId: string) {
-    return attachments.filter(
+    return this.attachmentRows.filter(
       (item) =>
         item.visitId === visitId && item.municipalityId === municipalityId,
     );
-  },
+  }
   createReturn(
     payload: Record<string, unknown>,
     userId: string,
@@ -543,25 +588,25 @@ export const aceMemoryStore = {
       aceId: userId,
       createdAt: new Date().toISOString(),
     });
-    returns.push(item);
+    this.returnRows.push(item);
     return item;
-  },
+  }
   returns(filters: {
     aceId?: string;
     propertyId?: string;
     cicloId?: string;
     municipalityId: string;
   }) {
-    return returns.filter(
+    return this.returnRows.filter(
       (item) =>
         (!filters.aceId || item.aceId === filters.aceId) &&
         (!filters.propertyId || item.imovelId === filters.propertyId) &&
         (!filters.cicloId || item.cicloId === filters.cicloId) &&
         item.municipalityId === filters.municipalityId,
     );
-  },
+  }
   upsertAssignment(payload: Record<string, unknown>, municipalityId: string) {
-    const current = assignments.find(
+    const current = this.assignmentRows.find(
       (item) =>
         item.quarteiraoId === payload.quarteiraoId &&
         item.municipalityId === municipalityId,
@@ -584,22 +629,22 @@ export const aceMemoryStore = {
       municipalityId,
       createdAt: new Date().toISOString(),
     });
-    assignments.push(item);
+    this.assignmentRows.push(item);
     return item;
-  },
+  }
   assignments(aceId: string | undefined, municipalityId: string) {
-    return assignments.filter(
+    return this.assignmentRows.filter(
       (item) =>
         (!aceId || item.aceId === aceId) &&
         item.municipalityId === municipalityId,
     );
-  },
+  }
   synchronize(
     operationUuid: string,
     payload: Record<string, unknown>,
     municipalityId: string,
   ) {
-    const records = syncOperations.get(operationUuid) ?? [];
+    const records = this.syncOperationRows.get(operationUuid) ?? [];
     const existing = records.find(
       (item) => item.municipalityId === municipalityId,
     );
@@ -607,7 +652,7 @@ export const aceMemoryStore = {
     const actorId = String(payload.userId ?? "");
     const digest = fingerprint(payload);
     if (existing) {
-      const prior = syncIdempotency.get(key);
+      const prior = this.syncIdempotencyRows.get(key);
       if (prior?.actorId === actorId && prior.fingerprint === digest)
         return { outcome: "replayed" as const, record: existing };
       return { outcome: "conflict" as const, record: existing };
@@ -619,19 +664,19 @@ export const aceMemoryStore = {
       status: "SINCRONIZADO",
       synchronizedAt: new Date().toISOString(),
     });
-    syncOperations.set(operationUuid, [...records, item]);
-    syncIdempotency.set(key, { actorId, fingerprint: digest });
+    this.syncOperationRows.set(operationUuid, [...records, item]);
+    this.syncIdempotencyRows.set(key, { actorId, fingerprint: digest });
     return { outcome: "created" as const, record: item };
-  },
+  }
   synchronization(operationUuid: string, municipalityId: string) {
-    const records = syncOperations.get(operationUuid) ?? [];
+    const records = this.syncOperationRows.get(operationUuid) ?? [];
     return (
       records.find((item) => item.municipalityId === municipalityId) ?? null
     );
-  },
+  }
   synchronizations(municipalityId: string) {
-    return [...syncOperations.values()]
+    return [...this.syncOperationRows.values()]
       .flat()
       .filter((item) => item.municipalityId === municipalityId);
-  },
-};
+  }
+}

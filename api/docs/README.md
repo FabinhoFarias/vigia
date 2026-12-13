@@ -10,16 +10,18 @@ Cliente web/mobile/integração
             ▼
 server/       Express, validação, autenticação, autorização, rotas e auditoria
             ▼
-backend/application  casos de uso e portas
-            ▼
-backend/domain       entidades e contratos de repositórios
-            ▼
-database/mock    fixtures, stores e repositórios em memória
+backend/application  casos de uso e portas inbound/outbound
+            ▼                 ▲
+backend/domain       regras, entidades e agregados
+            ▲
+backend/adapters/outbound  implementação das portas
+            ▲
+backend/composition  escolhe e injeta adapters
             │
-database/prisma adaptador persistente futuro
+database/mock    seeds e stores voláteis
 ```
 
-A API é independente do framework de interface. Os casos de uso dependem de portas em `../backend/application/ports`; a composição em `../bootstrap.ts` injeta as implementações. Os dados de demonstração estão em `../database/mock`. Para persistência real, implemente as portas outbound em `../database/prisma` e faça a composição apontar para o adaptador escolhido.
+A API é independente do framework de interface. `server/app.ts` recebe `ApiUseCases`; os casos de uso dependem das portas em `../backend/application/ports`; `../backend/composition/api-dependencies.ts` cria um grafo isolado com os adapters mockados. A fábrica `createInMemoryDependencies(seed?)` fornece uma base mock nova por instância. Para persistência real, implemente as portas outbound em `../database/prisma` e conecte-as por uma nova composição, sem alterar as rotas.
 
 ## Rodar localmente
 
@@ -49,3 +51,4 @@ Use as variáveis descritas em `../.env.example`. Em produção, `API_JWT_SECRET
 - [`governanca-isolamento-integracoes.md`](governanca-isolamento-integracoes.md): governança e isolamento para integrações futuras.
 - [`integracao-front-pendencias.md`](integracao-front-pendencias.md): inventário de integração entre telas e API.
 - [`plano-correcao-api-mockada.md`](plano-correcao-api-mockada.md): estado e plano de evolução dos fluxos demonstrativos.
+- [`arquitetura-clean.md`](arquitetura-clean.md): responsabilidades das camadas, composição, injeção e limites atuais.

@@ -7,14 +7,14 @@ import type {
   IntegrationClientCredentials,
   IssuedIdentitySession,
 } from "../../../application/ports/outbound/identity-provider";
-import { mockOrganizations } from "../../../../database/mock/data/organization";
+import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import { createDemoLogin } from "./mock-demo-auth";
 import {
   allApiPermissions,
   type ApiPermission,
   type ApiRole,
 } from "../../../domain/identity/access-control";
-import { revokeToken, signToken, verifyToken } from "./jwt-token-service";
+import { JwtTokenService } from "./jwt-token-service";
 
 const integrationClientSchema = z.object({
   clientId: z.string().min(3).max(100),
@@ -48,6 +48,7 @@ function constantTimeSecretMatch(provided: string, expected: string) {
 
 function parseConfiguredClients(
   raw: string | undefined,
+  organizations: InMemoryMockDatabase["organizations"],
 ): MockIntegrationClient[] {
   if (!raw) return [];
   let value: unknown;
@@ -71,7 +72,7 @@ function parseConfiguredClients(
     );
   }
   for (const client of parsed.data) {
-    const municipality = mockOrganizations.find(
+    const municipality = organizations.find(
       (organization) => organization.municipalityId === client.municipalityId,
     );
     const secretaries = new Set<string>(
@@ -103,13 +104,17 @@ function parseConfiguredClients(
  */
 export class MockIdentityProvider implements IdentityProvider {
   private readonly integrationClients: MockIntegrationClient[];
+  private readonly tokens: JwtTokenService;
 
   constructor(
+    private readonly database: InMemoryMockDatabase,
     clients = parseConfiguredClients(
       process.env.API_MOCK_INTEGRATION_CLIENTS_JSON,
+      database.organizations,
     ),
   ) {
     this.integrationClients = clients;
+    this.tokens = new JwtTokenService();
   }
 
   async authenticateDemoUser(
@@ -120,6 +125,12 @@ export class MockIdentityProvider implements IdentityProvider {
       credentials.password,
       credentials.role,
       credentials.clientType,
+      this.tokens,
+      (municipalityId, userId) =>
+        this.database.userScopes[municipalityId]?.[userId] ?? {
+          secretariaIds: [],
+          unidadeIds: [],
+        },
     );
     if (!result.ok) {
       if (result.status === 503) {
@@ -145,6 +156,12 @@ export class MockIdentityProvider implements IdentityProvider {
       process.env.SENHA_DEMO ?? "vigia-demo-local",
       role,
       "WEB",
+      this.tokens,
+      (municipalityId, userId) =>
+        this.database.userScopes[municipalityId]?.[userId] ?? {
+          secretariaIds: [],
+          unidadeIds: [],
+        },
     );
     if (!result.ok) {
       if (result.status === 503) {
@@ -194,7 +211,7 @@ export class MockIdentityProvider implements IdentityProvider {
       tokenId: crypto.randomUUID(),
     };
     const expiresIn = 900;
-    const accessToken = signToken(
+    const accessToken = this.tokens.signToken(
       { ...principal, role: "INTEGRATION" as ApiRole },
       expiresIn,
     );
@@ -202,12 +219,10 @@ export class MockIdentityProvider implements IdentityProvider {
   }
 
   async verifyAccessToken(token: string): Promise<IdentityPrincipal | null> {
-    return verifyToken(token);
+    return this.tokens.verifyToken(token);
   }
 
   async revokeAccessToken(token: string): Promise<boolean> {
-    return revokeToken(token);
+    return this.tokens.revokeToken(token);
   }
 }
-
-export const mockIdentityProvider = new MockIdentityProvider();

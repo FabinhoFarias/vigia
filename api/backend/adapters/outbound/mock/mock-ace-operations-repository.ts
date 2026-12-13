@@ -1,6 +1,15 @@
 import type { AceOperationsRepository } from "../../../application/ports/outbound/ace-operations-repository";
-import { aceMemoryStore } from "../../../../database/mock/stores/ace-memory-store";
+import {
+  InMemoryAceOperationsStore,
+  type AceMemoryStoreSeed,
+} from "../../../../database/mock/stores/ace-memory-store";
 
-/** Adapter do repositório em memória que persiste os fluxos de campo do ACE. */
-export const mockAceOperationsRepository: AceOperationsRepository =
-  aceMemoryStore;
+/** Adapter de operações ACE. Cada instância tem estado independente. */
+export class InMemoryAceOperationsRepository
+  extends InMemoryAceOperationsStore
+  implements AceOperationsRepository
+{
+  constructor(seed: AceMemoryStoreSeed = {}) {
+    super(seed);
+  }
+}

@@ -533,6 +533,9 @@ describe("VIGIA+ API — segurança e contratos", () => {
     const { MockIdentityProvider } = await import(
       "@/api/backend/adapters/outbound/mock/mock-identity-provider"
     );
+    const { createMockDatabase } = await import(
+      "@/api/database/mock/create-mock-database"
+    );
     const previousClientsConfig = process.env.API_MOCK_INTEGRATION_CLIENTS_JSON;
     process.env.API_MOCK_INTEGRATION_CLIENTS_JSON = JSON.stringify([
       {
@@ -545,7 +548,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       },
     ]);
     try {
-      const configuredProvider = new MockIdentityProvider();
+      const configuredProvider = new MockIdentityProvider(createMockDatabase());
       const configuredSession =
         await configuredProvider.authenticateIntegrationClient({
           clientId: "parceiro-configurado",
@@ -564,7 +567,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       }
     }
 
-    const integrationProvider = new MockIdentityProvider([
+    const integrationProvider = new MockIdentityProvider(createMockDatabase(), [
       {
         clientId: "parceiro-teste",
         clientSecret: "segredo-de-integracao-para-teste-123456",
@@ -1388,10 +1391,10 @@ describe("VIGIA+ API — segurança e contratos", () => {
   });
 
   test("aceita novo escopo municipal sem expor os dados dos mocks existentes", async () => {
-    const { signToken } = await import(
+    const { JwtTokenService } = await import(
       "@/api/backend/adapters/outbound/mock/jwt-token-service"
     );
-    const foreignToken = signToken({
+    const foreignToken = new JwtTokenService().signToken({
       id: "gestor-outra-prefeitura",
       email: "gestor@outra-prefeitura.local",
       role: "GESTOR",
@@ -1495,10 +1498,11 @@ describe("VIGIA+ API — segurança e contratos", () => {
   });
 
   test("restringe o gestor às secretarias e unidades do token", async () => {
-    const { signToken } = await import(
+    const { JwtTokenService } = await import(
       "@/api/backend/adapters/outbound/mock/jwt-token-service"
     );
-    const ruralManagerToken = signToken({
+    const tokenService = new JwtTokenService();
+    const ruralManagerToken = tokenService.signToken({
       id: "gestor-unidade-rural",
       email: "gestor-rural@vigia.local",
       role: "GESTOR",
@@ -1626,7 +1630,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
     );
     assert.equal(crossUnitAssignment.status, 404);
 
-    const worksSecretariatToken = signToken({
+    const worksSecretariatToken = tokenService.signToken({
       id: "gestor-obras",
       email: "gestor-obras@vigia.local",
       role: "GESTOR",
@@ -1671,12 +1675,30 @@ describe("VIGIA+ API — segurança e contratos", () => {
   });
 
   test("provedor demo mantém login por perfil, senha local e claims esperadas", async () => {
-    const { createDemoLogin } = await import(
+    const { createDemoLogin: createDemoLoginAdapter } = await import(
       "@/api/backend/adapters/outbound/mock/mock-demo-auth"
     );
-    const { verifyToken } = await import(
+    const { JwtTokenService } = await import(
       "@/api/backend/adapters/outbound/mock/jwt-token-service"
     );
+    const { createMockDatabase } = await import(
+      "@/api/database/mock/create-mock-database"
+    );
+    const tokens = new JwtTokenService();
+    const database = createMockDatabase();
+    const createDemoLogin = (email: string, password: string, role: string) =>
+      createDemoLoginAdapter(
+        email,
+        password,
+        role,
+        "WEB",
+        tokens,
+        (municipalityId, userId) =>
+          database.userScopes[municipalityId]?.[userId] ?? {
+            secretariaIds: [],
+            unidadeIds: [],
+          },
+      );
     const roles = [
       "ADMIN",
       "GESTOR",
@@ -1690,7 +1712,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       const result = createDemoLogin("demo@vigia.local", "vigia123", role);
       assert.equal(result.ok, true, `perfil ${role} deve autenticar no mock`);
       if (!result.ok) continue;
-      const principal = verifyToken(result.token);
+      const principal = tokens.verifyToken(result.token);
       assert.equal(principal?.role, role);
       assert.equal(principal?.municipalityId, "lagoa-de-itaenga");
       assert.ok(principal?.scopes.includes("territory:read"));

@@ -1,11 +1,10 @@
 import crypto from "node:crypto";
-import { organizationScopeForUser } from "../../../../database/mock/data/organization";
 import {
   hasPermission,
   permissionsForRole,
   type ApiRole,
 } from "../../../domain/identity/access-control";
-import { signToken, type AuthenticatedUser } from "./jwt-token-service";
+import type { AuthenticatedUser, JwtTokenService } from "./jwt-token-service";
 
 const MOCK_MUNICIPALITY_ID = "lagoa-de-itaenga";
 
@@ -36,6 +35,11 @@ export function createDemoLogin(
   password: string,
   roleValue: string,
   clientType: "WEB" | "MOBILE" = "WEB",
+  tokens: JwtTokenService,
+  organizationScopeForUser: (
+    municipalityId: string,
+    userId: string,
+  ) => { secretariaIds: string[]; unidadeIds: string[] },
 ): DemoLoginResult {
   if (
     process.env.NODE_ENV === "production" &&
@@ -104,6 +108,6 @@ export function createDemoLogin(
   return {
     ok: true,
     user,
-    token: signToken(user, clientType === "MOBILE" ? 900 : 1800),
+    token: tokens.signToken(user, clientType === "MOBILE" ? 900 : 1800),
   };
 }
