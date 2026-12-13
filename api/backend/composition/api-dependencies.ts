@@ -29,6 +29,9 @@ import { ModuleEntitlementGuard } from "../../core/application/module-entitlemen
 import { RelationalMockModuleEntitlementReader } from "../../core/adapters/mock/relational-module-entitlement-reader";
 import { ConfiguredStockDeductionAdapter } from "../../modules/campo/adapters/mock/configured-stock-deduction-adapter";
 import type { StockDeductionPort } from "../../modules/campo/application/stock-deduction-port";
+import type { DomainEventBus } from "../../core/application/domain-event-bus";
+import { InMemoryDomainEventBus } from "../../core/adapters/mock/in-memory-domain-event-bus";
+import { EventPublishingStockDeductionAdapter } from "../../modules/campo/adapters/mock/event-publishing-stock-deduction-adapter";
 import type {
   IntegrationMode,
   PlatformModuleCode,
@@ -50,6 +53,7 @@ export interface InMemoryDependenciesSeed {
 
 export interface InMemoryDependencyOptions {
   stockDeduction?: StockDeductionPort;
+  domainEventBus?: DomainEventBus;
 }
 
 /** Único composition root: seleciona adapters e cria um grafo de dependências isolado. */
@@ -78,10 +82,15 @@ export function createInMemoryDependencies(
   }
   const propertyRepository = new MockPropertyRepository(database);
   const identityProvider = new MockIdentityProvider(database);
+  const domainEventBus = options.domainEventBus ?? new InMemoryDomainEventBus();
+  const stockDeduction = new EventPublishingStockDeductionAdapter(
+    options.stockDeduction ?? new ConfiguredStockDeductionAdapter(database),
+    domainEventBus,
+  );
   const aceRepository = new InMemoryAceOperationsRepository(
     database,
     seed.ace,
-    options.stockDeduction ?? new ConfiguredStockDeductionAdapter(database),
+    stockDeduction,
   );
   const workflowRepository = new MockWorkflowRepository(
     database,
@@ -90,6 +99,8 @@ export function createInMemoryDependencies(
   const catalog = new MunicipalCatalogUseCases(
     new MockMunicipalCatalogRepository(database),
   );
+
+  const workflowUseCases = new WorkflowUseCases(workflowRepository);
 
   return {
     moduleEntitlementGuard: new ModuleEntitlementGuard(
@@ -112,7 +123,11 @@ export function createInMemoryDependencies(
     ),
     municipalCatalog: catalog,
     aceOperations: new AceOperationUseCases(aceRepository),
-    workflowOperations: new WorkflowUseCases(workflowRepository),
+    workflowOperations: workflowUseCases,
+    planningOperations: workflowUseCases,
+    laboratoryOperations: workflowUseCases,
+    inventoryOperations: workflowUseCases,
+    sanitationOperations: workflowUseCases,
   };
 }
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Express } from "express";
-import type { ApiRouteServices } from "../../../../core/adapters/http/module-route-services";
+import type { ApiRouteServices } from "../../../../http-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {

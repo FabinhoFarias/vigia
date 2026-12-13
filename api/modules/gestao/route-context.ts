@@ -1,12 +1,14 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { z } from "zod";
-import type { ApiUseCases } from "../../../backend/application/ports/inbound/api-use-cases";
-import { summarizeVisitForms } from "../../../backend/domain/reporting/visit-form-summary";
-import { calculateTerritorialCoverage } from "../../../backend/domain/reporting/territorial-coverage";
-import { auditIdentityEvent } from "./request-audit";
-import { loginClientKeyFromAddress } from "./client-key";
-import type { RouteUtilities } from "./route-utilities";
+import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
+import {
+  generateCycleOperationalReport,
+  generateWeeklyOperationalReport,
+} from "./application/periodic-reports";
+import { auditIdentityEvent } from "../../core/adapters/http/request-audit";
+import { loginClientKeyFromAddress } from "../../core/adapters/http/client-key";
+import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
 
 function isValidDateOnly(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -20,7 +22,7 @@ function isValidDateOnly(value: string) {
 export function createApiRouteServices(
   dependencies: ApiUseCases,
   utilities: RouteUtilities,
-) {
+): ApiRouteServices {
   const {
     properties: propertyQueries,
     identity,
@@ -30,9 +32,16 @@ export function createApiRouteServices(
     municipalAccess,
     municipalCatalog,
     aceOperations,
-    workflowOperations,
+    workflowOperations: compatibilityWorkflowOperations,
   } = dependencies;
-  const { crypto, z, summarizeVisitForms } = utilities;
+  const workflowOperations = {
+    ...compatibilityWorkflowOperations,
+    ...dependencies.planningOperations,
+    ...dependencies.laboratoryOperations,
+    ...dependencies.inventoryOperations,
+    ...dependencies.sanitationOperations,
+  };
+  const { crypto, z } = utilities;
   const catalogData = {
     get usuarios() {
       return municipalCatalog.users();
@@ -487,139 +496,27 @@ export function createApiRouteServices(
           message: "O intervalo contém uma data inexistente.",
         },
       });
-    let startDate = startInput;
-    let endDate = endInput;
-    let period = requestedWeek ?? "";
-    if (requestedWeek) {
-      const [yearText, weekText] = requestedWeek.split("-W");
-      const jan4 = new Date(Date.UTC(Number(yearText), 0, 4));
-      const weekday = jan4.getUTCDay() || 7;
-      const monday = new Date(jan4);
-      monday.setUTCDate(
-        jan4.getUTCDate() - weekday + 1 + (Number(weekText) - 1) * 7,
-      );
-      const sunday = new Date(monday);
-      sunday.setUTCDate(monday.getUTCDate() + 6);
-      startDate = monday.toISOString().slice(0, 10);
-      endDate = sunday.toISOString().slice(0, 10);
-    } else if (!startDate && !endDate) {
-      const latest = aceVisits
-        .map((visit) =>
-          String(visit.dataAtividade ?? visit.createdAt ?? "").slice(0, 10),
-        )
-        .filter(Boolean)
-        .sort()
-        .at(-1);
-      const base = new Date(
-        `${latest ?? new Date().toISOString().slice(0, 10)}T12:00:00Z`,
-      );
-      const weekday = base.getUTCDay() || 7;
-      base.setUTCDate(base.getUTCDate() - weekday + 1);
-      const sunday = new Date(base);
-      sunday.setUTCDate(base.getUTCDate() + 6);
-      startDate = base.toISOString().slice(0, 10);
-      endDate = sunday.toISOString().slice(0, 10);
-    }
-    startDate ??= endDate;
-    endDate ??= startDate;
-    if (startDate && endDate && startDate > endDate)
+    if (startInput && endInput && startInput > endInput)
       return response.status(400).json({
-        error: {
-          code: "INVALID_REPORT_PERIOD",
-          message: "Data inicial posterior à data final.",
-        },
+        error: { code: "INVALID_REPORT_PERIOD", message: "Data inicial posterior à data final." },
       });
-    if (!period && startDate && endDate) period = `${startDate}/${endDate}`;
-    const visitsInPeriod = aceVisits.filter((visit) => {
-      const date = String(visit.dataAtividade ?? visit.createdAt ?? "").slice(
-        0,
-        10,
-      );
-      return (!startDate || date >= startDate) && (!endDate || date <= endDate);
-    });
-    const formTotals = summarizeVisitForms(visitsInPeriod);
-    const byDate = new Map<
-      string,
-      {
-        visitas: number;
-        recusas: number;
-        fechados: number;
-        concluidas: number;
-      }
-    >();
-    for (const visit of visitsInPeriod) {
-      const date = String(visit.dataAtividade ?? visit.createdAt ?? "").slice(
-        0,
-        10,
-      );
-      const current = byDate.get(date) ?? {
-        visitas: 0,
-        recusas: 0,
-        fechados: 0,
-        concluidas: 0,
-      };
-      current.visitas += 1;
-      if (visit.acesso === "RECUSA") current.recusas += 1;
-      if (visit.acesso === "FECHADO") current.fechados += 1;
-      if (visit.acesso === "REALIZADO") current.concluidas += 1;
-      byDate.set(date, current);
-    }
-    const assignedForAce = aceId
-      ? snapshot.assignedProperties.filter(
-          (property) => property.assignedAceId === aceId,
-        )
+    const assignedProperties = aceId
+      ? snapshot.assignedProperties.filter((property) => property.assignedAceId === aceId)
       : snapshot.assignedProperties;
-    const cobertura = calculateTerritorialCoverage(
-      assignedForAce.map((property) => property.id),
-      visitsInPeriod.map((visit) => String(visit.imovelId)),
-    ).percentage;
     return response.json({
-      data: {
+      data: generateWeeklyOperationalReport({
         municipalityId: request.user!.municipalityId,
-        periodo: period,
-        dataInicio: startDate,
-        dataFim: endDate,
-        aceId: aceId ?? null,
-        visitas: visitsInPeriod.length,
-        concluidas: visitsInPeriod.filter(
-          (visit) => visit.acesso === "REALIZADO",
-        ).length,
-        recusas: visitsInPeriod.filter((visit) => visit.acesso === "RECUSA")
-          .length,
-        fechados: visitsInPeriod.filter((visit) => visit.acesso === "FECHADO")
-          .length,
-        totals: {
-          properties: visitsInPeriod.length,
-          inspectedDeposits: formTotals.inspectedDeposits,
-          depositsByType: formTotals.depositsByType,
-          samples: formTotals.samples,
-          treated: formTotals.treated,
-        },
-        retornos: snapshot.returns
-          .filter((item) => !aceId || item.aceId === aceId)
-          .filter((item) => {
-            const date = String(item.createdAt ?? "").slice(0, 10);
-            return (
-              (!startDate || date >= startDate) && (!endDate || date <= endDate)
-            );
-          }).length,
-        cobertura,
-        origem: "MOCK",
+        cycleId: cicloId,
+        aceId,
+        visits: aceVisits,
+        assignedProperties,
+        returns: snapshot.returns,
+        week: requestedWeek,
+        startDate: startInput,
+        endDate: endInput,
         generatedAt: new Date().toISOString(),
         generationId: crypto.randomUUID(),
-        templateVersion: "resumo-semanal-v1",
-        parameters: {
-          municipalityId: request.user!.municipalityId,
-          cicloId: cicloId ?? null,
-          aceId: aceId ?? null,
-          semana: requestedWeek ?? null,
-          dataInicio: startDate ?? null,
-          dataFim: endDate ?? null,
-        },
-        dias: [...byDate.entries()]
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(([data, totals]) => ({ data, ...totals })),
-      },
+      }),
     });
   };
   const cycleReportHandler = async (request: Request, response: Response) => {
@@ -656,47 +553,20 @@ export function createApiRouteServices(
     const visits = aceId
       ? snapshot.visits.filter((visit) => visit.aceId === aceId)
       : snapshot.visits;
-    const formTotals = summarizeVisitForms(visits);
-    const assignedForAce = aceId
-      ? snapshot.assignedProperties.filter(
-          (property) => property.assignedAceId === aceId,
-        )
+    const assignedProperties = aceId
+      ? snapshot.assignedProperties.filter((property) => property.assignedAceId === aceId)
       : snapshot.assignedProperties;
-    const cobertura = calculateTerritorialCoverage(
-      assignedForAce.map((property) => property.id),
-      visits.map((visit) => String(visit.imovelId)),
-    ).percentage;
     return response.json({
-      data: {
+      data: generateCycleOperationalReport({
         municipalityId: request.user!.municipalityId,
-        cicloId: reportCycleId,
-        aceId: aceId ?? null,
-        visitas: visits.length,
-        concluidas: visits.filter((visit) => visit.acesso === "REALIZADO")
-          .length,
-        recusas: visits.filter((visit) => visit.acesso === "RECUSA").length,
-        fechados: visits.filter((visit) => visit.acesso === "FECHADO").length,
-        retornos: snapshot.returns.filter(
-          (item) => !aceId || item.aceId === aceId,
-        ).length,
-        totals: {
-          properties: visits.length,
-          inspectedDeposits: formTotals.inspectedDeposits,
-          depositsByType: formTotals.depositsByType,
-          samples: formTotals.samples,
-          treated: formTotals.treated,
-        },
-        cobertura,
-        origem: "MOCK",
+        cycleId: reportCycleId,
+        aceId,
+        visits,
+        assignedProperties,
+        returns: snapshot.returns,
         generatedAt: new Date().toISOString(),
         generationId: crypto.randomUUID(),
-        templateVersion: "resumo-ciclo-v1",
-        parameters: {
-          municipalityId: request.user!.municipalityId,
-          cicloId: reportCycleId,
-          aceId: aceId ?? null,
-        },
-      },
+      }),
     });
   };
   return {
@@ -728,4 +598,3 @@ export function createApiRouteServices(
     cycleReportHandler,
   };
 }
-export type ApiRouteServices = ReturnType<typeof createApiRouteServices>;

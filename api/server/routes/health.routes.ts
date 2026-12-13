@@ -1,8 +1,8 @@
 import type { Express } from "express";
-import type { ApiRouteServices } from "../../core/adapters/http/module-route-services";
+import type { ModuleDriverModes } from "../../core/domain/module-driver-mode";
 
-export function registerRoutes(app: Express, context: ApiRouteServices) {
-  const {} = context;
-
-  app.get("/health", (_request, response) => response.json({ status: "ok" }));
+export function registerRoutes(app: Express, moduleModes: ModuleDriverModes) {
+  app.get("/health", (_request, response) =>
+    response.json({ status: "ok", modules: moduleModes }),
+  );
 }

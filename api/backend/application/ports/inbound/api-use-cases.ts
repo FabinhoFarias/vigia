@@ -2,6 +2,10 @@ import type {
   MunicipalCatalogOperations,
   AceOperations,
   WorkflowOperations,
+  PlanningOperations,
+  LaboratoryOperations,
+  InventoryOperations,
+  SanitationOperations,
 } from "./municipal-operations";
 import type { IdentityOperationsPort } from "./identity-operations";
 import type { LoginAttemptOperationsPort } from "./login-attempts";
@@ -40,4 +44,9 @@ export interface ApiUseCases {
   >;
   aceOperations: AceOperations;
   workflowOperations: WorkflowOperations;
+  /** Capacidades granulares para substituição incremental por módulo. */
+  planningOperations?: PlanningOperations;
+  laboratoryOperations?: LaboratoryOperations;
+  inventoryOperations?: InventoryOperations;
+  sanitationOperations?: SanitationOperations;
 }

@@ -1,6 +1,11 @@
 import type { Express, Request } from "express";
-import type { ApiRouteServices } from "../../../../core/adapters/http/module-route-services";
-import { calculateTerritorialCoverage } from "../../../../backend/domain/reporting/territorial-coverage";
+import type { ApiRouteServices } from "../../../../http-contracts";
+import {
+  filterAceHistory,
+  summarizeAceHistory,
+  summarizePersonalVisitHistory,
+} from "../../application/ace-history";
+import { generateDailyOperationalReport } from "../../application/daily-report";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -99,323 +104,27 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       const aceVisits = aceId
         ? snapshot.visits.filter((visit) => String(visit.aceId ?? "") === aceId)
         : snapshot.visits;
-      const datasDisponiveis = [
-        ...new Set(
-          aceVisits
-            .map((visit) =>
-              String(visit.dataAtividade ?? visit.createdAt ?? "").slice(0, 10),
-            )
-            .filter(Boolean),
+      const data = generateDailyOperationalReport({
+        municipalityId: request.user!.municipalityId,
+        municipalityName: municipalityName(request.user!.municipalityId),
+        cycleId: reportCycleId,
+        requestedDate,
+        aceId,
+        aceName: aceId
+          ? catalogData.usuarios.find((user) => user.id === aceId)?.nome ?? aceId
+          : undefined,
+        properties: snapshot.properties,
+        visits: aceVisits,
+        returns: snapshot.returns,
+        territories: catalogData.territorios.filter(
+          (territory) =>
+            territory.municipalityId === request.user!.municipalityId &&
+            resourceInScope(request, territory),
         ),
-      ].sort();
-      const todayInRecife = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Recife",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
-      const data = requestedDate ?? datasDisponiveis.at(-1) ?? todayInRecife;
-      const visitas = data
-        ? aceVisits.filter((visit) =>
-            String(visit.dataAtividade ?? visit.createdAt).startsWith(data),
-          )
-        : aceVisits;
-      const propertiesById = new Map(
-        snapshot.properties.map((property) => [String(property.id), property]),
-      );
-      const shortPropertyType = (type: unknown) => {
-        switch (String(type ?? "").toUpperCase()) {
-          case "RESIDENCIAL":
-            return "RES";
-          case "PREDIO":
-            return "PRD";
-          case "COMERCIAL":
-            return "COM";
-          case "TERRENO":
-            return "TB";
-          case "ESCOLA":
-            return "ESC";
-          case "UBS":
-            return "UBS";
-          case "IGREJA":
-            return "IGR";
-          case "INDUSTRIAL":
-            return "IND";
-          case "PONTO_ESTRATEGICO":
-            return "PE";
-          default:
-            return "OUT";
-        }
-      };
-      const rows = visitas.map((visit) => {
-        const property = propertiesById.get(String(visit.imovelId));
-        const form = (visit.formulario ?? {}) as Record<string, unknown>;
-        const deposits = (form.depositos ?? {
-          A1: form.deposito_A1,
-          A2: form.deposito_A2,
-          B: form.deposito_B,
-          C: form.deposito_C,
-          D1: form.deposito_D1,
-          D2: form.deposito_D2,
-          E: form.deposito_E,
-        }) as Record<string, unknown>;
-        const activityDate = String(
-          visit.dataAtividade ?? visit.createdAt ?? "",
-        );
-        return [
-          property?.block ?? "",
-          "",
-          "",
-          property?.street ?? "",
-          property?.number ?? "",
-          "",
-          "",
-          shortPropertyType(property?.type),
-          form.horaEntrada ?? activityDate.slice(11, 16),
-          visit.acesso === "REALIZADO" ? "N" : "R",
-          visit.acesso === "RECUSA"
-            ? "R"
-            : visit.acesso === "FECHADO"
-              ? "F"
-              : "",
-          ...["A1", "A2", "B", "C", "D1", "D2", "E"].map((key) =>
-            Number(deposits[key] ?? 0),
-          ),
-          form.imovelInspecionado === true || form.imovelInspecionado === "S"
-            ? "S"
-            : "N",
-          form.amostraInicial ?? 0,
-          form.amostraFinal ?? 0,
-          form.quantidadeTubitos ?? 0,
-          form.depositosEliminados ?? 0,
-          form.imovelTratado === true || form.imovelTratado === "S" ? "S" : "N",
-          form.larvicida1Tipo ?? "",
-          form.larvicida1Quantidade ?? 0,
-          form.larvicida1Depositos ?? 0,
-          form.larvicida2Tipo ?? "",
-          form.larvicida2Quantidade ?? 0,
-          form.perifocalTipo ?? "",
-          form.perifocalCargas ?? 0,
-        ];
+        generatedAt: new Date().toISOString(),
+        generationId: crypto.randomUUID(),
       });
-      const forms = visitas.map(
-        (visit) => (visit.formulario ?? {}) as Record<string, unknown>,
-      );
-      const depositTypes = ["A1", "A2", "B", "C", "D1", "D2", "E"] as const;
-      const depositValues = (form: Record<string, unknown>) => {
-        const nested = (form.depositos ?? {}) as Record<string, unknown>;
-        return depositTypes.map((type) =>
-          Number(nested[type] ?? form[`deposito_${type}`] ?? 0),
-        );
-      };
-      const depositsByType = depositTypes.map((_, index) =>
-        forms.reduce((total, form) => total + depositValues(form)[index], 0),
-      );
-      const inspectedDeposits = depositsByType.reduce(
-        (total, value) => total + value,
-        0,
-      );
-      const samples = forms.reduce(
-        (total, form) => total + Number(form.quantidadeTubitos ?? 0),
-        0,
-      );
-      const treatedForms = forms.filter(
-        (form) => form.imovelTratado === true || form.imovelTratado === "S",
-      );
-      const treated = treatedForms.length;
-      const completedVisits = visitas.filter(
-        (visit) => visit.acesso === "REALIZADO",
-      );
-      const refusals = visitas.filter(
-        (visit) => visit.acesso === "RECUSA",
-      ).length;
-      const closed = visitas.filter(
-        (visit) => visit.acesso === "FECHADO",
-      ).length;
-      const inspections = forms.filter(
-        (form) =>
-          form.imovelInspecionado === true || form.imovelInspecionado === "S",
-      ).length;
-      const countPropertyTypes = (types: string[]) =>
-        completedVisits.filter((visit) =>
-          types.includes(
-            String(propertiesById.get(String(visit.imovelId))?.type ?? ""),
-          ),
-        ).length;
-      const sumForm = (key: string) =>
-        forms.reduce((total, form) => total + Number(form[key] ?? 0), 0);
-      const uniqueFormText = (key: string) =>
-        [
-          ...new Set(
-            forms.map((form) => String(form[key] ?? "")).filter(Boolean),
-          ),
-        ].join(" + ");
-      const workedBlocks = [
-        ...new Set(
-          visitas
-            .map((visit) => propertiesById.get(String(visit.imovelId))?.block)
-            .filter((value): value is number => typeof value === "number"),
-        ),
-      ];
-      const completedBlocks = workedBlocks.filter((block) => {
-        const blockProperties = snapshot.properties.filter(
-          (property) => property.block === block,
-        );
-        return (
-          blockProperties.length > 0 &&
-          blockProperties.every((property) =>
-            visitas.some(
-              (visit) =>
-                visit.imovelId === property.id && visit.acesso === "REALIZADO",
-            ),
-          )
-        );
-      });
-      const generatedAt = new Date().toISOString();
-      const generationId = crypto.randomUUID();
-      const localeDate = data.split("-").reverse().join("/");
-      const neighborhoods = [
-        ...new Set(
-          visitas
-            .map(
-              (visit) =>
-                propertiesById.get(String(visit.imovelId))?.neighborhood,
-            )
-            .filter((value): value is string => Boolean(value)),
-        ),
-      ];
-      const zones = [
-        ...new Set(
-          neighborhoods
-            .map(
-              (name) =>
-                catalogData.territorios.find(
-                  (territory) =>
-                    territory.municipalityId === request.user!.municipalityId &&
-                    territory.nome === name,
-                )?.zona,
-            )
-            .filter(
-              (value): value is "Urbana" | "Rural" =>
-                value === "Urbana" || value === "Rural",
-            ),
-        ),
-      ];
-      const zoneLabel =
-        zones.length > 1 ? "Mista" : (zones[0] ?? "Não informado");
-      const agentName = aceId
-        ? (catalogData.usuarios.find((user) => user.id === aceId)?.nome ??
-          aceId)
-        : "Consolidado municipal";
-      return response.json({
-        data: {
-          municipalityId: request.user!.municipalityId,
-          cicloId: reportCycleId,
-          data,
-          visitas: visitas.length,
-          retornos: snapshot.returns
-            .filter((item) => !aceId || item.aceId === aceId)
-            .filter((item) => String(item.createdAt ?? "").startsWith(data))
-            .length,
-          amostras: forms.filter(
-            (form) => Number(form.quantidadeTubitos ?? 0) > 0,
-          ).length,
-          datasDisponiveis,
-          aceId: aceId ?? null,
-          origem: "MOCK",
-          generatedAt,
-          generationId,
-          templateVersion: "resumo-diario-v1",
-          parameters: {
-            data,
-            cicloId: reportCycleId,
-            aceId: aceId ?? null,
-            municipalityId: request.user!.municipalityId,
-          },
-          metadata: {
-            municipio: municipalityName(request.user!.municipalityId),
-            localidade:
-              neighborhoods.join(", ") ||
-              municipalityName(request.user!.municipalityId),
-            categoria:
-              zoneLabel === "Rural"
-                ? "2–outros"
-                : zoneLabel === "Mista"
-                  ? "1/2–mista"
-                  : "1–sede",
-            zona: zoneLabel,
-            tipo:
-              zoneLabel === "Rural"
-                ? "2–outros"
-                : zoneLabel === "Mista"
-                  ? "1/2–mista"
-                  : "1–sede",
-            concluida: visitas.length ? "S–sim" : "N–não",
-            dataAtividade: localeDate,
-            cicloAno: reportCycleId,
-            agente: agentName,
-            supervisor: "Gestor ACE",
-          },
-          totals: {
-            properties: visitas.length,
-            completed: completedVisits.length,
-            refusals,
-            closed,
-            inspectedDeposits,
-            samples,
-            treated,
-          },
-          rows,
-          fieldSummary: {
-            propertiesByType: [
-              countPropertyTypes(["RESIDENCIAL"]),
-              countPropertyTypes(["COMERCIAL"]),
-              countPropertyTypes(["TERRENO"]),
-              countPropertyTypes(["PONTO_ESTRATEGICO"]),
-              countPropertyTypes([
-                "PREDIO",
-                "ESCOLA",
-                "UBS",
-                "IGREJA",
-                "INDUSTRIAL",
-                "OUTRO",
-              ]),
-              completedVisits.length,
-            ],
-            properties: [
-              treatedForms.filter(
-                (form) =>
-                  Number(form.larvicida1Quantidade ?? 0) +
-                    Number(form.larvicida2Quantidade ?? 0) >
-                  0,
-              ).length,
-              forms.filter((form) => Number(form.perifocalCargas ?? 0) > 0)
-                .length,
-              inspections,
-              refusals + closed,
-            ],
-            samples: [samples],
-            pending: [refusals, closed],
-            depositsInspected: [...depositsByType, inspectedDeposits],
-            depositsTreated: [
-              sumForm("depositosEliminados"),
-              uniqueFormText("larvicida1Tipo"),
-              sumForm("larvicida1Quantidade"),
-              sumForm("larvicida1Depositos"),
-              uniqueFormText("larvicida2Tipo"),
-              sumForm("larvicida2Quantidade"),
-              sumForm("larvicida2Depositos"),
-              sumForm("perifocalCargas"),
-            ],
-            adulticide: [
-              uniqueFormText("perifocalTipo"),
-              sumForm("perifocalCargas"),
-            ],
-            workedBlocks: workedBlocks.join(", ") || "—",
-            completedBlocks: completedBlocks.join(", ") || "—",
-          },
-        },
-      });
+      return response.json({ data });
     },
   );
 
@@ -502,25 +211,17 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           property.municipalityId === request.user!.municipalityId &&
           resourceInScope(request, property),
       );
-      const coverage = calculateTerritorialCoverage(
-        properties.map((property) => property.id),
-        visits
-          .filter(
-            (visit) =>
-              String(visit.cicloId ?? cicloDeCobertura) === cicloDeCobertura,
-          )
-          .map((visit) => String(visit.imovelId)),
-      );
+      const summary = summarizeAceHistory({
+        municipalityId: request.user!.municipalityId,
+        aceId,
+        coverageCycleId: cicloDeCobertura,
+        visits,
+        assignedProperties: properties,
+      });
       return response.json({
         data: {
-          municipalityId: request.user!.municipalityId,
-          aceId,
+          ...summary,
           cicloId: cicloDeCobertura,
-          visitas: visits,
-          visitados: coverage.visited,
-          atribuidos: coverage.total,
-          pendentes: coverage.pending,
-          cobertura: coverage.percentage,
           retornos: aceOperations.returns({
             aceId,
             cicloId,
@@ -548,27 +249,11 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       const semana = request.query.semana
         ? String(request.query.semana)
         : undefined;
-      const isoWeek = (value: string) => {
-        const date = new Date(`${value.slice(0, 10)}T12:00:00Z`);
-        if (Number.isNaN(date.getTime())) return "";
-        const thursday = new Date(date);
-        thursday.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
-        const yearStart = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 1));
-        const week = Math.ceil(
-          ((thursday.getTime() - yearStart.getTime()) / 86400000 + 1) / 7,
-        );
-        return `${thursday.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
-      };
-      const visits = aceOperations
-        .visitsByAce(aceId, request.user!.municipalityId)
-        .filter((visit) => {
-          if (visit.aceId !== request.user!.id) return false;
-          if (cicloId && String(visit.cicloId ?? "") !== cicloId) return false;
-          const date = String(visit.dataAtividade ?? visit.createdAt ?? "");
-          if (data && !date.startsWith(data)) return false;
-          if (semana && isoWeek(date) !== semana) return false;
-          return true;
-        });
+      const visits = filterAceHistory(
+        aceOperations.visitsByAce(aceId, request.user!.municipalityId),
+        aceId,
+        { cycleId: cicloId, date: data, week: semana },
+      );
       const properties = (
         await propertyQueries.list.execute({
           assignedAceId: aceId,
@@ -581,16 +266,18 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       );
       return response.json({
         data: {
-          municipalityId: request.user!.municipalityId,
-          aceId,
+          ...summarizePersonalVisitHistory({
+            municipalityId: request.user!.municipalityId,
+            aceId,
+            visits,
+            assignedProperties: properties,
+          }),
           visitas: visits,
           retornos: aceOperations.returns({
             aceId,
             cicloId,
             municipalityId: request.user!.municipalityId,
           }),
-          atribuidos: properties.length,
-          visitados: new Set(visits.map((visit) => visit.imovelId)).size,
         },
       });
     },

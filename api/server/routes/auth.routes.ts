@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { z } from "zod";
-import type { ApiRouteServices } from "../../core/adapters/http/module-route-services";
+import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
+import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
+import { createApiRouteServices } from "../../modules/gestao";
 import { auditIdentityEvent } from "../../core/adapters/http/request-audit";
 import { loginClientKeyFromAddress } from "../../core/adapters/http/client-key";
 
@@ -151,4 +153,37 @@ export function registerMunicipalAuthRoutes(
     response.clearCookie("vigia_access_token", { path: "/" });
     return response.status(204).send();
   });
+}
+
+export function registerPublicIdentityModule(
+  app: Express,
+  dependencies: ApiUseCases,
+  utilities: RouteUtilities,
+) {
+  registerPublicAuthRoutes(
+    app,
+    createApiRouteServices(dependencies, utilities),
+  );
+}
+
+export function registerDemoRoleSwitchModule(
+  app: Express,
+  dependencies: ApiUseCases,
+  utilities: RouteUtilities,
+) {
+  registerRoleSwitchRoute(
+    app,
+    createApiRouteServices(dependencies, utilities),
+  );
+}
+
+export function registerMunicipalIdentityModule(
+  app: Express,
+  dependencies: ApiUseCases,
+  utilities: RouteUtilities,
+) {
+  registerMunicipalAuthRoutes(
+    app,
+    createApiRouteServices(dependencies, utilities),
+  );
 }

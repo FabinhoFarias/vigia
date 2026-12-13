@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Express, Request, Response } from "express";
-import { calculateTerritorialCoverage } from "../../../../backend/domain/reporting/territorial-coverage";
-import type { ApiRouteServices } from "../../../../core/adapters/http/module-route-services";
+import { calculateCoverage } from "../../application/calculate-coverage";
+import type { ApiRouteServices } from "../../../../http-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -79,7 +79,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
             (item) =>
               item.block === numero && item.assignedAceId === assignment?.aceId,
           );
-          const coverage = calculateTerritorialCoverage(
+          const coverage = calculateCoverage(
             assignedProperties.map((item) => item.id),
             snapshot.visits
               .filter((visit) => visit.aceId === assignment?.aceId)
@@ -213,11 +213,11 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         cicloId,
         request,
       );
-      const coverage = calculateTerritorialCoverage(
+      const coverage = calculateCoverage(
         snapshot.assignedProperties.map((property) => property.id),
         snapshot.visitedPropertyIds,
       );
-      const municipalCoverage = calculateTerritorialCoverage(
+      const municipalCoverage = calculateCoverage(
         snapshot.properties.map((property) => property.id),
         snapshot.visitedPropertyIds,
       );
@@ -271,7 +271,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
             const assigned = snapshot.assignedProperties.filter(
               (property) => property.assignedAceId === user.id,
             );
-            const coverage = calculateTerritorialCoverage(
+            const coverage = calculateCoverage(
               assigned.map((property) => property.id),
               snapshot.visits
                 .filter((visit) => visit.aceId === user.id)
@@ -311,7 +311,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           const territoryProperties = snapshot.assignedProperties.filter(
             (property) => property.neighborhood === territory.nome,
           );
-          const coverage = calculateTerritorialCoverage(
+          const coverage = calculateCoverage(
             territoryProperties.map((property) => property.id),
             snapshot.visitedPropertyIds,
           );

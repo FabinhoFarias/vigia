@@ -1,0 +1,85 @@
+# Guia de integração incremental por módulo
+
+**Revisão:** 13/12/2026  
+**Objetivo:** trocar adapters mockados por serviços reais em uma frente de cada
+vez, preservando as demais.
+
+## Modos por módulo
+
+Configure no ambiente da API:
+
+```dotenv
+MODULE_MODE_TERRITORIOS=mock
+MODULE_MODE_CAMPO=mock
+MODULE_MODE_ESTOQUE=mock
+MODULE_MODE_LABORATORIO=mock
+MODULE_MODE_GESTAO=mock
+```
+
+`mock` é o padrão seguro. `real` só é aceito quando um `ModuleDriver` daquele
+módulo estiver registrado no host; caso contrário, a API falha na composição.
+O endpoint `/health` mostra o modo efetivo configurado para as cinco frentes.
+O host monta cada frente pelas fachadas públicas exportadas nos `index.ts` dos
+módulos; detalhes de adapter não devem ser importados pelo servidor ou por
+outro módulo.
+
+## Sequência recomendada
+
+### 1. Territórios e identidade
+
+Implemente adapters para imóveis e catálogo territorial sem mudar os contratos
+de aplicação. Valide `municipalityId`, secretaria e unidade dentro dos métodos
+de consulta e escrita. Não compartilhe repositórios entre prefeituras.
+
+### 2. Campo
+
+Substitua `aceOperations` por um driver de campo. Cada visita deve manter
+`operationUuid` estável e idempotente. Para tratamento, envie a dose por
+`StockDeductionPort`; Campo não consulta diretamente as tabelas de Estoque.
+
+### 3. Estoque
+
+Implemente `inventoryOperations` e o adapter de `StockDeductionPort` do lado do
+Estoque. O evento `Campo.DoseMinistrada` inclui `operationUuid`, prefeitura,
+produto, quantidade e visita de origem. O consumidor valida o tenant e deduplica
+por `operationUuid` antes de alterar o saldo.
+
+### 4. Gestão
+
+Implemente as portas granulares de planejamento e saneamento, além da leitura de
+relatórios quando a persistência estiver definida. Relatórios devem ser
+derivados de portas de leitura autorizadas, sem consultas SQL na borda HTTP.
+
+### 5. Laboratório
+
+Mantenha a frente em `mock` até que o fluxo operacional e os contratos de
+interoperabilidade sejam validados. Quando integrar, use
+`laboratoryOperations` e um consumidor de eventos de coleta com deduplicação e
+rastreabilidade. O consumidor de amostras ainda não está implementado.
+
+## Contratos e limites da composição atual
+
+Um `ModuleDriver` declara o código do módulo e fornece as portas que substitui.
+Os contratos de workflow já são separados em planejamento, laboratório, estoque
+e saneamento, permitindo misturar essas capacidades. Se dois drivers
+reivindicarem a mesma porta, a inicialização falha. Essa validação evita
+substituições silenciosas.
+
+Ainda existem contratos compartilhados, em especial `municipalCatalog`, e
+`ApiUseCases` mantém `workflowOperations` como compatibilidade para a composição
+mockada atual. Antes de ativar drivers reais simultâneos para Territórios e
+Gestão, separe leituras do catálogo por contexto e remova o uso de
+compatibilidade. O modo `real` é um seletor de composição; ele não cria por si
+só adapter, conexão ou migração de banco.
+
+Os registradores HTTP públicos ficam nos `index.ts` de cada frente. O contexto
+HTTP compartilhado ainda está em `modules/gestao/route-context.ts`; ao adicionar
+uma regra específica de domínio, mova-a para o `application/` do módulo dono e
+mantenha esse contexto apenas para políticas e utilitários realmente comuns.
+
+## Verificação local
+
+Use testes unitários para as portas dos drivers, testes de integração para
+fluxos entre módulos via portas/eventos e testes HTTP para autorização e
+isolamento municipal. Os testes da API rodam com concorrência máxima de dois
+arquivos. A suíte HTTP usa `Fastify.inject()`, sem abrir sockets.

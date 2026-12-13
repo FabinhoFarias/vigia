@@ -5,7 +5,6 @@ import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import type { ApiUseCases } from "../backend/application/ports/inbound/api-use-cases";
-import { summarizeVisitForms } from "../backend/domain/reporting/visit-form-summary";
 import {
   authenticate,
   requirePermission,
@@ -27,27 +26,27 @@ import {
   requestContext,
   validateBody,
 } from "../core/adapters/http/request-context";
-import { createApiRouteServices } from "../core/adapters/http/module-route-services";
-import type { RouteUtilities } from "../core/adapters/http/route-utilities";
+import type { RouteUtilities } from "../http-contracts";
+import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
+import { mockModuleDriverModes } from "../core/domain/module-driver-mode";
 import { registerRoutes as registerHealthRoutes } from "./routes/health.routes";
 import {
-  registerPublicAuthRoutes,
-  registerRoleSwitchRoute,
-  registerMunicipalAuthRoutes,
+  registerPublicIdentityModule,
+  registerDemoRoleSwitchModule,
+  registerMunicipalIdentityModule,
 } from "./routes/auth.routes";
-import { registerRoutes as registerAdminRoutes } from "./routes/admin.routes";
-import { registerHttpRoutes as registerTerritoryRoutes } from "../modules/territorios";
-import { registerHttpRoutes as registerVisitRoutes } from "../modules/campo";
-import { registerHttpRoutes as registerLaboratoryRoutes } from "../modules/laboratorio";
-import { registerHttpRoutes as registerInventoryRoutes } from "../modules/estoque";
+import { registerAdminModule } from "./routes/admin.routes";
+import { registerTerritoriosModule } from "../modules/territorios";
+import { registerCampoModule } from "../modules/campo";
+import { registerLaboratorioModule } from "../modules/laboratorio";
+import { registerEstoqueModule } from "../modules/estoque";
 import {
-  registerPlanningHttpRoutes,
-  registerOccurrenceHttpRoutes,
-  registerReportHttpRoutes,
+  registerGestaoModule,
 } from "../modules/gestao";
 
 export interface ApiHostOptions {
   enabledModules?: readonly PlatformModuleCode[];
+  moduleModes?: ModuleDriverModes;
 }
 
 export function createApi(
@@ -145,19 +144,17 @@ export function createApi(
   const utilities: RouteUtilities = {
     crypto,
     z,
-    summarizeVisitForms,
     requirePermission,
     validateBody,
     ...requestSchemas,
   };
-  const routeContext = createApiRouteServices(dependencies, utilities);
   const enabledModules = new Set(options.enabledModules ?? platformModuleCodes);
-  registerHealthRoutes(app, routeContext);
-  registerPublicAuthRoutes(app, routeContext);
+  registerHealthRoutes(app, options.moduleModes ?? mockModuleDriverModes);
+  registerPublicIdentityModule(app, dependencies, utilities);
   app.use("/v1", authenticate(identity.verifyAccessToken.bind(identity)));
   app.use("/v1", tenantRequestContext);
   app.use("/v1", auditAuthenticatedRequest);
-  registerRoleSwitchRoute(app, routeContext);
+  registerDemoRoleSwitchModule(app, dependencies, utilities);
   app.use("/v1/:municipalityId", (request, response, next) => {
     if (
       request.params.municipalityId !== request.user?.municipalityId ||
@@ -203,19 +200,20 @@ export function createApi(
   ] as const) {
     app.use(path, licensed(moduleCode));
   }
-  registerMunicipalAuthRoutes(app, routeContext);
-  registerAdminRoutes(app, routeContext);
-  registerTerritoryRoutes(app, routeContext);
-  if (enabledModules.has("GESTAO")) {
-    registerPlanningHttpRoutes(app, routeContext);
-    registerReportHttpRoutes(app, routeContext);
-  }
-  if (enabledModules.has("GESTAO") || enabledModules.has("CAMPO"))
-    registerOccurrenceHttpRoutes(app, routeContext);
-  if (enabledModules.has("ESTOQUE")) registerInventoryRoutes(app, routeContext);
-  if (enabledModules.has("CAMPO")) registerVisitRoutes(app, routeContext);
+  registerMunicipalIdentityModule(app, dependencies, utilities);
+  registerAdminModule(app, dependencies, utilities);
+  registerTerritoriosModule(app, dependencies, utilities);
+  registerGestaoModule(app, dependencies, utilities, {
+    enabled: enabledModules.has("GESTAO"),
+    occurrencesEnabled:
+      enabledModules.has("GESTAO") || enabledModules.has("CAMPO"),
+  });
+  if (enabledModules.has("ESTOQUE"))
+    registerEstoqueModule(app, dependencies, utilities);
+  if (enabledModules.has("CAMPO"))
+    registerCampoModule(app, dependencies, utilities);
   if (enabledModules.has("LABORATORIO"))
-    registerLaboratoryRoutes(app, routeContext);
+    registerLaboratorioModule(app, dependencies, utilities);
   app.use("/v1", (_request, response) =>
     response.status(404).json({ error: "Rota não encontrada" }),
   );

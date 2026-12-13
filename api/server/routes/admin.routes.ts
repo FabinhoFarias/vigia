@@ -1,7 +1,9 @@
 import type { Express } from "express";
-import type { ApiRouteServices } from "../../core/adapters/http/module-route-services";
+import type { ApiUseCases } from "../../backend/application/ports/inbound/api-use-cases";
+import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
+import { createApiRouteServices } from "../../modules/gestao";
 
-export function registerRoutes(app: Express, context: ApiRouteServices) {
+function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     municipalCatalog,
     catalogData,
@@ -202,4 +204,12 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       });
     },
   );
+}
+
+export function registerAdminModule(
+  app: Express,
+  dependencies: ApiUseCases,
+  utilities: RouteUtilities,
+) {
+  registerRoutes(app, createApiRouteServices(dependencies, utilities));
 }

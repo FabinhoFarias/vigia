@@ -165,12 +165,16 @@ test("o contexto HTTP legado foi removido e módulos exportam rotas pela fachada
     readFile(path.join(root, "server/routes/route-context.ts"), "utf8"),
     { code: "ENOENT" },
   );
+  await assert.rejects(
+    readFile(path.join(root, "server/composition/http-route-composition.ts"), "utf8"),
+    { code: "ENOENT" },
+  );
   for (const [moduleName, exportName] of [
-    ["territorios", "registerHttpRoutes"],
-    ["campo", "registerHttpRoutes"],
-    ["laboratorio", "registerHttpRoutes"],
-    ["estoque", "registerHttpRoutes"],
-    ["gestao", "registerPlanningHttpRoutes"],
+    ["territorios", "registerTerritoriosModule"],
+    ["campo", "registerCampoModule"],
+    ["laboratorio", "registerLaboratorioModule"],
+    ["estoque", "registerEstoqueModule"],
+    ["gestao", "registerGestaoModule"],
   ]) {
     const source = await readFile(
       path.join(root, "modules", moduleName, "index.ts"),
@@ -178,6 +182,55 @@ test("o contexto HTTP legado foi removido e módulos exportam rotas pela fachada
     );
     assert.match(source, new RegExp(exportName));
   }
+});
+
+test("server usa somente fachadas públicas dos módulos", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const files = await sourceFiles(path.join(root, "server"));
+  const violations: string[] = [];
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    for (const match of source.matchAll(
+      /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)['"]/g,
+    )) {
+      const dependency = match[1] ?? "";
+      if (/modules\/[^/]+\/(?:adapters|application)\//.test(dependency)) {
+        violations.push(`${file}: ${dependency}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("adapters HTTP não importam diretamente mocks nem infraestrutura mockada", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const moduleRoots = [
+    "territorios",
+    "campo",
+    "laboratorio",
+    "estoque",
+    "gestao",
+  ].map((name) => path.join(root, "modules", name, "adapters/http"));
+  const files = (await Promise.all(moduleRoots.map(sourceFiles))).flat();
+  const violations: string[] = [];
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    for (const match of source.matchAll(
+      /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g,
+    )) {
+      const dependency = match[1] ?? "";
+      if (/(?:adapters\/mock|database\/mock)/.test(dependency)) {
+        violations.push(`${file}: ${dependency}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
 });
 
 test("cada módulo contém as quatro camadas verticais", async () => {
@@ -277,6 +330,45 @@ test("módulos não importam internos de outros módulos e preservam a direção
           );
         }
       }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("core não possui fábrica de serviços de módulos nem importa módulos", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  await assert.rejects(
+    readFile(path.join(root, "core/adapters/http/module-route-services.ts"), "utf8"),
+    { code: "ENOENT" },
+  );
+  const files = await sourceFiles(path.join(root, "core"));
+  const violations: string[] = [];
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    if (/(?:from\s*|import\s*\(?\s*)["'][^"']*(?:^|\/)modules\//.test(source)) {
+      violations.push(file);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("adapters HTTP não importam mock ou banco diretamente", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const moduleFiles = await sourceFiles(path.join(root, "modules"));
+  const routeFiles = moduleFiles.filter(
+    (file) => file.includes(`${path.sep}adapters${path.sep}http${path.sep}`) && file.endsWith(".routes.ts") || file.endsWith(`${path.sep}routes.ts`),
+  );
+  const violations: string[] = [];
+  for (const file of routeFiles) {
+    const source = await readFile(file, "utf8");
+    if (/(?:from\s*|import\s*\(?\s*)["'][^"']*(?:database\/mock|adapters\/(?:mock|outbound\/mock))/.test(source)) {
+      violations.push(file);
     }
   }
   assert.deepEqual(violations, []);

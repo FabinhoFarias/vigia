@@ -173,3 +173,32 @@ export interface WorkflowOperations {
     observation?: string,
   ): OperationalRecord | null;
 }
+
+/** Portas menores para substituir cada módulo sem trocar os outros workflows. */
+export type PlanningOperations = Pick<
+  WorkflowOperations,
+  | "createCycle"
+  | "updateCycle"
+  | "publishCycle"
+  | "addCycleAction"
+  | "cycleActions"
+>;
+
+export type LaboratoryOperations = Pick<
+  WorkflowOperations,
+  | "createExternalSample"
+  | "samples"
+  | "receiveSample"
+  | "startSampleAnalysis"
+  | "completeSampleAnalysis"
+>;
+
+export type InventoryOperations = Pick<
+  WorkflowOperations,
+  "recordStockMovement" | "stockMovements"
+>;
+
+export type SanitationOperations = Pick<
+  WorkflowOperations,
+  "createSanitationOccurrence" | "sanitationRows" | "updateSanitationStatus"
+>;

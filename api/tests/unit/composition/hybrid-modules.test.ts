@@ -1,0 +1,162 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { ApiUseCases } from "../../../backend/application/ports/inbound/api-use-cases";
+import {
+  composeHybridDependencies,
+  ModuleDriverConfigurationError,
+} from "../../../hosts/hybrid-composition";
+import { readModuleDriverModes } from "../../../server/module-driver-config";
+import { InMemoryDomainEventBus } from "../../../core/adapters/mock/in-memory-domain-event-bus";
+import { EventPublishingStockDeductionAdapter } from "../../../modules/campo/adapters/mock/event-publishing-stock-deduction-adapter";
+import { aggregateVisitData } from "../../../modules/gestao/application/aggregate-report-data";
+import { calculateCoverage } from "../../../modules/territorios/application/calculate-coverage";
+
+const emptyUseCases = {
+  properties: {},
+  identity: {},
+  loginAttempts: {},
+  operationalReports: {},
+  resolveReportPeriod: {},
+  municipalAccess: {},
+  municipalCatalog: {},
+  aceOperations: { name: "mock-campo" },
+  workflowOperations: { name: "mock-workflows" },
+} as unknown as ApiUseCases;
+
+test("cada módulo fica em modo mock por padrão e aceita modo explícito", () => {
+  assert.deepEqual(readModuleDriverModes({}), {
+    territorios: "mock",
+    campo: "mock",
+    estoque: "mock",
+    laboratorio: "mock",
+    gestao: "mock",
+  });
+  assert.equal(
+    readModuleDriverModes({ MODULE_MODE_CAMPO: "REAL" }).campo,
+    "real",
+  );
+});
+
+test("configuração de modo inválida falha sem selecionar adapter silenciosamente", () => {
+  assert.throws(
+    () => readModuleDriverModes({ MODULE_MODE_ESTOQUE: "postgres" }),
+    /MODULE_MODE_ESTOQUE deve ser mock ou real/,
+  );
+});
+
+test("Campo real e Estoque real substituem portas distintas sem trocar Laboratório mockado", () => {
+  const campoReal = { name: "campo-real" };
+  const estoqueReal = { name: "estoque-real" };
+  const dependencies = composeHybridDependencies(
+    emptyUseCases,
+    [
+      {
+        module: "CAMPO",
+        createDependencies: () => ({ aceOperations: campoReal } as never),
+      },
+      {
+        module: "ESTOQUE",
+        createDependencies: () => ({ inventoryOperations: estoqueReal } as never),
+      },
+    ],
+    {
+      territorios: "mock",
+      campo: "real",
+      estoque: "real",
+      laboratorio: "mock",
+      gestao: "mock",
+    },
+  );
+  assert.equal(dependencies.aceOperations, campoReal);
+  assert.equal(dependencies.inventoryOperations, estoqueReal);
+  assert.equal(dependencies.laboratoryOperations, undefined);
+  assert.equal(dependencies.workflowOperations, emptyUseCases.workflowOperations);
+});
+
+test("modo real sem driver é recusado e não aceita drivers duplicados", () => {
+  const modes = {
+    territorios: "mock",
+    campo: "real",
+    estoque: "real",
+    laboratorio: "mock",
+    gestao: "mock",
+  } as const;
+  assert.throws(
+    () => composeHybridDependencies(emptyUseCases, [], modes),
+    ModuleDriverConfigurationError,
+  );
+  assert.throws(
+    () =>
+      composeHybridDependencies(
+        emptyUseCases,
+        [
+          { module: "CAMPO", createDependencies: () => ({ aceOperations: {} }) },
+          { module: "CAMPO", createDependencies: () => ({ aceOperations: {} }) },
+        ],
+        { ...modes, estoque: "mock" },
+      ),
+    /mais de um driver registrado para o mesmo módulo/,
+  );
+});
+
+test("Campo encaminha abatimento por porta e publica evento com UUID idempotente", async () => {
+  const eventBus = new InMemoryDomainEventBus();
+  const received: unknown[] = [];
+  const deductions: unknown[] = [];
+  eventBus.subscribe("Campo.DoseMinistrada", (event) => {
+    received.push(event);
+  });
+  const adapter = new EventPublishingStockDeductionAdapter(
+    { registrarDose: (dose) => deductions.push(dose) },
+    eventBus,
+  );
+  const dose = {
+    prefeituraId: "prefeitura-1",
+    plataformaId: "plataforma-1",
+    operationUuid: "op-visit-1:dose:A1",
+    visitaId: "visita-1",
+    imovelId: "imovel-1",
+    responsavelId: "ace-1",
+    insumoCodigo: "larvicida-x",
+    unidadeMedida: "DOSE",
+    quantidadeDoses: 2,
+    ocorridoEm: "2026-12-13T12:00:00.000Z",
+  };
+
+  adapter.registrarDose(dose);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(deductions, [dose]);
+  assert.equal(received.length, 1);
+  assert.equal((received[0] as { eventId: string }).eventId, dose.operationUuid);
+  assert.equal((received[0] as { prefeituraId: string }).prefeituraId, dose.prefeituraId);
+});
+
+test("agregações de relatório e cobertura são determinísticas e contam imóveis únicos", () => {
+  const visits = [
+    {
+      acesso: "REALIZADO",
+      imovelId: "imovel-1",
+      dataAtividade: "2026-12-12",
+      formulario: { depositos: { A1: 2 }, quantidadeTubitos: 1, imovelTratado: true },
+    },
+    {
+      acesso: "RECUSA",
+      imovelId: "imovel-1",
+      dataAtividade: "2026-12-12",
+      formulario: { depositos: { A1: 1 } },
+    },
+  ];
+  const totals = aggregateVisitData(visits);
+  assert.equal(totals.visits, 2);
+  assert.equal(totals.distinctProperties, 1);
+  assert.equal(totals.inspectedDeposits, 3);
+  assert.equal(totals.samples, 1);
+  assert.equal(totals.visitsByDate[0]?.refusals, 1);
+  assert.deepEqual(calculateCoverage(["imovel-1", "imovel-1", "imovel-2"], ["imovel-1"]), {
+    total: 2,
+    visited: 1,
+    pending: 1,
+    percentage: 50,
+  });
+});
