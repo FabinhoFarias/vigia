@@ -1,17 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 
 const specification = JSON.parse(
-  readFileSync(
-    new URL("../../../api/openapi-v1.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("../../api/openapi-v1.json", import.meta.url), "utf8"),
 );
-const expressSource = readFileSync(
-  new URL("../../../api/server/app.ts", import.meta.url),
-  "utf8",
-);
+const routesDirectory = new URL("../../api/server/routes/", import.meta.url);
+const expressSources = readdirSync(routesDirectory)
+  .filter((name) => name.endsWith(".routes.ts"))
+  .map((name) => readFileSync(new URL(name, routesDirectory), "utf8"));
 
 function expressPathToOpenApi(path) {
   return path.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
@@ -19,12 +16,14 @@ function expressPathToOpenApi(path) {
 
 describe("contrato OpenAPI da API mockada", () => {
   test("documenta todos os métodos e caminhos montados no Express", () => {
-    const mountedRoutes = Array.from(
-      expressSource.matchAll(/app\.(get|post|patch|put|delete)\(\s*("[^"]+")/g),
-      ([, method, quotedPath]) => [
-        method.toUpperCase(),
-        expressPathToOpenApi(JSON.parse(quotedPath)),
-      ],
+    const mountedRoutes = expressSources.flatMap((source) =>
+      Array.from(
+        source.matchAll(/app\.(get|post|patch|put|delete)\(\s*("[^"]+")/g),
+        ([, method, quotedPath]) => [
+          method.toUpperCase(),
+          expressPathToOpenApi(JSON.parse(quotedPath)),
+        ],
+      ),
     );
     assert.ok(mountedRoutes.length >= 60);
 

@@ -1,0 +1,961 @@
+// Gerado de database/schema/modelo-relacional.json por scripts/gerar-schema-prisma.mjs.
+
+// Edite o PUML e o catálogo lógico como fonte de verdade; não edite este arquivo à mão.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("MIGRATION_DATABASE_URL")
+}
+
+enum STATUS_OPERACIONAL {
+  PENDENTE
+  ATIVO
+  SUSPENSO
+  INATIVO
+  ENCERRADO
+
+  @@map("status_operacional")
+}
+
+enum STATUS_PLANEJAMENTO {
+  RASCUNHO
+  PUBLICADO
+  ENCERRADO
+  CANCELADO
+
+  @@map("status_planejamento")
+}
+
+enum STATUS_EXPEDIENTE {
+  ABERTA
+  ENCERRADA
+  SINCRONIZADA
+
+  @@map("status_expediente")
+}
+
+enum STATUS_CONTEUDO_VISITA {
+  PENDENTE_VALIDACAO
+  VALIDADO
+  INVALIDADO
+
+  @@map("status_conteudo_visita")
+}
+
+enum STATUS_TRATATIVA {
+  ABERTA
+  EM_ATENDIMENTO
+  RESOLVIDA
+  CANCELADA
+
+  @@map("status_tratativa")
+}
+
+enum STATUS_ENCAMINHAMENTO {
+  PENDENTE
+  ENVIADO
+  RECEBIDO
+  RESOLVIDO
+  REJEITADO
+  FALHA
+  REABERTO
+
+  @@map("status_encaminhamento")
+}
+
+enum STATUS_COMPARTILHAMENTO {
+  PENDENTE
+  AUTORIZADO
+  REVOGADO
+  EXPIRADO
+  REJEITADO
+
+  @@map("status_compartilhamento")
+}
+
+enum STATUS_ENVIO_ANEXO {
+  PENDENTE
+  ENVIANDO
+  ENVIADO
+  FALHA
+
+  @@map("status_envio_anexo")
+}
+
+model Plataforma {
+  id              String              @id @db.Uuid
+  codigo          String?             @db.Text
+  nome            String?             @db.Text
+  status          STATUS_OPERACIONAL?
+  criado_em       DateTime?           @db.Timestamptz(6)
+  inverse_REL_065 Prefeitura[]        @relation("rel_REL_065")
+
+  @@map("plataforma")
+}
+
+model Secretaria {
+  id                          String                       @id @db.Uuid
+  prefeitura_id               String                       @db.Uuid
+  nome                        String?                      @db.Text
+  identificador_institucional String?                      @db.Text
+  status                      STATUS_OPERACIONAL?
+  criado_em                   DateTime?                    @db.Timestamptz(6)
+  codigo                      String?                      @db.Text
+  inverse_REL_068             UnidadeOrganizacional[]      @relation("rel_REL_068")
+  inverse_REL_069             AlocacaoUsuario[]            @relation("rel_REL_069")
+  inverse_REL_073             CompartilhamentoAutorizado[] @relation("rel_REL_073")
+  inverse_REL_074             CompartilhamentoAutorizado[] @relation("rel_REL_074")
+  inverse_REL_076             ConcessaoPapel[]             @relation("rel_REL_076")
+  prefeitura                  Prefeitura                   @relation("tenant_secretaria", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("secretaria")
+}
+
+model Prefeitura {
+  id                                   String                        @id @db.Uuid
+  plataforma_id                        String                        @db.Uuid
+  municipio_id                         String                        @db.Uuid
+  nome_oficial                         String?                       @db.Text
+  identificador_institucional          String?                       @db.Text
+  status                               STATUS_OPERACIONAL?
+  fuso_horario                         String?                       @db.Text
+  criado_em                            DateTime?                     @db.Timestamptz(6)
+  relation_REL_065                     Plataforma                    @relation("rel_REL_065", fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_066                     Municipio                     @relation("rel_REL_066", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tenant_secretaria                    Secretaria[]                  @relation("tenant_secretaria")
+  tenant_unidade_organizacional        UnidadeOrganizacional[]       @relation("tenant_unidade_organizacional")
+  tenant_alocacao_usuario              AlocacaoUsuario[]             @relation("tenant_alocacao_usuario")
+  tenant_prefeitura_modulo             PrefeituraModulo[]            @relation("tenant_prefeitura_modulo")
+  tenant_unidade_modulo                UnidadeModulo[]               @relation("tenant_unidade_modulo")
+  tenant_versao_configuracao_municipal VersaoConfiguracaoMunicipal[] @relation("tenant_versao_configuracao_municipal")
+  tenant_compartilhamento_autorizado   CompartilhamentoAutorizado[]  @relation("tenant_compartilhamento_autorizado")
+  tenant_vinculo_usuario               VinculoUsuario[]              @relation("tenant_vinculo_usuario")
+  tenant_papel                         Papel[]                       @relation("tenant_papel")
+  tenant_concessao_papel               ConcessaoPapel[]              @relation("tenant_concessao_papel")
+  tenant_papel_permissao               PapelPermissao[]              @relation("tenant_papel_permissao")
+  tenant_unidade_territorial           UnidadeTerritorial[]          @relation("tenant_unidade_territorial")
+  tenant_bairro                        Bairro[]                      @relation("tenant_bairro")
+  tenant_quarteirao                    Quarteirao[]                  @relation("tenant_quarteirao")
+  tenant_versao_unidade_territorial    VersaoUnidadeTerritorial[]    @relation("tenant_versao_unidade_territorial")
+  tenant_relacao_unidade_territorial   RelacaoUnidadeTerritorial[]   @relation("tenant_relacao_unidade_territorial")
+  tenant_imovel                        Imovel[]                      @relation("tenant_imovel")
+  tenant_versao_cadastro_imovel        VersaoCadastroImovel[]        @relation("tenant_versao_cadastro_imovel")
+  tenant_associacao_imovel_territorio  AssociacaoImovelTerritorio[]  @relation("tenant_associacao_imovel_territorio")
+  tenant_modalidade_versao             ModalidadeVersao[]            @relation("tenant_modalidade_versao")
+  tenant_ciclo                         Ciclo[]                       @relation("tenant_ciclo")
+  tenant_planejamento                  Planejamento[]                @relation("tenant_planejamento")
+  tenant_atribuicao                    Atribuicao[]                  @relation("tenant_atribuicao")
+  tenant_item_planejamento             ItemPlanejamento[]            @relation("tenant_item_planejamento")
+  tenant_expediente                    Expediente[]                  @relation("tenant_expediente")
+  tenant_visita                        Visita[]                      @relation("tenant_visita")
+  tenant_pendencia_campo               PendenciaCampo[]              @relation("tenant_pendencia_campo")
+  tenant_observacao_deposito           ObservacaoDeposito[]          @relation("tenant_observacao_deposito")
+  tenant_catalogo_acoes_controle       CatalogoAcoesControle[]       @relation("tenant_catalogo_acoes_controle")
+  tenant_registro_acao_controle        RegistroAcaoControle[]        @relation("tenant_registro_acao_controle")
+  tenant_alvo_controle                 AlvoControle[]                @relation("tenant_alvo_controle")
+  tenant_produto_insumo                ProdutoInsumo[]               @relation("tenant_produto_insumo")
+  tenant_carga_produto                 CargaProduto[]                @relation("tenant_carga_produto")
+  tenant_aplicacao_produto             AplicacaoProduto[]            @relation("tenant_aplicacao_produto")
+  tenant_decisao_gerencial             DecisaoGerencial[]            @relation("tenant_decisao_gerencial")
+  tenant_ocorrencia                    Ocorrencia[]                  @relation("tenant_ocorrencia")
+  tenant_tarefa                        Tarefa[]                      @relation("tenant_tarefa")
+  tenant_evento_tarefa                 EventoTarefa[]                @relation("tenant_evento_tarefa")
+  tenant_encaminhamento_ocorrencia     EncaminhamentoOcorrencia[]    @relation("tenant_encaminhamento_ocorrencia")
+  tenant_evento_tratativa              EventoTratativa[]             @relation("tenant_evento_tratativa")
+  tenant_anexo                         Anexo[]                       @relation("tenant_anexo")
+  tenant_politica_visibilidade         PoliticaVisibilidade[]        @relation("tenant_politica_visibilidade")
+
+  @@unique([identificador_institucional])
+  @@map("prefeitura")
+}
+
+model UnidadeOrganizacional {
+  id               String                     @id @db.Uuid
+  prefeitura_id    String                     @db.Uuid
+  unidade_pai_id   String?                    @db.Uuid
+  secretaria_id    String                     @db.Uuid
+  tipo             String?                    @db.Text
+  codigo           String?                    @db.Text
+  nome             String?                    @db.Text
+  status           STATUS_OPERACIONAL?
+  inicio           DateTime?                  @db.Timestamptz(6)
+  fim              DateTime?                  @db.Timestamptz(6)
+  relation_REL_067 UnidadeOrganizacional?     @relation("rel_REL_067", fields: [prefeitura_id, unidade_pai_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_067  UnidadeOrganizacional[]    @relation("rel_REL_067")
+  relation_REL_068 Secretaria                 @relation("rel_REL_068", fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_104  EncaminhamentoOcorrencia[] @relation("rel_REL_104")
+  prefeitura       Prefeitura                 @relation("tenant_unidade_organizacional", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, codigo])
+  @@index([prefeitura_id])
+  @@map("unidade_organizacional")
+}
+
+model AlocacaoUsuario {
+  id                 String              @id @db.Uuid
+  prefeitura_id      String              @db.Uuid
+  vinculo_usuario_id String              @db.Uuid
+  secretaria_id      String              @db.Uuid
+  unidade_id         String?             @db.Uuid
+  inicio             DateTime?           @db.Timestamptz(6)
+  fim                DateTime?           @db.Timestamptz(6)
+  status             STATUS_OPERACIONAL?
+  relation_REL_069   Secretaria          @relation("rel_REL_069", fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura         Prefeitura          @relation("tenant_alocacao_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("alocacao_usuario")
+}
+
+model Modulo {
+  id              String                        @id @db.Uuid
+  codigo          String?                       @db.Text
+  nome            String?                       @db.Text
+  versao_contrato String?                       @db.Text
+  inverse_REL_070 VersaoConfiguracaoMunicipal[] @relation("rel_REL_070")
+
+  @@map("modulo")
+}
+
+model PrefeituraModulo {
+  id            String              @id @db.Uuid
+  prefeitura_id String              @db.Uuid
+  modulo_id     String              @db.Uuid
+  status        STATUS_OPERACIONAL?
+  inicio        DateTime?           @db.Timestamptz(6)
+  fim           DateTime?           @db.Timestamptz(6)
+  prefeitura    Prefeitura          @relation("tenant_prefeitura_modulo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("prefeitura_modulo")
+}
+
+model UnidadeModulo {
+  id                   String              @id @db.Uuid
+  prefeitura_id        String              @db.Uuid
+  prefeitura_modulo_id String              @db.Uuid
+  unidade_id           String              @db.Uuid
+  status               STATUS_OPERACIONAL?
+  inicio               DateTime?           @db.Timestamptz(6)
+  fim                  DateTime?           @db.Timestamptz(6)
+  prefeitura           Prefeitura          @relation("tenant_unidade_modulo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("unidade_modulo")
+}
+
+model VersaoConfiguracaoMunicipal {
+  id               String                    @id @db.Uuid
+  prefeitura_id    String                    @db.Uuid
+  unidade_id       String?                   @db.Uuid
+  modulo_id        String                    @db.Uuid
+  chave            String?                   @db.Text
+  versao           Int?
+  parametros       Json?                     @db.JsonB
+  vigencia         Unsupported("tstzrange")?
+  autor_id         String                    @db.Uuid
+  aprovador_id     String                    @db.Uuid
+  relation_REL_070 Modulo                    @relation("rel_REL_070", fields: [modulo_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_071 VinculoUsuario            @relation("rel_REL_071", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_072 VinculoUsuario            @relation("rel_REL_072", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura       Prefeitura                @relation("tenant_versao_configuracao_municipal", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("versao_configuracao_municipal")
+}
+
+model CompartilhamentoAutorizado {
+  id                    String                   @id @db.Uuid
+  prefeitura_id         String                   @db.Uuid
+  unidade_origem_id     String                   @db.Uuid
+  unidade_destino_id    String                   @db.Uuid
+  secretaria_origem_id  String                   @db.Uuid
+  secretaria_destino_id String                   @db.Uuid
+  tipo_recurso          String?                  @db.Text
+  escopo_registros      Json?                    @db.JsonB
+  campos_permitidos     Json?                    @db.JsonB
+  finalidade            String?                  @db.Text
+  aprovador_id          String                   @db.Uuid
+  inicio                DateTime?                @db.Timestamptz(6)
+  fim                   DateTime?                @db.Timestamptz(6)
+  estado                STATUS_COMPARTILHAMENTO?
+  motivo_revogacao      String?                  @db.Text
+  relation_REL_073      Secretaria               @relation("rel_REL_073", fields: [prefeitura_id, secretaria_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_074      Secretaria               @relation("rel_REL_074", fields: [prefeitura_id, secretaria_destino_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_075      VinculoUsuario           @relation("rel_REL_075", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura            Prefeitura               @relation("tenant_compartilhamento_autorizado", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("compartilhamento_autorizado")
+}
+
+model Municipio {
+  id              String       @id @db.Uuid
+  codigo_ibge     String?      @db.Text
+  nome            String?      @db.Text
+  inverse_REL_066 Prefeitura[] @relation("rel_REL_066")
+  inverse_REL_077 Bairro[]     @relation("rel_REL_077")
+  inverse_REL_079 Imovel[]     @relation("rel_REL_079")
+
+  @@unique([codigo_ibge])
+  @@map("municipio")
+}
+
+model Usuario {
+  id                 String   @id @db.Uuid
+  identidade_externa String?  @db.Text
+  nome               String?  @db.Text
+  ativo              Boolean?
+
+  @@unique([identidade_externa])
+  @@map("usuario")
+}
+
+model VinculoUsuario {
+  id                    String                        @id @db.Uuid
+  prefeitura_id         String                        @db.Uuid
+  usuario_id            String                        @db.Uuid
+  inicio                DateTime?                     @db.Timestamptz(6)
+  fim                   DateTime?                     @db.Timestamptz(6)
+  status                STATUS_OPERACIONAL?
+  vinculo_institucional String?                       @db.Text
+  inverse_REL_071       VersaoConfiguracaoMunicipal[] @relation("rel_REL_071")
+  inverse_REL_072       VersaoConfiguracaoMunicipal[] @relation("rel_REL_072")
+  inverse_REL_075       CompartilhamentoAutorizado[]  @relation("rel_REL_075")
+  inverse_REL_082       Planejamento[]                @relation("rel_REL_082")
+  inverse_REL_088       Visita[]                      @relation("rel_REL_088")
+  inverse_REL_089       Visita[]                      @relation("rel_REL_089")
+  inverse_REL_099       Ocorrencia[]                  @relation("rel_REL_099")
+  inverse_REL_102       EventoTarefa[]                @relation("rel_REL_102")
+  inverse_REL_105       EventoTratativa[]             @relation("rel_REL_105")
+  inverse_REL_106       Anexo[]                       @relation("rel_REL_106")
+  inverse_REL_109       PoliticaVisibilidade[]        @relation("rel_REL_109")
+  prefeitura            Prefeitura                    @relation("tenant_vinculo_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, usuario_id])
+  @@index([prefeitura_id])
+  @@map("vinculo_usuario")
+}
+
+model Papel {
+  id            String     @id @db.Uuid
+  prefeitura_id String     @db.Uuid
+  codigo        String?    @db.Text
+  prefeitura    Prefeitura @relation("tenant_papel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("papel")
+}
+
+model ConcessaoPapel {
+  id                 String     @id @db.Uuid
+  prefeitura_id      String     @db.Uuid
+  vinculo_usuario_id String     @db.Uuid
+  papel_id           String     @db.Uuid
+  secretaria_id      String     @db.Uuid
+  territorio_id      String?    @db.Uuid
+  inicio             DateTime?  @db.Timestamptz(6)
+  fim                DateTime?  @db.Timestamptz(6)
+  unidade_id         String?    @db.Uuid
+  finalidade         String?    @db.Text
+  relation_REL_076   Secretaria @relation("rel_REL_076", fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura         Prefeitura @relation("tenant_concessao_papel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("concessao_papel")
+}
+
+model Permissao {
+  id     String  @id @db.Uuid
+  codigo String? @db.Text
+
+  @@map("permissao")
+}
+
+model PapelPermissao {
+  papel_id      String     @db.Uuid
+  prefeitura_id String     @db.Uuid
+  permissao_id  String     @db.Uuid
+  prefeitura    Prefeitura @relation("tenant_papel_permissao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([prefeitura_id, papel_id, permissao_id])
+  @@index([prefeitura_id])
+  @@map("papel_permissao")
+}
+
+model UnidadeTerritorial {
+  id              String                 @id @db.Uuid
+  prefeitura_id   String                 @db.Uuid
+  tipo            String?                @db.Text
+  codigo_local    String?                @db.Text
+  municipio_id    String                 @db.Uuid
+  inverse_REL_108 PoliticaVisibilidade[] @relation("rel_REL_108")
+  prefeitura      Prefeitura             @relation("tenant_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, tipo, codigo_local])
+  @@index([prefeitura_id])
+  @@map("unidade_territorial")
+}
+
+model Bairro {
+  id               String                   @id @db.Uuid
+  prefeitura_id    String                   @db.Uuid
+  municipio_id     String                   @db.Uuid
+  codigo           String?                  @db.Text
+  nome             String?                  @db.Text
+  geometria        Unsupported("geometry")?
+  status           STATUS_OPERACIONAL?
+  relation_REL_077 Municipio                @relation("rel_REL_077", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_078  Quarteirao[]             @relation("rel_REL_078")
+  inverse_REL_080  Imovel[]                 @relation("rel_REL_080")
+  prefeitura       Prefeitura               @relation("tenant_bairro", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, codigo])
+  @@index([prefeitura_id])
+  @@map("bairro")
+}
+
+model Quarteirao {
+  id               String                   @id @db.Uuid
+  prefeitura_id    String                   @db.Uuid
+  bairro_id        String                   @db.Uuid
+  codigo_numero    Int?
+  geometria        Unsupported("geometry")?
+  status           STATUS_OPERACIONAL?
+  relation_REL_078 Bairro                   @relation("rel_REL_078", fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_081  Imovel[]                 @relation("rel_REL_081")
+  prefeitura       Prefeitura               @relation("tenant_quarteirao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, bairro_id, codigo_numero])
+  @@index([prefeitura_id])
+  @@map("quarteirao")
+}
+
+model VersaoUnidadeTerritorial {
+  id            String                    @id @db.Uuid
+  prefeitura_id String                    @db.Uuid
+  territorio_id String                    @db.Uuid
+  versao        Int?
+  nome          String?                   @db.Text
+  geometria     Unsupported("geometry")?
+  vigencia      Unsupported("daterange")?
+  prefeitura    Prefeitura                @relation("tenant_versao_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, territorio_id, versao])
+  @@index([prefeitura_id])
+  @@map("versao_unidade_territorial")
+}
+
+model RelacaoUnidadeTerritorial {
+  id                String     @id @db.Uuid
+  prefeitura_id     String     @db.Uuid
+  origem_versao_id  String     @db.Uuid
+  destino_versao_id String     @db.Uuid
+  tipo_relacao      String?    @db.Text
+  inicio            DateTime?  @db.Timestamptz(6)
+  fim               DateTime?  @db.Timestamptz(6)
+  prefeitura        Prefeitura @relation("tenant_relacao_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("relacao_unidade_territorial")
+}
+
+model Imovel {
+  id               String     @id @db.Uuid
+  prefeitura_id    String     @db.Uuid
+  municipio_id     String     @db.Uuid
+  bairro_id        String     @db.Uuid
+  quarteirao_id    String     @db.Uuid
+  codigo_local     String?    @db.Text
+  origem_cadastro  String?    @db.Text
+  relation_REL_079 Municipio  @relation("rel_REL_079", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_080 Bairro     @relation("rel_REL_080", fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_081 Quarteirao @relation("rel_REL_081", fields: [prefeitura_id, quarteirao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura       Prefeitura @relation("tenant_imovel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, codigo_local])
+  @@index([prefeitura_id])
+  @@map("imovel")
+}
+
+model VersaoCadastroImovel {
+  id            String                    @id @db.Uuid
+  prefeitura_id String                    @db.Uuid
+  imovel_id     String                    @db.Uuid
+  versao        Int?
+  logradouro    String?                   @db.Text
+  numero        String?                   @db.Text
+  complemento   String?                   @db.Text
+  tipo          String?                   @db.Text
+  situacao      String?                   @db.Text
+  zona          String?                   @db.Text
+  vigencia      Unsupported("daterange")?
+  municipio_id  String                    @db.Uuid
+  prefeitura    Prefeitura                @relation("tenant_versao_cadastro_imovel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, imovel_id, versao])
+  @@index([prefeitura_id])
+  @@map("versao_cadastro_imovel")
+}
+
+model AssociacaoImovelTerritorio {
+  id                   String     @id @db.Uuid
+  prefeitura_id        String     @db.Uuid
+  imovel_versao_id     String     @db.Uuid
+  territorio_versao_id String     @db.Uuid
+  tipo_vinculo         String?    @db.Text
+  prefeitura           Prefeitura @relation("tenant_associacao_imovel_territorio", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, imovel_versao_id, territorio_versao_id])
+  @@index([prefeitura_id])
+  @@map("associacao_imovel_territorio")
+}
+
+model ModalidadeVersao {
+  id              String                    @id @db.Uuid
+  prefeitura_id   String                    @db.Uuid
+  codigo          String?                   @db.Text
+  versao          Int?
+  regras_campos   Json?                     @db.JsonB
+  vigencia        Unsupported("daterange")?
+  periodicidade   String?                   @db.Text
+  inverse_REL_087 Visita[]                  @relation("rel_REL_087")
+  prefeitura      Prefeitura                @relation("tenant_modalidade_versao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("modalidade_versao")
+}
+
+model Ciclo {
+  id                      String     @id @db.Uuid
+  prefeitura_id           String     @db.Uuid
+  periodo_inicio          DateTime?  @db.Date
+  periodo_fim             DateTime?  @db.Date
+  regra_calendario_versao Int?
+  inverse_REL_084         Visita[]   @relation("rel_REL_084")
+  prefeitura              Prefeitura @relation("tenant_ciclo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, periodo_inicio, periodo_fim])
+  @@index([prefeitura_id])
+  @@map("ciclo")
+}
+
+model Planejamento {
+  id                     String                    @id @db.Uuid
+  prefeitura_id          String                    @db.Uuid
+  unidade_responsavel_id String                    @db.Uuid
+  ciclo_id               String?                   @db.Uuid
+  modalidade_versao_id   String                    @db.Uuid
+  territorio_id          String                    @db.Uuid
+  aprovador_id           String?                   @db.Uuid
+  status                 STATUS_PLANEJAMENTO?
+  periodo                Unsupported("daterange")?
+  relation_REL_082       VinculoUsuario?           @relation("rel_REL_082", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura             Prefeitura                @relation("tenant_planejamento", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, unidade_responsavel_id, ciclo_id, modalidade_versao_id, territorio_id])
+  @@index([prefeitura_id])
+  @@map("planejamento")
+}
+
+model Atribuicao {
+  id              String     @id @db.Uuid
+  prefeitura_id   String     @db.Uuid
+  planejamento_id String     @db.Uuid
+  responsavel_id  String     @db.Uuid
+  inicio          DateTime?  @db.Timestamptz(6)
+  fim             DateTime?  @db.Timestamptz(6)
+  inverse_REL_101 Tarefa[]   @relation("rel_REL_101")
+  prefeitura      Prefeitura @relation("tenant_atribuicao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, planejamento_id, responsavel_id])
+  @@index([prefeitura_id])
+  @@map("atribuicao")
+}
+
+model ItemPlanejamento {
+  id                 String     @id @db.Uuid
+  prefeitura_id      String     @db.Uuid
+  planejamento_id    String     @db.Uuid
+  imovel_id          String     @db.Uuid
+  sequencia_percurso Int?
+  inverse_REL_086    Visita[]   @relation("rel_REL_086")
+  prefeitura         Prefeitura @relation("tenant_item_planejamento", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, planejamento_id, imovel_id])
+  @@index([prefeitura_id])
+  @@map("item_planejamento")
+}
+
+model Expediente {
+  id                     String             @id @db.Uuid
+  prefeitura_id          String             @db.Uuid
+  unidade_responsavel_id String             @db.Uuid
+  vinculo_usuario_id     String             @db.Uuid
+  data_atividade         DateTime?          @db.Date
+  tipo_expediente        String?            @db.Text
+  status_expediente      STATUS_EXPEDIENTE?
+  iniciada_em            DateTime?          @db.Timestamptz(6)
+  encerrada_em           DateTime?          @db.Timestamptz(6)
+  resumo_atividade       String?            @db.Text
+  inverse_REL_085        Visita[]           @relation("rel_REL_085")
+  prefeitura             Prefeitura         @relation("tenant_expediente", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("expediente")
+}
+
+model Visita {
+  id                    String                               @id @db.Uuid
+  prefeitura_id         String                               @db.Uuid
+  imovel_id             String                               @db.Uuid
+  retorno_de_visita_id  String?                              @db.Uuid
+  ciclo_id              String                               @db.Uuid
+  expediente_id         String                               @db.Uuid
+  item_planejamento_id  String?                              @db.Uuid
+  modalidade_versao_id  String                               @db.Uuid
+  autor_id              String                               @db.Uuid
+  digitador_id          String                               @db.Uuid
+  datas_tentativas      Unsupported("date[]")?
+  data_ultima_tentativa DateTime?                            @db.Date
+  lancada_em            DateTime?                            @db.Timestamptz(6)
+  acesso                String?                              @db.Text
+  origem                String?                              @db.Text
+  status_conteudo       STATUS_CONTEUDO_VISITA?
+  posicao               Unsupported("geometry(Point,4326)")?
+  origem_posicao        String?                              @db.Text
+  precisao              Decimal?
+  observacoes           String?                              @db.Text
+  motivo_correcao       String?                              @db.Text
+  relation_REL_083      Visita?                              @relation("rel_REL_083", fields: [prefeitura_id, retorno_de_visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_083       Visita[]                             @relation("rel_REL_083")
+  relation_REL_084      Ciclo                                @relation("rel_REL_084", fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_085      Expediente                           @relation("rel_REL_085", fields: [prefeitura_id, expediente_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_086      ItemPlanejamento?                    @relation("rel_REL_086", fields: [prefeitura_id, item_planejamento_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_087      ModalidadeVersao                     @relation("rel_REL_087", fields: [prefeitura_id, modalidade_versao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_088      VinculoUsuario                       @relation("rel_REL_088", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_089      VinculoUsuario                       @relation("rel_REL_089", fields: [prefeitura_id, digitador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_100       Tarefa[]                             @relation("rel_REL_100")
+  inverse_REL_103       EventoTarefa[]                       @relation("rel_REL_103")
+  prefeitura            Prefeitura                           @relation("tenant_visita", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operation_uuid        String?                              @db.Uuid
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, operation_uuid])
+  @@index([prefeitura_id])
+  @@map("visita")
+}
+
+model PendenciaCampo {
+  id                  String            @id @db.Uuid
+  prefeitura_id       String            @db.Uuid
+  visita_origem_id    String            @db.Uuid
+  visita_resolucao_id String?           @db.Uuid
+  motivo              String?           @db.Text
+  estado              STATUS_TRATATIVA?
+  prazo               DateTime?         @db.Date
+  prefeitura          Prefeitura        @relation("tenant_pendencia_campo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("pendencia_campo")
+}
+
+model ObservacaoDeposito {
+  id               String     @id @db.Uuid
+  prefeitura_id    String     @db.Uuid
+  visita_id        String     @db.Uuid
+  modo             String?    @db.Text
+  referencia_local String?    @db.Text
+  quantidade_a1    Int?
+  quantidade_a2    Int?
+  quantidade_b     Int?
+  quantidade_c     Int?
+  quantidade_d1    Int?
+  quantidade_d2    Int?
+  quantidade_e     Int?
+  qtd_encontrados  Int?
+  inspecionados    Int?
+  qtd_positivos    Int?
+  prefeitura       Prefeitura @relation("tenant_observacao_deposito", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("observacao_deposito")
+}
+
+model CatalogoAcoesControle {
+  id              String                 @id @db.Uuid
+  prefeitura_id   String                 @db.Uuid
+  codigo          String?                @db.Text
+  nome            String?                @db.Text
+  descricao       String?                @db.Text
+  tipo            String?                @db.Text
+  exige_produto   Boolean?
+  ativo           Boolean?
+  inverse_REL_090 RegistroAcaoControle[] @relation("rel_REL_090")
+  prefeitura      Prefeitura             @relation("tenant_catalogo_acoes_controle", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("catalogo_acoes_controle")
+}
+
+model RegistroAcaoControle {
+  id               String                @id @db.Uuid
+  prefeitura_id    String                @db.Uuid
+  visita_id        String                @db.Uuid
+  catalogo_acao_id String                @db.Uuid
+  realizada_em     DateTime?             @db.Timestamptz(6)
+  observacoes      String?               @db.Text
+  relation_REL_090 CatalogoAcoesControle @relation("rel_REL_090", fields: [prefeitura_id, catalogo_acao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura       Prefeitura            @relation("tenant_registro_acao_controle", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("registro_acao_controle")
+}
+
+model AlvoControle {
+  id               String     @id @db.Uuid
+  prefeitura_id    String     @db.Uuid
+  registro_acao_id String     @db.Uuid
+  observacao_id    String?    @db.Uuid
+  qtd_alvos        Int?
+  tipo_alvo        String?    @db.Text
+  prefeitura       Prefeitura @relation("tenant_alvo_controle", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("alvo_controle")
+}
+
+model ProdutoInsumo {
+  id                 String     @id @db.Uuid
+  prefeitura_id      String     @db.Uuid
+  codigo             String?    @db.Text
+  nome               String?    @db.Text
+  descricao          String?    @db.Text
+  tipo               String?    @db.Text
+  unidade_medida     String?    @db.Text
+  quantidade_estoque Decimal?
+  estoque_minimo     Decimal?
+  ativo              Boolean?
+  prefeitura         Prefeitura @relation("tenant_produto_insumo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, codigo])
+  @@index([prefeitura_id])
+  @@map("produto_insumo")
+}
+
+model CargaProduto {
+  id                     String     @id @db.Uuid
+  prefeitura_id          String     @db.Uuid
+  unidade_responsavel_id String     @db.Uuid
+  produto_insumo_id      String     @db.Uuid
+  preparada_em           DateTime?  @db.Timestamptz(6)
+  volume_calda           Decimal?
+  unidade                String?    @db.Text
+  referencia_lote        String?    @db.Text
+  prefeitura             Prefeitura @relation("tenant_carga_produto", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("carga_produto")
+}
+
+model AplicacaoProduto {
+  id                   String     @id @db.Uuid
+  prefeitura_id        String     @db.Uuid
+  registro_acao_id     String     @db.Uuid
+  produto_insumo_id    String     @db.Uuid
+  carga_id             String?    @db.Uuid
+  quantidade_consumida Decimal?
+  unidade              String?    @db.Text
+  prefeitura           Prefeitura @relation("tenant_aplicacao_produto", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("aplicacao_produto")
+}
+
+model DecisaoGerencial {
+  id            String     @id @db.Uuid
+  prefeitura_id String     @db.Uuid
+  autor_id      String     @db.Uuid
+  orientacao    String?    @db.Text
+  registrada_em DateTime?  @db.Timestamptz(6)
+  prefeitura    Prefeitura @relation("tenant_decisao_gerencial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("decisao_gerencial")
+}
+
+model Ocorrencia {
+  id                     String                   @id @db.Uuid
+  prefeitura_id          String                   @db.Uuid
+  unidade_responsavel_id String                   @db.Uuid
+  visita_id              String?                  @db.Uuid
+  tipo                   String?                  @db.Text
+  descricao              String?                  @db.Text
+  sigilo                 Boolean?
+  local                  String?                  @db.Text
+  geometria              Unsupported("geometry")?
+  autor_id               String                   @db.Uuid
+  status                 STATUS_TRATATIVA?
+  registrada_em          DateTime?                @db.Timestamptz(6)
+  relation_REL_099       VinculoUsuario           @relation("rel_REL_099", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura             Prefeitura               @relation("tenant_ocorrencia", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("ocorrencia")
+}
+
+model Tarefa {
+  id               String            @id @db.Uuid
+  prefeitura_id    String            @db.Uuid
+  decisao_id       String?           @db.Uuid
+  ocorrencia_id    String?           @db.Uuid
+  visita_origem_id String?           @db.Uuid
+  atribuicao_id    String            @db.Uuid
+  modalidade       String?           @db.Text
+  prazo            DateTime?         @db.Date
+  recursos         Json?             @db.JsonB
+  prioridade       String?           @db.Text
+  estado           STATUS_TRATATIVA?
+  relation_REL_100 Visita?           @relation("rel_REL_100", fields: [prefeitura_id, visita_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_101 Atribuicao        @relation("rel_REL_101", fields: [prefeitura_id, atribuicao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura       Prefeitura        @relation("tenant_tarefa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("tarefa")
+}
+
+model EventoTarefa {
+  id                  String         @id @db.Uuid
+  prefeitura_id       String         @db.Uuid
+  tarefa_id           String         @db.Uuid
+  autor_id            String         @db.Uuid
+  tipo                String?        @db.Text
+  ocorrido_em         DateTime?      @db.Timestamptz(6)
+  motivo              String?        @db.Text
+  visita_executada_id String?        @db.Uuid
+  relation_REL_102    VinculoUsuario @relation("rel_REL_102", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_103    Visita?        @relation("rel_REL_103", fields: [prefeitura_id, visita_executada_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura          Prefeitura     @relation("tenant_evento_tarefa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("evento_tarefa")
+}
+
+model EncaminhamentoOcorrencia {
+  id                    String                 @id @db.Uuid
+  prefeitura_id         String                 @db.Uuid
+  ocorrencia_id         String                 @db.Uuid
+  unidade_destino_id    String?                @db.Uuid
+  contrato_dados_versao String?                @db.Text
+  protocolo             String?                @db.Text
+  status                STATUS_ENCAMINHAMENTO?
+  enviado_em            DateTime?              @db.Timestamptz(6)
+  orgao_externo_destino String?                @db.Text
+  contrato              Json?                  @db.JsonB
+  relation_REL_104      UnidadeOrganizacional? @relation("rel_REL_104", fields: [prefeitura_id, unidade_destino_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura            Prefeitura             @relation("tenant_encaminhamento_ocorrencia", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("encaminhamento_ocorrencia")
+}
+
+model EventoTratativa {
+  id                String                 @id @db.Uuid
+  prefeitura_id     String                 @db.Uuid
+  encaminhamento_id String                 @db.Uuid
+  autor_id          String                 @db.Uuid
+  estado            STATUS_ENCAMINHAMENTO?
+  motivo            String?                @db.Text
+  ocorrido_em       DateTime?              @db.Timestamptz(6)
+  relation_REL_105  VinculoUsuario         @relation("rel_REL_105", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura        Prefeitura             @relation("tenant_evento_tratativa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("evento_tratativa")
+}
+
+model Anexo {
+  id               String              @id @db.Uuid
+  prefeitura_id    String              @db.Uuid
+  visita_id        String?             @db.Uuid
+  ocorrencia_id    String?             @db.Uuid
+  object_key       String?             @db.Text
+  checksum         String?             @db.Text
+  tipo_mime        String?             @db.Text
+  autor_id         String              @db.Uuid
+  origem           String?             @db.Text
+  finalidade       String?             @db.Text
+  estado_envio     STATUS_ENVIO_ANEXO?
+  original_id      String?             @db.Uuid
+  relation_REL_106 VinculoUsuario      @relation("rel_REL_106", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_107 Anexo?              @relation("rel_REL_107", fields: [prefeitura_id, original_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_107  Anexo[]             @relation("rel_REL_107")
+  prefeitura       Prefeitura          @relation("tenant_anexo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("anexo")
+}
+
+model PoliticaVisibilidade {
+  id                     String              @id @db.Uuid
+  prefeitura_id          String              @db.Uuid
+  unidade_responsavel_id String              @db.Uuid
+  territorio_id          String?             @db.Uuid
+  modo                   String?             @db.Text
+  versao                 Int?
+  inicio                 DateTime?           @db.Timestamptz(6)
+  fim                    DateTime?           @db.Timestamptz(6)
+  responsavel_id         String              @db.Uuid
+  relation_REL_108       UnidadeTerritorial? @relation("rel_REL_108", fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_109       VinculoUsuario      @relation("rel_REL_109", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura             Prefeitura          @relation("tenant_politica_visibilidade", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id])
+  @@map("politica_visibilidade")
+}

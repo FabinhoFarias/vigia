@@ -41,6 +41,27 @@ test("domain, application e server não importam adapters concretos mockados", a
   assert.deepEqual(violations, []);
 });
 
+test("domain, application e server não dependem do Prisma ou dos adapters", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const roots = ["backend/domain", "backend/application", "server"].map(
+    (item) => path.join(root, item),
+  );
+  const files = (await Promise.all(roots.map(sourceFiles))).flat();
+  const violations: string[] = [];
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    if (
+      source.includes("@prisma/client") ||
+      source.includes("adapters/outbound/prisma")
+    )
+      violations.push(file);
+  }
+  assert.deepEqual(violations, []);
+});
+
 test("ports têm um único local canônico, separados em entrada e saída", async () => {
   const root = path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
@@ -78,4 +99,66 @@ test("somente composition instancia os adapters mockados concretos", async () =>
     }
   }
   assert.deepEqual(violations, []);
+});
+
+test("stores operacionais legados não existem nem são importados", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  for (const legacyFile of [
+    "database/mock/stores/ace-memory-store.ts",
+    "database/mock/stores/workflow-memory-store.ts",
+  ]) {
+    await assert.rejects(readFile(path.join(root, legacyFile), "utf8"), {
+      code: "ENOENT",
+    });
+  }
+  const files = await sourceFiles(root);
+  const imports: string[] = [];
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    if (
+      /from\s*["'][^"']*(?:ace-memory-store|workflow-memory-store)/.test(source)
+    )
+      imports.push(file);
+  }
+  assert.deepEqual(imports, []);
+});
+
+test("app.ts é composition root e os endpoints ficam em módulos por domínio", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const appSource = await readFile(path.join(root, "server/app.ts"), "utf8");
+  assert.ok(appSource.split("\n").length < 250);
+  assert.doesNotMatch(appSource, /app\.(?:get|post|patch|put|delete)\(/);
+
+  const routesDirectory = path.join(root, "server/routes");
+  const expected = [
+    "health.routes.ts",
+    "auth.routes.ts",
+    "territories.routes.ts",
+    "visits.routes.ts",
+    "laboratory.routes.ts",
+    "inventory.routes.ts",
+    "planning.routes.ts",
+    "occurrences.routes.ts",
+    "reports.routes.ts",
+    "admin.routes.ts",
+  ];
+  const available = new Set(await readdir(routesDirectory));
+  for (const file of expected) assert.ok(available.has(file), file);
+
+  const routeSources = await Promise.all(
+    expected.map((file) => readFile(path.join(routesDirectory, file), "utf8")),
+  );
+  const mountedEndpoints = routeSources.reduce(
+    (total, source) =>
+      total +
+      [...source.matchAll(/app\.(?:get|post|patch|put|delete)\(/g)].length,
+    0,
+  );
+  assert.ok(mountedEndpoints >= 60);
 });

@@ -23,15 +23,15 @@ import {
   createMockDatabase,
   type InMemoryMockDatabaseSeed,
 } from "../../database/mock/create-mock-database";
-import type { AceMemoryStoreSeed } from "../../database/mock/stores/ace-memory-store";
-import type { WorkflowMemoryStoreSeed } from "../../database/mock/stores/workflow-memory-store";
+import type { AceOperationsSeed } from "../../database/mock/data/ace-operations";
+import type { WorkflowOperationsSeed } from "../adapters/outbound/mock/mock-workflow-repository";
 
 export type { ApiUseCases as ApiDependencies } from "../application/ports/inbound/api-use-cases";
 
 export interface InMemoryDependenciesSeed {
   database?: InMemoryMockDatabaseSeed;
-  ace?: AceMemoryStoreSeed;
-  workflow?: WorkflowMemoryStoreSeed;
+  ace?: AceOperationsSeed;
+  workflow?: WorkflowOperationsSeed;
 }
 
 /** Único composition root: seleciona adapters e cria um grafo de dependências isolado. */
@@ -41,7 +41,7 @@ export function createInMemoryDependencies(
   const database = createMockDatabase(seed.database);
   const propertyRepository = new MockPropertyRepository(database);
   const identityProvider = new MockIdentityProvider(database);
-  const aceRepository = new InMemoryAceOperationsRepository(seed.ace, database);
+  const aceRepository = new InMemoryAceOperationsRepository(database, seed.ace);
   const workflowRepository = new MockWorkflowRepository(
     database,
     seed.workflow,

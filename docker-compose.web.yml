@@ -1,4 +1,24 @@
 services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: vigia-postgis-local
+    environment:
+      POSTGRES_DB: vigia
+      POSTGRES_USER: vigia_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vigia_local_owner}
+      VIGIA_APP_PASSWORD: ${VIGIA_APP_PASSWORD:-vigia_local_app}
+    ports:
+      - "5432:5432"
+    volumes:
+      - vigia-postgres-data:/var/lib/postgresql/data
+      - ./api/database/prisma/docker-init/001-create-app-role.sh:/docker-entrypoint-initdb.d/001-create-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vigia_owner -d vigia"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   vigia-web:
     build:
       context: .
@@ -14,3 +34,6 @@ services:
       # HTTPS do serviço de API. Nunca coloque segredos no compose.
       API_BASE_URL: ${API_BASE_URL:-http://host.docker.internal:4000}
     restart: unless-stopped
+
+volumes:
+  vigia-postgres-data:

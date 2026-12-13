@@ -5,14 +5,25 @@
   "engines": {
     "node": ">=20"
   },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  },
   "scripts": {
     "dev": "tsx watch server/main.ts",
     "build": "tsc -p tsconfig.json",
     "docs:generate": "node scripts/gerar-documentacao-openapi.mjs",
+    "prisma:schema:generate": "node scripts/gerar-schema-prisma.mjs",
+    "prisma:generate": "prisma generate --schema database/prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate deploy --schema database/prisma/schema.prisma",
+    "prisma:seed": "tsx database/prisma/seed.ts",
+    "test:contract:prisma": "node --import tsx --test --test-concurrency=1 database/prisma/prisma-database.contract.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit --incremental false",
     "start": "node dist/server/main.js",
-    "test": "node --import tsx --test --test-concurrency=1 tests/architecture/*.test.ts tests/contract/*.test.ts tests/unit/domain/*.test.ts tests/unit/application/*.test.ts tests/integration/http/*.test.ts && node --test ../tests/integration/api/openapi-contract.test.mjs"
+    "test:api": "node ../scripts/run-test-scope.mjs api",
+    "test": "node ../scripts/run-test-scope.mjs api"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
     "@fastify/express": "^4.0.14",
     "cors": "^2.8.6",
     "dotenv": "^16.4.7",
@@ -21,6 +32,7 @@
     "fastify": "^5.12.9",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "prisma": "^6.19.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

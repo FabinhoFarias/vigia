@@ -19,7 +19,9 @@
     "format:check": "node scripts/quality.mjs format:check",
     "test:unit": "node scripts/quality.mjs test:unit",
     "test:ui": "node scripts/quality.mjs test:ui",
-    "test:integration": "node scripts/quality.mjs test:integration",
+    "test:api": "node scripts/run-test-scope.mjs api",
+    "test:front": "node scripts/run-test-scope.mjs front",
+    "test:integration": "node scripts/run-test-scope.mjs integration",
     "quality": "node scripts/quality.mjs",
     "remove-cache": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true })\"",
     "git:reset-hard": "git fetch origin && git reset --hard origin/main",
@@ -43,7 +45,7 @@
     "db:push:prod": "dotenv -e .env.production -- npx prisma db push",
     "db:push:test": "dotenv -e .env.local -- npx prisma db push",
     "count-lines": "rg --files --hidden -0 -g !node_modules -g !.next -g !.git | xargs -0 wc -l",
-    "test": "node scripts/quality.mjs test"
+    "test": "node tests/run-all.mjs"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

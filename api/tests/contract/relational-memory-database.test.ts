@@ -4,6 +4,7 @@ import {
   PersistenceConstraintError,
   RelationalMemoryDatabase,
 } from "../../database/mock/relational-memory-database";
+import { createMockDatabase } from "../../database/mock/create-mock-database";
 
 function makeDatabase() {
   return new RelationalMemoryDatabase({
@@ -153,6 +154,72 @@ function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
     assertCode(
       () => database.delete("municipio", "city-a", "pref-a"),
       "PERSISTENCE_DELETE_RESTRICTED",
+    );
+  });
+
+  test("idempotência de visita repete o mesmo registro e barra reenvio divergente", () => {
+    const database = createMockDatabase();
+    const prefeituraId = "lagoa-de-itaenga";
+    const imovel = database.properties.find(
+      (item) => item.municipalityId === prefeituraId,
+    );
+    const ciclo = database.api.ciclos.find(
+      (item) => item.municipalityId === prefeituraId,
+    );
+    assert.ok(imovel && ciclo);
+    const expedienteId = "expediente-idempotencia-teste";
+    const vinculoId = `vinculo:${imovel.assignedAceId ?? "u-4"}`;
+    const unidadeId = imovel.unidadeId;
+    database.relational.insert("expediente", prefeituraId, {
+      id: expedienteId,
+      prefeitura_id: prefeituraId,
+      unidade_responsavel_id: unidadeId,
+      vinculo_usuario_id: vinculoId,
+      data_atividade: "2026-11-20",
+      tipo_expediente: "CAMPO",
+      status_expediente: "ENCERRADA",
+    });
+    const visita = {
+      id: "visita-idempotencia-teste",
+      prefeitura_id: prefeituraId,
+      imovel_id: imovel.id,
+      ciclo_id: ciclo.id,
+      expediente_id: expedienteId,
+      modalidade_versao_id: `modalidade:${prefeituraId}:levantamento-indice`,
+      autor_id: vinculoId,
+      digitador_id: vinculoId,
+      acesso: "REALIZADO",
+      datas_tentativas: ["2026-11-20"],
+    };
+
+    assert.equal(
+      database.relational.insertIdempotent(
+        "visita",
+        prefeituraId,
+        "op-teste-001",
+        vinculoId,
+        visita,
+      ).outcome,
+      "created",
+    );
+    const replay = database.relational.insertIdempotent(
+      "visita",
+      prefeituraId,
+      "op-teste-001",
+      vinculoId,
+      visita,
+    );
+    assert.equal(replay.outcome, "replayed");
+    assert.equal(replay.record.id, visita.id);
+    assert.equal(
+      database.relational.insertIdempotent(
+        "visita",
+        prefeituraId,
+        "op-teste-001",
+        vinculoId,
+        { ...visita, acesso: "RECUSA" },
+      ).outcome,
+      "conflict",
     );
   });
 }

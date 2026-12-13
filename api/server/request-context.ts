@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
+export { apiErrorHandler } from "./error-handler";
 
 const codigoPorStatus: Record<number, string> = {
   400: "BAD_REQUEST",
@@ -105,41 +106,4 @@ export function validateBody(
     request.body = result.data;
     return next();
   };
-}
-
-export function apiErrorHandler(
-  error: unknown,
-  _request: Request,
-  response: Response,
-  _next: NextFunction,
-) {
-  void _next;
-  const errorRecord =
-    typeof error === "object" && error !== null
-      ? (error as { status?: unknown; statusCode?: unknown; code?: unknown })
-      : undefined;
-  const status = Number(errorRecord?.status ?? errorRecord?.statusCode ?? 500);
-  const isClientError = status >= 400 && status < 500;
-  const errorCode =
-    typeof errorRecord?.code === "string"
-      ? errorRecord.code
-      : status === 413
-        ? "PAYLOAD_TOO_LARGE"
-        : isClientError
-          ? (codigoPorStatus[status] ?? "REQUEST_FAILED")
-          : "INTERNAL_ERROR";
-  const message =
-    status === 400
-      ? "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
-      : status === 413
-        ? "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
-        : isClientError && error instanceof Error
-          ? error.message
-          : "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde.";
-  return response.status(isClientError ? status : 500).json({
-    error: {
-      code: errorCode,
-      message,
-    },
-  });
 }

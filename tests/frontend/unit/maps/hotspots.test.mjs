@@ -4,7 +4,7 @@ import {
   aggregateHotspots,
   latestAgentPositions,
   positionInMap,
-} from "../../../app/shared/operacao/hotspots.ts";
+} from "../../../../app/shared/operacao/hotspots.ts";
 
 const mapBounds = {
   minLat: -8.16,

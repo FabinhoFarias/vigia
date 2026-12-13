@@ -36,6 +36,18 @@ jobs:
       - name: Instalar dependências bloqueadas
         run: npm ci
 
+      - name: Instalar dependências da API
+        run: npm ci --prefix api
+
+      - name: Gerar cliente Prisma para a checagem da API
+        env:
+          DATABASE_URL: postgresql://vigia_app:vigia_app@localhost:5432/vigia?schema=public
+          MIGRATION_DATABASE_URL: postgresql://vigia_owner:vigia_owner@localhost:5432/vigia?schema=public
+        run: npm --prefix api run prisma:generate
+
+      - name: Verificar tipos da API
+        run: npm --prefix api run typecheck
+
       - name: Verificar formatação
         run: npm run format:check
 
@@ -76,20 +88,77 @@ jobs:
       - name: Verificar tipos e gerar build de produção
         run: npm run build
 
+  prisma-contract:
+    name: Contratos Prisma com PostgreSQL/PostGIS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: vigia_test
+          POSTGRES_USER: vigia_owner
+          POSTGRES_PASSWORD: vigia_owner_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vigia_owner -d vigia_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://vigia_app:vigia_app_password@localhost:5432/vigia_test?schema=public
+      MIGRATION_DATABASE_URL: postgresql://vigia_owner:vigia_owner_password@localhost:5432/vigia_test?schema=public
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Instalar dependências da API
+        run: npm ci --prefix api
+
+      - name: Configurar Prisma Client
+        run: npm --prefix api run prisma:generate
+
+      - name: Criar role sem privilégios de bypass de RLS
+        env:
+          PGPASSWORD: vigia_owner_password
+        run: |
+          psql --host localhost --username vigia_owner --dbname vigia_test \
+            --set=ON_ERROR_STOP=1 \
+            --command "CREATE ROLE vigia_app LOGIN PASSWORD 'vigia_app_password'"
+          psql --host localhost --username vigia_owner --dbname vigia_test \
+            --set=ON_ERROR_STOP=1 \
+            --command "GRANT CONNECT ON DATABASE vigia_test TO vigia_app; GRANT USAGE ON SCHEMA public TO vigia_app; ALTER DEFAULT PRIVILEGES FOR ROLE vigia_owner IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO vigia_app; ALTER DEFAULT PRIVILEGES FOR ROLE vigia_owner IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO vigia_app;"
+
+      - name: Aplicar migrations PostGIS
+        run: npm --prefix api run prisma:migrate
+
+      - name: Popular fixtures mockadas nos dois tenants
+        run: npm --prefix api run prisma:seed
+
+      - name: Testar contrato e isolamento RLS com role de aplicação
+        run: npm --prefix api run test:contract:prisma
+
   production-gate:
     name: Aprovação para produção
     if: always()
-    needs: [quality, build]
+    needs: [quality, build, prisma-contract]
     runs-on: ubuntu-latest
     steps:
       - name: Exigir qualidade e build aprovados
         env:
           QUALITY_RESULT: ${{ needs.quality.result }}
           BUILD_RESULT: ${{ needs.build.result }}
+          PRISMA_RESULT: ${{ needs.prisma-contract.result }}
         shell: bash
         run: |
-          if [[ "$QUALITY_RESULT" != "success" || "$BUILD_RESULT" != "success" ]]; then
-            echo "Produção bloqueada: qualidade=$QUALITY_RESULT; build=$BUILD_RESULT."
+          if [[ "$QUALITY_RESULT" != "success" || "$BUILD_RESULT" != "success" || "$PRISMA_RESULT" != "success" ]]; then
+            echo "Produção bloqueada: qualidade=$QUALITY_RESULT; build=$BUILD_RESULT; Prisma=$PRISMA_RESULT."
             exit 1
           fi
           echo "Qualidade e build aprovados; a implantação pode ser promovida."

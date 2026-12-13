@@ -826,6 +826,9 @@ describe("VIGIA+ API — segurança e contratos", () => {
           row.cicloId === "recife-ciclo-2026-6",
       ),
     );
+    const recifeBlockOneBefore = recifeRows.data.find(
+      (row) => row.quarteiraoId === "quarteirao-1",
+    );
 
     const writeLagoa = await requestWithToken("/v1/atribuicoes", lagoa, {
       method: "POST",
@@ -869,9 +872,10 @@ describe("VIGIA+ API — segurança e contratos", () => {
     const rowsAgain = (await readRecifeAgain.json()) as {
       data: Array<{ quarteiraoId: string; aceId: string }>;
     };
-    assert.equal(
+    assert.deepEqual(
       rowsAgain.data.find((row) => row.quarteiraoId === "quarteirao-1"),
-      undefined,
+      recifeBlockOneBefore,
+      "atribuir o quarteirão 1 em Lagoa não pode alterar a atribuição de Recife",
     );
 
     const lagoaVisits = await requestWithToken("/v1/visitas", lagoa);

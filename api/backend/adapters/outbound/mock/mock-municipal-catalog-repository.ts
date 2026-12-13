@@ -13,6 +13,7 @@ import type { StockProductRecord } from "../../../domain/inventory/stock-product
 import type { TerritoryRecord } from "../../../domain/geography/territory";
 import type { MunicipalAgentLocationEvent } from "../../../domain/geography/location-event";
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
+import type { RelationalRow } from "../../../../database/mock/relational-memory-database";
 
 /** Adapter do catálogo de demonstração em memória. */
 export class MockMunicipalCatalogRepository
@@ -28,6 +29,9 @@ export class MockMunicipalCatalogRepository
       MapBoundsRecord
     >
 {
+  private cyclesCache: { revision: number; records: CycleRecord[] } | null =
+    null;
+
   constructor(private readonly database: InMemoryMockDatabase) {}
 
   users() {
@@ -63,13 +67,80 @@ export class MockMunicipalCatalogRepository
     return this.database.api.territorios;
   }
   cycles() {
-    return this.database.api.ciclos;
+    const revision = this.database.relational.revision;
+    if (this.cyclesCache?.revision === revision)
+      return this.cyclesCache.records;
+    const records = this.database.organizations.flatMap((organization) =>
+      this.database.relational
+        .findMany("ciclo", organization.municipalityId)
+        .map((row) => ({
+          id: row.id,
+          municipalityId: row.prefeitura_id,
+          nome: String(row.nome ?? ""),
+          inicio: String(row.periodo_inicio ?? ""),
+          fim: String(row.periodo_fim ?? ""),
+          atividades: Array.isArray(row.atividades)
+            ? (row.atividades as string[])
+            : [],
+          status: String(row.status ?? "PLANEJADO"),
+        })),
+    );
+    this.cyclesCache = { revision, records };
+    return records;
   }
   samples() {
-    return this.database.api.amostras;
+    return this.database.organizations.flatMap((organization) =>
+      this.database.relational
+        .findMany("amostra", organization.municipalityId)
+        .map((row) => {
+          const visit = this.database.relational.findById<RelationalRow>(
+            "visita",
+            String(row.visita_id),
+            row.prefeitura_id,
+          );
+          const results = this.database.relational
+            .findMany<RelationalRow>("resultado_analise", row.prefeitura_id, {
+              amostra_id: row.id,
+            })
+            .sort((a, b) => Number(b.versao) - Number(a.versao));
+          return {
+            id: row.id,
+            municipalityId: row.prefeitura_id,
+            imovelId: String(
+              row.imovelId ?? visit?.imovelId ?? visit?.imovel_id ?? "",
+            ),
+            visitaId: row.visita_id,
+            status: String(row.status ?? row.estado ?? "PENDENTE"),
+            resultado: results[0]?.conclusao ?? row.resultado ?? null,
+            resultadoDetalhe: results[0] ?? null,
+            recipienteId: row.recipiente_id,
+          };
+        }),
+    );
   }
   stock() {
-    return this.database.api.estoque;
+    return this.database.organizations.flatMap((organization) =>
+      this.database.relational
+        .findMany("produto_insumo", organization.municipalityId)
+        .map((row) => ({
+          id: row.id,
+          municipalityId: row.prefeitura_id,
+          secretariaId: (row.secretariaId ?? row.secretaria_id) as
+            | string
+            | undefined,
+          unidadeId: (row.unidadeId ?? row.unidade_responsavel_id) as
+            | string
+            | undefined,
+          nome: String(row.nome ?? ""),
+          categoria: String(row.categoria ?? ""),
+          saldo: Number(row.saldo ?? 0),
+          unidade: String(row.unidade ?? ""),
+          minimo: Number(row.minimo ?? row.estoque_minimo ?? 0),
+          consumo: Number(row.consumo ?? 0),
+          lote: String(row.lote ?? ""),
+          validade: String(row.validade ?? ""),
+        })),
+    );
   }
   organizations() {
     return this.database.organizations;
@@ -103,8 +174,14 @@ export class MockMunicipalCatalogRepository
     );
   }
   addCycle(cycle: CycleRecord) {
-    this.database.api.ciclos.push(
-      cycle as unknown as (typeof this.database.api.ciclos)[number],
-    );
+    this.database.relational.insert("ciclo", cycle.municipalityId, {
+      id: cycle.id,
+      prefeitura_id: cycle.municipalityId,
+      nome: cycle.nome,
+      periodo_inicio: cycle.inicio,
+      periodo_fim: cycle.fim,
+      atividades: cycle.atividades,
+      status: cycle.status,
+    });
   }
 }

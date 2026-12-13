@@ -1,11 +1,5 @@
 import { spawnSync } from "node:child_process";
-import {
-  openSync,
-  closeSync,
-  unlinkSync,
-  statfsSync,
-  readdirSync,
-} from "node:fs";
+import { openSync, closeSync, unlinkSync, statfsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -20,17 +14,6 @@ const formatFiles = [
   "tests/**/*.{mjs,js,ts,tsx}",
   "*.{json,md,mjs,ts}",
 ];
-function collectTests(directory) {
-  return readdirSync(join(root, directory), { withFileTypes: true })
-    .flatMap((entry) => {
-      const path = join(directory, entry.name);
-      if (entry.isDirectory()) return collectTests(path);
-      return entry.isFile() && /\.test\.(mjs|js|ts|tsx)$/.test(entry.name)
-        ? [path]
-        : [];
-    })
-    .sort();
-}
 const commands = {
   typecheck: ["node_modules/typescript/bin/tsc", "--noEmit"],
   lint: [
@@ -47,31 +30,10 @@ const commands = {
     "--check",
     ...formatFiles,
   ],
-  "test:unit": [
-    "node_modules/tsx/dist/cli.mjs",
-    "--test",
-    "--test-concurrency=1",
-    ...collectTests("tests/unit"),
-  ],
-  "test:ui": [
-    "node_modules/tsx/dist/cli.mjs",
-    "--test",
-    "--test-concurrency=1",
-    ...collectTests("tests/ui"),
-  ],
-  "test:integration": [
-    "node_modules/tsx/dist/cli.mjs",
-    "--test",
-    "--test-concurrency=1",
-    ...collectTests("tests/integration"),
-  ],
-  test: [
-    "node_modules/tsx/dist/cli.mjs",
-    "--test",
-    "--test-concurrency=1",
-    ...collectTests("api/tests"),
-    ...collectTests("tests"),
-  ],
+  "test:unit": ["tests/run-all.mjs"],
+  "test:ui": ["scripts/run-test-scope.mjs", "front"],
+  "test:integration": ["scripts/run-test-scope.mjs", "integration"],
+  test: ["tests/run-all.mjs"],
 };
 const requested = process.argv[2] ?? "all";
 const steps =

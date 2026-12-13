@@ -14,6 +14,10 @@ export type RelationalSeed = Partial<
   Record<RelationalEntityName, RelationalRow[]>
 >;
 export type RelationalFilters = Record<string, unknown>;
+export type IdempotentInsertResult<T> = {
+  outcome: "created" | "replayed" | "conflict";
+  record: T;
+};
 
 export class PersistenceConstraintError extends Error {
   constructor(
@@ -53,6 +57,16 @@ export class RelationalMemoryDatabase implements TransactionPort {
   /** Revisão para invalidar projeções derivadas após uma gravação. */
   get revision() {
     return this.currentRevision;
+  }
+
+  /** Exporta cópias para seed/conformidade; nunca expõe as tabelas mutáveis. */
+  exportSeed(): RelationalSeed {
+    return Object.fromEntries(
+      relationalEntityNames.map((table) => [
+        table,
+        [...this.tables[table].values()].map((row) => structuredClone(row)),
+      ]),
+    ) as RelationalSeed;
   }
 
   constructor(seed: RelationalSeed = {}) {
@@ -144,6 +158,52 @@ export class RelationalMemoryDatabase implements TransactionPort {
     return structuredClone(candidate);
   }
 
+  /**
+   * Persiste uma operação identificada pelo UUID do cliente. Reenvio idêntico
+   * do mesmo autor devolve a linha existente; conteúdo ou autor divergente
+   * retorna conflito sem sobrescrever a operação original.
+   */
+  insertIdempotent<T extends RelationalRow>(
+    table: RelationalEntityName,
+    prefeituraId: string,
+    operationUuid: string,
+    actorId: string,
+    input: T,
+    actorField = "autor_id",
+  ): IdempotentInsertResult<T> {
+    this.requireTenant(prefeituraId);
+    if (!operationUuid.trim())
+      throw new PersistenceConstraintError(
+        "A operação exige um UUID de idempotência.",
+        "PERSISTENCE_TENANT_REQUIRED",
+        409,
+      );
+    const existing = [...this.tables[table].values()].find(
+      (row) =>
+        row.prefeitura_id === prefeituraId &&
+        row.operation_uuid === operationUuid,
+    );
+    if (existing) {
+      const sameActor = existing[actorField] === actorId;
+      const samePayload = Object.entries(input).every(
+        ([field, value]) =>
+          JSON.stringify(existing[field]) === JSON.stringify(value),
+      );
+      return {
+        outcome: sameActor && samePayload ? "replayed" : "conflict",
+        record: structuredClone(existing) as T,
+      };
+    }
+    const candidate = structuredClone({
+      ...input,
+      prefeitura_id: prefeituraId,
+      operation_uuid: operationUuid,
+      [actorField]: actorId,
+    }) as T;
+    const created = this.insert(table, prefeituraId, candidate);
+    return { outcome: "created", record: created };
+  }
+
   update<T extends RelationalRow>(
     table: RelationalEntityName,
     id: string,
@@ -222,6 +282,22 @@ export class RelationalMemoryDatabase implements TransactionPort {
       throw error;
     } finally {
       release();
+    }
+  }
+
+  /** Transação síncrona usada por portas legadas síncronas; rollback cobre toda tabela. */
+  executeSync<T>(operation: () => T): T {
+    const snapshot = this.snapshot();
+    const revision = this.currentRevision;
+    try {
+      const result = operation();
+      if (result && typeof (result as { then?: unknown }).then === "function")
+        throw new TypeError("executeSync não aceita operações assíncronas.");
+      return result;
+    } catch (error) {
+      this.tables = snapshot;
+      this.currentRevision = revision;
+      throw error;
     }
   }
 

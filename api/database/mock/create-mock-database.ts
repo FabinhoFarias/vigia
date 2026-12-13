@@ -5,6 +5,7 @@ import {
 } from "./data/organization";
 import { properties } from "./data/properties";
 import { mockSanitation, mockRecifeSanitation } from "./data/sanitation";
+import { createInitialAceOperationsSeed } from "./data/ace-operations";
 import { mockApiData } from ".";
 import {
   RelationalMemoryDatabase,
@@ -140,18 +141,433 @@ function relationalSeed(
       imovel_id: property.id,
       sequencia_percurso: Number(property.number) || 0,
     });
+  }
 
-    if (property.assignedAceId) {
-      const assignmentId = `atribuicao:${planningId}:${property.assignedAceId}`;
-      assignmentRows.set(assignmentId, {
-        id: assignmentId,
-        prefeitura_id: property.municipalityId,
-        planejamento_id: planningId,
-        responsavel_id: `vinculo:${property.assignedAceId}`,
+  const seedAce = createInitialAceOperationsSeed();
+  for (const assignment of seedAce.assignments ?? []) {
+    const municipalityId = String(assignment.municipalityId);
+    const blockNumber = String(assignment.quarteiraoId).match(/(\d+)$/)?.[1];
+    const planning = [...planningRows.values()].find((candidate) => {
+      if (
+        candidate.prefeitura_id !== municipalityId ||
+        candidate.ciclo_id !== assignment.cicloId
+      )
+        return false;
+      const territory = territories.get(String(candidate.territorio_id));
+      return String(territory?.codigo_local ?? "").endsWith(`:${blockNumber}`);
+    });
+    if (!planning || !blockNumber) continue;
+    const assignmentId = `atribuicao:${municipalityId}:${assignment.cicloId}:${blockNumber}`;
+    assignmentRows.set(assignmentId, {
+      id: assignmentId,
+      prefeitura_id: municipalityId,
+      planejamento_id: planning.id,
+      responsavel_id: `vinculo:${String(assignment.aceId)}`,
+    });
+  }
+  const usersById = new Map(
+    database.api.usuarios.map((user) => [user.id, user]),
+  );
+  const propertyById = new Map(
+    database.properties.map((property) => [property.id, property]),
+  );
+  const expedienteRows = new Map<string, Record<string, unknown>>();
+  const visitRows: Record<string, unknown>[] = [];
+  const depositObservationRows: Record<string, unknown>[] = [];
+  const visitByPublicId = new Map<string, Record<string, unknown>>();
+  const visitRowsByProperty = new Map<string, Record<string, unknown>[]>();
+  for (const visit of seedAce.visits) {
+    const property = propertyById.get(String(visit.imovelId));
+    const user = usersById.get(
+      String(visit.aceId ?? property?.assignedAceId ?? ""),
+    );
+    const municipalityId = String(visit.municipalityId);
+    if (!property || !user) continue;
+    const unitId = user.unidadeIds[0];
+    const linkId = `vinculo:${user.id}`;
+    const date = String(visit.dataAtividade ?? visit.createdAt).slice(0, 10);
+    const expeditionId = `expediente:${municipalityId}:${user.id}:${date}`;
+    if (!expedienteRows.has(expeditionId)) {
+      expedienteRows.set(expeditionId, {
+        id: expeditionId,
+        prefeitura_id: municipalityId,
+        unidade_responsavel_id: unitId,
+        vinculo_usuario_id: linkId,
+        data_expediente: date,
+        estado_envio: "SINCRONIZADO",
+        checksum: null,
+        modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
+      });
+    }
+    const visitRow: Record<string, unknown> = {
+      ...visit,
+      id: String(visit.id),
+      prefeitura_id: municipalityId,
+      imovel_id: property.id,
+      ciclo_id: String(visit.cicloId),
+      expediente_id: expeditionId,
+      modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
+      autor_id: linkId,
+      digitador_id: linkId,
+      retorno_de_visita_id: null,
+      item_planejamento_id:
+        planningItemRows.find(
+          (item) =>
+            item.imovel_id === property.id &&
+            planningRows.get(String(item.planejamento_id))?.ciclo_id ===
+              visit.cicloId,
+        )?.id ?? null,
+      operation_uuid: String(visit.operationUuid ?? `seed:${visit.id}`),
+      datas_tentativas: Array.isArray(visit.datasTentativas)
+        ? visit.datasTentativas
+        : [date],
+      status_conteudo: visit.statusConteudo ?? "CONCLUIDO",
+      estado_envio: "SINCRONIZADO",
+      checksum: null,
+      object_key: null,
+      data_visita: date,
+    };
+    visitRows.push(visitRow);
+    visitByPublicId.set(String(visit.id), visitRow);
+    const propertyVisits = visitRowsByProperty.get(property.id) ?? [];
+    propertyVisits.push(visitRow);
+    visitRowsByProperty.set(property.id, propertyVisits);
+    const deposits = (visit.formulario as Record<string, unknown> | undefined)
+      ?.depositos as Record<string, unknown> | undefined;
+    depositObservationRows.push({
+      id: `observacao-deposito:${visit.id}`,
+      prefeitura_id: municipalityId,
+      visita_id: String(visit.id),
+      categoria_deposito_versao_id: `categoria-deposito:${municipalityId}:mock`,
+      quantidades: deposits ?? {},
+      imovel_inspecionado: Boolean(
+        (visit.formulario as Record<string, unknown> | undefined)
+          ?.imovelInspecionado,
+      ),
+      criado_em: visit.createdAt,
+    });
+  }
+  const returnRows = seedAce.returns.flatMap((retorno) => {
+    const origin = (
+      visitRowsByProperty.get(String(retorno.imovelId)) ?? []
+    ).find((visit) => visit.ciclo_id === retorno.cicloId);
+    const user = usersById.get(String(retorno.aceId ?? ""));
+    if (!origin) return [];
+    return [
+      {
+        ...retorno,
+        id: String(retorno.id),
+        prefeitura_id: String(retorno.municipalityId),
+        visita_origem_id: String(origin.id),
+        imovel_id: String(retorno.imovelId),
+        responsavel_id: user ? `vinculo:${user.id}` : null,
+        data_prevista: retorno.dataPrevista ?? null,
+        motivo: retorno.motivo,
+        status: retorno.status,
+      },
+    ];
+  });
+  const productRows = database.api.estoque.map((product) => ({
+    ...product,
+    id: product.id,
+    prefeitura_id: product.municipalityId,
+    unidade_responsavel_id: product.unidadeId,
+    secretaria_id: product.secretariaId,
+    codigo: product.id,
+    nome: product.nome,
+    categoria: product.categoria,
+    unidade: product.unidade,
+    saldo: product.saldo,
+    estoque_minimo: product.minimo,
+    lote: product.lote,
+    validade: product.validade,
+  }));
+  const depositCategoryRows = municipalityIds.map((prefeituraId) => ({
+    id: `categoria-deposito:${prefeituraId}:mock`,
+    prefeitura_id: prefeituraId,
+    codigo: "DEPOSITOS_LI",
+    versao: 1,
+    categorias: ["A1", "A2", "B", "C", "D1", "D2", "E"],
+  }));
+  const controlCatalogRows = municipalityIds.flatMap((prefeituraId) =>
+    ["INSPECAO", "ELIMINACAO", "TRATAMENTO", "ORIENTACAO"].map((codigo) => ({
+      id: `acao-controle:${prefeituraId}:${codigo.toLowerCase()}`,
+      prefeitura_id: prefeituraId,
+      codigo,
+      nome: codigo,
+    })),
+  );
+  const stockLoadRows: Record<string, unknown>[] = [];
+  const controlActionRows: Record<string, unknown>[] = [];
+  const controlTargetRows: Record<string, unknown>[] = [];
+  const productApplicationRows: Record<string, unknown>[] = [];
+  const sampleRows: Record<string, unknown>[] = [];
+  const collectionContainerRows: Record<string, unknown>[] = [];
+  const sampleMovementRows: Record<string, unknown>[] = [];
+  for (const sample of database.api.amostras) {
+    const municipalityId = sample.municipalityId;
+    let visit = (visitRowsByProperty.get(sample.imovelId) ?? []).find(
+      (row) => row.prefeitura_id === municipalityId,
+    );
+    if (!visit) {
+      const collector = database.api.usuarios.find(
+        (user) =>
+          user.municipalityId === municipalityId &&
+          user.role === "AGENTE_CAMPO",
+      );
+      const property = propertyById.get(sample.imovelId);
+      const cycleId = currentCycleByMunicipality.get(municipalityId);
+      if (!collector || !property || !cycleId) continue;
+      const date = "2026-11-17";
+      const expeditionId = `expediente:${municipalityId}:${collector.id}:${date}`;
+      if (!expedienteRows.has(expeditionId))
+        expedienteRows.set(expeditionId, {
+          id: expeditionId,
+          prefeitura_id: municipalityId,
+          unidade_responsavel_id: collector.unidadeIds[0],
+          vinculo_usuario_id: `vinculo:${collector.id}`,
+          data_expediente: date,
+          estado_envio: "SINCRONIZADO",
+          checksum: null,
+          modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
+        });
+      const visitId = `visita-seed-amostra-${sample.id}`;
+      visit = {
+        id: visitId,
+        prefeitura_id: municipalityId,
+        municipalityId,
+        imovel_id: property.id,
+        imovelId: property.id,
+        ciclo_id: cycleId,
+        cicloId: cycleId,
+        expediente_id: expeditionId,
+        modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
+        autor_id: `vinculo:${collector.id}`,
+        digitador_id: `vinculo:${collector.id}`,
+        retorno_de_visita_id: null,
+        item_planejamento_id: null,
+        operation_uuid: `seed:amostra:${sample.id}`,
+        aceId: collector.id,
+        acesso: "REALIZADO",
+        dataAtividade: date,
+        data_visita: date,
+        formulario: {
+          atividade: "LI",
+          imovelInspecionado: true,
+          depositos: {},
+        },
+        status_conteudo: "VALIDADO",
+        estado_envio: "SINCRONIZADO",
+        checksum: null,
+        object_key: null,
+        statusConteudo: "CONCLUIDO",
+        status: "SINCRONIZADO",
+        createdAt: `${date}T08:00:00-03:00`,
+      };
+      visitRows.push(visit);
+      visitByPublicId.set(visitId, visit);
+      const propertyVisits = visitRowsByProperty.get(property.id) ?? [];
+      propertyVisits.push(visit);
+      visitRowsByProperty.set(property.id, propertyVisits);
+      depositObservationRows.push({
+        id: `observacao-deposito:${visitId}`,
+        prefeitura_id: municipalityId,
+        visita_id: visitId,
+        categoria_deposito_versao_id: `categoria-deposito:${municipalityId}:mock`,
+        quantidades: {},
+        imovel_inspecionado: true,
+        criado_em: `${date}T08:00:00-03:00`,
+      });
+    }
+    const containerId = `recipiente:${sample.id}`;
+    const sampleProperty = propertyById.get(sample.imovelId)!;
+    const sampleAce = String(visit.aceId ?? sampleProperty.assignedAceId ?? "");
+    const actionLinkId = String(visit.autor_id);
+    collectionContainerRows.push({
+      id: containerId,
+      prefeitura_id: municipalityId,
+      codigo: containerId,
+      tipo: "TUBITO",
+      estado: "UTILIZADO",
+    });
+    const collectorId = String(visit.autor_id);
+    sampleRows.push({
+      ...sample,
+      id: sample.id,
+      prefeitura_id: municipalityId,
+      visita_id: String(visit.id),
+      recipiente_id: containerId,
+      observacao_id: `observacao-deposito:${visit.id}`,
+      expediente_id: String(visit.expediente_id),
+      coletor_id: collectorId,
+      estado: sample.status,
+      numero_amostra: sample.id,
+      resultado: sample.resultado,
+    });
+    sampleMovementRows.push({
+      id: `movimento-amostra:${sample.id}:coleta`,
+      prefeitura_id: municipalityId,
+      amostra_id: sample.id,
+      estado: "COLETADA",
+      ocorrido_em: visit.createdAt,
+      responsavel_id: collectorId,
+      expediente_id: String(visit.expediente_id),
+      motivo: "Coleta registrada na visita demonstrativa.",
+    });
+    if (sample.status !== "PENDENTE")
+      sampleMovementRows.push({
+        id: `movimento-amostra:${sample.id}:recebimento`,
+        prefeitura_id: municipalityId,
+        amostra_id: sample.id,
+        estado: sample.status,
+        ocorrido_em: visit.createdAt,
+        responsavel_id: collectorId,
+        expediente_id: String(visit.expediente_id),
+        motivo: "Recebimento inicial do mock de laboratório.",
+      });
+  }
+  for (const product of productRows) {
+    const municipalityId = String(product.prefeitura_id);
+    stockLoadRows.push({
+      id: `carga-produto:${String(product.id)}`,
+      prefeitura_id: municipalityId,
+      produto_id: product.id,
+      unidade_responsavel_id: product.unidade_responsavel_id,
+      lote: product.lote,
+      quantidade_inicial: product.saldo,
+      saldo_atual: product.saldo,
+      validade: product.validade,
+      recebido_em: "2026-11-01",
+      origem: "MOCK",
+    });
+  }
+  for (const visit of visitRows) {
+    const municipalityId = String(visit.prefeitura_id);
+    const property = propertyById.get(String(visit.imovel_id));
+    const ace = String(visit.aceId ?? property?.assignedAceId ?? "");
+    const linkId = String(visit.autor_id);
+    const form = visit.formulario as Record<string, unknown> | undefined;
+    const depositos = form?.depositos as Record<string, unknown> | undefined;
+    const teveEliminacao = Number(form?.depositosEliminados ?? 0) > 0;
+    const teveTratamento =
+      Boolean(form?.imovelTratado) ||
+      Number(form?.larvicida1Quantidade ?? 0) > 0;
+    const actionCode = teveTratamento
+      ? "TRATAMENTO"
+      : teveEliminacao
+        ? "ELIMINACAO"
+        : "INSPECAO";
+    const actionId = `registro-acao:${String(visit.id)}`;
+    controlActionRows.push({
+      id: actionId,
+      prefeitura_id: municipalityId,
+      visita_id: visit.id,
+      catalogo_acao_id: `acao-controle:${municipalityId}:${actionCode.toLowerCase()}`,
+      responsavel_id: linkId,
+      codigo_acao: actionCode,
+      ocorreu_em: visit.createdAt,
+      detalhes: {
+        depositos,
+        depositosEliminados: form?.depositosEliminados,
+        imovelTratado: form?.imovelTratado,
+      },
+    });
+    controlTargetRows.push({
+      id: `alvo-controle:${String(visit.id)}`,
+      prefeitura_id: municipalityId,
+      registro_acao_id: actionId,
+      imovel_id: visit.imovel_id,
+      tipo_alvo: "IMOVEL",
+    });
+    for (const suffix of ["1", "2"]) {
+      const productName = String(form?.[`larvicida${suffix}Tipo`] ?? "");
+      const quantity = Number(form?.[`larvicida${suffix}Quantidade`] ?? 0);
+      if (!productName || quantity <= 0) continue;
+      const normalizedName = productName.toLocaleLowerCase("pt-BR");
+      const product = productRows.find(
+        (item) =>
+          item.prefeitura_id === municipalityId &&
+          String(item.nome).toLocaleLowerCase("pt-BR").includes(normalizedName),
+      );
+      if (product)
+        productApplicationRows.push({
+          id: `aplicacao-produto:${String(visit.id)}:${suffix}`,
+          prefeitura_id: municipalityId,
+          visita_id: visit.id,
+          produto_id: product.id,
+          responsavel_id: linkId,
+          quantidade: quantity,
+          depositos_tratados: Number(
+            form?.[`larvicida${suffix}Depositos`] ?? 0,
+          ),
+          aplicada_em: visit.createdAt,
+        });
+    }
+  }
+  const sanitationRows: Record<string, unknown>[] = database.sanitation.map(
+    (item) => {
+      const municipalityId = String(item.municipalityId);
+      const organization = database.organizations.find(
+        (entry) => entry.municipalityId === municipalityId,
+      );
+      const unit = organization?.unidades.find((entry) =>
+        entry.secretariaId.includes("saude"),
+      );
+      const user = database.api.usuarios.find(
+        (entry) => entry.municipalityId === municipalityId,
+      );
+      return {
+        ...item,
+        prefeitura_id: municipalityId,
+        unidade_responsavel_id: unit?.id,
+        autor_id: user ? `vinculo:${user.id}` : undefined,
+        tipo: item.tipo,
+      };
+    },
+  );
+
+  const allUsers = new Map(
+    database.api.usuarios.map((user) => [user.id, user]),
+  );
+  for (const [municipalityId, scopes] of Object.entries(database.userScopes)) {
+    for (const [userId, scope] of Object.entries(scopes)) {
+      if (allUsers.has(userId)) continue;
+      const normalizedId = userId.toLocaleLowerCase("pt-BR");
+      const role =
+        normalizedId.includes("admin") || userId === "u-1"
+          ? "ADMIN"
+          : normalizedId.includes("gestor") || userId === "u-2"
+            ? "GESTOR"
+            : normalizedId.includes("lab") || userId === "u-6"
+              ? "LABORATORISTA"
+              : normalizedId.includes("digitador") || userId === "u-7"
+                ? "DIGITADOR"
+                : normalizedId.includes("epi") || userId === "u-3"
+                  ? "EPIDEMIOLOGISTA"
+                  : normalizedId.includes("aps") || userId === "u-9"
+                    ? "PROFISSIONAL_APS"
+                    : "AGENTE_CAMPO";
+      allUsers.set(userId, {
+        id: userId,
+        municipalityId,
+        secretariaId: scope.secretariaIds[0] ?? "",
+        unidadeIds: scope.unidadeIds,
+        nome: `Usuário demonstrativo ${userId}`,
+        funcao: role,
+        name: `Usuário demonstrativo ${userId}`,
+        email: `${userId}@${municipalityId}.vigia.local`,
+        cpf: "",
+        role,
+        territory: "Escopo demonstrativo",
+        municipality: municipalityId,
+        mfa: true,
+        lastAccess: "Não informado",
+        lastSync: "Não informado",
+        operationalFunctions: [role],
+        status: "ATIVO",
       });
     }
   }
-
   const relational: RelationalSeed = {
     plataforma: municipalityIds.map((prefeituraId) => ({
       id: `plataforma-demo:${prefeituraId}`,
@@ -191,19 +607,20 @@ function relationalSeed(
         codigo: unidade.id,
       })),
     ),
-    usuario: database.api.usuarios.map((user) => ({
+    usuario: [...allUsers.values()].map((user) => ({
       id: user.id,
       prefeitura_id: user.municipalityId,
       nome: user.name,
       identidade_externa: user.email,
       ativo: user.status === "ATIVO",
     })),
-    vinculo_usuario: database.api.usuarios.map((user) => ({
+    vinculo_usuario: [...allUsers.values()].map((user) => ({
       id: `vinculo:${user.id}`,
       prefeitura_id: user.municipalityId,
       usuario_id: user.id,
       status: user.status,
       vinculo_institucional: user.funcao,
+      unidade_id: user.unidadeIds[0] ?? null,
     })),
     bairro: [...neighborhoods.values()] as RelationalSeed["bairro"],
     quarteirao: [...blocks.values()] as RelationalSeed["quarteirao"],
@@ -257,10 +674,53 @@ function relationalSeed(
       prefeitura_id: cycle.municipalityId,
       periodo_inicio: cycle.inicio,
       periodo_fim: cycle.fim,
+      nome: cycle.nome,
+      atividades: cycle.atividades,
+      status: cycle.status,
     })),
     planejamento: [...planningRows.values()] as RelationalSeed["planejamento"],
     atribuicao: [...assignmentRows.values()] as RelationalSeed["atribuicao"],
     item_planejamento: planningItemRows as RelationalSeed["item_planejamento"],
+    expediente: [...expedienteRows.values()] as RelationalSeed["expediente"],
+    visita: visitRows as RelationalSeed["visita"],
+    categoria_deposito_versao:
+      depositCategoryRows as RelationalSeed["categoria_deposito_versao"],
+    observacao_deposito:
+      depositObservationRows as RelationalSeed["observacao_deposito"],
+    pendencia_campo: returnRows as RelationalSeed["pendencia_campo"],
+    produto_insumo: productRows as RelationalSeed["produto_insumo"],
+    carga_produto: stockLoadRows as RelationalSeed["carga_produto"],
+    catalogo_acoes_controle:
+      controlCatalogRows as RelationalSeed["catalogo_acoes_controle"],
+    registro_acao_controle:
+      controlActionRows as RelationalSeed["registro_acao_controle"],
+    alvo_controle: controlTargetRows as RelationalSeed["alvo_controle"],
+    aplicacao_produto:
+      productApplicationRows as RelationalSeed["aplicacao_produto"],
+    recipiente_coleta:
+      collectionContainerRows as RelationalSeed["recipiente_coleta"],
+    amostra: sampleRows as RelationalSeed["amostra"],
+    movimento_amostra:
+      sampleMovementRows as RelationalSeed["movimento_amostra"],
+    ocorrencia: sanitationRows
+      .filter((row) => row.unidade_responsavel_id && row.autor_id)
+      .map((row) => ({
+        ...row,
+        id: String(row.id),
+        prefeitura_id: String(row.prefeitura_id),
+        unidade_responsavel_id: String(row.unidade_responsavel_id),
+        autor_id: String(row.autor_id),
+        status_atual: row.status,
+        origem_registro: "SANEAMENTO",
+        historico: [
+          {
+            status: row.status,
+            em: row.criadoEm ?? row.prazo,
+            por: row.autor_id,
+            observacao: row.observacoes,
+          },
+        ],
+      })) as RelationalSeed["ocorrencia"],
   };
   return relational;
 }

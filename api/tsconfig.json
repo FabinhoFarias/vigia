@@ -7,10 +7,16 @@
     "outDir": "dist",
     "strict": true,
     "esModuleInterop": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": ["index.ts", "server/**/*.ts", "backend/**/*.ts"],
+  "include": [
+    "index.ts",
+    "server/**/*.ts",
+    "backend/**/*.ts",
+    "database/prisma/**/*.ts"
+  ],
   "exclude": ["dist", "node_modules", "tests"]
 }
