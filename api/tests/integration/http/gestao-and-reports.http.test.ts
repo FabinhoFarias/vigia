@@ -237,7 +237,11 @@ describe("VIGIA+ API — segurança e contratos", () => {
         }),
       },
     );
-    assert.equal(actionResponse.status, 201);
+    assert.equal(
+      actionResponse.status,
+      201,
+      await actionResponse.clone().text(),
+    );
     const cycleUpdate = await request(
       `/v1/planejamento/ciclos/${cycleBody.data.id}`,
       {

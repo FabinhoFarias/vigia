@@ -1,0 +1,270 @@
+import { calculateCoverage } from "./calculate-coverage";
+import type { OperationalRecord } from "../../../core/domain/operational-record";
+import type { PropertyProjection } from "../../../core/domain/property-projection";
+
+export interface TerritoryActor {
+  municipalityId: string;
+  role?: string;
+  userId?: string;
+}
+export type TerritoryProperty = PropertyProjection;
+export interface TerritoryRecordView {
+  id: string;
+  municipalityId: string;
+  nome: string;
+  [key: string]: unknown;
+}
+export interface TerritoryReadModelPorts {
+  properties: {
+    list: {
+      execute(query: {
+        municipalityId: string;
+        assignedAceId?: string;
+      }): Promise<TerritoryProperty[]>;
+    };
+    get: {
+      execute(
+        id: string,
+        municipalityId: string,
+      ): Promise<TerritoryProperty | null>;
+    };
+  };
+  territories: readonly TerritoryRecordView[];
+}
+
+/** Projeções e filtros territoriais autorizados, independentes de HTTP. */
+export class TerritoryReadModels {
+  constructor(private readonly ports: TerritoryReadModelPorts) {}
+
+  prioritization(input: {
+    municipalityId: string;
+    territories: readonly TerritoryRecordView[];
+    properties: readonly TerritoryProperty[];
+    visits: readonly OperationalRecord[];
+  }) {
+    return input.territories.map((territory) => {
+      const properties = input.properties.filter(
+        (property) => property.neighborhood === territory.nome,
+      );
+      const propertyIds = new Set(properties.map((property) => property.id));
+      const visitedPropertyIds = new Set(
+        input.visits
+          .map((visit) => String(visit.imovelId ?? ""))
+          .filter((propertyId) => propertyIds.has(propertyId)),
+      );
+      const suspectedCases = Number(territory.suspectedCases ?? 0);
+      return {
+        id: territory.id,
+        municipalityId: input.municipalityId,
+        nome: territory.nome,
+        distrito: territory.zona === "Rural" ? "Área Rural" : "Área Urbana",
+        notificacoesRecentes: suspectedCases,
+        notificacoesAnteriores: Math.max(0, suspectedCases - 6),
+        focosInformados: Number(territory.vectorFoci ?? 0),
+        imoveisPendentes: Math.max(
+          0,
+          properties.length - visitedPropertyIds.size,
+        ),
+        imoveisTotal: properties.length,
+        origem: "MOCK_API",
+      };
+    });
+  }
+
+  async scopedProperties(
+    actor: TerritoryActor,
+    inScope: (resource: TerritoryProperty) => boolean,
+  ) {
+    const properties = await this.ports.properties.list.execute({
+      municipalityId: actor.municipalityId,
+      ...(actor.role === "AGENTE_CAMPO" && actor.userId
+        ? { assignedAceId: actor.userId }
+        : {}),
+    });
+    return properties.filter(
+      (property) =>
+        property.municipalityId === actor.municipalityId && inScope(property),
+    );
+  }
+
+  async scopedPropertyIds(
+    actor: TerritoryActor,
+    inScope: (resource: TerritoryProperty) => boolean,
+  ) {
+    return new Set(
+      (await this.scopedProperties(actor, inScope)).map(
+        (property) => property.id,
+      ),
+    );
+  }
+
+  async scopedTerritories(
+    actor: TerritoryActor,
+    inScope: (resource: TerritoryRecordView) => boolean,
+  ) {
+    const territories = this.ports.territories.filter(
+      (territory) =>
+        territory.municipalityId === actor.municipalityId && inScope(territory),
+    );
+    if (actor.role !== "AGENTE_CAMPO") return territories;
+    const neighborhoods = new Set(
+      (await this.scopedProperties(actor, () => true)).map(
+        (property) => property.neighborhood,
+      ),
+    );
+    return territories.filter((territory) => neighborhoods.has(territory.nome));
+  }
+
+  async propertyInScope(
+    propertyId: unknown,
+    actor: TerritoryActor,
+    inScope: (resource: TerritoryProperty) => boolean,
+  ) {
+    if (typeof propertyId !== "string" || !propertyId) return null;
+    const property = await this.ports.properties.get.execute(
+      propertyId,
+      actor.municipalityId,
+    );
+    if (
+      !property ||
+      property.municipalityId !== actor.municipalityId ||
+      !inScope(property)
+    )
+      return null;
+    if (
+      actor.role === "AGENTE_CAMPO" &&
+      property.assignedAceId !== actor.userId
+    )
+      return null;
+    return property;
+  }
+
+  coverage(input: {
+    municipalityId: string;
+    cycleId: string;
+    properties: readonly TerritoryProperty[];
+    assignedProperties: readonly TerritoryProperty[];
+    visitedPropertyIds: ReadonlySet<string>;
+  }) {
+    const assigned = calculateCoverage(
+      input.assignedProperties.map((property) => property.id),
+      input.visitedPropertyIds,
+    );
+    const municipal = calculateCoverage(
+      input.properties.map((property) => property.id),
+      input.visitedPropertyIds,
+    );
+    return {
+      municipalityId: input.municipalityId,
+      cicloId: input.cycleId,
+      atribuidos: assigned.total,
+      visitados: assigned.visited,
+      pendentes: assigned.pending,
+      percentual: assigned.percentage,
+      totalImoveisMunicipais: input.properties.length,
+      visitadosMunicipais: municipal.visited,
+      pendentesMunicipais: municipal.pending,
+      semAtribuicao: Math.max(0, input.properties.length - assigned.total),
+      percentualMunicipal: municipal.percentage,
+    };
+  }
+
+  blocks(input: {
+    municipalityId: string;
+    role?: string;
+    userId?: string;
+    properties: readonly TerritoryProperty[];
+    territories: readonly TerritoryRecordView[];
+    assignments: readonly Record<string, unknown>[];
+    visits: readonly OperationalRecord[];
+  }) {
+    return [
+      ...new Set(input.properties.map((property) => Number(property.block))),
+    ]
+      .filter(Number.isFinite)
+      .sort((left, right) => left - right)
+      .map((number) => {
+        const assignment = input.assignments.find(
+          (item) =>
+            String(item.quarteiraoId).endsWith(`-${number}`) &&
+            (input.role !== "AGENTE_CAMPO" || item.aceId === input.userId),
+        );
+        const property = input.properties.find(
+          (item) => Number(item.block) === number,
+        );
+        const territory = input.territories.find(
+          (item) => item.nome === property?.neighborhood,
+        );
+        const assignedProperties = input.properties.filter(
+          (item) =>
+            Number(item.block) === number &&
+            item.assignedAceId === assignment?.aceId,
+        );
+        const coverage = calculateCoverage(
+          assignedProperties.map((item) => item.id),
+          input.visits
+            .filter((visit) => visit.aceId === assignment?.aceId)
+            .map((visit) => String(visit.imovelId ?? "")),
+        );
+        return {
+          id: String(
+            assignment?.quarteiraoId ??
+              (input.municipalityId === "lagoa-de-itaenga"
+                ? `quarteirao-${number}`
+                : `${input.municipalityId}-quarteirao-${number}`),
+          ),
+          numero: number,
+          bairro: territory?.nome ?? String(property?.neighborhood ?? ""),
+          aceId: assignment?.aceId ?? null,
+          cicloId: assignment?.cicloId ?? null,
+          municipalityId: input.municipalityId,
+          secretariaId: property?.secretariaId ?? null,
+          unidadeId: property?.unidadeId ?? null,
+          imoveisTotal: coverage.total,
+          visitados: coverage.visited,
+          pendentes: coverage.pending,
+          cobertura: coverage.percentage,
+        };
+      });
+  }
+
+  projectProperty(
+    property: TerritoryProperty,
+    input: {
+      zone?: string;
+      visitsByCycle?: Record<string, unknown>;
+      latestVisit?: unknown;
+      demoCoordinates?: boolean;
+      semVisita?: boolean;
+    } = {},
+  ) {
+    const latitude = input.demoCoordinates ? -7.94 : property.latitude;
+    const longitude = input.demoCoordinates ? -35.29 : property.longitude;
+    return {
+      ...property,
+      numero: property.number,
+      tipo: property.type,
+      logradouro: property.street,
+      quarteirao: String(property.block),
+      codigoLocal: property.id,
+      imovelVersaoId: property.id,
+      territorioId: property.neighborhood,
+      ...(!input.demoCoordinates ? { territorioVersaoId: "mock-v1" } : {}),
+      situacaoCadastral: "ATIVO",
+      ...(input.zone !== undefined
+        ? { zona: input.zone === "Rural" ? "RURAL" : "URBANA" }
+        : { zona: "URBANA" }),
+      lado: "NORTE",
+      sequenciaPercurso: Number(property.number),
+      coordenadas: {
+        latitude,
+        longitude,
+        origem: input.demoCoordinates ? "CADASTRO_DEMO" : "CADASTRO",
+      },
+      pontoMapa: input.demoCoordinates ? { x: 0, y: 0 } : property.pontoMapa,
+      visitasPorCiclo: input.visitsByCycle ?? {},
+      ...(input.semVisita !== undefined ? { semVisita: input.semVisita } : {}),
+      ultimaVisita: input.latestVisit ?? null,
+    };
+  }
+}

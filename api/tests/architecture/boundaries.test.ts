@@ -71,11 +71,41 @@ test("os caminhos legados foram removidos", async () => {
     ["backend"],
     ["database", "mock", "repositories"],
     ["modules", "gestao", "route-context.ts"],
+    ["modules", "gestao", "application", "transaction-port.ts"],
   ]) {
     await assert.rejects(readdir(path.join(root, ...parts)), {
       code: "ENOENT",
     });
   }
+});
+
+test("adapters HTTP não contêm acesso a repositórios ou banco", async () => {
+  const root = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "../..",
+  );
+  const moduleRoots = [
+    "territorios",
+    "campo",
+    "laboratorio",
+    "estoque",
+    "gestao",
+  ].map((name) => path.join(root, "modules", name, "adapters/http"));
+  const files = (await Promise.all(moduleRoots.map(sourceFiles))).flat();
+  const violations: string[] = [];
+  const importPattern =
+    /(?:from\s*|import\s*\(?\s*|require\s*\(\s*)["']([^"']+)["']/g;
+  for (const file of files) {
+    const source = await readFile(file, "utf8");
+    for (const match of source.matchAll(importPattern)) {
+      const dependency = match[1] ?? "";
+      if (/(?:database\/mock|adapters\/mock|Repository)/.test(dependency))
+        violations.push(`${path.relative(root, file)}: ${dependency}`);
+    }
+    if (/new\s+\w*Repository\s*\(/.test(source))
+      violations.push(`${path.relative(root, file)}: instancia repositório`);
+  }
+  assert.deepEqual(violations, []);
 });
 
 test("stores operacionais legados não existem nem são importados", async () => {
@@ -113,7 +143,9 @@ test("app.ts é composition root e handlers HTTP vivem nas fatias verticais", as
   assert.doesNotMatch(appSource, /app\.(?:get|post|patch|put|delete)\(/);
 
   const routeFiles = [
-    "modules/territorios/adapters/http/routes.ts",
+    "modules/territorios/adapters/http/territories.routes.ts",
+    "modules/territorios/adapters/http/properties.routes.ts",
+    "modules/territorios/adapters/http/location-events.routes.ts",
     "modules/campo/adapters/http/routes.ts",
     "modules/laboratorio/adapters/http/routes.ts",
     "modules/estoque/adapters/http/routes.ts",

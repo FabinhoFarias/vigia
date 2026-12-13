@@ -1,6 +1,6 @@
 # Arquitetura da API
 
-**Revisão:** 13/12/2026
+**Revisão:** 14/12/2026
 
 ## Fluxo de uma requisição
 
@@ -49,8 +49,14 @@ repositórios e serviços em memória, e injeta cada dependência nos casos de u
 existentes e também cria um grafo novo em cada chamada.
 
 `buildApp(dependencies)` cria a aplicação Fastify; `createApi(dependencies)`
-monta os handlers Express legados hospedados pelo bridge. `createApiWithPlugins`
-é assíncrona porque conclui a composição Fastify. Para trocar o mock pelo
+monta os handlers Express legados hospedados pelo bridge.
+`composeHybridApiDependencies`, em `hosts/hybrid-composition.ts`, reúne plugins,
+overrides e drivers, valida as portas obrigatórias e seleciona os drivers por
+módulo. `api-plugin.ts` e os hosts completos são fachadas compatíveis que
+delegam a essa composição; os hosts standalone também usam o mesmo seletor.
+`api-dependencies.ts` fornece o grafo mock isolado, enquanto
+`http-services.ts` adapta casos de uso e read models às rotas sem instanciar
+repositórios. Para trocar o mock pelo
 banco, outra composição implementa as mesmas portas de saída, cria os mesmos
 casos de uso e entrega `ApiUseCases` ao transporte. As rotas não importam Prisma
 nem conhecem os adapters.
@@ -63,6 +69,12 @@ paginação, erro e correlação. Cada fachada recebe seus overrides e registra
 as rotas pela própria fatia. A configuração mock continua sendo instanciada em
 `hosts/api-dependencies.ts` e os helpers HTTP derivados permanecem em
 `hosts/http-services.ts` durante a migração gradual dos contratos de rota.
+
+As rotas de Territórios são registradas pela fachada pública do módulo e ficam
+separadas por sub-recurso em `territories.routes.ts`, `properties.routes.ts` e
+`location-events.routes.ts`. `routes.ts` mantém um agregador compatível. Os
+registradores preservam serviços tipados, schemas, middlewares e caminhos HTTP;
+consultas e projeções continuam nos read models da aplicação.
 
 ### Composição híbrida por módulo
 
@@ -104,6 +116,16 @@ relacional. Os demais domínios ainda usam stores mockados próprios e não fora
 migrados para esse banco em memória. A integração não grava em disco e não
 substitui um banco real.
 
+`TransactionPort` é definido uma única vez em `core/application/` e usado pelos
+adapters relacionais experimentais. A antiga cópia de Gestão foi removida.
+
+Os helpers HTTP de Campo e Territórios convertem os dados da requisição e
+delegam filtros, índices de leitura, cobertura territorial, cálculo de
+quarteirões e projeção de imóveis a read models em `application/`. Os relatórios
+diário, semanal, por ciclo e históricos do ACE delegam validação dos filtros,
+autorização por escopo e montagem dos DTOs a `ReportQueryService`; as rotas
+apenas extraem parâmetros, chamam o serviço e serializam seu resultado.
+
 ## Regras de dependência verificadas
 
 - `domain`, `application` e `server` não importam `database/mock` nem
@@ -142,10 +164,17 @@ npm test
 Os runners limitam `node --test` a no máximo dois arquivos concorrentes. A
 suíte HTTP principal usa `Fastify.inject()` em vez de abrir uma porta local,
 inclusive em ambiente de sandbox sem permissão de socket.
-Os testes HTTP foram separados em `auth-and-security.http.test.ts`,
-`campo-and-sync.http.test.ts`, `gestao-and-reports.http.test.ts` e
-`estoque-and-laboratorio.http.test.ts`. Cada arquivo cria a aplicação uma vez
-em `before`; os casos de escrita continuam isolados por cenário/composição.
+Os testes HTTP de autenticação foram divididos em
+`auth-and-rbac.http.test.ts` e `tenant-and-entitlements.http.test.ts`, sem
+remover casos da suíte anterior. Os demais arquivos continuam focados em
+campo/sincronização, gestão/relatórios e estoque/laboratório. Cada teste de
+escopo mantém sua composição isolada.
+
+`incremental-integration.http.test.ts` exercita via `inject` três
+substituições graduais: Campo customizado com os outros módulos mockados;
+Campo e Estoque customizados com amostra entregue ao Laboratório mockado por
+evento; e oferta Só Campo, com Estoque e Laboratório bloqueados por licença.
+Esses adapters são doubles de integração, não drivers persistentes de produção.
 
 Os testes da API estão organizados em `api/tests/architecture`,
 `api/tests/unit/domain`, `api/tests/unit/application` e
@@ -173,8 +202,5 @@ As fatias verticais não importam código umas das outras, inclusive por suas
 fachadas públicas. Essa fronteira está coberta por uma fitness function que
 resolve os imports relativos e falha diante de qualquer dependência cruzada.
 O contrato do contexto HTTP não carrega repositórios nem casos de uso de
-domínio. A composição ainda mantém helpers HTTP derivados compartilhados em
-`hosts/http-services.ts`; a extração desses helpers para contratos locais de
-cada fatia pode ser feita sem reintroduzir imports cruzados. Os relatórios
-diário, semanal, por ciclo e de histórico do ACE calculam suas projeções em
-`modules/gestao/application/`.
+domínio. `hosts/http-services.ts` é a única fábrica compartilhada que conecta
+identidade, rotas e read models das fachadas; ela não instancia repositórios.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
 import {
+  composeHybridApiDependencies,
   composeHybridDependencies,
   ModuleDriverConfigurationError,
 } from "../../../hosts/hybrid-composition";
@@ -10,6 +11,8 @@ import { InMemoryDomainEventBus } from "../../../core/adapters/mock/in-memory-do
 import { EventPublishingStockDeductionAdapter } from "../../../modules/campo/adapters/mock/event-publishing-stock-deduction-adapter";
 import { aggregateVisitData } from "../../../modules/gestao/application/aggregate-report-data";
 import { calculateCoverage } from "../../../modules/territorios/application/calculate-coverage";
+import { createCampoModuleDriver } from "../../../hosts/campo-module-driver";
+import type { CampoModuleOverrides } from "../../../modules/campo";
 
 const emptyUseCases = {
   properties: {},
@@ -108,6 +111,122 @@ test("modo real sem driver é recusado e não aceita drivers duplicados", () => 
       ),
     /mais de um driver registrado para o mesmo módulo/,
   );
+});
+
+test("driver não pode substituir portas de outro módulo", () => {
+  assert.throws(
+    () =>
+      composeHybridDependencies(
+        emptyUseCases,
+        [
+          {
+            module: "CAMPO",
+            createDependencies: () =>
+              ({
+                aceOperations: emptyAceOperations,
+                inventoryOperations: {},
+              }) as never,
+          },
+        ],
+        {
+          territorios: "mock",
+          campo: "real",
+          estoque: "mock",
+          laboratorio: "mock",
+          gestao: "mock",
+        },
+      ),
+    /porta que não pertence ao próprio módulo/,
+  );
+});
+
+test("composition root applies plugins, overrides, then real module drivers", () => {
+  const pluginOperations = { source: "plugin" };
+  const overrideOperations = { source: "override" };
+  const driverOperations = { source: "driver" };
+  const modes = {
+    territorios: "mock",
+    campo: "real",
+    estoque: "mock",
+    laboratorio: "mock",
+    gestao: "mock",
+  } as const;
+  const result = composeHybridApiDependencies(
+    [
+      {
+        name: "base",
+        createDependencies: () =>
+          ({ ...emptyUseCases, aceOperations: pluginOperations }) as never,
+      },
+    ],
+    { aceOperations: overrideOperations } as never,
+    [
+      {
+        module: "CAMPO",
+        createDependencies: () =>
+          ({ aceOperations: driverOperations }) as never,
+      },
+    ],
+    modes,
+  );
+
+  assert.equal(result.aceOperations, driverOperations);
+});
+
+test("composition root rejects plugins that omit required application ports", () => {
+  assert.throws(
+    () =>
+      composeHybridApiDependencies([
+        { name: "incomplete", createDependencies: () => ({}) },
+      ]),
+    /dependências obrigatórias/,
+  );
+});
+
+test("driver registrado em modo mock não é instanciado nem substitui o mock", () => {
+  let created = false;
+  const dependencies = composeHybridDependencies(
+    emptyUseCases,
+    [
+      {
+        module: "CAMPO",
+        createDependencies: () => {
+          created = true;
+          return { aceOperations: {} } as never;
+        },
+      },
+    ],
+    {
+      territorios: "mock",
+      campo: "mock",
+      estoque: "mock",
+      laboratorio: "mock",
+      gestao: "mock",
+    },
+  );
+  assert.equal(created, false);
+  assert.equal(dependencies.aceOperations, emptyUseCases.aceOperations);
+});
+
+test("contrato CampoModuleOverrides é adaptado para a porta de aplicação do host", () => {
+  const visitWriter = {
+    create: async () => ({ created: true, visitId: "v1" }),
+  };
+  const aceOperationsRepository = {};
+  const stockDeductionPort = { registrarDose: () => undefined };
+  const overrides: CampoModuleOverrides = {
+    visitWriter,
+    aceOperationsRepository: aceOperationsRepository as never,
+    stockDeductionPort,
+  };
+  const aceOperations = { ...emptyAceOperations, source: "campo-real" };
+  const driver = createCampoModuleDriver(overrides, (received) => {
+    assert.equal(received, overrides);
+    return aceOperations as never;
+  });
+
+  assert.equal(driver.module, "CAMPO");
+  assert.deepEqual(driver.createDependencies(), { aceOperations });
 });
 
 test("Campo encaminha abatimento por porta e publica evento com UUID idempotente", async () => {

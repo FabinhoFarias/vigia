@@ -1,19 +1,17 @@
 import type { ApiUseCases } from "../modules/gestao/application/api-use-cases";
-import { composeApiDependencies, type ApiPlugin } from "./api-plugin";
+import type { ApiPlugin } from "./api-plugin";
+import { composeHybridApiDependencies } from "./hybrid-composition";
 import { mockApiPlugin } from "./api-dependencies";
 import { buildApp } from "../server/fastify-app";
 import { platformModuleCodes } from "../core/domain/module-entitlement";
-import {
-  composeHybridDependencies,
-  type ModuleDriver,
-} from "./hybrid-composition";
+import type { ModuleDriver } from "./hybrid-composition";
 import { readModuleDriverModes } from "../server/module-driver-config";
 
 export function createFullPlatformDependencies(
   plugins: readonly ApiPlugin[] = [mockApiPlugin],
   overrides: Partial<ApiUseCases> = {},
 ) {
-  return composeApiDependencies(plugins, overrides);
+  return composeHybridApiDependencies(plugins, overrides);
 }
 
 export function buildFullPlatformHost(
@@ -21,12 +19,9 @@ export function buildFullPlatformHost(
   moduleDrivers: readonly ModuleDriver[] = [],
 ) {
   const modes = readModuleDriverModes();
-  const mockDependencies = createFullPlatformDependencies(
+  const dependencies = composeHybridApiDependencies(
     [mockApiPlugin],
     overrides,
-  );
-  const dependencies = composeHybridDependencies(
-    mockDependencies,
     moduleDrivers,
     modes,
   );
@@ -43,9 +38,14 @@ export function buildHostWithPlugins(
   moduleDrivers: readonly ModuleDriver[] = [],
 ) {
   const modes = readModuleDriverModes();
-  const dependencies = createFullPlatformDependencies(plugins, overrides);
-  return buildApp(
-    composeHybridDependencies(dependencies, moduleDrivers, modes),
-    { enabledModules: platformModuleCodes, moduleModes: modes },
+  const dependencies = composeHybridApiDependencies(
+    plugins,
+    overrides,
+    moduleDrivers,
+    modes,
   );
+  return buildApp(dependencies, {
+    enabledModules: platformModuleCodes,
+    moduleModes: modes,
+  });
 }

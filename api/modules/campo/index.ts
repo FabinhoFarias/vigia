@@ -1,6 +1,9 @@
 import type { ApiRouteServices } from "../../http-contracts";
 import type { ModuleHttpRegistrationContext } from "../../core/adapters/http/module-http-context";
 import { registerRoutes } from "./adapters/http/routes";
+import type { AceOperationsRepository } from "./application/ace-operations-repository";
+import type { StockDeductionPort } from "./application/stock-deduction-port";
+import type { VisitWriter } from "./application/visit-writer";
 
 export const campoModule = {
   codigo: "CAMPO",
@@ -9,6 +12,13 @@ export const campoModule = {
 
 export interface CampoOverrides {
   services: ApiRouteServices;
+}
+
+/** Entradas tipadas para conectar o adapter real de Campo na Fase 2. */
+export interface CampoModuleOverrides {
+  visitWriter: VisitWriter;
+  aceOperationsRepository: AceOperationsRepository;
+  stockDeductionPort: StockDeductionPort;
 }
 
 export function registerCampoModule(

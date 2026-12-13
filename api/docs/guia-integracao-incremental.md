@@ -1,6 +1,6 @@
 # Guia de integração incremental por módulo
 
-**Revisão:** 13/12/2026  
+**Revisão:** 14/12/2026
 **Objetivo:** trocar adapters mockados por serviços reais em uma frente de cada
 vez, preservando as demais.
 
@@ -19,9 +19,18 @@ MODULE_MODE_GESTAO=mock
 `mock` é o padrão seguro. `real` só é aceito quando um `ModuleDriver` daquele
 módulo estiver registrado no host; caso contrário, a API falha na composição.
 O endpoint `/health` mostra o modo efetivo configurado para as cinco frentes.
-O host monta cada frente pelas fachadas públicas exportadas nos `index.ts` dos
-módulos; detalhes de adapter não devem ser importados pelo servidor ou por
-outro módulo.
+`hosts/hybrid-composition.ts` é a composição única de plugins, overrides e
+drivers. `api-plugin.ts` e `full-platform.ts` mantêm fachadas compatíveis; os
+hosts standalone usam o mesmo seletor de drivers. `api-dependencies.ts` limita-se
+a fornecer as dependências mock e `http-services.ts` transforma serviços em
+helpers de rota sem instanciar repositórios. O host monta cada frente pelas
+fachadas públicas exportadas nos `index.ts` dos módulos; detalhes de adapter não
+devem ser importados pelo servidor ou por outro módulo.
+
+Em Territórios, `territories.routes.ts`, `properties.routes.ts` e
+`location-events.routes.ts` registram os endpoints por sub-recurso. A fachada
+`modules/territorios/index.ts` registra os três mantendo paths, schemas e
+middlewares existentes. Cálculos e projeções usam read models da aplicação.
 
 ## Sequência recomendada
 
@@ -73,12 +82,52 @@ compatibilidade. O modo `real` é um seletor de composição; ele não cria por 
 só adapter, conexão ou migração de banco.
 
 Os registradores públicos ficam nos `index.ts` das frentes. O host reúne
-os helpers HTTP em `hosts/http-services.ts`. Para plugar somente Campo,
-registre um driver `CAMPO` que forneça `aceOperations` ao chamar
+os helpers de adaptação HTTP em `hosts/http-services.ts`; cálculos e projeções
+de relatório e território ficam nos serviços de aplicação. Para plugar somente
+Campo, registre um driver `CAMPO` que forneça `aceOperations` ao chamar
 `buildFullPlatformHost` e configure `MODULE_MODE_CAMPO=real`.
+
+### Ponto de plugue de Campo (Fase 2)
+
+`modules/campo/index.ts` exporta `CampoModuleOverrides`, com as portas
+`visitWriter`, `aceOperationsRepository` e `stockDeductionPort`. O host oferece
+`createCampoModuleDriver(overrides, createAceOperations)` em
+`hosts/campo-module-driver.ts`. A fábrica recebe essas portas e compõe o
+serviço de aplicação que implementa `ApiUseCases["aceOperations"]`; o driver
+entrega ao host apenas essa porta da aplicação.
+
+```ts
+const campoOverrides: CampoModuleOverrides = {
+  visitWriter: prismaVisitWriter,
+  aceOperationsRepository: prismaAceOperationsRepository,
+  stockDeductionPort,
+};
+
+const campoDriver = createCampoModuleDriver(campoOverrides, (ports) =>
+  createCampoOperations(ports),
+);
+
+const app = buildFullPlatformHost({}, [campoDriver]);
+```
+
+Configure `MODULE_MODE_CAMPO=real` e mantenha as outras flags em `mock`.
+`createCampoOperations` representa o adaptador de composição da implementação
+real: converte as três portas no contrato já consumido pelas rotas. O driver de
+Campo não deve fornecer portas de Estoque, Laboratório, Territórios ou Gestão.
+`incremental-integration.http.test.ts` cobre Campo real com os demais módulos
+mockados e Campo + Estoque reais com Territórios, Laboratório e Gestão mockados.
 As outras quatro frentes conservam as portas fornecidas pela composição
 mock. O contrato HTTP compartilhado e as dependências entre fachadas
-ainda precisam ser reduzidos para que cada registrador seja autossuficiente.
+são compostos pelo host comum; módulos continuam proibidos de importar código
+uns dos outros e recebem contratos por injeção.
+
+Os exemplos executáveis estão em
+`tests/integration/http/incremental-integration.http.test.ts`. Eles mostram
+como substituir as portas de Campo e Estoque, observar a deduplicação por
+`operationUuid`, entregar uma coleta ao Laboratório pelo `DomainEventBus` e
+recusar chamadas às frentes desabilitadas com `MODULE_NOT_LICENSED`. Os drivers
+usados pelo teste simulam adapters substituíveis e não representam uma conexão
+persistente de produção.
 
 ## Verificação local
 

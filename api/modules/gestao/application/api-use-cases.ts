@@ -64,6 +64,15 @@ export interface ListManagementPropertiesPort {
     municipalityId: string;
   }): Promise<ReportProperty[]>;
 }
+export interface ManagementPropertyReader {
+  get: GetManagementPropertyPort;
+  list: {
+    execute(query: {
+      municipalityId: string;
+      assignedAceId?: string;
+    }): Promise<Array<ReportProperty & Record<string, unknown>>>;
+  };
+}
 
 /** Casos de uso disponibilizados à borda HTTP da aplicação. */
 export interface ApiUseCases {

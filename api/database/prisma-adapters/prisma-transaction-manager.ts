@@ -1,4 +1,4 @@
-import type { TransactionPort } from "../../modules/gestao/application/transaction-port";
+import type { TransactionPort } from "../../core/application/transaction-port";
 import {
   withPrismaTenant,
   withPrismaTransaction,

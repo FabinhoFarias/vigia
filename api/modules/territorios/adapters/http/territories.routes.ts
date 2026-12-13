@@ -1,0 +1,388 @@
+import type { Express } from "express";
+import type { z } from "zod";
+import type { ApiRouteServices } from "../../../../http-contracts";
+
+export function registerTerritoriesRoutes(
+  app: Express,
+  context: ApiRouteServices,
+) {
+  const {
+    municipalCatalog,
+    aceOperations,
+    propertyQueries,
+    catalogData,
+    resourceInScope,
+    userInScope,
+    operationalSnapshot,
+    getScopedProperties,
+    scopedTerritories,
+    municipalityName,
+    defaultCycleId,
+    territoryBlocks,
+    territoryCoverage,
+    territoryPrioritization,
+    cycleBelongsToMunicipality,
+    requirePermission,
+    validateBody,
+    assignmentBodySchema,
+  } = context;
+
+  app.get(
+    "/v1/:municipalityId/territorios",
+    requirePermission("territory:read"),
+    async (request, response) =>
+      response.json({
+        data: (await scopedTerritories(request)).map((territory) => ({
+          ...territory,
+          name: territory.nome,
+          city: municipalityName(request.user!.municipalityId),
+          district: territory.zona === "Rural" ? "Área Rural" : "Área Urbana",
+          density: territory.population ? territory.population : 0,
+        })),
+      }),
+  );
+
+  app.get(
+    "/v1/:municipalityId/quarteiroes",
+    requirePermission("territory:read"),
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      const [properties, territories] = await Promise.all([
+        getScopedProperties(request),
+        scopedTerritories(request),
+      ]);
+      const cicloId = request.query.cicloId
+        ? String(request.query.cicloId)
+        : undefined;
+      if (cicloId && !cycleBelongsToMunicipality(cicloId, municipalityId))
+        return response.status(404).json({ error: "Ciclo não encontrado" });
+      const snapshot = await operationalSnapshot(
+        municipalityId,
+        cicloId,
+        request,
+      );
+      const blocks = territoryBlocks(request, {
+        municipalityId,
+        role: request.user?.role,
+        userId: request.user?.id,
+        properties,
+        territories,
+        assignments: aceOperations.assignments(undefined, municipalityId),
+        visits: snapshot.visits,
+      });
+      return response.json({ data: blocks });
+    },
+  );
+
+  app.get(
+    "/v1/:municipalityId/atribuicoes",
+    requirePermission("territory:read"),
+    (request, response) =>
+      response.json({
+        data: aceOperations
+          .assignments(
+            request.query.aceId ? String(request.query.aceId) : undefined,
+            request.user!.municipalityId,
+          )
+          .filter((assignment) => {
+            const block = Number(
+              String(assignment.quarteiraoId).match(/(\d+)$/)?.[1],
+            );
+            const unitId = municipalCatalog.unitScopeForTerritory(
+              request.user!.municipalityId,
+              block > 30 ? "Rural" : "Urbana",
+            );
+            return Boolean(
+              unitId &&
+                (request.user?.role !== "AGENTE_CAMPO" ||
+                  assignment.aceId === request.user.id) &&
+                resourceInScope(request, {
+                  secretariaId: municipalCatalog.secretaryForUnit(unitId),
+                  unidadeId: unitId,
+                }),
+            );
+          }),
+      }),
+  );
+
+  app.post(
+    "/v1/:municipalityId/atribuicoes",
+    requirePermission("territory:manage"),
+    validateBody(assignmentBodySchema, "Atribuição inválida."),
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      const input = request.body as z.infer<typeof assignmentBodySchema>;
+      const blockMatch = input.quarteiraoId.match(
+        /^(?:(.+)-)?quarteirao-(\d+)$/,
+      );
+      const blockNumber = Number(blockMatch?.[2]);
+      const scopedBlockId =
+        municipalityId === "lagoa-de-itaenga"
+          ? `quarteirao-${blockNumber}`
+          : `${municipalityId}-quarteirao-${blockNumber}`;
+      const scopedProperties = (
+        await propertyQueries.list.execute({ municipalityId })
+      ).filter((property) => resourceInScope(request, property));
+      const blockExists = scopedProperties.some(
+        (property) => property.block === blockNumber,
+      );
+      if (
+        !blockMatch ||
+        !Number.isInteger(blockNumber) ||
+        blockNumber < 1 ||
+        !blockExists ||
+        (input.quarteiraoId !== scopedBlockId &&
+          !aceOperations
+            .assignments(undefined, municipalityId)
+            .some((item) => item.quarteiraoId === input.quarteiraoId)) ||
+        !cycleBelongsToMunicipality(input.cicloId, municipalityId)
+      )
+        return response
+          .status(404)
+          .json({ error: "Território ou ciclo não encontrado" });
+      if (
+        input.aceId !== null &&
+        !catalogData.usuarios.some(
+          (user) =>
+            user.id === input.aceId &&
+            user.funcao === "CAMPO" &&
+            userInScope(request, user) &&
+            user.unidadeIds?.includes(
+              municipalCatalog.unitScopeForTerritory(
+                municipalityId,
+                blockNumber > 30 ? "Rural" : "Urbana",
+              ) ?? "",
+            ),
+        )
+      )
+        return response.status(404).json({ error: "ACE não encontrado" });
+      return response.status(201).json({
+        data: await aceOperations.upsertAssignment(input, municipalityId),
+      });
+    },
+  );
+
+  app.get(
+    "/v1/:municipalityId/cobertura",
+    requirePermission("reports:read"),
+    async (request, response) => {
+      const cicloId = request.query.cicloId
+        ? String(request.query.cicloId)
+        : undefined;
+      if (
+        cicloId &&
+        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+      )
+        return response.status(404).json({ error: "Ciclo não encontrado" });
+      const snapshot = await operationalSnapshot(
+        request.user!.municipalityId,
+        cicloId,
+        request,
+      );
+      const coverage = territoryCoverage({
+        municipalityId: request.user!.municipalityId,
+        cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+        properties: snapshot.properties,
+        assignedProperties: snapshot.assignedProperties,
+        visitedPropertyIds: snapshot.visitedPropertyIds,
+      });
+      return response.json({
+        data: coverage,
+      });
+    },
+  );
+
+  app.get(
+    "/v1/:municipalityId/cobertura/aces",
+    requirePermission("reports:read"),
+    async (request, response) => {
+      const cicloId = request.query.cicloId
+        ? String(request.query.cicloId)
+        : undefined;
+      if (
+        cicloId &&
+        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+      )
+        return response.status(404).json({ error: "Ciclo não encontrado" });
+      const snapshot = await operationalSnapshot(
+        request.user!.municipalityId,
+        cicloId,
+        request,
+      );
+      return response.json({
+        data: catalogData.usuarios
+          .filter((user) => userInScope(request, user))
+          .map((user) => {
+            const assigned = snapshot.assignedProperties.filter(
+              (property) => property.assignedAceId === user.id,
+            );
+            const coverage = territoryCoverage({
+              municipalityId: request.user!.municipalityId,
+              cycleId: snapshot.cicloId,
+              properties: assigned,
+              assignedProperties: assigned,
+              visitedPropertyIds: new Set(
+                snapshot.visits
+                  .filter((visit) => visit.aceId === user.id)
+                  .map((visit) => String(visit.imovelId)),
+              ),
+            });
+            return {
+              ...user,
+              atribuidos: coverage.atribuidos,
+              visitados: coverage.visitados,
+              pendentes: coverage.pendentes,
+              cobertura: coverage.percentual,
+            };
+          }),
+      });
+    },
+  );
+
+  app.get(
+    "/v1/:municipalityId/cobertura/territorios",
+    requirePermission("reports:read"),
+    async (request, response) => {
+      const cicloId = request.query.cicloId
+        ? String(request.query.cicloId)
+        : undefined;
+      if (
+        cicloId &&
+        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+      )
+        return response.status(404).json({ error: "Ciclo não encontrado" });
+      const snapshot = await operationalSnapshot(
+        request.user!.municipalityId,
+        cicloId,
+        request,
+      );
+      return response.json({
+        data: (await scopedTerritories(request)).map((territory) => {
+          const territoryProperties = snapshot.assignedProperties.filter(
+            (property) => property.neighborhood === territory.nome,
+          );
+          const coverage = territoryCoverage({
+            municipalityId: request.user!.municipalityId,
+            cycleId: snapshot.cicloId,
+            properties: territoryProperties,
+            assignedProperties: territoryProperties,
+            visitedPropertyIds: snapshot.visitedPropertyIds,
+          });
+          return {
+            ...territory,
+            atribuidos: coverage.atribuidos,
+            visitados: coverage.visitados,
+            pendentes: coverage.pendentes,
+            cobertura: coverage.percentual,
+          };
+        }),
+      });
+    },
+  );
+
+  app.get(
+    "/v1/:municipalityId/ingestao",
+    requirePermission("territory:manage"),
+    async (request, response) =>
+      response.json({
+        data: {
+          municipalityId: request.user!.municipalityId,
+          municipalityName: municipalityName(request.user!.municipalityId),
+          sources: ["e-SUS PEC", "SINAN", "SIM"],
+          territories: (await scopedTerritories(request)).map((territory) => ({
+            id: territory.id,
+            name: territory.nome,
+          })),
+          status: "PRONTO",
+          origem: "MOCK_API",
+        },
+      }),
+  );
+
+  app.get(
+    "/v1/:municipalityId/priorizacao",
+    requirePermission("prioritization:read"),
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      const territories = await scopedTerritories(request);
+      const properties = await getScopedProperties(request);
+      const snapshot = await operationalSnapshot(
+        municipalityId,
+        undefined,
+        request,
+      );
+      const data = territoryPrioritization({
+        municipalityId,
+        territories,
+        properties,
+        visits: snapshot.visits,
+      });
+      return response.json({ data, municipalityId });
+    },
+  );
+
+  app.get(
+    "/v1/:municipalityId/diagnostico",
+    requirePermission("diagnosis:read"),
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      const territories = await scopedTerritories(request);
+      const data = territories.map((territory) => ({
+        id: territory.id,
+        name: territory.nome,
+        district: territory.zona === "Rural" ? "Área Rural" : "Área Urbana",
+        city: municipalityName(municipalityId),
+        population: Number(territory.population ?? 0),
+        suspectedCases: Number(territory.suspectedCases ?? 0),
+        ratePer100k: Number(territory.ratePer100k ?? 0),
+        risk: territory.risk,
+        density: Number(territory.population ?? 0),
+        vectorFoci: Number(territory.vectorFoci ?? 0),
+        apsVisits: Number(territory.apsVisits ?? 0),
+        apsCases: Number(territory.apsCases ?? 0),
+        trigger: Boolean(territory.trigger),
+      }));
+      return response.json({
+        data: {
+          municipalityId,
+          municipality: {
+            name: municipalityName(municipalityId),
+            state: "PE",
+          },
+          territories: data,
+          weeklySeries: {
+            labels: territories.length
+              ? [
+                  "SE 31",
+                  "SE 32",
+                  "SE 33",
+                  "SE 34",
+                  "SE 35",
+                  "SE 36",
+                  "SE 37",
+                  "SE 38",
+                  "SE 39",
+                  "SE 40",
+                  "SE 41",
+                  "SE 42",
+                ]
+              : [],
+            aps: territories.length
+              ? [27, 29, 34, 31, 40, 47, 61, 70, 76, 89, 92, 104]
+              : [],
+            sinan: territories.length
+              ? [18, 20, 21, 24, 25, 30, 36, 43, 48, 57, 63, 72]
+              : [],
+          },
+          metrics: {
+            antecedenciaMediaDias: territories.length ? 18 : 0,
+            atendimentosFebris7Dias: territories.length ? 38 : 0,
+            notificacoesPendentes: territories.length ? 6 : 0,
+          },
+          origem: "MOCK_API",
+        },
+        municipalityId,
+      });
+    },
+  );
+}
