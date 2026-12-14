@@ -33,4 +33,30 @@ export class OutboxWebhookStockAdapter implements StockDeductionPort {
       },
     });
   }
+
+  /** Marca como entregue após confirmação do consumidor externo; repetível. */
+  markDelivered(
+    prefeituraId: string,
+    operationUuid: string,
+    deliveredAt: string,
+  ) {
+    const event = this.database.relational.findMany(
+      "outbox_integracao",
+      prefeituraId,
+      {
+        operation_uuid: operationUuid,
+      },
+    )[0];
+    if (!event) return null;
+    if (event.estado === "ENTREGUE") return event;
+    return this.database.relational.update(
+      "outbox_integracao",
+      event.id,
+      prefeituraId,
+      {
+        estado: "ENTREGUE",
+        entregue_em: deliveredAt,
+      },
+    );
+  }
 }

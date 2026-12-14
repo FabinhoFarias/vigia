@@ -67,7 +67,67 @@ export const visitBodySchema = z
     observacoes: z.string().max(4000).optional(),
     versaoFormulario: z.string().max(30).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((visit, context) => {
+    const fields = visit as Record<string, unknown>;
+    const number = (value: unknown) => {
+      const parsed =
+        typeof value === "string" ? Number(value.replace(",", ".")) : value;
+      return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : 0;
+    };
+    const chemicalFields = [
+      ["larvicida1Tipo", "larvicida1Quantidade", "larvicida1Depositos"],
+      ["larvicida2Tipo", "larvicida2Quantidade", "larvicida2Depositos"],
+      ["perifocalTipo", "perifocalCargas"],
+    ] as const;
+    for (const [productField, ...quantityFields] of chemicalFields) {
+      const product = String(fields[productField] ?? "").trim();
+      const quantities = quantityFields.map((field) => number(fields[field]));
+      if (!product && quantities.some((quantity) => quantity > 0)) {
+        context.addIssue({
+          code: "custom",
+          path: [productField],
+          message: "Informe o insumo aplicado.",
+        });
+      }
+      if (product && quantities.every((quantity) => quantity <= 0)) {
+        context.addIssue({
+          code: "custom",
+          path: [quantityFields[0]],
+          message: "Informe uma quantidade positiva para o insumo selecionado.",
+        });
+      }
+    }
+    if (visit.acesso === "RECUSA" || visit.acesso === "FECHADO") {
+      const inspection = ["A1", "A2", "B", "C", "D1", "D2", "E"].some(
+        (type) => number(fields[`deposito_${type}`]) > 0,
+      );
+      const treatment = chemicalFields.some(
+        ([product, ...quantities]) =>
+          String(fields[product] ?? "").trim() ||
+          quantities.some((field) => number(fields[field]) > 0),
+      );
+      const sampling = [
+        "amostraInicial",
+        "amostraFinal",
+        "quantidadeTubitos",
+      ].some((field) => number(fields[field]) > 0);
+      if (
+        inspection ||
+        treatment ||
+        sampling ||
+        fields.imovelInspecionado === "S" ||
+        fields.imovelTratado === "S"
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["acesso"],
+          message:
+            "Visitas recusadas ou fechadas não podem registrar inspeção, coleta ou tratamento.",
+        });
+      }
+    }
+  });
 
 export const occurrenceBodySchema = z
   .object({
@@ -205,6 +265,6 @@ export const sanitationStatusBodySchema = z
   })
   .strict();
 
-export const manualFormBodySchema = visitBodySchema.extend({
+export const manualFormBodySchema = visitBodySchema.safeExtend({
   aceId: z.string().min(1).max(120),
 });
