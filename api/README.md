@@ -53,7 +53,7 @@ npm run build
 npm start
 ```
 
-Configure `API_JWT_SECRET` com pelo menos 32 caracteres e mantenha segredos fora do Git. `API_DEMO_MODE=true` e `SENHA_DEMO` servem somente para demonstração; não use os mocks com dados reais. Consulte [`docs/README.md`](docs/README.md) para rotas, escopos e decisões de segurança.
+Configure `API_JWT_SECRET` com pelo menos 32 caracteres e `VIGIA_RESIDENT_DATA_PROTECTION_KEY` com uma chave aleatória gerada por `openssl rand -base64 32`. Essa chave protege os campos pessoais cifrados dos moradores demonstrativos e também é usada para derivar o índice de busca de CPF. Mantenha-a fora do Git, defina-a no ambiente de execução da API e use valores diferentes por ambiente. A troca da chave exige recifrar os dados existentes. `API_DEMO_MODE=true` e `SENHA_DEMO` servem somente para demonstração; não use os mocks com dados reais. Consulte [`docs/README.md`](docs/README.md) para rotas, escopos e decisões de segurança.
 
 ## Integração com o front VIGIA+
 

@@ -6,20 +6,20 @@ import {
   randomBytes,
 } from "node:crypto";
 
-const MOCK_MASTER_KEY = "vigia-plus-deterministic-mock-key-v1";
+const MOCK_RESIDENT_DATA_KEY = "vigia-plus-deterministic-mock-key-v1";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
-function masterKey() {
-  const configured = process.env.VIGIA_MASTER_KEY;
+function residentDataProtectionKey() {
+  const configured = process.env.VIGIA_RESIDENT_DATA_PROTECTION_KEY;
   if (configured) return Buffer.from(configured, "utf8");
   if (
     process.env.NODE_ENV !== "production" ||
     process.env.VIGIA_MOCK_DATA === "true"
   )
-    return Buffer.from(MOCK_MASTER_KEY, "utf8");
+    return Buffer.from(MOCK_RESIDENT_DATA_KEY, "utf8");
   throw new Error(
-    "VIGIA_MASTER_KEY deve estar configurada no ambiente de produção.",
+    "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve estar configurada no ambiente de produção.",
   );
 }
 
@@ -29,7 +29,7 @@ function deriveKey(tenantId: string, purpose: "encryption" | "blind-index") {
   return Buffer.from(
     hkdfSync(
       "sha256",
-      masterKey(),
+      residentDataProtectionKey(),
       Buffer.from("vigia-plus/resident-data/v1", "utf8"),
       Buffer.from(`${purpose}:${tenantId}`, "utf8"),
       32,
