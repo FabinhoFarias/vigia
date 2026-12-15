@@ -1,10 +1,20 @@
 const sanitationHistory = [3, 4, 5].flatMap((cycle) => {
   const startMonth = cycle === 3 ? "05" : cycle === 4 ? "07" : "09";
-  const descriptions = cycle === 4
-    ? ["Ponto estratégico com recipientes expostos", "Área de descarte irregular próxima a imóvel especial"]
-    : cycle === 3
-      ? ["Acúmulo de recipientes com água parada", "Terreno com focos de mosquito"]
-      : ["Reservatório sem vedação adequada", "Caixa d'água com tampa danificada"];
+  const descriptions =
+    cycle === 4
+      ? [
+          "Ponto estratégico com recipientes expostos",
+          "Área de descarte irregular próxima a imóvel especial",
+        ]
+      : cycle === 3
+        ? [
+            "Acúmulo de recipientes com água parada",
+            "Terreno com focos de mosquito",
+          ]
+        : [
+            "Reservatório sem vedação adequada",
+            "Caixa d'água com tampa danificada",
+          ];
   return descriptions.map((tipo, index) => ({
     id: `san-historico-ciclo-2026-${cycle}-${index + 1}`,
     municipalityId: "lagoa-de-itaenga",
@@ -12,12 +22,16 @@ const sanitationHistory = [3, 4, 5].flatMap((cycle) => {
     tipo,
     endereco: `Rua Demonstrativa ${cycle}-${index + 1}`,
     bairro: ["Centro", "Nova Itaenga", "Salinas"][index],
-    responsavel: cycle === 4 ? "Secretaria de Serviços Urbanos" : "Vigilância Ambiental",
+    responsavel:
+      cycle === 4 ? "Secretaria de Serviços Urbanos" : "Vigilância Ambiental",
     prazo: `2026-${startMonth}-${String(18 + index).padStart(2, "0")}`,
     criadoEm: `2026-${startMonth}-${String(10 + index).padStart(2, "0")}T10:00:00-03:00`,
     status: index === 0 ? "RESOLVIDO" : "EM_TRATATIVA",
     observacoes: "Registro demonstrativo associado ao ciclo epidemiológico.",
-    agravos: cycle === 4 ? ["Ponto estratégico", "Recipientes expostos"] : ["Água parada"],
+    agravos:
+      cycle === 4
+        ? ["Ponto estratégico", "Recipientes expostos"]
+        : ["Água parada"],
   }));
 });
 
@@ -89,6 +103,13 @@ export const mockRecifeSanitation = mockSanitation.map((item, index) => ({
   ...item,
   id: `recife-san-${String(index + 1).padStart(3, "0")}`,
   municipalityId: "recife",
-  ...("cicloId" in item && item.cicloId ? { cicloId: String(item.cicloId).replace("ciclo-2026-", "recife-ciclo-2026-") } : {}),
+  ...("cicloId" in item && item.cicloId
+    ? {
+        cicloId: String(item.cicloId).replace(
+          "ciclo-2026-",
+          "recife-ciclo-2026-",
+        ),
+      }
+    : {}),
   bairro: recifeNeighborhoods[index % recifeNeighborhoods.length],
 }));

@@ -6,7 +6,6 @@ export function registerPropertiesRoutes(
   context: ApiRouteServices,
 ) {
   const {
-    aceOperations,
     propertyQueries,
     catalogData,
     resourceInScope,
@@ -86,7 +85,7 @@ export function registerPropertiesRoutes(
     requirePermission("visits:read"),
     async (request, response) => {
       const property = await propertyQueries.get.execute(
-        String(request.params.id),
+        context.normalizePropertyReference(String(request.params.id)),
         request.user!.municipalityId,
       );
       if (
@@ -112,7 +111,9 @@ export function registerPropertiesRoutes(
             property.id,
           ) ?? {},
         latestVisit: normalizeVisit(
-          aceOperations.latestVisit(property.id, request.user!.municipalityId),
+          latestVisitIndexByProperty(request.user!.municipalityId).get(
+            property.id,
+          ) ?? null,
         ),
       });
       let moradorResponsavel: Record<string, unknown> = {

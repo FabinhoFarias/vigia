@@ -48,8 +48,12 @@ const recifeEvents = lagoaEvents.map((event) => ({
 }));
 
 const historicEvents: MockLocationEvent[] = [
-  ["ciclo-2026-3", "2026-05-18"], ["ciclo-2026-4", "2026-07-20"], ["ciclo-2026-5", "2026-09-21"],
-  ["recife-ciclo-2026-3", "2026-05-18"], ["recife-ciclo-2026-4", "2026-07-20"], ["recife-ciclo-2026-5", "2026-09-21"],
+  ["ciclo-2026-3", "2026-05-18"],
+  ["ciclo-2026-4", "2026-07-20"],
+  ["ciclo-2026-5", "2026-09-21"],
+  ["recife-ciclo-2026-3", "2026-05-18"],
+  ["recife-ciclo-2026-4", "2026-07-20"],
+  ["recife-ciclo-2026-5", "2026-09-21"],
 ].flatMap(([cycleId, day]) => {
   const recife = cycleId.startsWith("recife-");
   const source = recife ? recifeEvents : lagoaEvents;
@@ -60,4 +64,8 @@ const historicEvents: MockLocationEvent[] = [
   }));
 });
 
-export const mockLocationEvents = [...lagoaEvents, ...recifeEvents, ...historicEvents];
+export const mockLocationEvents = [
+  ...lagoaEvents,
+  ...recifeEvents,
+  ...historicEvents,
+];

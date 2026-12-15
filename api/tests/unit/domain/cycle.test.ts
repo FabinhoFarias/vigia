@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Cycle } from "../../../modules/gestao/domain/cycle";
+import {
+  Cycle,
+  normalizeCycleId,
+  resolveCycleId,
+} from "../../../modules/gestao/domain/cycle";
 import { DomainError } from "../../../../api/core/domain/domain-error";
 
 const cycleRecord = {
@@ -48,4 +52,26 @@ test("ciclo encerrado é somente leitura", () => {
     () => cycle.publish(),
     (error) => error instanceof DomainError && error.code === "CYCLE_CLOSED",
   );
+});
+
+test("normaliza e resolve chaves públicas para o ciclo canônico do tenant", () => {
+  assert.equal(normalizeCycleId("2026-6"), "ciclo-2026-6");
+  assert.equal(normalizeCycleId("ciclo-2026-6"), "ciclo-2026-6");
+  assert.equal(normalizeCycleId("recife-ciclo-2026-6"), "recife-ciclo-2026-6");
+  assert.equal(normalizeCycleId("  "), undefined);
+
+  const cycles = [
+    { id: "ciclo-2026-6", municipalityId: "lagoa", inicio: "2026-11-01" },
+    {
+      id: "recife-ciclo-2026-6",
+      municipalityId: "recife",
+      inicio: "2026-11-01",
+    },
+  ];
+  assert.equal(resolveCycleId("2026-6", cycles, "lagoa"), "ciclo-2026-6");
+  assert.equal(
+    resolveCycleId("2026-6", cycles, "recife"),
+    "recife-ciclo-2026-6",
+  );
+  assert.equal(resolveCycleId("2026-6", cycles, "missing"), undefined);
 });

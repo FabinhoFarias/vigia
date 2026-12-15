@@ -49,6 +49,7 @@ export interface ManagementLocationEvent {
   longitude: number;
   timestamp: string;
   kind: "posicao" | "foco";
+  cycleId?: string;
 }
 export interface ManagementMapBounds {
   minLat: number;

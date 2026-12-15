@@ -119,19 +119,30 @@ export const visitasHistoricas: StoredRecord[] = ciclosMockados
     const fimCiclo = new Date(`${ciclo.fim}T12:00:00-03:00`);
     const diasNoCiclo =
       Math.floor((fimCiclo.getTime() - inicioCiclo.getTime()) / 86400000) + 1;
-    const percentualCobertura = numeroCiclo === 3 ? 94 : numeroCiclo === 4 ? 94 : numeroCiclo === 5 ? 95 : 40 + numeroCiclo * 5;
-    const gruposDeposito = numeroCiclo === 3
-      ? { A1: 1, A2: 2, B: 3, C: 1, D1: 1, D2: 3, E: 1 }
-      : numeroCiclo === 4
-        ? { A1: 1, A2: 2, B: 2, C: 1, D1: 1, D2: 2, E: 1 }
-        : { A1: 3, A2: 3, B: 1, C: 1, D1: 1, D2: 1, E: 1 };
-    const positivosPorGrupo = numeroCiclo === 3
-      ? { A1: 0, A2: 1, B: 1, C: 0, D1: 0, D2: 1, E: 0 }
-      : numeroCiclo === 4
-        ? { A1: 0, A2: 0, B: 1, C: 0, D1: 0, D2: 0, E: 0 }
-        : { A1: 0, A2: 0, B: 0, C: 0, D1: 0, D2: 0, E: 0 };
-    const intervaloPositividade = numeroCiclo === 3 ? 23 : numeroCiclo === 4 ? 45 : 120;
-    const intervaloTratamento = numeroCiclo === 3 ? 2 : numeroCiclo === 4 ? 4 : 10;
+    const percentualCobertura =
+      numeroCiclo === 3
+        ? 94
+        : numeroCiclo === 4
+          ? 94
+          : numeroCiclo === 5
+            ? 95
+            : 40 + numeroCiclo * 5;
+    const gruposDeposito =
+      numeroCiclo === 3
+        ? { A1: 1, A2: 2, B: 3, C: 1, D1: 1, D2: 3, E: 1 }
+        : numeroCiclo === 4
+          ? { A1: 1, A2: 2, B: 2, C: 1, D1: 1, D2: 2, E: 1 }
+          : { A1: 3, A2: 3, B: 1, C: 1, D1: 1, D2: 1, E: 1 };
+    const positivosPorGrupo =
+      numeroCiclo === 3
+        ? { A1: 0, A2: 1, B: 1, C: 0, D1: 0, D2: 1, E: 0 }
+        : numeroCiclo === 4
+          ? { A1: 0, A2: 0, B: 1, C: 0, D1: 0, D2: 0, E: 0 }
+          : { A1: 0, A2: 0, B: 0, C: 0, D1: 0, D2: 0, E: 0 };
+    const intervaloPositividade =
+      numeroCiclo === 3 ? 23 : numeroCiclo === 4 ? 45 : 120;
+    const intervaloTratamento =
+      numeroCiclo === 3 ? 2 : numeroCiclo === 4 ? 4 : 10;
     const imoveisDaPrefeitura = IMOVEIS_ATRIBUIDOS.filter(
       (imovel) => imovel.municipalityId === ciclo.municipalityId,
     );
@@ -178,7 +189,14 @@ export const visitasHistoricas: StoredRecord[] = ciclosMockados
               D2: visitaConcluida ? indice % gruposDeposito.D2 : 0,
               E: visitaConcluida ? indice % gruposDeposito.E : 0,
             },
-            depositosPositivos: visitaConcluida ? Object.fromEntries(Object.entries(positivosPorGrupo).map(([tipo, maximo]) => [tipo, maximo && indice % intervaloPositividade === 1 ? 1 : 0])) : {},
+            depositosPositivos: visitaConcluida
+              ? Object.fromEntries(
+                  Object.entries(positivosPorGrupo).map(([tipo, maximo]) => [
+                    tipo,
+                    maximo && indice % intervaloPositividade === 1 ? 1 : 0,
+                  ]),
+                )
+              : {},
             imovelInspecionado: visitaConcluida,
             imovelDesocupado: desocupado,
             amostraInicial:
@@ -188,9 +206,18 @@ export const visitasHistoricas: StoredRecord[] = ciclosMockados
             quantidadeTubitos: visitaConcluida && indice % 5 === 0 ? 2 : 0,
             depositosEliminados: visitaConcluida ? indice % 3 : 0,
             imovelTratado: visitaConcluida && indice % 4 === 0,
-            larvicida1Tipo: visitaConcluida && indice % intervaloTratamento === 0 ? "Pyriproxyfen" : "",
-            larvicida1Quantidade: visitaConcluida && indice % intervaloTratamento === 0 ? (numeroCiclo === 3 ? 2 : 1) : 0,
-            larvicida1Depositos: visitaConcluida && indice % intervaloTratamento === 0 ? 1 : 0,
+            larvicida1Tipo:
+              visitaConcluida && indice % intervaloTratamento === 0
+                ? "Pyriproxyfen"
+                : "",
+            larvicida1Quantidade:
+              visitaConcluida && indice % intervaloTratamento === 0
+                ? numeroCiclo === 3
+                  ? 2
+                  : 1
+                : 0,
+            larvicida1Depositos:
+              visitaConcluida && indice % intervaloTratamento === 0 ? 1 : 0,
           },
           statusConteudo: "CONCLUIDO",
           status: "SINCRONIZADO",
@@ -341,7 +368,11 @@ const returns: StoredRecord[] = visitas
     aceId: visit.aceId,
     cicloId: visit.cicloId,
     motivo: visit.acesso === "RECUSA" ? "RECUSA" : "FECHADO",
-    status: String(visit.cicloId).endsWith("-6") ? "PENDENTE" : index % 3 === 0 ? "CONCLUIDO" : "PENDENTE",
+    status: String(visit.cicloId).endsWith("-6")
+      ? "PENDENTE"
+      : index % 3 === 0
+        ? "CONCLUIDO"
+        : "PENDENTE",
     createdAt: visit.createdAt,
   }));
 const assignments: StoredRecord[] = Array.from({ length: 60 }, (_, index) => ({

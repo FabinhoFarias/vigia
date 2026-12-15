@@ -83,8 +83,22 @@ function summarizeVisits(
       desocupados: aggregate.unoccupied,
       focosPositivos: aggregate.positiveContainers,
       imoveisPositivos: aggregate.positiveProperties,
-      iip: aggregate.distinctProperties ? Number(((aggregate.positiveProperties / aggregate.distinctProperties) * 100).toFixed(2)) : 0,
-      ib: aggregate.distinctProperties ? Number(((aggregate.positiveContainers / aggregate.distinctProperties) * 100).toFixed(2)) : 0,
+      iip: aggregate.distinctProperties
+        ? Number(
+            (
+              (aggregate.positiveProperties / aggregate.distinctProperties) *
+              100
+            ).toFixed(2),
+          )
+        : 0,
+      ib: aggregate.distinctProperties
+        ? Number(
+            (
+              (aggregate.positiveContainers / aggregate.distinctProperties) *
+              100
+            ).toFixed(2),
+          )
+        : 0,
     },
     coverage,
     days: aggregate.visitsByDate.map((row) => ({

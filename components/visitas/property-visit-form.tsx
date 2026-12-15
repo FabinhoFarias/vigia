@@ -39,6 +39,13 @@ function dateBrToIso(value: string) {
   const monthNumber = Number(month);
   if (monthNumber < 1 || monthNumber > 12 || dayNumber < 1 || dayNumber > 31)
     return null;
+  const parsed = new Date(Date.UTC(Number(year), monthNumber - 1, dayNumber));
+  if (
+    parsed.getUTCFullYear() !== Number(year) ||
+    parsed.getUTCMonth() !== monthNumber - 1 ||
+    parsed.getUTCDate() !== dayNumber
+  )
+    return null;
   return `${year}-${month}-${day}`;
 }
 
@@ -72,8 +79,14 @@ function visitMatchesCycle(date: string | undefined, cycle: string) {
 }
 
 function currentCycleKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${Math.floor(now.getMonth() / 2) + 1}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Recife",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  return `${year}-${Math.floor((month - 1) / 2) + 1}`;
 }
 
 function Field({
@@ -177,6 +190,8 @@ export function PropertyVisitForm({
   const existingForm = existingVisit?.formulario;
   const isCurrentCycle = cycle === currentCycleKey();
   const [message, setMessage] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const savingRef = useRef(false);
   const [horaEntrada] = useState(
     existingForm?.horaEntrada ?? currentTimeInRecife(),
   );
@@ -192,6 +207,7 @@ export function PropertyVisitForm({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (savingRef.current || !isCurrentCycle) return;
     const form = event.currentTarget;
     const formData = new FormData(form);
     const dateBr = String(formData.get("dataAtividadeBr") ?? "");
@@ -202,10 +218,47 @@ export function PropertyVisitForm({
     }
     formData.set("dataAtividade", dateIso);
     formData.set("versaoFormulario", "2");
+    if (formData.get("acesso") === "DESOCUPADO") {
+      formData.set("acesso", "FECHADO");
+      formData.set("imovelDesocupado", "S");
+    } else {
+      formData.delete("imovelDesocupado");
+    }
     const data = Object.fromEntries(formData);
-    if (saveVisit) await saveVisit(data);
-    setSyncStatus("PENDENTE");
-    setMessage("Ficha enviada para a API e registrada para sincronização.");
+    if (!saveVisit) {
+      setMessage("O serviço de registro da visita está indisponível.");
+      return;
+    }
+    savingRef.current = true;
+    setIsSaving(true);
+    setMessage("");
+    try {
+      const result = await saveVisit(data);
+      if (
+        result &&
+        typeof result === "object" &&
+        "ok" in result &&
+        result.ok === false
+      ) {
+        setMessage(
+          "message" in result && typeof result.message === "string"
+            ? result.message
+            : "Não foi possível registrar a visita. Confira os dados e tente novamente.",
+        );
+        return;
+      }
+      setSyncStatus("SINCRONIZADO");
+      setMessage("Visita registrada e atualizada.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? `Não foi possível registrar a visita. ${error.message}`
+          : "Não foi possível registrar a visita. Tente novamente.",
+      );
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -285,11 +338,16 @@ export function PropertyVisitForm({
                 <select
                   name="acesso"
                   className={fieldClass}
-                  defaultValue={existingVisit?.acesso ?? "REALIZADO"}
+                  defaultValue={
+                    existingVisit?.situacao === "DESOCUPADO"
+                      ? "DESOCUPADO"
+                      : (existingVisit?.acesso ?? "REALIZADO")
+                  }
                 >
                   <option value="REALIZADO">Visita realizada</option>
                   <option value="RECUSA">Recusa</option>
                   <option value="FECHADO">Ninguém em casa / fechado</option>
+                  <option value="DESOCUPADO">Imóvel desocupado</option>
                 </select>
               </label>
               <label className="text-xs font-semibold text-slate-700">
@@ -541,18 +599,24 @@ export function PropertyVisitForm({
         />
       </section>
       <div className="flex flex-col items-center justify-center gap-3 border border-slate-200 bg-white p-4 text-center shadow-sm">
-        <p role="status" className="text-sm font-semibold text-emerald-800">
+        <p
+          role={message.startsWith("Visita registrada") ? "status" : "alert"}
+          aria-live="polite"
+          className={`text-sm font-semibold ${message.startsWith("Visita registrada") ? "text-emerald-800" : "text-red-800"}`}
+        >
           {message}
         </p>
         <button
           type="submit"
           form="property-visit-form"
-          disabled={!isCurrentCycle}
-          className="min-h-11 bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900"
+          disabled={!isCurrentCycle || isSaving}
+          className="min-h-11 bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-wait disabled:opacity-60"
         >
-          {isCurrentCycle
-            ? "Salvar ficha da visita"
-            : "Ciclo encerrado — somente leitura"}
+          {!isCurrentCycle
+            ? "Ciclo encerrado — somente leitura"
+            : isSaving
+              ? "Registrando visita..."
+              : "Enviar visita"}
         </button>
       </div>
     </div>

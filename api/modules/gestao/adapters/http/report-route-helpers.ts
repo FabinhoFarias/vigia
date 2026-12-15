@@ -4,6 +4,7 @@ import {
   ReportQueryService,
   type ReportActor,
 } from "../../application/report-query-service";
+import { normalizeCycleId, resolveCycleId } from "../../domain/cycle";
 
 const actorFor = (request: Request): ReportActor => request.user!;
 const queryValue = (request: Request, name: string) =>
@@ -23,6 +24,21 @@ export function createReportRouteHelpers(
     | "propertyQueries"
   >,
 ) {
+  const canonicalCycleId = (
+    rawCycleId: string | null | undefined,
+    municipalityId: string,
+  ) => {
+    const normalized = normalizeCycleId(rawCycleId);
+    return (
+      resolveCycleId(normalized, services.catalogData.ciclos, municipalityId) ??
+      normalized
+    );
+  };
+  const cycleFor = (request: Request) =>
+    canonicalCycleId(
+      normalizeCycleId(queryValue(request, "cicloId")),
+      actorFor(request).municipalityId,
+    );
   const application = new ReportQueryService({
     cycles: () => services.catalogData.ciclos,
     users: () => services.catalogData.usuarios,
@@ -47,7 +63,7 @@ export function createReportRouteHelpers(
   const weeklyReportHandler = async (request: Request, response: Response) => {
     const result = await application.weekly({
       actor: actorFor(request),
-      cycleId: queryValue(request, "cicloId"),
+      cycleId: cycleFor(request),
       aceId: queryValue(request, "aceId"),
       week: queryValue(request, "semana"),
       startDate: queryValue(request, "dataInicio"),
@@ -58,7 +74,7 @@ export function createReportRouteHelpers(
   const cycleReportHandler = async (request: Request, response: Response) => {
     const result = await application.cycle({
       actor: actorFor(request),
-      cycleId: queryValue(request, "cicloId"),
+      cycleId: cycleFor(request),
       aceId: queryValue(request, "aceId"),
     });
     return response.status(result.status).json(result.body);
@@ -66,7 +82,7 @@ export function createReportRouteHelpers(
   const dailyReport = (request: Request) =>
     application.daily({
       actor: actorFor(request),
-      cycleId: queryValue(request, "cicloId"),
+      cycleId: cycleFor(request),
       date: queryValue(request, "data"),
       aceId: queryValue(request, "aceId"),
     });
@@ -74,12 +90,12 @@ export function createReportRouteHelpers(
     application.aceHistory({
       actor: actorFor(request),
       aceId: String(request.params.id ?? ""),
-      cycleId: queryValue(request, "cicloId"),
+      cycleId: cycleFor(request),
     });
   const personalHistory = (request: Request) =>
     application.personalHistory({
       actor: actorFor(request),
-      cycleId: queryValue(request, "cicloId"),
+      cycleId: cycleFor(request),
       date: queryValue(request, "data"),
       week: queryValue(request, "semana"),
     });
@@ -92,6 +108,8 @@ export function createReportRouteHelpers(
     });
 
   return {
+    normalizeCycleId,
+    resolveCycleId: canonicalCycleId,
     isValidDateOnly: application.isValidDateOnly.bind(application),
     operationalReportSnapshot: (
       municipalityId: string,
@@ -100,7 +118,7 @@ export function createReportRouteHelpers(
     ) =>
       application.operationalReportSnapshot(
         municipalityId,
-        cycleId,
+        canonicalCycleId(normalizeCycleId(cycleId), municipalityId),
         actorFor(request),
       ),
     municipalityName: application.municipalityName.bind(application),

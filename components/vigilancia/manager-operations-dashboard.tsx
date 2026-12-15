@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -24,6 +24,7 @@ export interface ManagerDashboardData {
     visitados: number;
     pendentes: number;
     percentual: number;
+    visitasRealizadas?: number;
     totalImoveisMunicipais?: number;
     visitadosMunicipais?: number;
     pendentesMunicipais?: number;
@@ -38,10 +39,12 @@ export interface ManagerDashboardData {
     visitados?: number;
     pendentes?: number;
     cobertura?: number;
+    visitasRealizadas?: number;
     status?: string;
     coverage?: number;
     properties?: number;
     visited?: number;
+    realizedVisits?: number;
   }>;
   aces: Array<{
     id: string;
@@ -51,6 +54,7 @@ export interface ManagerDashboardData {
     assigned?: number;
     visited?: number;
     pending?: number;
+    realizedVisits?: number;
     avatarUrl?: string;
     lastSync?: string;
   }>;
@@ -117,8 +121,25 @@ export function ManagerOperationsDashboard({
   const [selectedAceId, setSelectedAceId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
+  const refreshInProgress = useRef(false);
+  useEffect(() => {
+    let debounceTimer: number | undefined;
+    const refreshVisibleDashboard = () => {
+      if (document.visibilityState !== "visible") return;
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => router.refresh(), 250);
+    };
+    document.addEventListener("visibilitychange", refreshVisibleDashboard);
+    window.addEventListener("focus", refreshVisibleDashboard);
+    return () => {
+      window.clearTimeout(debounceTimer);
+      document.removeEventListener("visibilitychange", refreshVisibleDashboard);
+      window.removeEventListener("focus", refreshVisibleDashboard);
+    };
+  }, [router]);
   async function refreshDashboard() {
-    if (refreshing) return;
+    if (refreshInProgress.current) return;
+    refreshInProgress.current = true;
     setRefreshing(true);
     setRefreshError(false);
     try {
@@ -128,6 +149,7 @@ export function ManagerOperationsDashboard({
     } catch {
       setRefreshError(true);
     } finally {
+      refreshInProgress.current = false;
       setRefreshing(false);
     }
   }
@@ -163,6 +185,7 @@ export function ManagerOperationsDashboard({
       coverage: user.cobertura ?? 0,
       visited: user.visited ?? 0,
       pending: user.pending ?? 0,
+      realizedVisits: user.realizedVisits ?? 0,
     }));
   }, [apiData]);
   const filtered = rows.filter((row) =>
@@ -195,6 +218,13 @@ export function ManagerOperationsDashboard({
     apiData.coverage.pendentesMunicipais ?? properties - visited;
   const imoveisSemAtribuicao = apiData.coverage.semAtribuicao ?? 0;
   const completed = rows.filter((row) => row.coverage >= 80).length;
+  const selectedCycle = apiData.cycles.find(
+    (cycle) => cycle.id === apiData.cycleId,
+  );
+  const realizedVisitsContext =
+    selectedCycle?.status === "ENCERRADO"
+      ? "Total registrado pelos ACEs no ciclo encerrado"
+      : "Acumulado dos ACEs no ciclo até hoje";
   const selectedAce = aceRows.find((ace) => ace.id === selectedAceId);
   const selectedHistory = selectedAce
     ? apiData.aceHistories[selectedAce.id]
@@ -234,7 +264,9 @@ export function ManagerOperationsDashboard({
         </label>
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <p aria-live="polite">
-            {refreshError ? "Não foi possível atualizar os dados." : "Atualização automática a cada 30 min ou após sincronização."}
+            {refreshError
+              ? "Não foi possível atualizar os dados."
+              : "Atualização automática a cada 30 min ou após sincronização."}
           </p>
           <button
             type="button"
@@ -244,7 +276,10 @@ export function ManagerOperationsDashboard({
             title="Atualizar dados agora"
             className="inline-flex size-8 items-center justify-center text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
           >
-            <RefreshCw aria-hidden="true" className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-4 ${refreshing ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -292,12 +327,17 @@ export function ManagerOperationsDashboard({
           >
             <p className="text-xs text-slate-500">{label}</p>
             <p className={`mt-1 text-2xl font-bold ${color}`}>{value}</p>
+            {label === "Visitas realizadas" && (
+              <p className="mt-1 text-[11px] text-slate-500">
+                {realizedVisitsContext}
+              </p>
+            )}
           </div>
         ))}
       </div>
       <Panel
         title="Acompanhamento dos ACEs"
-        description="Usuários de campo vinculados à gestão e cobertura das áreas atribuídas no ciclo atual."
+        description="Usuários de campo vinculados à gestão e cobertura das áreas atribuídas no ciclo selecionado."
         className="mb-5"
       >
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -338,9 +378,9 @@ export function ManagerOperationsDashboard({
                   </p>
                 </div>
                 <p className="text-right text-xs text-slate-600">
-                  {ace.visited}/{ace.assigned} imóveis
+                  {ace.realizedVisits ?? 0} visitas realizadas
                   <br />
-                  {ace.pending} pendentes
+                  {ace.visited}/{ace.assigned} imóveis · {ace.pending} pendentes
                 </p>
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
@@ -393,9 +433,9 @@ export function ManagerOperationsDashboard({
             <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
                 [
-                  "Visitas registradas",
-                  String(selectedAce.visited),
-                  "No ciclo atual",
+                  "Visitas realizadas",
+                  String(selectedAce.realizedVisits ?? selectedAce.visited),
+                  "No ciclo selecionado",
                 ],
                 ["Cobertura", `${selectedAce.coverage}%`, "Área atribuída"],
                 [
@@ -405,7 +445,11 @@ export function ManagerOperationsDashboard({
                 ],
                 [
                   "Retornos registrados",
-                  String(Number(selectedHistory?.retornosTotal ?? historyReturns.length)),
+                  String(
+                    Number(
+                      selectedHistory?.retornosTotal ?? historyReturns.length,
+                    ),
+                  ),
                   "No ciclo consultado",
                 ],
               ].map(([label, value, detail]) => (

@@ -153,7 +153,8 @@ test("laboratório normaliza recipiente, cadeia de custódia, resultado e retifi
 test("workflow de ocorrência e movimento de estoque usa relações e mantém tenant", () => {
   const database = createMockDatabase();
   const workflow = new MockWorkflowRepository(database);
-  const initialMovementCount = workflow.stockMovements("lagoa-de-itaenga").length;
+  const initialMovementCount =
+    workflow.stockMovements("lagoa-de-itaenga").length;
   const initialStock = database.relational.findById(
     "produto_insumo",
     "bti-granulado",

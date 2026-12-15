@@ -51,9 +51,10 @@ function cycleOptions() {
 }
 
 const outcomeLabels: Record<VisitOutcome, string> = {
-  VISITADO: "Visitado no ciclo",
-  RECUSA: "Entrada recusada",
-  FECHADO: "Ninguém em casa ou imóvel fechado",
+  VISITADO: "Concluída / Trabalhada",
+  RECUSA: "Recusada",
+  FECHADO: "Fechada",
+  DESOCUPADO: "Desocupado",
   NAO_VISITADO: "Não visitado no ciclo",
 };
 
@@ -62,6 +63,7 @@ const outcomeStyles: Record<VisitOutcome, string> = {
     "border-emerald-600 bg-emerald-100 text-emerald-950 hover:bg-emerald-200",
   RECUSA: "border-orange-500 bg-orange-100 text-orange-950 hover:bg-orange-200",
   FECHADO: "border-amber-500 bg-amber-100 text-amber-950 hover:bg-amber-200",
+  DESOCUPADO: "border-slate-400 bg-slate-100 text-slate-900 hover:bg-slate-200",
   NAO_VISITADO:
     "border-color-border bg-white text-slate-900 hover:border-red-300 hover:bg-slate-50",
 };
@@ -103,15 +105,21 @@ export function VisitsWorkspace({
   description = "Organize por quarteirão ou rua e acompanhe a situação de cada imóvel no ciclo de dois meses.",
   eyebrow = "Operação de campo · ACE",
   properties: initialProperties = [],
+  initialCycle,
 }: {
   title?: string;
   description?: string;
   eyebrow?: string;
   properties?: SectorPropertyDTO[];
+  initialCycle?: string;
 } = {}) {
   const cycles = useMemo(() => cycleOptions(), []);
   const properties = initialProperties;
-  const [cycle, setCycle] = useState(cycles[0].key);
+  const [cycle, setCycle] = useState(() =>
+    cycles.some((item) => item.key === initialCycle)
+      ? initialCycle!
+      : cycles[0].key,
+  );
   const [grouping, setGrouping] = useState<PropertyGrouping>("quarteirao");
   const [search, setSearch] = useState("");
   const [visitFilter, setVisitFilter] = useState<VisitFilter>("TODOS");

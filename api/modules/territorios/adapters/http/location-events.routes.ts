@@ -31,9 +31,21 @@ export function registerLocationEventsRoutes(
     requirePermission("maps:read"),
     (request, response) => {
       const municipalityId = request.user!.municipalityId;
-      const requestedCycleId = typeof request.query.cicloId === "string" ? request.query.cicloId : undefined;
-      const cycle = requestedCycleId ? municipalCatalog.cycles().find((item) => item.id === requestedCycleId && item.municipalityId === municipalityId) : undefined;
-      if (requestedCycleId && !cycle) return response.status(404).json({ error: "Ciclo não encontrado" });
+      const requestedCycleId =
+        typeof request.query.cicloId === "string"
+          ? request.query.cicloId
+          : undefined;
+      const cycle = requestedCycleId
+        ? municipalCatalog
+            .cycles()
+            .find(
+              (item) =>
+                item.id === requestedCycleId &&
+                item.municipalityId === municipalityId,
+            )
+        : undefined;
+      if (requestedCycleId && !cycle)
+        return response.status(404).json({ error: "Ciclo não encontrado" });
       const allowedAceIds = new Set(
         catalogData.usuarios
           .filter(
@@ -47,7 +59,11 @@ export function registerLocationEventsRoutes(
           (event) =>
             event.municipalityId === municipalityId &&
             allowedAceIds.has(event.agentId) &&
-            (!cycle || (event.cycleId === cycle.id || (!event.cycleId && event.timestamp.slice(0, 10) >= cycle.inicio && event.timestamp.slice(0, 10) <= cycle.fim))),
+            (!cycle ||
+              event.cycleId === cycle.id ||
+              (!event.cycleId &&
+                event.timestamp.slice(0, 10) >= cycle.inicio &&
+                event.timestamp.slice(0, 10) <= cycle.fim)),
         );
       return response.json({
         data: {

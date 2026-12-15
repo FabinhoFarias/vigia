@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { after, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
 import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
 import type { ModuleDriver } from "../../../hosts/hybrid-composition";

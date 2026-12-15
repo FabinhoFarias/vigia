@@ -35,8 +35,8 @@ test("prioritization read model calculates pending properties from matching visi
       { id: "imovel-3", neighborhood: "Rural" },
     ] as never,
     visits: [
-      { id: "visita-1", imovelId: "imovel-1" },
-      { id: "visita-1-repetida", imovelId: "imovel-1" },
+      { id: "visita-1", imovelId: "imovel-1", acesso: "REALIZADO" },
+      { id: "visita-1-repetida", imovelId: "imovel-1", acesso: "REALIZADO" },
       { id: "visita-2", imovelId: "imovel-fora" },
     ],
   });

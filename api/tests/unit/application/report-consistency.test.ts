@@ -81,14 +81,31 @@ test("indicadores de infestação e imóveis desocupados são calculados pelos r
   const input = {
     ...base,
     visits: [
-      { id: "positive", imovelId: "p1", acesso: "REALIZADO", formulario: { depositosPositivos: { A2: 1, D2: 1 }, quantidadeTubitos: 1, imovelTratado: true } },
-      { id: "vacant", imovelId: "p2", acesso: "DESOCUPADO", formulario: { imovelDesocupado: true } },
+      {
+        id: "positive",
+        imovelId: "p1",
+        acesso: "REALIZADO",
+        formulario: {
+          depositosPositivos: { A2: 1, D2: 1 },
+          quantidadeTubitos: 1,
+          imovelTratado: true,
+        },
+      },
+      {
+        id: "vacant",
+        imovelId: "p2",
+        acesso: "DESOCUPADO",
+        formulario: { imovelDesocupado: true },
+      },
       { id: "refused", imovelId: "p3", acesso: "RECUSA", formulario: {} },
     ] as OperationalRecord[],
   };
   const report = generateCycleOperationalReport(input);
   assert.equal(report.visitas, 3);
-  assert.equal(report.concluidas + report.fechados + report.recusas + report.desocupados, report.visitas);
+  assert.equal(
+    report.concluidas + report.fechados + report.recusas + report.desocupados,
+    report.visitas,
+  );
   assert.equal(report.desocupados, 1);
   assert.equal(report.totals.focosPositivos, 2);
   assert.equal(report.totals.imoveisPositivos, 1);

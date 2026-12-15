@@ -14,6 +14,33 @@ export interface CycleRecord extends Record<string, unknown> {
   atividades: string[];
 }
 
+/** Converte a chave pública bimestral para a forma canônica sem alterar IDs opacos. */
+export function normalizeCycleId(
+  rawCycleId?: string | null,
+): string | undefined {
+  const value = rawCycleId?.trim();
+  if (!value) return undefined;
+  const match = value.match(/^(?:ciclo-)?(\d{4})-([1-6])$/);
+  return match ? `ciclo-${match[1]}-${match[2]}` : value;
+}
+
+/** Resolve chaves públicas para o ID efetivamente persistido dentro do tenant. */
+export function resolveCycleId(
+  rawCycleId: string | null | undefined,
+  cycles: readonly Pick<CycleRecord, "id" | "municipalityId" | "inicio">[],
+  municipalityId: string,
+): string | undefined {
+  const normalized = normalizeCycleId(rawCycleId);
+  if (!normalized) return undefined;
+  const requestedKey = normalized.match(/^ciclo-(\d{4}-[1-6])$/)?.[1];
+  return cycles.find((cycle) => {
+    if (cycle.municipalityId !== municipalityId) return false;
+    if (cycle.id === normalized || cycle.id === rawCycleId?.trim()) return true;
+    const storedKey = cycle.id.match(/(?:^|-)ciclo-(\d{4}-[1-6])$/)?.[1];
+    return Boolean(requestedKey && storedKey === requestedKey);
+  })?.id;
+}
+
 /** Ciclo municipal e regras de validade do período e das transições. */
 export class Cycle extends AggregateRoot<string> {
   readonly municipalityId: string;

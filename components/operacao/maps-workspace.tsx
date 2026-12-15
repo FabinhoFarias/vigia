@@ -11,8 +11,14 @@ const hasGoogleMapsKey = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
 
 export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
   const data = _apiData as { cycles?: unknown; cicloId?: string } | undefined;
-  const rawCycles = Array.isArray(data?.cycles) ? data.cycles : Array.isArray((data?.cycles as { data?: unknown[] } | undefined)?.data) ? (data?.cycles as { data: unknown[] }).data : [];
-  const cycles = rawCycles.map((cycle) => cycle as { id?: string; nome?: string }).filter((cycle) => cycle.id);
+  const rawCycles = Array.isArray(data?.cycles)
+    ? data.cycles
+    : Array.isArray((data?.cycles as { data?: unknown[] } | undefined)?.data)
+      ? (data?.cycles as { data: unknown[] }).data
+      : [];
+  const cycles = rawCycles
+    .map((cycle) => cycle as { id?: string; nome?: string })
+    .filter((cycle) => cycle.id);
   const apiHotspots = (
     _apiData as { hotspots?: HotspotSnapshotDTO } | undefined
   )?.hotspots;
@@ -48,10 +54,25 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
         description="Consulte os imóveis, os setores censitários oficiais do IBGE e os hotspots informados pelos agentes. Os imóveis e hotspots são fictícios."
       />
       <form method="get" className="mb-4 flex flex-wrap items-center gap-2">
-        <label htmlFor="map-cycle" className="text-sm font-semibold text-slate-700">Ciclo operacional</label>
-        <select id="map-cycle" name="cicloId" defaultValue={data?.cicloId ?? ""} onChange={(event) => event.currentTarget.form?.requestSubmit()} className="min-h-10 border border-slate-300 bg-white px-3 text-sm">
+        <label
+          htmlFor="map-cycle"
+          className="text-sm font-semibold text-slate-700"
+        >
+          Ciclo operacional
+        </label>
+        <select
+          id="map-cycle"
+          name="cicloId"
+          defaultValue={data?.cicloId ?? ""}
+          onChange={(event) => event.currentTarget.form?.requestSubmit()}
+          className="min-h-10 border border-slate-300 bg-white px-3 text-sm"
+        >
           <option value="">Todos os ciclos</option>
-          {cycles.map((cycle) => <option key={cycle.id} value={cycle.id}>{cycle.nome ?? cycle.id}</option>)}
+          {cycles.map((cycle) => (
+            <option key={cycle.id} value={cycle.id}>
+              {cycle.nome ?? cycle.id}
+            </option>
+          ))}
         </select>
       </form>
       <div

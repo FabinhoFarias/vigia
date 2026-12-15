@@ -3,6 +3,7 @@ import test from "node:test";
 import { DomainError } from "../../../../api/core/domain/domain-error";
 import {
   Property,
+  normalizePropertyReference,
   type PropertyRecord,
 } from "../../../modules/territorios/domain/property";
 
@@ -19,6 +20,16 @@ const record: PropertyRecord = {
   type: "RESIDENCIAL",
   assignedAceId: null,
 };
+
+test("normaliza referência numérica e preserva identificadores de imóvel", () => {
+  assert.equal(normalizePropertyReference("377"), "property-377");
+  assert.equal(normalizePropertyReference("property-377"), "property-377");
+  assert.equal(normalizePropertyReference(" property-377 "), "property-377");
+  assert.equal(
+    normalizePropertyReference("custom-property-id"),
+    "custom-property-id",
+  );
+});
 
 test("imóvel preserva dados e verifica o escopo municipal", () => {
   const property = Property.rehydrate(record);

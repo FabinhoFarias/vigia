@@ -1,11 +1,16 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildHostWithPlugins } from "./hosts/full-platform";
-import { mockApiPlugin } from "./hosts/api-dependencies";
+import {
+  createHybridApiRuntime,
+  mockApiPlugin,
+} from "./hosts/api-dependencies";
 
 export { createApiWithPlugins } from "./bootstrap";
 
 // Mantém uma única composição Fastify reutilizável nas invocações serverless.
-const appPromise = buildHostWithPlugins([mockApiPlugin]);
+const appPromise = createHybridApiRuntime(() =>
+  buildHostWithPlugins([mockApiPlugin]),
+);
 
 const handler = async (request: IncomingMessage, response: ServerResponse) => {
   const currentUrl = new URL(request.url ?? "/", "http://vercel.internal");

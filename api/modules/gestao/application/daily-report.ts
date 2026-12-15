@@ -81,7 +81,10 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
     (visit) => (visit.formulario ?? {}) as Record<string, unknown>,
   );
   const completedVisits = visits.filter(
-    (visit) => visit.acesso === "REALIZADO" && (visit.formulario as Record<string, unknown> | undefined)?.imovelDesocupado !== true,
+    (visit) =>
+      visit.acesso === "REALIZADO" &&
+      (visit.formulario as Record<string, unknown> | undefined)
+        ?.imovelDesocupado !== true,
   );
   const refusals = visits.filter((visit) => visit.acesso === "RECUSA").length;
   const closed = visits.filter((visit) => visit.acesso === "FECHADO").length;
@@ -243,8 +246,22 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
       unoccupied: aggregate.unoccupied,
       focosPositivos: aggregate.positiveContainers,
       imoveisPositivos: aggregate.positiveProperties,
-      iip: aggregate.distinctProperties ? Number(((aggregate.positiveProperties / aggregate.distinctProperties) * 100).toFixed(2)) : 0,
-      ib: aggregate.distinctProperties ? Number(((aggregate.positiveContainers / aggregate.distinctProperties) * 100).toFixed(2)) : 0,
+      iip: aggregate.distinctProperties
+        ? Number(
+            (
+              (aggregate.positiveProperties / aggregate.distinctProperties) *
+              100
+            ).toFixed(2),
+          )
+        : 0,
+      ib: aggregate.distinctProperties
+        ? Number(
+            (
+              (aggregate.positiveContainers / aggregate.distinctProperties) *
+              100
+            ).toFixed(2),
+          )
+        : 0,
       inspectedDeposits: aggregate.inspectedDeposits,
       samples: aggregate.samples,
       treated: aggregate.treated,

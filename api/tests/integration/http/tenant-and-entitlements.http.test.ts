@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
 import { IdentityUseCases } from "@/api/core/application/use-cases/identity-use-cases";
@@ -142,12 +141,11 @@ async function loginRecife() {
     data: Record<string, unknown>;
   };
   assert.equal("accessToken" in laboratoryBody.data, false);
-  recifeLaboratoryToken = accessTokenFromCookie(laboratoryResponse);
+  accessTokenFromCookie(laboratoryResponse);
 }
 
 let recifeAuthToken = "";
 let recifeAceToken = "";
-let recifeLaboratoryToken = "";
 
 async function requestWithToken(
   path: string,
@@ -577,6 +575,84 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
         municipalityId: string;
       };
       assert.equal(planningBody.municipalityId, municipalityId);
+    }
+  });
+  test("gestor salva expediente no próprio município e ACE não pode alterá-lo", async () => {
+    const lagoaToken = tokens.get("GESTOR")!;
+    const lagoaBeforeResponse = await requestWithToken(
+      "/v1/configuracao-municipal",
+      lagoaToken,
+    );
+    const recifeBeforeResponse = await requestWithToken(
+      "/v1/configuracao-municipal",
+      recifeAuthToken,
+    );
+    assert.equal(lagoaBeforeResponse.status, 200);
+    assert.equal(recifeBeforeResponse.status, 200);
+    const lagoaBeforeBody = (await lagoaBeforeResponse.json()) as {
+      data: { residentPrivacy: Record<string, unknown> };
+    };
+    const recifeBeforeBody = (await recifeBeforeResponse.json()) as {
+      data: { residentPrivacy: Record<string, unknown> };
+    };
+    const original = lagoaBeforeBody.data.residentPrivacy;
+    const recifeOriginal = recifeBeforeBody.data.residentPrivacy;
+    const demonstrationSchedule = {
+      ...original,
+      horarioInicio: "00:00",
+      horarioFim: "23:59",
+      diasPermitidos: ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"],
+      vigenciaAtiva: true,
+    };
+
+    let saved = false;
+    try {
+      const saveResponse = await requestWithToken(
+        "/v1/configuracao-municipal",
+        lagoaToken,
+        { method: "PUT", body: JSON.stringify(demonstrationSchedule) },
+      );
+      assert.equal(saveResponse.status, 200);
+      saved = true;
+      const saveBody = (await saveResponse.json()) as {
+        data: Record<string, unknown>;
+      };
+      assert.deepEqual(saveBody.data, demonstrationSchedule);
+
+      const rereadResponse = await requestWithToken(
+        "/v1/configuracao-municipal",
+        lagoaToken,
+      );
+      const rereadBody = (await rereadResponse.json()) as {
+        data: { residentPrivacy: Record<string, unknown> };
+      };
+      assert.equal(rereadResponse.status, 200);
+      assert.deepEqual(rereadBody.data.residentPrivacy, demonstrationSchedule);
+
+      const recifeAfterResponse = await requestWithToken(
+        "/v1/configuracao-municipal",
+        recifeAuthToken,
+      );
+      const recifeAfterBody = (await recifeAfterResponse.json()) as {
+        data: { residentPrivacy: Record<string, unknown> };
+      };
+      assert.deepEqual(recifeAfterBody.data.residentPrivacy, recifeOriginal);
+
+      const forbiddenResponse = await requestWithToken(
+        "/v1/configuracao-municipal",
+        tokens.get("AGENTE_CAMPO")!,
+        { method: "PUT", body: JSON.stringify(demonstrationSchedule) },
+      );
+      assert.equal(forbiddenResponse.status, 403);
+    } finally {
+      if (saved) {
+        const restoreResponse = await requestWithToken(
+          "/v1/configuracao-municipal",
+          lagoaToken,
+          { method: "PUT", body: JSON.stringify(original) },
+        );
+        assert.equal(restoreResponse.status, 200);
+      }
     }
   });
   test("as referências entre mocks pertencem à mesma prefeitura", async () => {

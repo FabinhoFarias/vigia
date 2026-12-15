@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { IdentityUseCases } from "@/api/core/application/use-cases/identity-use-cases";
 
 Reflect.set(process.env, "NODE_ENV", "test");
 process.env.SENHA_DEMO = "vigia123";
@@ -112,7 +110,7 @@ async function loginRecife() {
   assert.equal(response.status, 200);
   const body = (await response.json()) as { data: Record<string, unknown> };
   assert.equal("accessToken" in body.data, false);
-  recifeAuthToken = accessTokenFromCookie(response);
+  accessTokenFromCookie(response);
 
   const aceResponse = await request("/v1/auth/login", {
     method: "POST",
@@ -127,7 +125,7 @@ async function loginRecife() {
     data: Record<string, unknown>;
   };
   assert.equal("accessToken" in aceBody.data, false);
-  recifeAceToken = accessTokenFromCookie(aceResponse);
+  accessTokenFromCookie(aceResponse);
 
   const laboratoryResponse = await request("/v1/auth/login", {
     method: "POST",
@@ -142,41 +140,7 @@ async function loginRecife() {
     data: Record<string, unknown>;
   };
   assert.equal("accessToken" in laboratoryBody.data, false);
-  recifeLaboratoryToken = accessTokenFromCookie(laboratoryResponse);
-}
-
-let recifeAuthToken = "";
-let recifeAceToken = "";
-let recifeLaboratoryToken = "";
-
-async function requestWithToken(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-) {
-  return injectResponse(api, `${baseUrl}${scopedPath(path, token)}`, {
-    ...options,
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    },
-  });
-}
-
-async function requestWithUnscopedPath(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-) {
-  return injectResponse(api, `${baseUrl}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    },
-  });
+  accessTokenFromCookie(laboratoryResponse);
 }
 
 before(async () => {

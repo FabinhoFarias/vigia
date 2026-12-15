@@ -51,6 +51,7 @@ export const visitBodySchema = z
     deposito_D2: nonNegativeValue.optional(),
     deposito_E: nonNegativeValue.optional(),
     imovelInspecionado: z.enum(["S", "N"]).optional(),
+    imovelDesocupado: z.enum(["S", "N"]).optional(),
     amostraInicial: nonNegativeValue.optional(),
     amostraFinal: nonNegativeValue.optional(),
     quantidadeTubitos: nonNegativeValue.optional(),

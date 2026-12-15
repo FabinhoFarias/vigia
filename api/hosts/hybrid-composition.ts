@@ -66,6 +66,18 @@ export class ModuleDriverConfigurationError extends Error {
   }
 }
 
+type HybridRuntimeGlobal = typeof globalThis & {
+  __vigiaHybridApiRuntime?: unknown;
+};
+
+/** Compartilha apenas o container da API dentro do mesmo processo Node. */
+export function createHybridApiRuntime<T>(factory: () => T): T {
+  const runtimeGlobal = globalThis as HybridRuntimeGlobal;
+  if (runtimeGlobal.__vigiaHybridApiRuntime === undefined)
+    runtimeGlobal.__vigiaHybridApiRuntime = factory();
+  return runtimeGlobal.__vigiaHybridApiRuntime as T;
+}
+
 const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
   {
     TERRITORIOS: ["properties"],
@@ -233,7 +245,9 @@ export function createInMemoryDependencies(
     "Campo.DoseMinistrada",
   ]) {
     domainEventBus.subscribe(eventName, (event) => {
-      const cycleId = String(event.payload.cycleId ?? event.payload.cicloId ?? "");
+      const cycleId = String(
+        event.payload.cycleId ?? event.payload.cicloId ?? "",
+      );
       if (cycleId) readCache.invalidateTenantCycle(event.prefeituraId, cycleId);
       else readCache.invalidateTenant(event.prefeituraId);
     });
@@ -355,10 +369,16 @@ export function createApiRouteServices(
       dependencies.sanitationOperations ?? dependencies.workflowOperations,
   };
   const reports = createReportRouteHelpers(base);
+  const territories = createTerritoryRouteHelpers(base);
+  const fields = createFieldRouteHelpers({
+    ...base,
+    ...reports,
+    ...territories,
+  });
   return {
     ...base,
     ...reports,
-    ...createTerritoryRouteHelpers(base),
-    ...createFieldRouteHelpers({ ...base, ...reports }),
+    ...territories,
+    ...fields,
   };
 }

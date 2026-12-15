@@ -6,12 +6,20 @@ import type {
 export const ACTIVE_READ_CACHE_TTL_MS = 30 * 60 * 1000;
 export const CLOSED_READ_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-type Entry = { value: unknown; expiresAt: number; tenantId: string; cycleId?: string };
+type Entry = {
+  value: unknown;
+  expiresAt: number;
+  tenantId: string;
+  cycleId?: string;
+};
 
 export class ScopedReadCache implements ReadCachePort {
   private readonly entries = new Map<string, Entry>();
 
-  constructor(private readonly now: () => number = Date.now, private readonly maxEntries = 2_000) {}
+  constructor(
+    private readonly now: () => number = Date.now,
+    private readonly maxEntries = 2_000,
+  ) {}
 
   get<T>(key: string): T | undefined {
     const entry = this.entries.get(key);
@@ -23,7 +31,12 @@ export class ScopedReadCache implements ReadCachePort {
     return structuredClone(entry.value) as T;
   }
 
-  set<T>(key: string, value: T, scope: ReadCacheScope, ttlMs = ACTIVE_READ_CACHE_TTL_MS): void {
+  set<T>(
+    key: string,
+    value: T,
+    scope: ReadCacheScope,
+    ttlMs = ACTIVE_READ_CACHE_TTL_MS,
+  ): void {
     if (this.entries.size >= this.maxEntries && !this.entries.has(key)) {
       const oldest = this.entries.keys().next().value;
       if (oldest !== undefined) this.entries.delete(oldest);
@@ -41,10 +54,13 @@ export class ScopedReadCache implements ReadCachePort {
   }
 
   invalidateTenantCycle(tenantId: string, cycleId: string): void {
-    this.removeWhere((entry) => entry.tenantId === tenantId && entry.cycleId === cycleId);
+    this.removeWhere(
+      (entry) => entry.tenantId === tenantId && entry.cycleId === cycleId,
+    );
   }
 
   private removeWhere(predicate: (entry: Entry) => boolean) {
-    for (const [key, entry] of this.entries) if (predicate(entry)) this.entries.delete(key);
+    for (const [key, entry] of this.entries)
+      if (predicate(entry)) this.entries.delete(key);
   }
 }

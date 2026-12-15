@@ -21,6 +21,10 @@ export function createFieldRouteHelpers(
     | "resourceInScope"
     | "defaultCycleId"
     | "cycleKeyForId"
+    | "domainEventBus"
+    | "normalizeCycleId"
+    | "resolveCycleId"
+    | "normalizePropertyReference"
   >,
 ) {
   const readModels = new FieldReadModels({
@@ -30,7 +34,14 @@ export function createFieldRouteHelpers(
     defaultCycleId: services.defaultCycleId,
     cycleKeyForId: services.cycleKeyForId,
   });
+  for (const eventName of ["VisitRecorded", "SyncBatchCompleted"])
+    services.domainEventBus?.subscribe(eventName, (event) => {
+      readModels.invalidateVisitIndexes(event.prefeituraId);
+    });
   return {
+    normalizeCycleId: services.normalizeCycleId,
+    resolveCycleId: services.resolveCycleId,
+    normalizePropertyReference: services.normalizePropertyReference,
     operationalSnapshot: (
       municipalityId: string,
       cycleId?: string,
@@ -44,6 +55,7 @@ export function createFieldRouteHelpers(
           ? (property) => services.resourceInScope(request, property)
           : undefined,
       ),
+    visitsInCycle: readModels.visitsInCycle.bind(readModels),
     normalizeVisit: readModels.normalizeVisit.bind(readModels),
     latestVisitIndexByProperty:
       readModels.latestVisitIndexByProperty.bind(readModels),

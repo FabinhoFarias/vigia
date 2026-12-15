@@ -11,7 +11,6 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     scopedPropertyIds,
     getScopedProperties,
     visitBelongsToRequest,
-    z,
     requirePermission,
     validateBody,
     occurrenceBodySchema,

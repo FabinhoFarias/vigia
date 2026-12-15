@@ -10,7 +10,6 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     userInScope,
     territoryInScope,
     cycleBelongsToMunicipality,
-    z,
     requirePermission,
     validateBody,
     cycleActionBodySchema,

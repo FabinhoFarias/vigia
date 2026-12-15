@@ -137,6 +137,36 @@ describe("regras da listagem de imóveis do ACE", () => {
     );
   });
 
+  test("apresenta situações persistidas de trabalhada, fechada, recusada e desocupada", () => {
+    const now = new Date();
+    const cycle = cycleKey(now);
+    const date = localDate(now);
+    const makeWithSituation = (
+      acesso: FieldVisitDTO["acesso"],
+      situacao: NonNullable<FieldVisitDTO["situacao"]>,
+    ) =>
+      makeProperty(`property-${situacao}`, {
+        ultimaVisita: { ...makeVisit(date, acesso), situacao },
+      });
+
+    assert.equal(
+      outcomeForProperty(makeWithSituation("REALIZADO", "TRABALHADO"), cycle),
+      "VISITADO",
+    );
+    assert.equal(
+      outcomeForProperty(makeWithSituation("FECHADO", "FECHADA"), cycle),
+      "FECHADO",
+    );
+    assert.equal(
+      outcomeForProperty(makeWithSituation("RECUSA", "RECUSADA"), cycle),
+      "RECUSA",
+    );
+    assert.equal(
+      outcomeForProperty(makeWithSituation("FECHADO", "DESOCUPADO"), cycle),
+      "DESOCUPADO",
+    );
+  });
+
   test("busca número exato, trecho do logradouro e número do quarteirão", () => {
     const cycle = cycleKey(new Date());
     const properties = [

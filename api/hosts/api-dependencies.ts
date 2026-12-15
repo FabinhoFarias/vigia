@@ -1,5 +1,6 @@
 export {
   composeMockApi,
+  createHybridApiRuntime,
   createInMemoryDependencies,
   createMockApiDependencies,
   mockApiPlugin,

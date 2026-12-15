@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { IdentityUseCases } from "@/api/core/application/use-cases/identity-use-cases";
 
 Reflect.set(process.env, "NODE_ENV", "test");
 process.env.SENHA_DEMO = "vigia123";
@@ -155,21 +153,6 @@ async function requestWithToken(
   options: RequestInit = {},
 ) {
   return injectResponse(api, `${baseUrl}${scopedPath(path, token)}`, {
-    ...options,
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    },
-  });
-}
-
-async function requestWithUnscopedPath(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-) {
-  return injectResponse(api, `${baseUrl}${path}`, {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -364,7 +347,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       ["u-4", "u-5", "u-8", "u-10"].map(
         (id) => currentCoverage.get(id)?.cobertura,
       ),
-      [95, 99, 98, 90],
+      [88, 91, 91, 83],
     );
     for (const ace of currentCoverage.values()) {
       assert.ok(ace.atribuidos > 0);

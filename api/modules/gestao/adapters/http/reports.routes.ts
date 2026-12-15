@@ -10,6 +10,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     personalHistory,
     weeklyReportHandler,
     cycleReportHandler,
+    resolveCycleId,
     requirePermission,
   } = context;
 
@@ -17,9 +18,10 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/relatorios/diario",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cycleId = request.query.cicloId
-        ? String(request.query.cicloId)
-        : undefined;
+      const cycleId = resolveCycleId(
+        request.query.cicloId ? String(request.query.cicloId) : undefined,
+        request.user!.municipalityId,
+      );
       const result = await dailyReport(request);
       if (result.status !== 200 || !("data" in (result.body as object)))
         return response.status(result.status).json(result.body);
@@ -77,7 +79,10 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         request,
         response,
         resource: `historico-ace:${String(request.params.id)}`,
-        cycleId: request.query.cicloId ? String(request.query.cicloId) : undefined,
+        cycleId: resolveCycleId(
+          request.query.cicloId ? String(request.query.cicloId) : undefined,
+          request.user!.municipalityId,
+        ),
         load: () => (result.body as { data: unknown }).data,
       });
     },

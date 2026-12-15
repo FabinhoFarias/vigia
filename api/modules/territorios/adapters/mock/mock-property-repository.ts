@@ -22,41 +22,56 @@ function adicionarCoordenadasDemonstrativas(
 export class MockPropertyRepository implements PropertyRepository {
   private readonly projections = new Map<
     string,
-    { revision: number; records: PropertyRecord[] }
+    {
+      revision: number;
+      records: PropertyRecord[];
+      recordsById: Map<string, PropertyRecord>;
+    }
   >();
 
   constructor(private readonly database: InMemoryMockDatabase) {}
 
-  private relationalProperties(municipalityId: string): PropertyRecord[] {
+  private relationalProjection(municipalityId: string) {
     const relational = this.database.relational;
     const cached = this.projections.get(municipalityId);
-    if (cached?.revision === relational.revision)
-      return structuredClone(cached.records);
-    const properties = relational.findMany("imovel", municipalityId);
+    if (cached?.revision === relational.propertyProjectionRevision)
+      return cached;
+    const properties = relational.findManySelected("imovel", municipalityId, [
+      "bairro_id",
+      "quarteirao_id",
+    ]);
     const neighborhoods = new Map(
       relational
-        .findMany("bairro", municipalityId)
+        .findManySelected("bairro", municipalityId, ["nome"])
         .map((row) => [row.id, String(row.nome ?? "")]),
     );
     const blocks = new Map(
       relational
-        .findMany("quarteirao", municipalityId)
+        .findManySelected("quarteirao", municipalityId, ["codigo_numero"])
         .map((row) => [row.id, Number(row.codigo_numero)]),
     );
     const versions = new Map(
       relational
-        .findMany("versao_cadastro_imovel", municipalityId)
+        .findManySelected("versao_cadastro_imovel", municipalityId, [
+          "imovel_id",
+          "logradouro",
+          "numero",
+          "tipo",
+        ])
         .map((row) => [String(row.imovel_id), row]),
     );
     const territoryVersions = new Map(
       relational
-        .findMany("versao_unidade_territorial", municipalityId)
+        .findManySelected("versao_unidade_territorial", municipalityId, [
+          "nome",
+        ])
         .map((row) => [row.id, row]),
     );
     const sectorByPropertyVersion = new Map<string, string>();
-    for (const association of relational.findMany(
+    for (const association of relational.findManySelected(
       "associacao_imovel_territorio",
       municipalityId,
+      ["tipo_vinculo", "territorio_versao_id", "imovel_versao_id"],
     )) {
       if (association.tipo_vinculo !== "SETOR") continue;
       const territoryVersion = territoryVersions.get(
@@ -71,23 +86,29 @@ export class MockPropertyRepository implements PropertyRepository {
 
     const planningById = new Map(
       relational
-        .findMany("planejamento", municipalityId)
+        .findManySelected("planejamento", municipalityId, [
+          "unidade_responsavel_id",
+        ])
         .map((row) => [row.id, row]),
     );
     const planningIdByProperty = new Map(
       relational
-        .findMany("item_planejamento", municipalityId)
+        .findManySelected("item_planejamento", municipalityId, [
+          "imovel_id",
+          "planejamento_id",
+        ])
         .map((row) => [String(row.imovel_id), String(row.planejamento_id)]),
     );
     const assignedUserByPlanning = new Map<string, string>();
     const userIdByLink = new Map(
       relational
-        .findMany("vinculo_usuario", municipalityId)
+        .findManySelected("vinculo_usuario", municipalityId, ["usuario_id"])
         .map((row) => [row.id, String(row.usuario_id)]),
     );
-    for (const assignment of relational.findMany(
+    for (const assignment of relational.findManySelected(
       "atribuicao",
       municipalityId,
+      ["planejamento_id", "responsavel_id"],
     )) {
       const userId = userIdByLink.get(String(assignment.responsavel_id));
       if (userId)
@@ -95,7 +116,9 @@ export class MockPropertyRepository implements PropertyRepository {
     }
     const secretariatByUnit = new Map(
       relational
-        .findMany("unidade_organizacional", municipalityId)
+        .findManySelected("unidade_organizacional", municipalityId, [
+          "secretaria_id",
+        ])
         .map((row) => [row.id, String(row.secretaria_id ?? "")]),
     );
 
@@ -138,10 +161,11 @@ export class MockPropertyRepository implements PropertyRepository {
       ];
     });
     this.projections.set(municipalityId, {
-      revision: relational.revision,
-      records: structuredClone(records),
+      revision: relational.propertyProjectionRevision,
+      records,
+      recordsById: new Map(records.map((property) => [property.id, property])),
     });
-    return records;
+    return this.projections.get(municipalityId)!;
   }
 
   async list(filters: {
@@ -151,8 +175,8 @@ export class MockPropertyRepository implements PropertyRepository {
     municipalityId: string;
   }): Promise<Property[]> {
     const search = filters.search?.trim().toLocaleLowerCase("pt-BR");
-    return this.relationalProperties(filters.municipalityId)
-      .filter((property) => {
+    return this.relationalProjection(filters.municipalityId)
+      .records.filter((property) => {
         if (filters.block !== undefined && property.block !== filters.block)
           return false;
         if (
@@ -173,7 +197,7 @@ export class MockPropertyRepository implements PropertyRepository {
   async findById(id: string, municipalityId: string) {
     const row = this.database.relational.findById("imovel", id, municipalityId);
     const property = row
-      ? this.relationalProperties(municipalityId).find((item) => item.id === id)
+      ? this.relationalProjection(municipalityId).recordsById.get(id)
       : undefined;
     return property
       ? Property.rehydrate(adicionarCoordenadasDemonstrativas(property))

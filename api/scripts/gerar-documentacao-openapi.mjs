@@ -882,10 +882,6 @@ contrato.tags.push(
 );
 contrato.info.description =
   "Contrato HTTP público da API VIGIA+. Use este documento para explorar os domínios, parâmetros, modelos de entrada e respostas. Rotas operacionais usam escopo municipal e autorização por sessão. Os dados operacionais atuais são demonstrativos e mantidos em memória.";
-const contratoFormatado = await prettier.format(JSON.stringify(contrato), {
-  filepath: arquivoContrato,
-});
-
 contrato.components.schemas.ExternalSampleInput = {
   type: "object",
   additionalProperties: false,

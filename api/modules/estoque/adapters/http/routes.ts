@@ -9,7 +9,6 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     catalogData,
     resourceInScope,
     scopedPropertyIds,
-    z,
     requirePermission,
     validateBody,
     stockMovementBodySchema,

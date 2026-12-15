@@ -49,6 +49,7 @@ export class TerritoryReadModels {
       const propertyIds = new Set(properties.map((property) => property.id));
       const visitedPropertyIds = new Set(
         input.visits
+          .filter((visit) => visit.acesso === "REALIZADO")
           .map((visit) => String(visit.imovelId ?? ""))
           .filter((propertyId) => propertyIds.has(propertyId)),
       );
@@ -203,7 +204,11 @@ export class TerritoryReadModels {
         const coverage = calculateCoverage(
           assignedProperties.map((item) => item.id),
           input.visits
-            .filter((visit) => visit.aceId === assignment?.aceId)
+            .filter(
+              (visit) =>
+                visit.aceId === assignment?.aceId &&
+                visit.acesso === "REALIZADO",
+            )
             .map((visit) => String(visit.imovelId ?? "")),
         );
         return {

@@ -9,6 +9,9 @@ import {
 const MOCK_RESIDENT_DATA_KEY = "vigia-plus-deterministic-mock-key-v1";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
+const MAX_DERIVED_KEYS = 512;
+const derivedKeys = new Map<string, Buffer>();
+let cachedRootKey: Buffer | undefined;
 
 function residentDataProtectionKey() {
   const configured = process.env.VIGIA_RESIDENT_DATA_PROTECTION_KEY;
@@ -26,15 +29,34 @@ function residentDataProtectionKey() {
 function deriveKey(tenantId: string, purpose: "encryption" | "blind-index") {
   if (!tenantId.trim())
     throw new Error("Tenant obrigatório para proteger dados sensíveis.");
-  return Buffer.from(
+  const rootKey = residentDataProtectionKey();
+  if (!cachedRootKey?.equals(rootKey)) {
+    derivedKeys.clear();
+    cachedRootKey = Buffer.from(rootKey);
+  }
+  const cacheKey = `${purpose}:${tenantId}`;
+  const cached = derivedKeys.get(cacheKey);
+  if (cached) {
+    // Atualiza a ordem de uso para expirar chaves menos acessadas primeiro.
+    derivedKeys.delete(cacheKey);
+    derivedKeys.set(cacheKey, cached);
+    return cached;
+  }
+  const key = Buffer.from(
     hkdfSync(
       "sha256",
-      residentDataProtectionKey(),
+      rootKey,
       Buffer.from("vigia-plus/resident-data/v1", "utf8"),
-      Buffer.from(`${purpose}:${tenantId}`, "utf8"),
+      Buffer.from(cacheKey, "utf8"),
       32,
     ),
   );
+  derivedKeys.set(cacheKey, key);
+  if (derivedKeys.size > MAX_DERIVED_KEYS) {
+    const oldest = derivedKeys.keys().next().value;
+    if (oldest) derivedKeys.delete(oldest);
+  }
+  return key;
 }
 
 export function encryptSensitiveField(

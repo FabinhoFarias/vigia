@@ -97,6 +97,7 @@ export function apiErrorHandler(
   response: Response,
   _next: NextFunction,
 ) {
+  void _next;
   const status = statusCodeOf(error);
   return response.status(status).json({
     error: {

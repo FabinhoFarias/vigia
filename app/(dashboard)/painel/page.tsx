@@ -24,6 +24,10 @@ type ApiAce = ManagerDashboardData["aces"][number] & {
   visitados?: number;
   pendentes?: number;
   historial?: Record<string, unknown>;
+  visitasRealizadas?: number;
+};
+type ApiCoverage = ManagerDashboardData["coverage"] & {
+  visitasRealizadas?: number;
 };
 type ApiBlock = ManagerDashboardData["blocks"][number];
 
@@ -46,17 +50,43 @@ export default async function OverviewPage({
     cache: "force-cache" as const,
     next: { revalidate: 1800, tags: cicloId ? [`vigia:ciclo:${cicloId}`] : [] },
   };
-  const [coverage, territories, aces, blocks, neighborhoodCatalog, configuration, dailyReport, visits, synchronizations, returns] = await Promise.all([
-    apiServerFetch<ManagerDashboardData["coverage"]>(`/v1/cobertura${cycleQuery}`, readOptions),
-    apiServerFetch<ApiCoverageTerritory[]>(`/v1/cobertura/territorios${cycleQuery}`, readOptions),
+  const [
+    coverage,
+    territories,
+    aces,
+    blocks,
+    neighborhoodCatalog,
+    configuration,
+    dailyReport,
+    visits,
+    synchronizations,
+    returns,
+  ] = await Promise.all([
+    apiServerFetch<ApiCoverage>(`/v1/cobertura${cycleQuery}`, readOptions),
+    apiServerFetch<ApiCoverageTerritory[]>(
+      `/v1/cobertura/territorios${cycleQuery}`,
+      readOptions,
+    ),
     apiServerFetch<ApiAce[]>(`/v1/cobertura/aces${cycleQuery}`),
     apiServerFetch<ApiBlock[]>(`/v1/quarteiroes${cycleQuery}`, readOptions),
     apiServerFetch<ApiTerritory[]>("/v1/territorios", readOptions),
-    apiServerFetch<{ municipio: string; state: string }>("/v1/configuracao-municipal", readOptions),
-    apiServerFetch<Record<string, unknown>>(`/v1/relatorios/diario${cycleQuery}`, readOptions),
+    apiServerFetch<{ municipio: string; state: string }>(
+      "/v1/configuracao-municipal",
+      readOptions,
+    ),
+    apiServerFetch<Record<string, unknown>>(
+      `/v1/relatorios/diario${cycleQuery}`,
+      readOptions,
+    ),
     apiServerFetch<Array<Record<string, unknown>>>(`/v1/visitas${cycleQuery}`),
-    apiServerFetch<Array<Record<string, unknown>>>("/v1/sincronizacao", readOptions),
-    apiServerFetch<Array<Record<string, unknown>>>(`/v1/retornos${cycleQuery}`, readOptions),
+    apiServerFetch<Array<Record<string, unknown>>>(
+      "/v1/sincronizacao",
+      readOptions,
+    ),
+    apiServerFetch<Array<Record<string, unknown>>>(
+      `/v1/retornos${cycleQuery}`,
+      readOptions,
+    ),
   ]);
 
   const uniqueVisitedPropertyIds = new Set(
@@ -65,13 +95,15 @@ export default async function OverviewPage({
   const statusCounts = visits.reduce<ManagerDashboardData["statusCounts"]>(
     (counts, visit) => {
       const access = String(visit.acesso ?? "");
-      if (access === "REALIZADO") counts.realizado += 1;
-      else if (access === "RECUSA") counts.recusa += 1;
+      if (access === "RECUSA") counts.recusa += 1;
       else if (access === "FECHADO") counts.fechado += 1;
       return counts;
     },
     {
-      realizado: 0,
+      realizado: Number(
+        coverage.visitasRealizadas ??
+          visits.filter((visit) => visit.acesso === "REALIZADO").length,
+      ),
       recusa: 0,
       fechado: 0,
       semVisita: Math.max(
@@ -121,6 +153,7 @@ export default async function OverviewPage({
       assigned: Number(ace.atribuidos ?? 0),
       visited: Number(ace.visitados ?? 0),
       pending: Number(ace.pendentes ?? 0),
+      realizedVisits: Number(ace.visitasRealizadas ?? 0),
     })),
     blocks,
     propertiesTotal: Number(coverage.atribuidos ?? 0),

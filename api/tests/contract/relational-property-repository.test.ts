@@ -136,3 +136,40 @@ test("lista relacional aplica filtros e escopo municipal", async () => {
     [],
   );
 });
+
+test("gravar visita preserva a projeção cadastral quente de imóveis", async () => {
+  const database = createMockDatabase();
+  const properties = new MockPropertyRepository(database);
+  const operations = new InMemoryAceOperationsRepository(database);
+  const fixture = database.properties.find(
+    (property) =>
+      property.municipalityId === "lagoa-de-itaenga" &&
+      property.assignedAceId !== null,
+  );
+  assert.ok(fixture?.assignedAceId);
+  await properties.findById(fixture.id, fixture.municipalityId);
+  const projectionRevision = database.relational.propertyProjectionRevision;
+
+  operations.createVisit(
+    {
+      imovelId: fixture.id,
+      cicloId: "ciclo-2026-6",
+      acesso: "REALIZADO",
+      dataAtividade: "2026-12-15",
+      deposito_A1: 1,
+    },
+    fixture.assignedAceId,
+    fixture.municipalityId,
+    "property-cache-visit-001",
+  );
+
+  assert.equal(
+    database.relational.propertyProjectionRevision,
+    projectionRevision,
+    "eventos operacionais não devem invalidar a projeção cadastral",
+  );
+  assert.equal(
+    (await properties.findById(fixture.id, fixture.municipalityId))?.number,
+    fixture.number,
+  );
+});

@@ -42,9 +42,10 @@ export async function cachedJson<T>(input: {
   const cycle = cycleId
     ? context.catalogData.ciclos.find((item) => item.id === cycleId)
     : undefined;
-  const ttl = cycle?.status === "ENCERRADO"
-    ? CLOSED_READ_CACHE_TTL_MS
-    : ACTIVE_READ_CACHE_TTL_MS;
+  const ttl =
+    cycle?.status === "ENCERRADO"
+      ? CLOSED_READ_CACHE_TTL_MS
+      : ACTIVE_READ_CACHE_TTL_MS;
   cache?.set(key, value, { tenantId: actor.municipalityId, cycleId }, ttl);
   response.setHeader("X-Cache", "MISS");
   return response.json({ data: value });

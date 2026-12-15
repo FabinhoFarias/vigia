@@ -10,6 +10,79 @@ export interface FieldActor {
 
 export type FieldProperty = PropertyProjection;
 
+type CycleVisitSummary = {
+  id: string;
+  acesso: "REALIZADO" | "FECHADO" | "RECUSA";
+  situacao?: "TRABALHADO" | "FECHADA" | "RECUSADA" | "DESOCUPADO";
+  dataAtividade: string;
+  visitadoEm?: string;
+  formulario: { depositos: Record<string, number> };
+};
+
+type VisitIndexes = {
+  latestByProperty: Map<string, OperationalRecord>;
+  byPropertyAndCycle: Map<string, Record<string, CycleVisitSummary | null>>;
+};
+
+export interface FieldCycleWindow {
+  id: string;
+  municipalityId: string;
+  inicio?: string;
+  fim?: string;
+  status?: string;
+}
+
+const recifeDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Recife",
+});
+
+export function localReferenceDate(now = new Date()) {
+  return recifeDateFormatter.format(now);
+}
+
+export function isVisitWithinCycleWindow(
+  visit: OperationalRecord,
+  cycle: FieldCycleWindow | undefined,
+  referenceDate = localReferenceDate(),
+) {
+  if (!cycle?.inicio || !cycle.fim) return true;
+  const limit =
+    cycle.status === "ENCERRADO"
+      ? cycle.fim
+      : referenceDate < cycle.fim
+        ? referenceDate
+        : cycle.fim;
+  const timestamp = String(visit.visitadoEm ?? "");
+  const visitDate =
+    timestamp.length === 10
+      ? timestamp
+      : timestamp
+        ? recifeDateFormatter.format(new Date(timestamp))
+        : String(visit.dataAtividade ?? visit.createdAt ?? "").slice(0, 10);
+  return Boolean(visitDate && visitDate >= cycle.inicio && visitDate <= limit);
+}
+
+export function latestVisitsByProperty(
+  visits: readonly OperationalRecord[],
+  keyForVisit: (visit: OperationalRecord) => string = (visit) =>
+    String(visit.imovelId ?? ""),
+) {
+  const latest = new Map<string, OperationalRecord>();
+  for (const visit of visits) {
+    const key = keyForVisit(visit);
+    if (!key) continue;
+    const current = latest.get(key);
+    const timestamp = String(
+      visit.visitadoEm ?? visit.dataAtividade ?? visit.createdAt ?? "",
+    );
+    const currentTimestamp = String(
+      current?.visitadoEm ?? current?.dataAtividade ?? current?.createdAt ?? "",
+    );
+    if (!current || timestamp >= currentTimestamp) latest.set(key, visit);
+  }
+  return [...latest.values()];
+}
+
 export interface FieldReadModelPorts {
   aceOperations: Pick<AceOperationsRepository, "visits" | "visit">;
   propertyQueries: {
@@ -26,14 +99,20 @@ export interface FieldReadModelPorts {
       ): Promise<FieldProperty | null>;
     };
   };
-  cycles: readonly { id: string; municipalityId: string }[];
+  cycles: readonly FieldCycleWindow[];
   defaultCycleId(municipalityId: string): string;
   cycleKeyForId(cycleId: string): string | undefined;
 }
 
 /** Read models de campo: filtragem e normalização fora do adapter HTTP. */
 export class FieldReadModels {
+  private readonly visitIndexesByMunicipality = new Map<string, VisitIndexes>();
+
   constructor(private readonly ports: FieldReadModelPorts) {}
+
+  invalidateVisitIndexes(municipalityId: string) {
+    this.visitIndexesByMunicipality.delete(municipalityId);
+  }
 
   async operationalSnapshot(
     municipalityId: string,
@@ -57,6 +136,10 @@ export class FieldReadModels {
     const assignedProperties = properties.filter(
       (property) => property.assignedAceId,
     );
+    const cycle = this.ports.cycles.find(
+      (item) =>
+        item.id === activeCycleId && item.municipalityId === municipalityId,
+    );
     const propertyIds = new Set(properties.map((property) => property.id));
     const visits = this.ports.aceOperations
       .visits({ municipalityId })
@@ -65,17 +148,38 @@ export class FieldReadModels {
           propertyIds.has(String(visit.imovelId ?? "")) &&
           (actor?.role !== "AGENTE_CAMPO" || visit.aceId === actor.userId) &&
           String(visit.cicloId ?? this.ports.defaultCycleId(municipalityId)) ===
-            activeCycleId,
+            activeCycleId &&
+          isVisitWithinCycleWindow(visit, cycle),
       );
     return {
       properties,
       assignedProperties,
       visits,
       visitedPropertyIds: new Set(
-        visits.map((visit) => String(visit.imovelId ?? "")),
+        latestVisitsByProperty(visits)
+          .filter((visit) => visit.acesso === "REALIZADO")
+          .map((visit) => String(visit.imovelId ?? "")),
       ),
       cicloId: activeCycleId,
     };
+  }
+
+  visitsInCycle(
+    visits: readonly OperationalRecord[],
+    municipalityId: string,
+    cycleId?: string,
+  ) {
+    const selectedCycleId =
+      cycleId ?? this.ports.defaultCycleId(municipalityId);
+    const cycle = this.ports.cycles.find(
+      (item) =>
+        item.id === selectedCycleId && item.municipalityId === municipalityId,
+    );
+    return visits.filter(
+      (visit) =>
+        String(visit.cicloId ?? this.ports.defaultCycleId(municipalityId)) ===
+          selectedCycleId && isVisitWithinCycleWindow(visit, cycle),
+    );
   }
 
   normalizeVisit(visit: Record<string, unknown> | null) {
@@ -94,60 +198,80 @@ export class FieldReadModels {
   }
 
   latestVisitIndexByProperty(municipalityId: string) {
-    const latestVisits = new Map<string, OperationalRecord>();
-    for (const visit of this.ports.aceOperations.visits({ municipalityId })) {
-      const propertyId = String(visit.imovelId ?? "");
-      if (!propertyId) continue;
-      const current = latestVisits.get(propertyId);
-      const currentDate = String(visit.dataAtividade ?? visit.createdAt ?? "");
-      const previousDate = String(
-        current?.dataAtividade ?? current?.createdAt ?? "",
-      );
-      if (!current || currentDate >= previousDate)
-        latestVisits.set(propertyId, visit);
-    }
-    return latestVisits;
+    return this.visitIndexes(municipalityId).latestByProperty;
   }
 
   visitIndexByPropertyAndCycle(municipalityId: string) {
-    const availableCycles = this.ports.cycles.filter(
-      (cycle) => cycle.municipalityId === municipalityId,
+    return this.visitIndexes(municipalityId).byPropertyAndCycle;
+  }
+
+  private visitIndexes(municipalityId: string): VisitIndexes {
+    const cached = this.visitIndexesByMunicipality.get(municipalityId);
+    if (cached) return cached;
+
+    const latestByProperty = new Map<string, OperationalRecord>();
+    const byPropertyAndCycle = new Map<
+      string,
+      Record<string, CycleVisitSummary | null>
+    >();
+    const cyclesById = new Map(
+      this.ports.cycles
+        .filter((item) => item.municipalityId === municipalityId)
+        .map((cycle) => [cycle.id, cycle]),
     );
-    type CycleVisitSummary = {
-      id: string;
-      acesso: "REALIZADO" | "FECHADO" | "RECUSA";
-      dataAtividade: string;
-      formulario: { depositos: Record<string, number> };
-    };
-    const index = new Map<string, Record<string, CycleVisitSummary | null>>();
     for (const visit of this.ports.aceOperations.visits({ municipalityId })) {
+      const cycleId = String(visit.cicloId ?? "");
+      const cycle = cyclesById.get(cycleId);
+      if (cycle && !isVisitWithinCycleWindow(visit, cycle)) continue;
       const propertyId = String(visit.imovelId ?? "");
-      const cycleKey = this.ports.cycleKeyForId(String(visit.cicloId ?? ""));
+      if (!propertyId) continue;
+      const current = latestByProperty.get(propertyId);
+      const currentDate = String(
+        visit.visitadoEm ?? visit.dataAtividade ?? visit.createdAt ?? "",
+      );
+      const previousDate = String(
+        current?.visitadoEm ??
+          current?.dataAtividade ??
+          current?.createdAt ??
+          "",
+      );
+      if (!current || currentDate >= previousDate)
+        latestByProperty.set(propertyId, visit);
+      const cycleKey = this.ports.cycleKeyForId(cycleId);
       if (!propertyId || !cycleKey) continue;
-      const visitsForProperty = index.get(propertyId) ?? {};
+      const visitsForProperty = byPropertyAndCycle.get(propertyId) ?? {};
       const previous = visitsForProperty[cycleKey];
-      const currentDate = String(visit.dataAtividade ?? visit.createdAt ?? "");
-      if (!previous || currentDate >= previous.dataAtividade) {
+      if (
+        !previous ||
+        currentDate >= String(previous.visitadoEm ?? previous.dataAtividade)
+      ) {
         const form = (visit.formulario ?? {}) as Record<string, unknown>;
         visitsForProperty[cycleKey] = {
           id: String(visit.id),
           acesso: visit.acesso as CycleVisitSummary["acesso"],
-          dataAtividade: currentDate,
+          situacao: visit.situacao as CycleVisitSummary["situacao"],
+          dataAtividade: String(
+            visit.dataAtividade ?? currentDate.slice(0, 10),
+          ),
+          visitadoEm: String(visit.visitadoEm ?? currentDate),
           formulario: {
             depositos: (form.depositos ?? {}) as Record<string, number>,
           },
         };
-        index.set(propertyId, visitsForProperty);
+        byPropertyAndCycle.set(propertyId, visitsForProperty);
       }
     }
-    for (const [propertyId, visitsForProperty] of index) {
+    const availableCycles = [...cyclesById.values()];
+    for (const [propertyId, visitsForProperty] of byPropertyAndCycle) {
       for (const cycle of availableCycles) {
         const key = this.ports.cycleKeyForId(cycle.id);
         if (key && !(key in visitsForProperty)) visitsForProperty[key] = null;
       }
-      index.set(propertyId, visitsForProperty);
+      byPropertyAndCycle.set(propertyId, visitsForProperty);
     }
-    return index;
+    const indexes = { latestByProperty, byPropertyAndCycle };
+    this.visitIndexesByMunicipality.set(municipalityId, indexes);
+    return indexes;
   }
 
   async visitBelongsToActor(

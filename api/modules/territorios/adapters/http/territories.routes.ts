@@ -23,6 +23,8 @@ export function registerTerritoriesRoutes(
     territoryCoverage,
     territoryPrioritization,
     cycleBelongsToMunicipality,
+    normalizeCycleId,
+    resolveCycleId,
     requirePermission,
     validateBody,
     assignmentBodySchema,
@@ -52,9 +54,12 @@ export function registerTerritoriesRoutes(
         getScopedProperties(request),
         scopedTerritories(request),
       ]);
-      const cicloId = request.query.cicloId
-        ? String(request.query.cicloId)
-        : undefined;
+      const cicloId = resolveCycleId(
+        normalizeCycleId(
+          request.query.cicloId ? String(request.query.cicloId) : undefined,
+        ),
+        municipalityId,
+      );
       if (cicloId && !cycleBelongsToMunicipality(cicloId, municipalityId))
         return response.status(404).json({ error: "Ciclo não encontrado" });
       const snapshot = await operationalSnapshot(
@@ -167,9 +172,12 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cicloId = request.query.cicloId
-        ? String(request.query.cicloId)
-        : undefined;
+      const cicloId = resolveCycleId(
+        normalizeCycleId(
+          request.query.cicloId ? String(request.query.cicloId) : undefined,
+        ),
+        request.user!.municipalityId,
+      );
       if (
         cicloId &&
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
@@ -187,13 +195,28 @@ export function registerTerritoriesRoutes(
             cicloId,
             request,
           );
-          return territoryCoverage({
+          const coverage = territoryCoverage({
             municipalityId: request.user!.municipalityId,
             cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
             properties: snapshot.properties,
             assignedProperties: snapshot.assignedProperties,
             visitedPropertyIds: snapshot.visitedPropertyIds,
           });
+          const aceIds = new Set(
+            catalogData.usuarios
+              .filter(
+                (user) => user.funcao === "CAMPO" && userInScope(request, user),
+              )
+              .map((user) => user.id),
+          );
+          return {
+            ...coverage,
+            visitasRealizadas: snapshot.visits.filter(
+              (visit) =>
+                visit.acesso === "REALIZADO" &&
+                aceIds.has(String(visit.aceId ?? "")),
+            ).length,
+          };
         },
       });
     },
@@ -203,9 +226,12 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura/aces",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cicloId = request.query.cicloId
-        ? String(request.query.cicloId)
-        : undefined;
+      const cicloId = resolveCycleId(
+        normalizeCycleId(
+          request.query.cicloId ? String(request.query.cicloId) : undefined,
+        ),
+        request.user!.municipalityId,
+      );
       if (
         cicloId &&
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
@@ -218,78 +244,90 @@ export function registerTerritoriesRoutes(
         resource: "cobertura-aces",
         cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
         load: async () => {
-        const snapshot = await operationalSnapshot(
-          request.user!.municipalityId,
-          cicloId,
-          request,
-        );
-        const aceRows = catalogData.usuarios
-          .filter((user) => userInScope(request, user))
-          .map((user) => {
-            const assigned = snapshot.assignedProperties.filter(
-              (property) => property.assignedAceId === user.id,
-            );
-            const coverage = territoryCoverage({
-              municipalityId: request.user!.municipalityId,
-              cycleId: snapshot.cicloId,
-              properties: assigned,
-              assignedProperties: assigned,
-              visitedPropertyIds: new Set(
-                snapshot.visits
-                  .filter((visit) => visit.aceId === user.id)
-                  .map((visit) => String(visit.imovelId)),
-              ),
+          const snapshot = await operationalSnapshot(
+            request.user!.municipalityId,
+            cicloId,
+            request,
+          );
+          const aceRows = catalogData.usuarios
+            .filter(
+              (user) => user.funcao === "CAMPO" && userInScope(request, user),
+            )
+            .map((user) => {
+              const assigned = snapshot.assignedProperties.filter(
+                (property) => property.assignedAceId === user.id,
+              );
+              const coverage = territoryCoverage({
+                municipalityId: request.user!.municipalityId,
+                cycleId: snapshot.cicloId,
+                properties: assigned,
+                assignedProperties: assigned,
+                visitedPropertyIds: new Set(
+                  assigned
+                    .map((property) => property.id)
+                    .filter((propertyId) =>
+                      snapshot.visitedPropertyIds.has(propertyId),
+                    ),
+                ),
+              });
+              return {
+                ...user,
+                atribuidos: coverage.atribuidos,
+                visitados: coverage.visitados,
+                pendentes: coverage.pendentes,
+                cobertura: coverage.percentual,
+                visitasRealizadas: snapshot.visits.filter(
+                  (visit) =>
+                    visit.aceId === user.id && visit.acesso === "REALIZADO",
+                ).length,
+              };
             });
-            return {
-              ...user,
-              atribuidos: coverage.atribuidos,
-              visitados: coverage.visitados,
-              pendentes: coverage.pendentes,
-              cobertura: coverage.percentual,
-            };
-          });
-        const histories = await Promise.all(aceRows.map(async (ace) => {
-          const result = await context.aceHistory({
-            ...request,
-            user: request.user,
-            params: { ...request.params, id: ace.id },
-            query: { ...request.query, cicloId: snapshot.cicloId },
-          } as typeof request);
-          const body = result.body as {
-            data?: Record<string, unknown> & {
-              visitas?: unknown[];
-              retornos?: unknown[];
-            };
-          };
-          const history = body.data ?? {};
-          return [
-            ace.id,
-            {
-              ...history,
-              visitas: Array.isArray(history.visitas)
-                ? history.visitas.slice(-3).map((visit) => {
-                    const row = visit as Record<string, unknown>;
-                    return {
-                      id: row.id,
-                      dataAtividade: row.dataAtividade,
-                      createdAt: row.createdAt,
-                      acesso: row.acesso,
-                      imovelId: row.imovelId,
-                    };
-                  })
-                : [],
-              retornosTotal: Array.isArray(history.retornos)
-                ? history.retornos.length
-                : 0,
-              retornos: undefined,
-            },
-          ] as const;
-        }));
-        const historyByAce = new Map(histories);
-        return aceRows.map((ace) => ({
-          ...ace,
-          historial: historyByAce.get(ace.id) ?? {},
-        }));
+          const histories = await Promise.all(
+            aceRows.map(async (ace) => {
+              const historyRequest = Object.create(request) as typeof request;
+              Object.defineProperties(historyRequest, {
+                params: { value: { ...request.params, id: ace.id } },
+                query: {
+                  value: { ...request.query, cicloId: snapshot.cicloId },
+                },
+              });
+              const result = await context.aceHistory(historyRequest);
+              const body = result.body as {
+                data?: Record<string, unknown> & {
+                  visitas?: unknown[];
+                  retornos?: unknown[];
+                };
+              };
+              const history = body.data ?? {};
+              return [
+                ace.id,
+                {
+                  ...history,
+                  visitas: Array.isArray(history.visitas)
+                    ? history.visitas.slice(-3).map((visit) => {
+                        const row = visit as Record<string, unknown>;
+                        return {
+                          id: row.id,
+                          dataAtividade: row.dataAtividade,
+                          createdAt: row.createdAt,
+                          acesso: row.acesso,
+                          imovelId: row.imovelId,
+                        };
+                      })
+                    : [],
+                  retornosTotal: Array.isArray(history.retornos)
+                    ? history.retornos.length
+                    : 0,
+                  retornos: undefined,
+                },
+              ] as const;
+            }),
+          );
+          const historyByAce = new Map(histories);
+          return aceRows.map((ace) => ({
+            ...ace,
+            historial: historyByAce.get(ace.id) ?? {},
+          }));
         },
       });
     },
@@ -299,9 +337,12 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura/territorios",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cicloId = request.query.cicloId
-        ? String(request.query.cicloId)
-        : undefined;
+      const cicloId = resolveCycleId(
+        normalizeCycleId(
+          request.query.cicloId ? String(request.query.cicloId) : undefined,
+        ),
+        request.user!.municipalityId,
+      );
       if (
         cicloId &&
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
@@ -314,30 +355,49 @@ export function registerTerritoriesRoutes(
         resource: "cobertura-territorios",
         cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
         load: async () => {
-        const snapshot = await operationalSnapshot(
-          request.user!.municipalityId,
-          cicloId,
-          request,
-        );
-        return (await scopedTerritories(request)).map((territory) => {
-          const territoryProperties = snapshot.assignedProperties.filter(
-            (property) => property.neighborhood === territory.nome,
+          const snapshot = await operationalSnapshot(
+            request.user!.municipalityId,
+            cicloId,
+            request,
           );
-          const coverage = territoryCoverage({
-            municipalityId: request.user!.municipalityId,
-            cycleId: snapshot.cicloId,
-            properties: territoryProperties,
-            assignedProperties: territoryProperties,
-            visitedPropertyIds: snapshot.visitedPropertyIds,
+          return (await scopedTerritories(request)).map((territory) => {
+            const territoryProperties = snapshot.assignedProperties.filter(
+              (property) => property.neighborhood === territory.nome,
+            );
+            const allTerritoryPropertyIds = new Set(
+              snapshot.properties
+                .filter((property) => property.neighborhood === territory.nome)
+                .map((property) => property.id),
+            );
+            const aceIds = new Set(
+              catalogData.usuarios
+                .filter(
+                  (user) =>
+                    user.funcao === "CAMPO" && userInScope(request, user),
+                )
+                .map((user) => user.id),
+            );
+            const coverage = territoryCoverage({
+              municipalityId: request.user!.municipalityId,
+              cycleId: snapshot.cicloId,
+              properties: territoryProperties,
+              assignedProperties: territoryProperties,
+              visitedPropertyIds: snapshot.visitedPropertyIds,
+            });
+            return {
+              ...territory,
+              atribuidos: coverage.atribuidos,
+              visitados: coverage.visitados,
+              pendentes: coverage.pendentes,
+              cobertura: coverage.percentual,
+              visitasRealizadas: snapshot.visits.filter(
+                (visit) =>
+                  visit.acesso === "REALIZADO" &&
+                  allTerritoryPropertyIds.has(String(visit.imovelId ?? "")) &&
+                  aceIds.has(String(visit.aceId ?? "")),
+              ).length,
+            };
           });
-          return {
-            ...territory,
-            atribuidos: coverage.atribuidos,
-            visitados: coverage.visitados,
-            pendentes: coverage.pendentes,
-            cobertura: coverage.percentual,
-          };
-        });
         },
       });
     },

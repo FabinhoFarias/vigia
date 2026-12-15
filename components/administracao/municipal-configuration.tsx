@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import {
   Building2,
   CheckCircle2,
+  Clock3,
   Layers3,
   Palette,
+  Save,
   Settings2,
 } from "lucide-react";
 import {
@@ -13,6 +15,20 @@ import {
   PageHeading,
   Panel,
 } from "@/components/plataforma/dashboard-ui";
+import {
+  type MunicipalWorkSchedule,
+  type UpdateWorkScheduleResult,
+} from "@/app/(dashboard)/configuracao-municipal/actions";
+
+const workDays = [
+  ["DOM", "Domingo"],
+  ["SEG", "Segunda"],
+  ["TER", "Terça"],
+  ["QUA", "Quarta"],
+  ["QUI", "Quinta"],
+  ["SEX", "Sexta"],
+  ["SAB", "Sábado"],
+] as const;
 
 type MunicipalConfigurationData = {
   municipalityId: string;
@@ -50,18 +66,31 @@ type MunicipalConfigurationData = {
   catalogs: Array<{ name: string; version: string; items: number }>;
   territoryCount: number;
   productCount: number;
+  residentPrivacy: MunicipalWorkSchedule | null;
 };
 
 const fieldClass =
   "mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
 
-export function MunicipalConfiguration({ apiData }: { apiData?: unknown }) {
+export function MunicipalConfiguration({
+  apiData,
+  updateWorkScheduleAction,
+}: {
+  apiData?: unknown;
+  updateWorkScheduleAction: (
+    configuration: MunicipalWorkSchedule,
+  ) => Promise<UpdateWorkScheduleResult>;
+}) {
   const source =
     apiData && typeof apiData === "object"
       ? (apiData as MunicipalConfigurationData)
       : null;
   const [configuration, setConfiguration] = useState(source);
   const [notice, setNotice] = useState("");
+  const [workSchedule, setWorkSchedule] = useState(
+    source?.residentPrivacy ?? null,
+  );
+  const [savingSchedule, startSavingSchedule] = useTransition();
 
   if (!configuration) {
     return (
@@ -84,6 +113,38 @@ export function MunicipalConfiguration({ apiData }: { apiData?: unknown }) {
     setNotice(
       "Alteração demonstrativa nesta sessão; ainda não persistida pela API.",
     );
+  };
+  const saveWorkSchedule = (next: MunicipalWorkSchedule) => {
+    startSavingSchedule(async () => {
+      setNotice("Salvando expediente da prefeitura...");
+      const result = await updateWorkScheduleAction(next);
+      if (!result.ok) {
+        setNotice(`Não foi possível salvar: ${result.message}`);
+        return;
+      }
+      setWorkSchedule(result.configuration);
+      setNotice(`Expediente salvo para ${configuration.municipio}.`);
+    });
+  };
+  const applyDemoSchedule = () => {
+    if (!workSchedule) return;
+    saveWorkSchedule({
+      ...workSchedule,
+      horarioInicio: "00:00",
+      horarioFim: "23:59",
+      diasPermitidos: workDays.map(([day]) => day),
+      vigenciaAtiva: true,
+    });
+  };
+  const restoreWeekdaySchedule = () => {
+    if (!workSchedule) return;
+    saveWorkSchedule({
+      ...workSchedule,
+      horarioInicio: "07:00",
+      horarioFim: "17:00",
+      diasPermitidos: ["SEG", "TER", "QUA", "QUI", "SEX"],
+      vigenciaAtiva: true,
+    });
   };
 
   return (
@@ -137,6 +198,180 @@ export function MunicipalConfiguration({ apiData }: { apiData?: unknown }) {
           </p>
         )}
       </Panel>
+
+      {workSchedule && (
+        <Panel
+          className="mt-4"
+          title="Expediente de campo por prefeitura"
+          description={`Esta configuração vale para ${configuration.municipio} e controla a consulta de dados do morador pelo ACE.`}
+          action={
+            <Clock3 className="h-5 w-5 text-blue-700" aria-hidden="true" />
+          }
+        >
+          <p className="mb-4 border-l-4 border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+            O expediente controla a exibição de nome e CPF na ficha do imóvel. O
+            envio de visitas segue as regras próprias da operação.
+          </p>
+          <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid content-start gap-3 sm:grid-cols-2">
+              <label className="text-xs font-semibold text-slate-700">
+                Início
+                <input
+                  type="time"
+                  value={workSchedule.horarioInicio}
+                  onChange={(event) =>
+                    setWorkSchedule({
+                      ...workSchedule,
+                      horarioInicio: event.target.value,
+                    })
+                  }
+                  className={fieldClass}
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Fim
+                <input
+                  type="time"
+                  value={workSchedule.horarioFim}
+                  onChange={(event) =>
+                    setWorkSchedule({
+                      ...workSchedule,
+                      horarioFim: event.target.value,
+                    })
+                  }
+                  className={fieldClass}
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
+                Fuso horário
+                <select
+                  value={workSchedule.fusoHorario}
+                  onChange={(event) =>
+                    setWorkSchedule({
+                      ...workSchedule,
+                      fusoHorario: event.target.value,
+                    })
+                  }
+                  className={fieldClass}
+                >
+                  <option value="America/Recife">America/Recife</option>
+                  <option value="America/Sao_Paulo">America/Sao_Paulo</option>
+                  <option value="America/Manaus">America/Manaus</option>
+                  <option value="America/Rio_Branco">America/Rio_Branco</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={workSchedule.vigenciaAtiva}
+                  onChange={(event) =>
+                    setWorkSchedule({
+                      ...workSchedule,
+                      vigenciaAtiva: event.target.checked,
+                    })
+                  }
+                  className="h-4 w-4 accent-blue-700"
+                />
+                Aplicar restrição de expediente ao acesso de dados pessoais
+              </label>
+            </div>
+
+            <fieldset>
+              <legend className="text-xs font-semibold text-slate-700">
+                Dias permitidos
+              </legend>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {workDays.map(([day, label]) => (
+                  <label
+                    key={day}
+                    className="flex items-center gap-2 border border-slate-200 px-3 py-2 text-sm text-slate-700"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={workSchedule.diasPermitidos.includes(day)}
+                      onChange={(event) => {
+                        const days = new Set(workSchedule.diasPermitidos);
+                        if (event.target.checked) days.add(day);
+                        else days.delete(day);
+                        setWorkSchedule({
+                          ...workSchedule,
+                          diasPermitidos: [...days],
+                        });
+                      }}
+                      className="h-4 w-4 accent-blue-700"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+
+          <div className="mt-4 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={workSchedule.exibirDadosMoradorParaAce}
+                onChange={(event) =>
+                  setWorkSchedule({
+                    ...workSchedule,
+                    exibirDadosMoradorParaAce: event.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-blue-700"
+              />
+              Permitir consulta dos dados do morador pelo ACE
+            </label>
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={workSchedule.mascararCpfParaAce}
+                onChange={(event) =>
+                  setWorkSchedule({
+                    ...workSchedule,
+                    mascararCpfParaAce: event.target.checked,
+                  })
+                }
+                className="h-4 w-4 accent-blue-700"
+              />
+              Mascarar CPF para o ACE
+            </label>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={
+                savingSchedule || workSchedule.diasPermitidos.length === 0
+              }
+              onClick={() => saveWorkSchedule(workSchedule)}
+              className="inline-flex min-h-10 items-center gap-2 bg-blue-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              {savingSchedule ? "Salvando..." : "Salvar expediente"}
+            </button>
+            <button
+              type="button"
+              disabled={savingSchedule}
+              onClick={applyDemoSchedule}
+              className="min-h-10 border border-blue-300 px-4 text-sm font-semibold text-blue-800 disabled:opacity-60"
+            >
+              Aplicar expediente de demonstração · 24 horas
+            </button>
+            <button
+              type="button"
+              disabled={savingSchedule}
+              onClick={restoreWeekdaySchedule}
+              className="min-h-10 border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-60"
+            >
+              Restaurar 07:00–17:00 · seg–sex
+            </button>
+          </div>
+          <p className="mt-3 text-xs text-slate-500" aria-live="polite">
+            {savingSchedule ? "Salvando..." : notice}
+          </p>
+        </Panel>
+      )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard

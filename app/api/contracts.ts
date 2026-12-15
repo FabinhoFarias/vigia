@@ -153,6 +153,7 @@ export interface FieldVisitFormDTO {
   sequenciaNumero: number;
   depositos: Record<"A1" | "A2" | "B" | "C" | "D1" | "D2" | "E", number>;
   imovelInspecionado: boolean;
+  imovelDesocupado?: boolean | "S" | "N";
   amostraInicial: number;
   amostraFinal: number;
   quantidadeTubitos: number;
@@ -177,6 +178,8 @@ export interface FieldVisitDTO {
   modalidadeVersaoId: string;
   autorId: string;
   dataAtividade: string;
+  visitadoEm?: string;
+  situacao?: "TRABALHADO" | "FECHADA" | "RECUSADA" | "DESOCUPADO";
   lancadaEm: string;
   acesso: "REALIZADO" | "FECHADO" | "RECUSA";
   statusConteudo: "CONCLUIDO";
@@ -226,7 +229,9 @@ export interface SectorPropertyDTO {
   visitasPorCiclo?: Record<
     string,
     | (Pick<FieldVisitDTO, "id" | "acesso" | "dataAtividade"> & {
-        formulario: Pick<FieldVisitFormDTO, "depositos">;
+        situacao?: FieldVisitDTO["situacao"];
+        visitadoEm?: string;
+        formulario: Pick<FieldVisitFormDTO, "depositos" | "imovelDesocupado">;
       })
     | null
   >;

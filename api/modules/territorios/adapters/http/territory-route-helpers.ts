@@ -4,6 +4,7 @@ import {
   TerritoryReadModels,
   type TerritoryActor,
 } from "../../application/territory-read-models";
+import { normalizePropertyReference } from "../../domain/property";
 
 const actorFor = (request: Request): TerritoryActor => ({
   municipalityId: request.user!.municipalityId,
@@ -27,6 +28,7 @@ export function createTerritoryRouteHelpers(
     (resource: Parameters<typeof services.resourceInScope>[1]) =>
       services.resourceInScope(request, resource);
   return {
+    normalizePropertyReference,
     territoryInScope: (
       request: Request,
       territory: ReturnType<
@@ -41,7 +43,9 @@ export function createTerritoryRouteHelpers(
       readModels.scopedTerritories(actorFor(request), inScope(request)),
     propertyBelongsToRequest: (propertyId: unknown, request: Request) =>
       readModels.propertyInScope(
-        propertyId,
+        typeof propertyId === "string"
+          ? normalizePropertyReference(propertyId)
+          : propertyId,
         actorFor(request),
         inScope(request),
       ),

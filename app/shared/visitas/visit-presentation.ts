@@ -1,6 +1,11 @@
 import type { SectorPropertyDTO } from "@/app/api/contracts";
 
-export type VisitOutcome = "VISITADO" | "RECUSA" | "FECHADO" | "NAO_VISITADO";
+export type VisitOutcome =
+  | "VISITADO"
+  | "RECUSA"
+  | "FECHADO"
+  | "DESOCUPADO"
+  | "NAO_VISITADO";
 export type VisitFilter = "TODOS" | "NAO_VISITADOS" | "PENDENCIAS";
 export type PropertyGrouping = "quarteirao" | "rua";
 
@@ -8,6 +13,7 @@ const outcomePriority: Record<VisitOutcome, number> = {
   NAO_VISITADO: 0,
   RECUSA: 1,
   FECHADO: 2,
+  DESOCUPADO: 3,
   VISITADO: 3,
 };
 
@@ -44,6 +50,12 @@ export function outcomeForProperty(
 ): VisitOutcome {
   const visit = visitInCycle(property, cycle);
   if (!visit) return "NAO_VISITADO";
+  if (
+    visit.situacao === "DESOCUPADO" ||
+    visit.formulario?.imovelDesocupado === true ||
+    visit.formulario?.imovelDesocupado === "S"
+  )
+    return "DESOCUPADO";
   if (visit.acesso === "REALIZADO") return "VISITADO";
   return visit.acesso === "RECUSA" ? "RECUSA" : "FECHADO";
 }
@@ -73,7 +85,7 @@ export function filterProperties(
       }
       if (
         visitFilter === "PENDENCIAS" &&
-        !["RECUSA", "FECHADO"].includes(state)
+        !["RECUSA", "FECHADO", "DESOCUPADO"].includes(state)
       ) {
         return false;
       }

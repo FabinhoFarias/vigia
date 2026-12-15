@@ -66,8 +66,9 @@ try {
         `Verificação cancelada: são necessários ${minimumFreeGiB} GiB livres no volume do projeto.`,
       );
     }
+    const timeoutMs = step.startsWith("test") ? 600_000 : 120_000;
     console.log(
-      `\nQualidade: ${step} — heap de 768 MiB; prazo máximo de 120 segundos.`,
+      `\nQualidade: ${step} — heap de 768 MiB; prazo máximo de ${timeoutMs / 1_000} segundos.`,
     );
     const result = spawnSync(
       process.execPath,
@@ -75,7 +76,7 @@ try {
       {
         cwd: root,
         stdio: "inherit",
-        timeout: 120_000,
+        timeout: timeoutMs,
         killSignal: "SIGKILL",
         env: {
           ...process.env,

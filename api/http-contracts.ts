@@ -20,6 +20,12 @@ export type RouteUtilities = {
 
 /** Contexto tipado injetado pelo composition root nos adapters HTTP. */
 export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
+  normalizeCycleId(rawCycleId?: string | null): string | undefined;
+  resolveCycleId(
+    rawCycleId: string | null | undefined,
+    municipalityId: string,
+  ): string | undefined;
+  normalizePropertyReference(rawId: string): string;
   planningOperations: NonNullable<ApiUseCases["planningOperations"]>;
   laboratoryOperations: NonNullable<ApiUseCases["laboratoryOperations"]>;
   inventoryOperations: NonNullable<ApiUseCases["inventoryOperations"]>;
@@ -79,6 +85,11 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
     visitedPropertyIds: Set<string>;
     cicloId: string;
   }>;
+  visitsInCycle(
+    visits: readonly OperationalRecord[],
+    municipalityId: string,
+    cycleId?: string,
+  ): OperationalRecord[];
   operationalReportSnapshot(
     municipalityId: string,
     cycleId: string | undefined,

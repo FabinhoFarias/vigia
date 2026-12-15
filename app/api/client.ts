@@ -103,10 +103,20 @@ export async function apiServerFetch<T>(
     );
   }
   if (!response.ok) {
-    throw new ApiServerFetchError(
-      `API retornou HTTP ${response.status}`,
-      response.status,
-    );
+    const errorBody = (await response.json().catch(() => null)) as {
+      error?: { message?: unknown } | string;
+      message?: unknown;
+    } | null;
+    const errorMessage =
+      (typeof errorBody?.error === "object" &&
+      typeof errorBody.error.message === "string"
+        ? errorBody.error.message
+        : typeof errorBody?.error === "string"
+          ? errorBody.error
+          : typeof errorBody?.message === "string"
+            ? errorBody.message
+            : undefined) ?? `API retornou HTTP ${response.status}`;
+    throw new ApiServerFetchError(errorMessage, response.status);
   }
   if (response.status === 204) return undefined as T;
   const body = (await response.json()) as { data: T };

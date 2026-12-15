@@ -111,6 +111,20 @@ export class InMemoryAceOperationsRepository
       );
     return db.executeSync(() => {
       const activityDate = String(payload.dataAtividade ?? now().slice(0, 10));
+      const access = String(payload.acesso ?? "REALIZADO");
+      const unoccupied =
+        payload.imovelDesocupado === "S" || payload.imovelDesocupado === true;
+      const situation = unoccupied
+        ? "DESOCUPADO"
+        : access === "REALIZADO"
+          ? "TRABALHADO"
+          : access === "RECUSA"
+            ? "RECUSADA"
+            : "FECHADA";
+      const activityTime = String(payload.horaEntrada ?? "12:00");
+      const visitedAt = new Date(
+        `${activityDate}T${activityTime}:00-03:00`,
+      ).toISOString();
       const unitId = String(
         link.unidade_id ??
           db
@@ -180,6 +194,8 @@ export class InMemoryAceOperationsRepository
           : [activityDate],
         formulario: form,
         dataAtividade: activityDate,
+        visitadoEm: visitedAt,
+        situacao: situation,
         data_visita: activityDate,
         createdAt: now(),
         statusConteudo: "CONCLUIDO",
@@ -362,8 +378,10 @@ export class InMemoryAceOperationsRepository
     const latest = this.relational()
       .findMany<Row>("visita", municipalityId, { imovel_id: propertyId })
       .sort((left, right) =>
-        String(right.dataAtividade ?? right.createdAt ?? "").localeCompare(
-          String(left.dataAtividade ?? left.createdAt ?? ""),
+        String(
+          right.visitadoEm ?? right.dataAtividade ?? right.createdAt ?? "",
+        ).localeCompare(
+          String(left.visitadoEm ?? left.dataAtividade ?? left.createdAt ?? ""),
         ),
       )[0];
     return latest ? this.visitPublic(latest) : null;

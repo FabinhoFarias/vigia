@@ -48,16 +48,31 @@ function emptyCollections(): Record<
   ) as Record<RelationalEntityName, Map<string, RelationalRow>>;
 }
 type RelationalTables = ReturnType<typeof emptyCollections>;
+const propertyProjectionTables = new Set<RelationalEntityName>([
+  "imovel",
+  "bairro",
+  "quarteirao",
+  "versao_cadastro_imovel",
+  "versao_unidade_territorial",
+  "associacao_imovel_territorio",
+  "planejamento",
+  "item_planejamento",
+  "vinculo_usuario",
+  "atribuicao",
+  "unidade_organizacional",
+]);
 
 /** Banco relacional volátil com cópia defensiva, escopo municipal e constraints. */
 export class RelationalMemoryDatabase implements TransactionPort {
   private tables = emptyCollections();
   private transactionQueue: Promise<void> = Promise.resolve();
   private currentRevision = 0;
+  private currentPropertyProjectionRevision = 0;
   private sharedTables = new Set<RelationalEntityName>();
   private transactionContext?: {
     originalTables: RelationalTables;
     originalRevision: number;
+    originalPropertyProjectionRevision: number;
     originalSharedTables: Set<RelationalEntityName>;
     dirtyTables: Set<RelationalEntityName>;
   };
@@ -65,6 +80,11 @@ export class RelationalMemoryDatabase implements TransactionPort {
   /** Revisão para invalidar projeções derivadas após uma gravação. */
   get revision() {
     return this.currentRevision;
+  }
+
+  /** Revisiona apenas tabelas que alimentam a projeção de imóveis. */
+  get propertyProjectionRevision() {
+    return this.currentPropertyProjectionRevision;
   }
 
   /** Exporta cópias para seed/conformidade; nunca expõe as tabelas mutáveis. */
@@ -91,6 +111,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
     forked.tables = tables;
     forked.sharedTables = new Set(relationalEntityNames);
     forked.currentRevision = this.currentRevision;
+    forked.currentPropertyProjectionRevision =
+      this.currentPropertyProjectionRevision;
     return forked;
   }
 
@@ -169,6 +191,35 @@ export class RelationalMemoryDatabase implements TransactionPort {
       .map((row) => structuredClone(row) as T);
   }
 
+  /** Lê colunas explícitas para projeções, sem clonar payloads não consumidos. */
+  findManySelected<T extends RelationalRow = RelationalRow>(
+    table: RelationalEntityName,
+    prefeituraId: string,
+    fields: readonly string[],
+    filters: RelationalFilters = {},
+  ): T[] {
+    this.requireTenant(prefeituraId);
+    const selected: T[] = [];
+    for (const row of this.tables[table].values()) {
+      if (
+        row.prefeitura_id !== prefeituraId ||
+        !Object.entries(filters).every(([field, value]) =>
+          Array.isArray(value)
+            ? value.includes(row[field])
+            : row[field] === value,
+        )
+      )
+        continue;
+      const projection: RelationalRow = {
+        id: row.id,
+        prefeitura_id: row.prefeitura_id,
+      };
+      for (const field of fields) projection[field] = row[field];
+      selected.push(structuredClone(projection) as T);
+    }
+    return selected;
+  }
+
   insert<T extends RelationalRow>(
     table: RelationalEntityName,
     prefeituraId: string,
@@ -188,6 +239,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
     this.ensureWritable(table);
     this.tables[table].set(candidate.id, candidate);
     this.currentRevision += 1;
+    if (propertyProjectionTables.has(table))
+      this.currentPropertyProjectionRevision += 1;
     return structuredClone(candidate);
   }
 
@@ -270,6 +323,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
     this.ensureWritable(table);
     this.tables[table].set(id, candidate);
     this.currentRevision += 1;
+    if (propertyProjectionTables.has(table))
+      this.currentPropertyProjectionRevision += 1;
     return structuredClone(candidate);
   }
 
@@ -296,7 +351,11 @@ export class RelationalMemoryDatabase implements TransactionPort {
       );
     this.ensureWritable(table);
     const deleted = this.tables[table].delete(id);
-    if (deleted) this.currentRevision += 1;
+    if (deleted) {
+      this.currentRevision += 1;
+      if (propertyProjectionTables.has(table))
+        this.currentPropertyProjectionRevision += 1;
+    }
     return deleted;
   }
 
@@ -313,6 +372,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
       this.transactionContext = {
         originalTables: this.tables,
         originalRevision: this.currentRevision,
+        originalPropertyProjectionRevision:
+          this.currentPropertyProjectionRevision,
         originalSharedTables: new Set(this.sharedTables),
         dirtyTables: new Set(),
       };
@@ -322,6 +383,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
       if (ownsTransaction && this.transactionContext) {
         this.tables = this.transactionContext.originalTables;
         this.currentRevision = this.transactionContext.originalRevision;
+        this.currentPropertyProjectionRevision =
+          this.transactionContext.originalPropertyProjectionRevision;
         this.sharedTables = this.transactionContext.originalSharedTables;
       }
       throw error;
@@ -338,6 +401,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
     this.transactionContext = {
       originalTables: this.tables,
       originalRevision: this.currentRevision,
+      originalPropertyProjectionRevision:
+        this.currentPropertyProjectionRevision,
       originalSharedTables: new Set(this.sharedTables),
       dirtyTables: new Set(),
     };
@@ -349,6 +414,8 @@ export class RelationalMemoryDatabase implements TransactionPort {
     } catch (error) {
       this.tables = this.transactionContext.originalTables;
       this.currentRevision = this.transactionContext.originalRevision;
+      this.currentPropertyProjectionRevision =
+        this.transactionContext.originalPropertyProjectionRevision;
       this.sharedTables = this.transactionContext.originalSharedTables;
       throw error;
     } finally {

@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
-import { IdentityUseCases } from "@/api/core/application/use-cases/identity-use-cases";
 
 Reflect.set(process.env, "NODE_ENV", "test");
 process.env.SENHA_DEMO = "vigia123";
@@ -127,7 +125,7 @@ async function loginRecife() {
     data: Record<string, unknown>;
   };
   assert.equal("accessToken" in aceBody.data, false);
-  recifeAceToken = accessTokenFromCookie(aceResponse);
+  accessTokenFromCookie(aceResponse);
 
   const laboratoryResponse = await request("/v1/auth/login", {
     method: "POST",
@@ -142,12 +140,10 @@ async function loginRecife() {
     data: Record<string, unknown>;
   };
   assert.equal("accessToken" in laboratoryBody.data, false);
-  recifeLaboratoryToken = accessTokenFromCookie(laboratoryResponse);
+  accessTokenFromCookie(laboratoryResponse);
 }
 
 let recifeAuthToken = "";
-let recifeAceToken = "";
-let recifeLaboratoryToken = "";
 
 async function requestWithToken(
   path: string,
@@ -155,21 +151,6 @@ async function requestWithToken(
   options: RequestInit = {},
 ) {
   return injectResponse(api, `${baseUrl}${scopedPath(path, token)}`, {
-    ...options,
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      Authorization: `Bearer ${token}`,
-      ...options.headers,
-    },
-  });
-}
-
-async function requestWithUnscopedPath(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-) {
-  return injectResponse(api, `${baseUrl}${path}`, {
     ...options,
     headers: {
       ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -199,32 +180,101 @@ after(async () => api.close());
 describe("VIGIA+ API — segurança e contratos", () => {
   test("relatórios e hotspots variam pelos ciclos encerrados em ambas as prefeituras", async () => {
     const municipalities = [
-      { token: tokens.get("GESTOR")!, prefix: "", ids: ["ciclo-2026-3", "ciclo-2026-4", "ciclo-2026-5", "ciclo-2026-6"] },
-      { token: recifeAuthToken, prefix: "recife-", ids: ["recife-ciclo-2026-3", "recife-ciclo-2026-4", "recife-ciclo-2026-5", "recife-ciclo-2026-6"] },
+      {
+        token: tokens.get("GESTOR")!,
+        prefix: "",
+        ids: ["ciclo-2026-3", "ciclo-2026-4", "ciclo-2026-5", "ciclo-2026-6"],
+      },
+      {
+        token: recifeAuthToken,
+        prefix: "recife-",
+        ids: [
+          "recife-ciclo-2026-3",
+          "recife-ciclo-2026-4",
+          "recife-ciclo-2026-5",
+          "recife-ciclo-2026-6",
+        ],
+      },
     ];
     for (const municipality of municipalities) {
       const signatures = new Set<string>();
       for (const cicloId of municipality.ids) {
-        const response = await requestWithToken(`/v1/relatorios/ciclo?cicloId=${cicloId}`, municipality.token);
+        const response = await requestWithToken(
+          `/v1/relatorios/ciclo?cicloId=${cicloId}`,
+          municipality.token,
+        );
         assert.equal(response.status, 200, await response.clone().text());
-        const { data } = await response.json() as { data: { visitas: number; concluidas: number; fechados: number; recusas: number; desocupados: number; totals: { inspectedDeposits: number; samples: number; treated: number; focosPositivos: number; iip: number }; cobertura: number } };
+        const { data } = (await response.json()) as {
+          data: {
+            visitas: number;
+            concluidas: number;
+            fechados: number;
+            recusas: number;
+            desocupados: number;
+            totals: {
+              inspectedDeposits: number;
+              samples: number;
+              treated: number;
+              focosPositivos: number;
+              iip: number;
+            };
+            cobertura: number;
+          };
+        };
         assert.ok(data.visitas > 0);
-        assert.equal(data.concluidas + data.fechados + data.recusas + data.desocupados, data.visitas);
+        assert.equal(
+          data.concluidas + data.fechados + data.recusas + data.desocupados,
+          data.visitas,
+        );
         assert.ok(data.totals.inspectedDeposits > 0);
         assert.ok(data.totals.samples > 0);
         assert.ok(data.totals.treated > 0);
         assert.ok(data.totals.iip >= 0);
-        if (cicloId.endsWith("-3")) assert.ok(data.totals.iip >= 3.5 && data.totals.iip <= 4.8, `IIP alto esperado: ${data.totals.iip}`);
-        if (cicloId.endsWith("-4")) assert.ok(data.totals.iip >= 1.8 && data.totals.iip <= 2.9, `IIP intermediário esperado: ${data.totals.iip}`);
-        if (cicloId.endsWith("-5")) assert.ok(data.totals.iip < 1.5, `IIP controlado esperado: ${data.totals.iip}`);
-        signatures.add(JSON.stringify([data.visitas, data.totals.inspectedDeposits, data.totals.samples, data.totals.focosPositivos]));
+        if (cicloId.endsWith("-3"))
+          assert.ok(
+            data.totals.iip >= 3.5 && data.totals.iip <= 4.8,
+            `IIP alto esperado: ${data.totals.iip}`,
+          );
+        if (cicloId.endsWith("-4"))
+          assert.ok(
+            data.totals.iip >= 1.8 && data.totals.iip <= 2.9,
+            `IIP intermediário esperado: ${data.totals.iip}`,
+          );
+        if (cicloId.endsWith("-5"))
+          assert.ok(
+            data.totals.iip < 1.5,
+            `IIP controlado esperado: ${data.totals.iip}`,
+          );
+        signatures.add(
+          JSON.stringify([
+            data.visitas,
+            data.totals.inspectedDeposits,
+            data.totals.samples,
+            data.totals.focosPositivos,
+          ]),
+        );
       }
-      assert.equal(signatures.size, municipality.ids.length, "cada ciclo deve ter assinatura própria");
-      const hotspots = await requestWithToken(`/v1/hotspots?cicloId=${municipality.ids[0]}`, municipality.token);
+      assert.equal(
+        signatures.size,
+        municipality.ids.length,
+        "cada ciclo deve ter assinatura própria",
+      );
+      const hotspots = await requestWithToken(
+        `/v1/hotspots?cicloId=${municipality.ids[0]}`,
+        municipality.token,
+      );
       assert.equal(hotspots.status, 200);
-      const hotspotBody = await hotspots.json() as { data: { events: Array<{ timestamp: string }> } };
+      const hotspotBody = (await hotspots.json()) as {
+        data: { events: Array<{ timestamp: string }> };
+      };
       assert.ok(hotspotBody.data.events.length > 0);
-      assert.ok(hotspotBody.data.events.every((event) => event.timestamp >= "2026-05-01" && event.timestamp <= "2026-06-30T23:59:59"));
+      assert.ok(
+        hotspotBody.data.events.every(
+          (event) =>
+            event.timestamp >= "2026-05-01" &&
+            event.timestamp <= "2026-06-30T23:59:59",
+        ),
+      );
     }
   });
 
@@ -470,12 +520,73 @@ describe("VIGIA+ API — segurança e contratos", () => {
     assert.equal(invalidDate.status, 400);
   });
 
+  test("totais de visitas do painel respeitam ciclo, janela temporal e somam por ACE", async () => {
+    const cycles = [
+      ["ciclo-2026-1", "2026-01-01", "2026-02-28"],
+      ["ciclo-2026-2", "2026-03-01", "2026-04-30"],
+      ["ciclo-2026-3", "2026-05-01", "2026-06-30"],
+      ["ciclo-2026-5", "2026-09-01", "2026-10-31"],
+    ];
+    for (const [cycleId, start, end] of cycles) {
+      const visitsResponse = await request(`/v1/visitas?cicloId=${cycleId}`);
+      assert.equal(visitsResponse.status, 200);
+      const visits = (await visitsResponse.json()) as {
+        data: Array<Record<string, unknown>>;
+      };
+      assert.ok(
+        visits.data.every((visit) => {
+          const date = String(visit.visitadoEm ?? visit.dataAtividade ?? "");
+          return date >= start && date <= end;
+        }),
+        `visitas devem estar dentro da janela de ${cycleId}`,
+      );
+      const realizedTotal = visits.data.filter(
+        (visit) => visit.acesso === "REALIZADO" && Boolean(visit.aceId),
+      ).length;
+      const [coverageResponse, aceResponse, territoryResponse] =
+        await Promise.all([
+          request(`/v1/cobertura?cicloId=${cycleId}`),
+          request(`/v1/cobertura/aces?cicloId=${cycleId}`),
+          request(`/v1/cobertura/territorios?cicloId=${cycleId}`),
+        ]);
+      assert.equal(coverageResponse.status, 200);
+      assert.equal(aceResponse.status, 200);
+      assert.equal(territoryResponse.status, 200);
+      const coverage = (await coverageResponse.json()) as {
+        data: { visitasRealizadas: number };
+      };
+      const aceCoverage = (await aceResponse.json()) as {
+        data: Array<{ visitasRealizadas: number }>;
+      };
+      const territoryCoverage = (await territoryResponse.json()) as {
+        data: Array<{ visitasRealizadas: number }>;
+      };
+      assert.equal(coverage.data.visitasRealizadas, realizedTotal, cycleId);
+      assert.equal(
+        aceCoverage.data.reduce((sum, ace) => sum + ace.visitasRealizadas, 0),
+        realizedTotal,
+        cycleId,
+      );
+      assert.equal(
+        territoryCoverage.data.reduce(
+          (sum, territory) => sum + territory.visitasRealizadas,
+          0,
+        ),
+        realizedTotal,
+        cycleId,
+      );
+    }
+  });
+
   test("cache de cobertura acerta e invalida após registrar visita", async () => {
     const cacheKey = `cacheCheck=${Date.now()}`;
     const path = `/v1/cobertura?cicloId=ciclo-2026-6&${cacheKey}`;
     const first = await request(path);
     assert.equal(first.status, 200);
     assert.equal(first.headers.get("x-cache"), "MISS");
+    const firstBody = (await first.json()) as {
+      data: { visitasRealizadas: number };
+    };
     const second = await request(path);
     assert.equal(second.headers.get("x-cache"), "HIT");
 
@@ -496,5 +607,12 @@ describe("VIGIA+ API — segurança e contratos", () => {
     const afterWrite = await request(path);
     assert.equal(afterWrite.status, 200);
     assert.equal(afterWrite.headers.get("x-cache"), "MISS");
+    const afterBody = (await afterWrite.json()) as {
+      data: { visitasRealizadas: number };
+    };
+    assert.equal(
+      afterBody.data.visitasRealizadas,
+      firstBody.data.visitasRealizadas + 1,
+    );
   });
 });

@@ -13,6 +13,14 @@ export type PropertyType =
   | "PONTO_ESTRATEGICO"
   | "OUTRO";
 
+/** Normaliza a referência pública numérica para a chave canônica do imóvel. */
+export function normalizePropertyReference(rawId: string): string {
+  const value = rawId.trim();
+  if (/^\d+$/.test(value)) return `property-${value}`;
+  const propertyId = value.match(/^property-(\d+)$/);
+  return propertyId ? `property-${propertyId[1]}` : value;
+}
+
 export interface PropertyRecord {
   id: string;
   municipalityId: string;
