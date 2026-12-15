@@ -10,6 +10,9 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     userInScope,
     municipalityName,
     requirePermission,
+    residentPrivacyOperations,
+    validateBody,
+    residentPrivacyPolicyBodySchema,
   } = context;
 
   app.get(
@@ -162,6 +165,8 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
       }));
       const ibgeCode =
         municipalityId === "lagoa-de-itaenga" ? "2608503" : "2611606";
+      const residentPrivacy =
+        residentPrivacyOperations?.configuration(municipalityId);
       response.json({
         data: {
           municipalityId,
@@ -199,9 +204,43 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           ],
           territoryCount: territories.length,
           productCount: stock.length,
+          residentPrivacy,
+          aceOptions:
+            request.user?.role === "GESTOR" || request.user?.role === "ADMIN"
+              ? catalogData.usuarios
+                  .filter(
+                    (user) =>
+                      user.funcao === "CAMPO" && userInScope(request, user),
+                  )
+                  .map((user) => ({ id: user.id, name: user.nome }))
+              : [],
           origem: "MOCK_API",
         },
       });
+    },
+  );
+
+  app.put(
+    "/v1/:municipalityId/configuracao-municipal",
+    requirePermission("territory:manage"),
+    validateBody(
+      residentPrivacyPolicyBodySchema,
+      "Política municipal inválida.",
+    ),
+    (request, response) => {
+      if (!residentPrivacyOperations)
+        return response
+          .status(503)
+          .json({ error: "Configuração indisponível." });
+      const updated = residentPrivacyOperations.updateConfiguration(
+        request.user!.municipalityId,
+        request.body,
+      );
+      if (!updated)
+        return response
+          .status(404)
+          .json({ error: "Prefeitura não encontrada." });
+      return response.json({ data: updated });
     },
   );
 }

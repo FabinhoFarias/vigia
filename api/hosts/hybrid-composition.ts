@@ -34,6 +34,9 @@ import type { StockDeductionPort } from "../modules/campo/application/stock-dedu
 import type { DomainEventBus } from "../core/application/domain-event-bus";
 import { InMemoryDomainEventBus } from "../core/adapters/mock/in-memory-domain-event-bus";
 import { EventPublishingStockDeductionAdapter } from "../modules/campo/adapters/mock/event-publishing-stock-deduction-adapter";
+import { ResidentPrivacyOperations } from "../core/application/resident-privacy-operations";
+import { RelationalMockResidentPrivacyRepository } from "../core/adapters/mock/relational-mock-resident-privacy-repository";
+import { decryptSensitiveField } from "../core/adapters/security/field-cipher";
 import type {
   IntegrationMode,
   PlatformModuleCode,
@@ -263,6 +266,10 @@ export function createInMemoryDependencies(
     laboratoryOperations: workflowUseCases,
     inventoryOperations: workflowUseCases,
     sanitationOperations: workflowUseCases,
+    residentPrivacyOperations: new ResidentPrivacyOperations(
+      new RelationalMockResidentPrivacyRepository(database),
+      decryptSensitiveField,
+    ),
   };
 }
 

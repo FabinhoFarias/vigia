@@ -6,6 +6,7 @@ import {
 import { properties } from "./data/properties";
 import { mockSanitation, mockRecifeSanitation } from "./data/sanitation";
 import { createInitialAceOperationsSeed } from "./data/ace-operations";
+import { createMockResidentRows } from "./data/residents";
 import { mockApiData } from ".";
 import {
   RelationalMemoryDatabase,
@@ -30,6 +31,7 @@ export type InMemoryMockDatabaseSeed = Partial<
 function relationalSeed(
   database: Omit<InMemoryMockDatabase, "relational">,
 ): RelationalSeed {
+  const residentRows = createMockResidentRows(database.properties);
   const municipalityIds = [
     ...new Set(database.properties.map((property) => property.municipalityId)),
   ];
@@ -614,6 +616,14 @@ function relationalSeed(
         prefeituraId === "recife"
           ? "Prefeitura do Recife"
           : "Prefeitura de Lagoa de Itaenga",
+      exibirDadosMoradorParaAce: prefeituraId !== "recife",
+      mascararCpfParaAce: true,
+      horarioInicio: "07:00",
+      horarioFim: "17:00",
+      diasPermitidos: ["SEG", "TER", "QUA", "QUI", "SEX"],
+      fusoHorario: "America/Recife",
+      vigenciaAtiva: true,
+      excecoesAceIds: [],
     })),
     prefeitura_modulo: municipalityIds.flatMap((prefeituraId) =>
       ["TERRITORIOS", "CAMPO", "LABORATORIO", "ESTOQUE", "GESTAO"].map(
@@ -759,6 +769,8 @@ function relationalSeed(
           },
         ],
       })) as RelationalSeed["ocorrencia"],
+    morador_responsavel: residentRows,
+    auditoria_privacidade: [],
   };
   return relational;
 }

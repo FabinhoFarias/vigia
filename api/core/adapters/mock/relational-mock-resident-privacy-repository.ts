@@ -1,0 +1,95 @@
+import crypto from "node:crypto";
+import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
+import type { ResidentPrivacyRepository } from "../../application/ports/resident-privacy-repository";
+import type {
+  EncryptedResidentRecord,
+  MunicipalResidentPrivacyConfiguration,
+  ResidentAccessAuditEvent,
+  WorkWeekDay,
+} from "../../domain/privacy/resident-privacy-policy";
+
+type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
+
+/** Adaptador de privacidade sobre as tabelas relacionais mockadas. */
+export class RelationalMockResidentPrivacyRepository
+  implements ResidentPrivacyRepository
+{
+  constructor(private readonly database: InMemoryMockDatabase) {}
+
+  configuration(
+    municipalityId: string,
+  ): MunicipalResidentPrivacyConfiguration | null {
+    const row = this.database.relational.findById<Row>(
+      "prefeitura",
+      municipalityId,
+      municipalityId,
+    );
+    if (!row) return null;
+    return {
+      exibirDadosMoradorParaAce: row.exibirDadosMoradorParaAce === true,
+      mascararCpfParaAce: row.mascararCpfParaAce !== false,
+      horarioInicio: String(row.horarioInicio ?? "07:00"),
+      horarioFim: String(row.horarioFim ?? "17:00"),
+      diasPermitidos: (Array.isArray(row.diasPermitidos)
+        ? row.diasPermitidos
+        : ["SEG", "TER", "QUA", "QUI", "SEX"]) as WorkWeekDay[],
+      fusoHorario: String(row.fusoHorario ?? "America/Recife"),
+      vigenciaAtiva: row.vigenciaAtiva === true,
+      excecoesAceIds: Array.isArray(row.excecoesAceIds)
+        ? row.excecoesAceIds.map(String)
+        : [],
+    };
+  }
+
+  resident(
+    propertyId: string,
+    municipalityId: string,
+  ): EncryptedResidentRecord | null {
+    const row = this.database.relational.findMany<Row>(
+      "morador_responsavel",
+      municipalityId,
+      { imovel_id: propertyId },
+    )[0];
+    if (!row) return null;
+    return {
+      imovelId: String(row.imovel_id),
+      statusVinculoAps:
+        row.status_vinculo_aps as EncryptedResidentRecord["statusVinculoAps"],
+      nomeCompletoCifrado: String(row.nome_completo_cifrado),
+      cpfCifrado: String(row.cpf_cifrado),
+    };
+  }
+
+  updateConfiguration(
+    municipalityId: string,
+    configuration: MunicipalResidentPrivacyConfiguration,
+  ) {
+    const row = this.database.relational.update(
+      "prefeitura",
+      municipalityId,
+      municipalityId,
+      configuration as unknown as Record<string, unknown>,
+    );
+    return (
+      this.configuration(municipalityId) ??
+      (row as unknown as MunicipalResidentPrivacyConfiguration)
+    );
+  }
+
+  recordAccess(event: ResidentAccessAuditEvent): void {
+    this.database.relational.insert(
+      "auditoria_privacidade",
+      event.municipalityId,
+      {
+        id: `auditoria-privacidade:${crypto.randomUUID()}`,
+        prefeitura_id: event.municipalityId,
+        ator_id: `vinculo:${event.actorId}`,
+        perfil: event.role,
+        imovel_id: event.propertyId,
+        finalidade: event.purpose,
+        ocorrido_em: event.occurredAt,
+        evento: "CONSULTA_DADOS_MORADOR",
+      },
+    );
+  }
+}

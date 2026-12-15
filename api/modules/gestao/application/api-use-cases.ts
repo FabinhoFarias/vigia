@@ -17,6 +17,7 @@ import type { CycleRecord } from "../domain/cycle";
 import type { MunicipalityOrganizationRecord } from "../../../core/domain/organization/organization";
 import type { MunicipalUserRecord } from "../../../core/domain/identity/municipal-user";
 import type { ReportProperty } from "../domain/operational-report-snapshot";
+import type { ResidentPrivacyOperations } from "../../../core/application/resident-privacy-operations";
 
 /** Read contracts owned by gestão; adapters supply projections from other domains. */
 export interface ManagementTerritoryRecord extends Record<string, unknown> {
@@ -103,4 +104,5 @@ export interface ApiUseCases {
   laboratoryOperations?: LaboratoryOperations;
   inventoryOperations?: InventoryOperations;
   sanitationOperations?: SanitationOperations;
+  residentPrivacyOperations?: ResidentPrivacyOperations;
 }

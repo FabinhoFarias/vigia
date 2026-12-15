@@ -65,6 +65,8 @@ export const relationalEntityNames = [
   "acao_ciclo",
   "movimentacao_estoque",
   "outbox_integracao",
+  "morador_responsavel",
+  "auditoria_privacidade",
 ] as const;
 
 export type RelationalEntityName = (typeof relationalEntityNames)[number];
@@ -411,6 +413,13 @@ export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
     field: "autor_id",
     target: "vinculo_usuario",
   },
+  { table: "morador_responsavel", field: "imovel_id", target: "imovel" },
+  { table: "auditoria_privacidade", field: "imovel_id", target: "imovel" },
+  {
+    table: "auditoria_privacidade",
+    field: "ator_id",
+    target: "vinculo_usuario",
+  },
   {
     table: "tarefa",
     field: "ocorrencia_id",
@@ -499,5 +508,6 @@ export const relationalUniqueKeys: Partial<
   service_client: [["prefeitura_id", "client_id"]],
   unidade_modulo: [["prefeitura_id", "prefeitura_modulo_id", "unidade_id"]],
   outbox_integracao: [["prefeitura_id", "operation_uuid"]],
+  morador_responsavel: [["prefeitura_id", "imovel_id"]],
   aplicacao_produto: [["prefeitura_id", "operation_uuid"]],
 };

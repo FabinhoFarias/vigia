@@ -265,6 +265,61 @@ export const sanitationStatusBodySchema = z
   })
   .strict();
 
+export const residentPrivacyPolicyBodySchema = z
+  .object({
+    exibirDadosMoradorParaAce: z.boolean(),
+    mascararCpfParaAce: z.boolean(),
+    horarioInicio: z.string().regex(/^\d{2}:\d{2}$/),
+    horarioFim: z.string().regex(/^\d{2}:\d{2}$/),
+    diasPermitidos: z
+      .array(z.enum(["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"]))
+      .min(1)
+      .max(7),
+    fusoHorario: z.string().min(1).max(80),
+    vigenciaAtiva: z.boolean(),
+    excecoesAceIds: z.array(z.string().trim().min(1).max(120)).max(200),
+  })
+  .strict()
+  .superRefine((policy, context) => {
+    const validMinute = (time: string) => {
+      const [hour, minute] = time.split(":").map(Number);
+      return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
+    };
+    if (!validMinute(policy.horarioInicio))
+      context.addIssue({
+        code: "custom",
+        path: ["horarioInicio"],
+        message: "Horário inválido.",
+      });
+    if (!validMinute(policy.horarioFim))
+      context.addIssue({
+        code: "custom",
+        path: ["horarioFim"],
+        message: "Horário inválido.",
+      });
+    if (policy.horarioInicio >= policy.horarioFim)
+      context.addIssue({
+        code: "custom",
+        path: ["horarioFim"],
+        message: "O fim do expediente deve ser posterior ao início.",
+      });
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: policy.fusoHorario });
+    } catch {
+      context.addIssue({
+        code: "custom",
+        path: ["fusoHorario"],
+        message: "Fuso horário inválido.",
+      });
+    }
+    if (new Set(policy.excecoesAceIds).size !== policy.excecoesAceIds.length)
+      context.addIssue({
+        code: "custom",
+        path: ["excecoesAceIds"],
+        message: "Não repita ACEs na lista de exceções.",
+      });
+  });
+
 export const manualFormBodySchema = visitBodySchema.safeExtend({
   aceId: z.string().min(1).max(120),
 });

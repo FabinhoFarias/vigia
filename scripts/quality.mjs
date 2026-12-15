@@ -60,7 +60,7 @@ try {
     // Testes unitários e de contrato usam um servidor efêmero e não precisam
     // do mesmo espaço reservado para build/formatação em massa.
     const minimumFreeGiB =
-      step.startsWith("test") || step === "typecheck" ? 1 : 10;
+      step.startsWith("test") || step === "typecheck" ? 1 : 5;
     if (disk.bavail * disk.bsize < minimumFreeGiB * 1024 ** 3) {
       throw new Error(
         `Verificação cancelada: são necessários ${minimumFreeGiB} GiB livres no volume do projeto.`,

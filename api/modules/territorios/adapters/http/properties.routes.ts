@@ -16,6 +16,7 @@ export function registerPropertiesRoutes(
     latestVisitIndexByProperty,
     projectTerritoryProperty,
     requirePermission,
+    residentPrivacyOperations,
   } = context;
 
   app.get(
@@ -100,25 +101,59 @@ export function registerPropertiesRoutes(
       ) {
         return response.status(404).json({ error: "Imóvel não encontrado" });
       }
-      return response.json({
-        data: projectTerritoryProperty(property, {
-          zone: catalogData.territorios.find(
-            (territory) =>
-              territory.nome === property.neighborhood &&
-              territory.municipalityId === request.user!.municipalityId,
-          )?.zona,
-          visitsByCycle:
-            visitIndexByPropertyAndCycle(request.user!.municipalityId).get(
-              property.id,
-            ) ?? {},
-          latestVisit: normalizeVisit(
-            aceOperations.latestVisit(
-              property.id,
-              request.user!.municipalityId,
-            ),
-          ),
-        }),
+      const propertyDto = projectTerritoryProperty(property, {
+        zone: catalogData.territorios.find(
+          (territory) =>
+            territory.nome === property.neighborhood &&
+            territory.municipalityId === request.user!.municipalityId,
+        )?.zona,
+        visitsByCycle:
+          visitIndexByPropertyAndCycle(request.user!.municipalityId).get(
+            property.id,
+          ) ?? {},
+        latestVisit: normalizeVisit(
+          aceOperations.latestVisit(property.id, request.user!.municipalityId),
+        ),
       });
+      let moradorResponsavel: Record<string, unknown> = {
+        statusVinculoAps: "INDISPONIVEL",
+        visivel: false,
+        motivoOcultacao: "POLITICA_MUNICIPAL",
+      };
+      if (residentPrivacyOperations) {
+        const injectedTime =
+          process.env.NODE_ENV === "test" &&
+          typeof request.query.now === "string"
+            ? new Date(request.query.now)
+            : new Date();
+        try {
+          moradorResponsavel = residentPrivacyOperations.presentForProperty({
+            propertyId: property.id,
+            municipalityId: request.user!.municipalityId,
+            actorId: request.user!.id,
+            role: request.user!.role,
+            canViewResidentData:
+              request.user!.role === "AGENTE_CAMPO" &&
+              property.assignedAceId === request.user!.id,
+            nowDate: injectedTime,
+          });
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "ACCESS_OUTSIDE_WORK_HOURS"
+          )
+            return response.status(403).json({
+              error: {
+                code: "ACCESS_OUTSIDE_WORK_HOURS",
+                message:
+                  "A consulta de dados pessoais está fora do expediente autorizado.",
+              },
+            });
+          throw error;
+        }
+      }
+      return response.json({ data: { ...propertyDto, moradorResponsavel } });
     },
   );
 

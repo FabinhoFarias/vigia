@@ -478,6 +478,75 @@
         "description": "Retorna configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["territory:read"],
         "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"]
+      },
+      "put": {
+        "operationId": "putV1MunicipalityIdConfiguracaoMunicipal",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Política municipal inválida.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Prefeitura não encontrada.\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Serviço temporariamente indisponível. Aguarde alguns instantes e tente novamente.",
+            "x-mensagem-retorno": "Configuração indisponível."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["CorePlataforma", "Configuração municipal"],
+        "x-required-permissions": ["territory:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "summary": "Substituir configuração municipal",
+        "description": "Atualiza configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
       }
     },
     "/v1/{municipalityId}/estoque": {
@@ -728,6 +797,10 @@
             },
             "x-mensagem-retorno": "Consulta realizada com sucesso."
           },
+          "201": {
+            "description": "Registro criado. O corpo contém o registro criado e a mensagem ‘Registro criado com sucesso.’.",
+            "x-mensagem-retorno": "Registro criado com sucesso."
+          },
           "400": {
             "$ref": "#/components/responses/ApiError",
             "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
@@ -743,10 +816,10 @@
             "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
             "x-mensagem-retorno": "Permissão insuficiente"
           },
-          "404": {
+          "409": {
             "$ref": "#/components/responses/ApiError",
-            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
-            "x-mensagem-retorno": "Ciclo não encontrado\nACE não encontrado\nRota não encontrada"
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": ""
           },
           "413": {
             "$ref": "#/components/responses/ApiError",

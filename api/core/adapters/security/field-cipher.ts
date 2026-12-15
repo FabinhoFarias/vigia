@@ -1,0 +1,109 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+} from "node:crypto";
+
+const MOCK_MASTER_KEY = "vigia-plus-deterministic-mock-key-v1";
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
+
+function masterKey() {
+  const configured = process.env.VIGIA_MASTER_KEY;
+  if (configured) return Buffer.from(configured, "utf8");
+  if (
+    process.env.NODE_ENV !== "production" ||
+    process.env.VIGIA_MOCK_DATA === "true"
+  )
+    return Buffer.from(MOCK_MASTER_KEY, "utf8");
+  throw new Error(
+    "VIGIA_MASTER_KEY deve estar configurada no ambiente de produção.",
+  );
+}
+
+function deriveKey(tenantId: string, purpose: "encryption" | "blind-index") {
+  if (!tenantId.trim())
+    throw new Error("Tenant obrigatório para proteger dados sensíveis.");
+  return Buffer.from(
+    hkdfSync(
+      "sha256",
+      masterKey(),
+      Buffer.from("vigia-plus/resident-data/v1", "utf8"),
+      Buffer.from(`${purpose}:${tenantId}`, "utf8"),
+      32,
+    ),
+  );
+}
+
+export function encryptSensitiveField(
+  plaintext: string,
+  tenantId: string,
+): string {
+  if (typeof plaintext !== "string")
+    throw new TypeError("O campo sensível deve ser texto.");
+  const iv = randomBytes(IV_BYTES);
+  const cipher = createCipheriv(
+    "aes-256-gcm",
+    deriveKey(tenantId, "encryption"),
+    iv,
+    { authTagLength: TAG_BYTES },
+  );
+  cipher.setAAD(Buffer.from(tenantId, "utf8"));
+  const encrypted = Buffer.concat([
+    cipher.update(plaintext, "utf8"),
+    cipher.final(),
+  ]);
+  return [
+    "v1",
+    iv.toString("base64url"),
+    cipher.getAuthTag().toString("base64url"),
+    encrypted.toString("base64url"),
+  ].join(".");
+}
+
+export function decryptSensitiveField(
+  ciphertext: string,
+  tenantId: string,
+): string {
+  try {
+    const [version, ivText, tagText, encryptedText, extra] =
+      ciphertext.split(".");
+    if (
+      version !== "v1" ||
+      !ivText ||
+      !tagText ||
+      encryptedText === undefined ||
+      extra !== undefined
+    )
+      throw new Error("Formato de campo cifrado inválido.");
+    const iv = Buffer.from(ivText, "base64url");
+    const tag = Buffer.from(tagText, "base64url");
+    if (iv.length !== IV_BYTES || tag.length !== TAG_BYTES)
+      throw new Error("Formato de campo cifrado inválido.");
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      deriveKey(tenantId, "encryption"),
+      iv,
+      { authTagLength: TAG_BYTES },
+    );
+    decipher.setAAD(Buffer.from(tenantId, "utf8"));
+    decipher.setAuthTag(tag);
+    return Buffer.concat([
+      decipher.update(Buffer.from(encryptedText, "base64url")),
+      decipher.final(),
+    ]).toString("utf8");
+  } catch {
+    throw new Error("Campo sensível adulterado ou tenant incompatível.");
+  }
+}
+
+export function computeBlindIndex(cpf: string, tenantId: string): string {
+  const normalized = cpf.replace(/\D/g, "");
+  if (normalized.length !== 11)
+    throw new Error("CPF inválido para índice de busca.");
+  return createHmac("sha256", deriveKey(tenantId, "blind-index"))
+    .update(normalized, "utf8")
+    .digest("hex");
+}
