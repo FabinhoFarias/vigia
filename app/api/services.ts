@@ -67,7 +67,7 @@ export const apiServices = {
     apiServerFetch(`/v1/planejamento/ciclos/${id}/acoes`),
   maps: () => apiServerFetch("/v1/mapas"),
   aceMap: () => apiServerFetch("/v1/mapas/aces"),
-  hotspots: () => apiServerFetch("/v1/hotspots"),
+  hotspots: (cycleId = "") => apiServerFetch(`/v1/hotspots${cycleId ? `?cicloId=${encodeURIComponent(cycleId)}` : ""}`),
   sanitation: () => apiServerFetch<SanitationPointDTO[]>("/v1/saneamento"),
   prioritization: () => apiServerFetch("/v1/priorizacao"),
   diagnosis: () => apiServerFetch("/v1/diagnostico"),

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { RefreshCw } from "lucide-react";
 import {
   MetricCard,
   PageHeading,
@@ -114,6 +115,22 @@ export function ManagerOperationsDashboard({
     "BAIRROS",
   );
   const [selectedAceId, setSelectedAceId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
+  async function refreshDashboard() {
+    if (refreshing) return;
+    setRefreshing(true);
+    setRefreshError(false);
+    try {
+      const response = await fetch("/api/cache/revalidate", { method: "POST" });
+      if (!response.ok) throw new Error("Cache invalidation failed");
+      router.refresh();
+    } catch {
+      setRefreshError(true);
+    } finally {
+      setRefreshing(false);
+    }
+  }
   const rows = useMemo(() => {
     return apiData.territories.map((territory) => {
       const coverage = territory.cobertura ?? territory.coverage ?? 0;
@@ -215,9 +232,21 @@ export function ManagerOperationsDashboard({
             ))}
           </select>
         </label>
-        <p className="text-xs text-slate-500">
-          Indicadores calculados somente para o ciclo selecionado.
-        </p>
+        <div className="flex items-center gap-2 text-xs text-slate-500">
+          <p aria-live="polite">
+            {refreshError ? "Não foi possível atualizar os dados." : "Atualização automática a cada 30 min ou após sincronização."}
+          </p>
+          <button
+            type="button"
+            onClick={refreshDashboard}
+            disabled={refreshing}
+            aria-label="Atualizar dados agora"
+            title="Atualizar dados agora"
+            className="inline-flex size-8 items-center justify-center text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+          >
+            <RefreshCw aria-hidden="true" className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+        </div>
       </div>
       <section
         aria-label="Indicadores de cobertura"
@@ -376,7 +405,7 @@ export function ManagerOperationsDashboard({
                 ],
                 [
                   "Retornos registrados",
-                  String(historyReturns.length),
+                  String(Number(selectedHistory?.retornosTotal ?? historyReturns.length)),
                   "No ciclo consultado",
                 ],
               ].map(([label, value, detail]) => (

@@ -10,4 +10,5 @@ export interface AgentLocationEvent {
 
 export interface MunicipalAgentLocationEvent extends AgentLocationEvent {
   municipalityId: string;
+  cycleId?: string;
 }

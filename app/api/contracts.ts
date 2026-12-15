@@ -8,6 +8,7 @@ export interface AgentLocationEventDTO {
   longitude: number;
   timestamp: string;
   kind: LocationEventKind;
+  cycleId?: string;
 }
 export interface MapBoundsDTO {
   minLat: number;

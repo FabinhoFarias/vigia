@@ -47,4 +47,17 @@ const recifeEvents = lagoaEvents.map((event) => ({
   longitude: event.longitude + 0.34,
 }));
 
-export const mockLocationEvents = [...lagoaEvents, ...recifeEvents];
+const historicEvents: MockLocationEvent[] = [
+  ["ciclo-2026-3", "2026-05-18"], ["ciclo-2026-4", "2026-07-20"], ["ciclo-2026-5", "2026-09-21"],
+  ["recife-ciclo-2026-3", "2026-05-18"], ["recife-ciclo-2026-4", "2026-07-20"], ["recife-ciclo-2026-5", "2026-09-21"],
+].flatMap(([cycleId, day]) => {
+  const recife = cycleId.startsWith("recife-");
+  const source = recife ? recifeEvents : lagoaEvents;
+  return source.map((event, index) => ({
+    ...event,
+    cycleId,
+    timestamp: `${day}T${String(8 + Math.floor(index / 4)).padStart(2, "0")}:${String((index * 13) % 60).padStart(2, "0")}:00-03:00`,
+  }));
+});
+
+export const mockLocationEvents = [...lagoaEvents, ...recifeEvents, ...historicEvents];

@@ -37,6 +37,7 @@ import { EventPublishingStockDeductionAdapter } from "../modules/campo/adapters/
 import { ResidentPrivacyOperations } from "../core/application/resident-privacy-operations";
 import { RelationalMockResidentPrivacyRepository } from "../core/adapters/mock/relational-mock-resident-privacy-repository";
 import { decryptSensitiveField } from "../core/adapters/security/field-cipher";
+import { ScopedReadCache } from "../core/adapters/cache/scoped-read-cache";
 import type {
   IntegrationMode,
   PlatformModuleCode,
@@ -221,6 +222,22 @@ export function createInMemoryDependencies(
   const propertyRepository = new MockPropertyRepository(database);
   const identityProvider = new MockIdentityProvider(database);
   const domainEventBus = options.domainEventBus ?? new InMemoryDomainEventBus();
+  const readCache = new ScopedReadCache();
+  for (const eventName of [
+    "VisitRecorded",
+    "SyncBatchCompleted",
+    "SampleReportIssued",
+    "StockAdjusted",
+    "CyclePlanned",
+    "MunicipalConfigUpdated",
+    "Campo.DoseMinistrada",
+  ]) {
+    domainEventBus.subscribe(eventName, (event) => {
+      const cycleId = String(event.payload.cycleId ?? event.payload.cicloId ?? "");
+      if (cycleId) readCache.invalidateTenantCycle(event.prefeituraId, cycleId);
+      else readCache.invalidateTenant(event.prefeituraId);
+    });
+  }
   const stockDeduction = new EventPublishingStockDeductionAdapter(
     options.stockDeduction ?? new ConfiguredStockDeductionAdapter(database),
     domainEventBus,
@@ -241,6 +258,8 @@ export function createInMemoryDependencies(
   const workflowUseCases = new WorkflowUseCases(workflowRepository);
 
   return {
+    readCache,
+    domainEventBus,
     moduleEntitlementGuard: new ModuleEntitlementGuard(
       new RelationalMockModuleEntitlementReader(database),
     ),

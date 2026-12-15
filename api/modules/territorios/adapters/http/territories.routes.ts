@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { z } from "zod";
 import type { ApiRouteServices } from "../../../../http-contracts";
+import { cachedJson } from "../../../../core/adapters/http/scoped-read-response";
 
 export function registerTerritoriesRoutes(
   app: Express,
@@ -174,20 +175,26 @@ export function registerTerritoriesRoutes(
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
-      const snapshot = await operationalSnapshot(
-        request.user!.municipalityId,
-        cicloId,
+      return cachedJson({
+        context,
         request,
-      );
-      const coverage = territoryCoverage({
-        municipalityId: request.user!.municipalityId,
+        response,
+        resource: "cobertura",
         cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
-        properties: snapshot.properties,
-        assignedProperties: snapshot.assignedProperties,
-        visitedPropertyIds: snapshot.visitedPropertyIds,
-      });
-      return response.json({
-        data: coverage,
+        load: async () => {
+          const snapshot = await operationalSnapshot(
+            request.user!.municipalityId,
+            cicloId,
+            request,
+          );
+          return territoryCoverage({
+            municipalityId: request.user!.municipalityId,
+            cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+            properties: snapshot.properties,
+            assignedProperties: snapshot.assignedProperties,
+            visitedPropertyIds: snapshot.visitedPropertyIds,
+          });
+        },
       });
     },
   );
@@ -204,13 +211,19 @@ export function registerTerritoriesRoutes(
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
-      const snapshot = await operationalSnapshot(
-        request.user!.municipalityId,
-        cicloId,
+      return cachedJson({
+        context,
         request,
-      );
-      return response.json({
-        data: catalogData.usuarios
+        response,
+        resource: "cobertura-aces",
+        cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+        load: async () => {
+        const snapshot = await operationalSnapshot(
+          request.user!.municipalityId,
+          cicloId,
+          request,
+        );
+        const aceRows = catalogData.usuarios
           .filter((user) => userInScope(request, user))
           .map((user) => {
             const assigned = snapshot.assignedProperties.filter(
@@ -234,7 +247,50 @@ export function registerTerritoriesRoutes(
               pendentes: coverage.pendentes,
               cobertura: coverage.percentual,
             };
-          }),
+          });
+        const histories = await Promise.all(aceRows.map(async (ace) => {
+          const result = await context.aceHistory({
+            ...request,
+            user: request.user,
+            params: { ...request.params, id: ace.id },
+            query: { ...request.query, cicloId: snapshot.cicloId },
+          } as typeof request);
+          const body = result.body as {
+            data?: Record<string, unknown> & {
+              visitas?: unknown[];
+              retornos?: unknown[];
+            };
+          };
+          const history = body.data ?? {};
+          return [
+            ace.id,
+            {
+              ...history,
+              visitas: Array.isArray(history.visitas)
+                ? history.visitas.slice(-3).map((visit) => {
+                    const row = visit as Record<string, unknown>;
+                    return {
+                      id: row.id,
+                      dataAtividade: row.dataAtividade,
+                      createdAt: row.createdAt,
+                      acesso: row.acesso,
+                      imovelId: row.imovelId,
+                    };
+                  })
+                : [],
+              retornosTotal: Array.isArray(history.retornos)
+                ? history.retornos.length
+                : 0,
+              retornos: undefined,
+            },
+          ] as const;
+        }));
+        const historyByAce = new Map(histories);
+        return aceRows.map((ace) => ({
+          ...ace,
+          historial: historyByAce.get(ace.id) ?? {},
+        }));
+        },
       });
     },
   );
@@ -251,13 +307,19 @@ export function registerTerritoriesRoutes(
         !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
-      const snapshot = await operationalSnapshot(
-        request.user!.municipalityId,
-        cicloId,
+      return cachedJson({
+        context,
         request,
-      );
-      return response.json({
-        data: (await scopedTerritories(request)).map((territory) => {
+        response,
+        resource: "cobertura-territorios",
+        cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+        load: async () => {
+        const snapshot = await operationalSnapshot(
+          request.user!.municipalityId,
+          cicloId,
+          request,
+        );
+        return (await scopedTerritories(request)).map((territory) => {
           const territoryProperties = snapshot.assignedProperties.filter(
             (property) => property.neighborhood === territory.nome,
           );
@@ -275,7 +337,8 @@ export function registerTerritoriesRoutes(
             pendentes: coverage.pendentes,
             cobertura: coverage.percentual,
           };
-        }),
+        });
+        },
       });
     },
   );

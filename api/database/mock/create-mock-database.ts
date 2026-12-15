@@ -292,14 +292,17 @@ function relationalSeed(
   const controlActionRows: Record<string, unknown>[] = [];
   const controlTargetRows: Record<string, unknown>[] = [];
   const productApplicationRows: Record<string, unknown>[] = [];
+  const stockMovementRows: Record<string, unknown>[] = [];
   const sampleRows: Record<string, unknown>[] = [];
   const collectionContainerRows: Record<string, unknown>[] = [];
   const sampleMovementRows: Record<string, unknown>[] = [];
+  const analysisResultRows: Record<string, unknown>[] = [];
   for (const sample of database.api.amostras) {
     const municipalityId = sample.municipalityId;
-    let visit = (visitRowsByProperty.get(sample.imovelId) ?? []).find(
-      (row) => row.prefeitura_id === municipalityId,
-    );
+    const propertyVisits = visitRowsByProperty.get(sample.imovelId) ?? [];
+    let visit = (sample.visitId ? visitByPublicId.get(String(sample.visitId)) : undefined)
+      ?? propertyVisits.find((row) => row.prefeitura_id === municipalityId && sample.cicloId && row.ciclo_id === sample.cicloId)
+      ?? propertyVisits.find((row) => row.prefeitura_id === municipalityId);
     if (!visit) {
       const collector = database.api.usuarios.find(
         (user) =>
@@ -435,6 +438,17 @@ function relationalSeed(
         expediente_id: String(visit.expediente_id),
         motivo: "Recebimento inicial do mock de laboratório.",
       });
+    if (sample.status === "LAUDO_EMITIDO")
+      analysisResultRows.push({
+        id: `resultado-analise:${sample.id}:1`,
+        prefeitura_id: municipalityId,
+        amostra_id: sample.id,
+        responsavel_id: collectorId,
+        versao: 1,
+        resultado: sample.resultado,
+        registrado_em: (sample.resultado as Record<string, unknown> | null)?.analisadoEm ?? visit.createdAt,
+        status: "LAUDO_EMITIDO",
+      });
   }
   for (const product of productRows) {
     const municipalityId = String(product.prefeitura_id);
@@ -506,8 +520,31 @@ function relationalSeed(
           carga_id: `carga-produto:${String(product.id)}`,
           quantidade_consumida: quantity,
           unidade: product.unidade,
+          ciclo_id: visit.ciclo_id,
+          ocorrido_em: visit.createdAt,
         });
     }
+  }
+  for (const application of productApplicationRows) {
+    if (!String(application.ciclo_id).match(/-2026-[345]$/)) continue;
+    const action = controlActionRows.find((row) => row.id === application.registro_acao_id);
+    const visit = action ? visitByPublicId.get(String(action.visita_id)) : undefined;
+    if (!visit) continue;
+    const operationUuid = `seed:estoque:${String(application.id)}`;
+    stockMovementRows.push({
+      id: `movimento-estoque:${String(application.id)}`,
+      prefeitura_id: String(application.prefeitura_id),
+      produto_id: String(application.produto_insumo_id),
+      autor_id: String(visit.autor_id),
+      operation_uuid: operationUuid,
+      tipo: "SAIDA",
+      quantidade: application.quantidade_consumida,
+      unidade: application.unidade,
+      ocorrido_em: application.ocorrido_em,
+      ciclo_id: application.ciclo_id,
+      origem: "VISITA",
+      origem_id: String(visit.id),
+    });
   }
   const sanitationRows: Record<string, unknown>[] = database.sanitation.map(
     (item) => {
@@ -745,11 +782,13 @@ function relationalSeed(
     alvo_controle: controlTargetRows as RelationalSeed["alvo_controle"],
     aplicacao_produto:
       productApplicationRows as RelationalSeed["aplicacao_produto"],
+    movimentacao_estoque: stockMovementRows as RelationalSeed["movimentacao_estoque"],
     recipiente_coleta:
       collectionContainerRows as RelationalSeed["recipiente_coleta"],
     amostra: sampleRows as RelationalSeed["amostra"],
     movimento_amostra:
       sampleMovementRows as RelationalSeed["movimento_amostra"],
+    resultado_analise: analysisResultRows as RelationalSeed["resultado_analise"],
     ocorrencia: sanitationRows
       .filter((row) => row.unidade_responsavel_id && row.autor_id)
       .map((row) => ({

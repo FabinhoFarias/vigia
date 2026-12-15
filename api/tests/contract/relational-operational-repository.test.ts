@@ -153,6 +153,7 @@ test("laboratório normaliza recipiente, cadeia de custódia, resultado e retifi
 test("workflow de ocorrência e movimento de estoque usa relações e mantém tenant", () => {
   const database = createMockDatabase();
   const workflow = new MockWorkflowRepository(database);
+  const initialMovementCount = workflow.stockMovements("lagoa-de-itaenga").length;
   const initialStock = database.relational.findById(
     "produto_insumo",
     "bti-granulado",
@@ -173,7 +174,10 @@ test("workflow de ocorrência e movimento de estoque usa relações e mantém te
     )?.saldo,
     845,
   );
-  assert.equal(workflow.stockMovements("lagoa-de-itaenga").length, 1);
+  assert.equal(
+    workflow.stockMovements("lagoa-de-itaenga").length,
+    initialMovementCount + 1,
+  );
   const territory = database.api.territorios.find(
     (item) => item.municipalityId === "lagoa-de-itaenga",
   )!;

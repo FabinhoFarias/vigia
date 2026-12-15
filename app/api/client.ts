@@ -36,7 +36,7 @@ function municipalityIdFromToken(accessToken: string) {
   if (!payload) throw new Error("Token de acesso inválido");
   const claims = JSON.parse(
     Buffer.from(payload, "base64url").toString("utf8"),
-  ) as { municipalityId?: unknown };
+  ) as { municipalityId?: unknown; role?: unknown };
   if (typeof claims.municipalityId !== "string" || !claims.municipalityId) {
     throw new Error("Token sem prefeitura associada");
   }
@@ -67,13 +67,30 @@ export async function apiServerFetch<T>(
   await connection();
   const accessToken = await token();
   const municipalityId = municipalityIdFromToken(accessToken);
+  const claims = JSON.parse(
+    Buffer.from(accessToken.split(".")[1]!, "base64url").toString("utf8"),
+  ) as { role?: unknown };
+  const role = typeof claims.role === "string" ? claims.role : "unknown";
   const scopedPath = pathForMunicipality(path, municipalityId);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${scopedPath}`, {
       ...options,
-      // Respostas autorizadas não podem cair no Data Cache compartilhado do Next.
-      cache: "no-store",
+      // Leituras selecionadas podem optar pelo Data Cache. O token completo
+      // permanece no cache key do fetch; tags também carregam tenant e perfil.
+      cache: options.cache ?? "no-store",
+      ...(options.cache === "force-cache"
+        ? {
+            next: {
+              ...options.next,
+              tags: [
+                ...(options.next?.tags ?? []),
+                `vigia:${municipalityId}`,
+                `vigia:${municipalityId}:role:${role}`,
+              ],
+            },
+          }
+        : {}),
       headers: {
         ...options.headers,
         Authorization: `Bearer ${accessToken}`,

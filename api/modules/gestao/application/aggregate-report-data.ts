@@ -11,11 +11,14 @@ export interface VisitAggregate {
   readonly completed: number;
   readonly refusals: number;
   readonly closed: number;
+  readonly unoccupied: number;
   readonly distinctProperties: number;
   readonly inspectedDeposits: number;
   readonly depositsByType: number[];
   readonly samples: number;
   readonly treated: number;
+  readonly positiveProperties: number;
+  readonly positiveContainers: number;
   readonly visitsByDate: ReadonlyArray<{
     date: string;
     visits: number;
@@ -46,6 +49,8 @@ export function aggregateVisitData(
   );
   let samples = 0;
   let treated = 0;
+  let positiveContainers = 0;
+  const positivePropertyIds = new Set<string>();
   for (const visit of visits) {
     if (visit.imovelId != null) properties.add(String(visit.imovelId));
     const date = String(visit.dataAtividade ?? visit.createdAt ?? "").slice(
@@ -61,19 +66,26 @@ export function aggregateVisitData(
     row.visits += 1;
     if (visit.acesso === "RECUSA") row.refusals += 1;
     if (visit.acesso === "FECHADO") row.closed += 1;
-    if (visit.acesso === "REALIZADO") row.completed += 1;
+    const form = (visit.formulario ?? {}) as Record<string, unknown>;
+    const unoccupied = form.imovelDesocupado === true;
+    if (visit.acesso === "REALIZADO" && !unoccupied) row.completed += 1;
     byDate.set(date, row);
 
-    const form = (visit.formulario ?? {}) as Record<string, unknown>;
+    const explicitPositives = (form.depositosPositivos ?? {}) as Record<string, unknown>;
+    const positives = Object.keys(explicitPositives).length ? explicitPositives : (form.depositos ?? {}) as Record<string, unknown>;
+    const positiveCount = Object.values(positives).reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
+    if (positiveCount > 0) positivePropertyIds.add(String(visit.imovelId ?? visit.id));
+    positiveContainers += positiveCount;
     const quantity = Number(form.quantidadeTubitos ?? 0);
     if (Number.isFinite(quantity) && quantity > 0) samples += quantity;
     if (form.imovelTratado === true || form.imovelTratado === "S") treated += 1;
   }
   return {
     visits: visits.length,
-    completed: visits.filter((visit) => visit.acesso === "REALIZADO").length,
+    completed: visits.filter((visit) => visit.acesso === "REALIZADO" && (visit.formulario as Record<string, unknown> | undefined)?.imovelDesocupado !== true).length,
     refusals: visits.filter((visit) => visit.acesso === "RECUSA").length,
     closed: visits.filter((visit) => visit.acesso === "FECHADO").length,
+    unoccupied: visits.filter((visit) => (visit.formulario as Record<string, unknown> | undefined)?.imovelDesocupado === true).length,
     distinctProperties: properties.size,
     inspectedDeposits: depositsByType.reduce(
       (total, value) => total + value,
@@ -82,6 +94,8 @@ export function aggregateVisitData(
     depositsByType,
     samples,
     treated,
+    positiveProperties: positivePropertyIds.size,
+    positiveContainers,
     visitsByDate: [...byDate.entries()]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([date, totals]) => ({ date, ...totals })),

@@ -70,6 +70,15 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
               "Esta chave de operação já foi usada com outro conteúdo ou usuário.",
           },
         });
+      if (result.outcome === "created")
+        await context.domainEventBus?.publish({
+          eventId: crypto.randomUUID(),
+          eventName: "VisitRecorded",
+          occurredAt: new Date().toISOString(),
+          plataformaId: request.tenantContext?.plataformaId ?? "",
+          prefeituraId: request.user!.municipalityId,
+          payload: { cycleId, visitId: result.record.id },
+        });
       return response.status(result.outcome === "created" ? 201 : 200).json({
         data: result.record,
         idempotentReplay: result.outcome === "replayed",
@@ -321,7 +330,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       synchronizationBodySchema,
       "Operação de sincronização inválida.",
     ),
-    (request, response) => {
+    async (request, response) => {
       const headerKey = request.header("Idempotency-Key");
       const bodyKey = request.body.operationUuid as string | undefined;
       if (headerKey && !/^[A-Za-z0-9._:-]{1,100}$/.test(headerKey))
@@ -357,6 +366,17 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
               "Esta chave de operação já foi usada com outro conteúdo ou usuário.",
           },
         });
+      if (result.outcome === "created") {
+        const cycleId = String(request.body.cicloId ?? request.body.cycleId ?? "");
+        await context.domainEventBus?.publish({
+          eventId: crypto.randomUUID(),
+          eventName: "SyncBatchCompleted",
+          occurredAt: new Date().toISOString(),
+          plataformaId: request.tenantContext?.plataformaId ?? "",
+          prefeituraId: request.user!.municipalityId,
+          payload: { ...(cycleId ? { cycleId } : {}), operationUuid },
+        });
+      }
       return response.status(result.outcome === "created" ? 201 : 200).json({
         data: result.record,
         idempotentReplay: result.outcome === "replayed",

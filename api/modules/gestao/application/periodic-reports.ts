@@ -71,7 +71,7 @@ function summarizeVisits(
   );
   return {
     visits,
-    completed: visits.filter((visit) => visit.acesso === "REALIZADO").length,
+    completed: aggregate.completed,
     refusals: visits.filter((visit) => visit.acesso === "RECUSA").length,
     closed: visits.filter((visit) => visit.acesso === "FECHADO").length,
     totals: {
@@ -80,6 +80,11 @@ function summarizeVisits(
       depositsByType: aggregate.depositsByType,
       samples: aggregate.samples,
       treated: aggregate.treated,
+      desocupados: aggregate.unoccupied,
+      focosPositivos: aggregate.positiveContainers,
+      imoveisPositivos: aggregate.positiveProperties,
+      iip: aggregate.distinctProperties ? Number(((aggregate.positiveProperties / aggregate.distinctProperties) * 100).toFixed(2)) : 0,
+      ib: aggregate.distinctProperties ? Number(((aggregate.positiveContainers / aggregate.distinctProperties) * 100).toFixed(2)) : 0,
     },
     coverage,
     days: aggregate.visitsByDate.map((row) => ({
@@ -126,6 +131,7 @@ export function generateWeeklyOperationalReport(input: WeeklyReportInput) {
     concluidas: summary.completed,
     recusas: summary.refusals,
     fechados: summary.closed,
+    desocupados: aggregateVisitData(visits).unoccupied,
     totals: summary.totals,
     retornos: returns,
     cobertura: summary.coverage,
@@ -156,6 +162,7 @@ export function generateCycleOperationalReport(input: PeriodicReportInput) {
     concluidas: summary.completed,
     recusas: summary.refusals,
     fechados: summary.closed,
+    desocupados: aggregateVisitData(input.visits).unoccupied,
     retornos: input.returns.filter(
       (item) => !input.aceId || item.aceId === input.aceId,
     ).length,

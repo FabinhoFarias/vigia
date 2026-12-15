@@ -197,6 +197,37 @@ before(async () => {
 after(async () => api.close());
 
 describe("VIGIA+ API — segurança e contratos", () => {
+  test("relatórios e hotspots variam pelos ciclos encerrados em ambas as prefeituras", async () => {
+    const municipalities = [
+      { token: tokens.get("GESTOR")!, prefix: "", ids: ["ciclo-2026-3", "ciclo-2026-4", "ciclo-2026-5", "ciclo-2026-6"] },
+      { token: recifeAuthToken, prefix: "recife-", ids: ["recife-ciclo-2026-3", "recife-ciclo-2026-4", "recife-ciclo-2026-5", "recife-ciclo-2026-6"] },
+    ];
+    for (const municipality of municipalities) {
+      const signatures = new Set<string>();
+      for (const cicloId of municipality.ids) {
+        const response = await requestWithToken(`/v1/relatorios/ciclo?cicloId=${cicloId}`, municipality.token);
+        assert.equal(response.status, 200, await response.clone().text());
+        const { data } = await response.json() as { data: { visitas: number; concluidas: number; fechados: number; recusas: number; desocupados: number; totals: { inspectedDeposits: number; samples: number; treated: number; focosPositivos: number; iip: number }; cobertura: number } };
+        assert.ok(data.visitas > 0);
+        assert.equal(data.concluidas + data.fechados + data.recusas + data.desocupados, data.visitas);
+        assert.ok(data.totals.inspectedDeposits > 0);
+        assert.ok(data.totals.samples > 0);
+        assert.ok(data.totals.treated > 0);
+        assert.ok(data.totals.iip >= 0);
+        if (cicloId.endsWith("-3")) assert.ok(data.totals.iip >= 3.5 && data.totals.iip <= 4.8, `IIP alto esperado: ${data.totals.iip}`);
+        if (cicloId.endsWith("-4")) assert.ok(data.totals.iip >= 1.8 && data.totals.iip <= 2.9, `IIP intermediário esperado: ${data.totals.iip}`);
+        if (cicloId.endsWith("-5")) assert.ok(data.totals.iip < 1.5, `IIP controlado esperado: ${data.totals.iip}`);
+        signatures.add(JSON.stringify([data.visitas, data.totals.inspectedDeposits, data.totals.samples, data.totals.focosPositivos]));
+      }
+      assert.equal(signatures.size, municipality.ids.length, "cada ciclo deve ter assinatura própria");
+      const hotspots = await requestWithToken(`/v1/hotspots?cicloId=${municipality.ids[0]}`, municipality.token);
+      assert.equal(hotspots.status, 200);
+      const hotspotBody = await hotspots.json() as { data: { events: Array<{ timestamp: string }> } };
+      assert.ok(hotspotBody.data.events.length > 0);
+      assert.ok(hotspotBody.data.events.every((event) => event.timestamp >= "2026-05-01" && event.timestamp <= "2026-06-30T23:59:59"));
+    }
+  });
+
   test("fluxos mockados de planejamento, laboratório, estoque, saneamento e papel", async () => {
     const cycleResponse = await request("/v1/planejamento/ciclos", {
       method: "POST",
@@ -437,5 +468,33 @@ describe("VIGIA+ API — segurança e contratos", () => {
     assert.equal(invalidPeriod.status, 400);
     const invalidDate = await request("/v1/relatorios/diario?data=2026-99-99");
     assert.equal(invalidDate.status, 400);
+  });
+
+  test("cache de cobertura acerta e invalida após registrar visita", async () => {
+    const cacheKey = `cacheCheck=${Date.now()}`;
+    const path = `/v1/cobertura?cicloId=ciclo-2026-6&${cacheKey}`;
+    const first = await request(path);
+    assert.equal(first.status, 200);
+    assert.equal(first.headers.get("x-cache"), "MISS");
+    const second = await request(path);
+    assert.equal(second.headers.get("x-cache"), "HIT");
+
+    const visit = await request(
+      "/v1/visitas",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          imovelId: "property-1",
+          cicloId: "ciclo-2026-6",
+          acesso: "REALIZADO",
+          operationUuid: `cache-invalidation-${Date.now()}`,
+        }),
+      },
+      "AGENTE_CAMPO",
+    );
+    assert.ok([200, 201].includes(visit.status));
+    const afterWrite = await request(path);
+    assert.equal(afterWrite.status, 200);
+    assert.equal(afterWrite.headers.get("x-cache"), "MISS");
   });
 });

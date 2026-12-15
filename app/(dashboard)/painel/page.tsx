@@ -23,6 +23,7 @@ type ApiAce = ManagerDashboardData["aces"][number] & {
   atribuidos?: number;
   visitados?: number;
   pendentes?: number;
+  historial?: Record<string, unknown>;
 };
 type ApiBlock = ManagerDashboardData["blocks"][number];
 
@@ -41,35 +42,22 @@ export default async function OverviewPage({
 
   // Cada indicador vem do endpoint agregado; o painel não baixa a lista inteira
   // de imóveis para recalcular totais incompletos no servidor do Next.
-  const coverage = await apiServerFetch<ManagerDashboardData["coverage"]>(
-    `/v1/cobertura${cycleQuery}`,
-  );
-  const territories = await apiServerFetch<ApiCoverageTerritory[]>(
-    `/v1/cobertura/territorios${cycleQuery}`,
-  );
-  const aces = await apiServerFetch<ApiAce[]>(
-    `/v1/cobertura/aces${cycleQuery}`,
-  );
-  const blocks = await apiServerFetch<ApiBlock[]>(
-    `/v1/quarteiroes${cycleQuery}`,
-  );
-  const neighborhoodCatalog =
-    await apiServerFetch<ApiTerritory[]>("/v1/territorios");
-  const configuration = await apiServerFetch<{
-    municipio: string;
-    state: string;
-  }>("/v1/configuracao-municipal");
-  const dailyReport = await apiServerFetch<Record<string, unknown>>(
-    `/v1/relatorios/diario${cycleQuery}`,
-  );
-  const visits = await apiServerFetch<Array<Record<string, unknown>>>(
-    `/v1/visitas${cycleQuery}`,
-  );
-  const synchronizations =
-    await apiServerFetch<Array<Record<string, unknown>>>("/v1/sincronizacao");
-  const returns = await apiServerFetch<Array<Record<string, unknown>>>(
-    `/v1/retornos${cycleQuery}`,
-  );
+  const readOptions = {
+    cache: "force-cache" as const,
+    next: { revalidate: 1800, tags: cicloId ? [`vigia:ciclo:${cicloId}`] : [] },
+  };
+  const [coverage, territories, aces, blocks, neighborhoodCatalog, configuration, dailyReport, visits, synchronizations, returns] = await Promise.all([
+    apiServerFetch<ManagerDashboardData["coverage"]>(`/v1/cobertura${cycleQuery}`, readOptions),
+    apiServerFetch<ApiCoverageTerritory[]>(`/v1/cobertura/territorios${cycleQuery}`, readOptions),
+    apiServerFetch<ApiAce[]>(`/v1/cobertura/aces${cycleQuery}`),
+    apiServerFetch<ApiBlock[]>(`/v1/quarteiroes${cycleQuery}`, readOptions),
+    apiServerFetch<ApiTerritory[]>("/v1/territorios", readOptions),
+    apiServerFetch<{ municipio: string; state: string }>("/v1/configuracao-municipal", readOptions),
+    apiServerFetch<Record<string, unknown>>(`/v1/relatorios/diario${cycleQuery}`, readOptions),
+    apiServerFetch<Array<Record<string, unknown>>>(`/v1/visitas${cycleQuery}`),
+    apiServerFetch<Array<Record<string, unknown>>>("/v1/sincronizacao", readOptions),
+    apiServerFetch<Array<Record<string, unknown>>>(`/v1/retornos${cycleQuery}`, readOptions),
+  ]);
 
   const uniqueVisitedPropertyIds = new Set(
     visits.map((visit) => String(visit.imovelId ?? "")).filter(Boolean),
@@ -94,12 +82,9 @@ export default async function OverviewPage({
     },
   );
 
-  const aceHistories: ManagerDashboardData["aceHistories"] = {};
-  for (const ace of aces) {
-    aceHistories[ace.id] = await apiServerFetch<Record<string, unknown>>(
-      `/v1/usuarios/aces/${ace.id}/historico${cycleQuery}`,
-    );
-  }
+  const aceHistories: ManagerDashboardData["aceHistories"] = Object.fromEntries(
+    aces.map((ace) => [ace.id, ace.historial ?? {}]),
+  );
 
   const territoryRows: ManagerDashboardData["territories"] = territories.map(
     (territory) => ({

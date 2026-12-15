@@ -33,6 +33,7 @@ import { InMemoryDomainEventBus } from "../core/adapters/mock/in-memory-domain-e
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
 import { mockModuleDriverModes } from "../core/domain/module-driver-mode";
 import { registerRoutes as registerHealthRoutes } from "./routes/health.routes";
+import { registerCacheRoutes } from "./routes/cache.routes";
 import {
   registerPublicIdentityModule,
   registerDemoRoleSwitchModule,
@@ -169,6 +170,7 @@ export function createApi(
       return response.status(404).json({ error: "Rota não encontrada" });
     return next();
   });
+  registerCacheRoutes(app, dependencies, requirePermission);
   const licensed = (moduleCode: PlatformModuleCode) =>
     requireLicensedModule(
       dependencies.moduleEntitlementGuard,
@@ -208,7 +210,7 @@ export function createApi(
   const moduleContext: ModuleHttpRegistrationContext = {
     app,
     database: options.moduleDatabase,
-    eventBus: new InMemoryDomainEventBus(),
+    eventBus: dependencies.domainEventBus ?? new InMemoryDomainEventBus(),
     driverModes: options.moduleModes ?? mockModuleDriverModes,
     entitlementMiddleware: (moduleCode) =>
       licensed(moduleCode as PlatformModuleCode),
@@ -243,5 +245,4 @@ export function createApi(
   app.use(apiErrorHandler);
   return app;
 }
-
 export const buildApp = createApi;

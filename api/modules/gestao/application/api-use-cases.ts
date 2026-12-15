@@ -18,6 +18,8 @@ import type { MunicipalityOrganizationRecord } from "../../../core/domain/organi
 import type { MunicipalUserRecord } from "../../../core/domain/identity/municipal-user";
 import type { ReportProperty } from "../domain/operational-report-snapshot";
 import type { ResidentPrivacyOperations } from "../../../core/application/resident-privacy-operations";
+import type { ReadCachePort } from "../../../core/application/ports/read-cache";
+import type { DomainEventBus } from "../../../core/application/domain-event-bus";
 
 /** Read contracts owned by gestão; adapters supply projections from other domains. */
 export interface ManagementTerritoryRecord extends Record<string, unknown> {
@@ -77,6 +79,8 @@ export interface ManagementPropertyReader {
 
 /** Casos de uso disponibilizados à borda HTTP da aplicação. */
 export interface ApiUseCases {
+  readCache?: ReadCachePort;
+  domainEventBus?: DomainEventBus;
   moduleEntitlementGuard?: ModuleEntitlementGuard;
   properties: {
     get: GetManagementPropertyPort;

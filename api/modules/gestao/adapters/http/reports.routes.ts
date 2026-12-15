@@ -1,5 +1,6 @@
 import type { Express, Request } from "express";
 import type { ApiRouteServices } from "../../../../http-contracts";
+import { cachedJson } from "../../../../core/adapters/http/scoped-read-response";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -16,8 +17,20 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/relatorios/diario",
     requirePermission("reports:read"),
     async (request, response) => {
+      const cycleId = request.query.cicloId
+        ? String(request.query.cicloId)
+        : undefined;
       const result = await dailyReport(request);
-      return response.status(result.status).json(result.body);
+      if (result.status !== 200 || !("data" in (result.body as object)))
+        return response.status(result.status).json(result.body);
+      return cachedJson({
+        context,
+        request,
+        response,
+        resource: "relatorio-diario",
+        cycleId,
+        load: () => (result.body as { data: unknown }).data,
+      });
     },
   );
 
@@ -57,7 +70,16 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("reports:read"),
     async (request, response) => {
       const result = await aceHistory(request);
-      return response.status(result.status).json(result.body);
+      if (result.status !== 200 || !("data" in (result.body as object)))
+        return response.status(result.status).json(result.body);
+      return cachedJson({
+        context,
+        request,
+        response,
+        resource: `historico-ace:${String(request.params.id)}`,
+        cycleId: request.query.cicloId ? String(request.query.cicloId) : undefined,
+        load: () => (result.body as { data: unknown }).data,
+      });
     },
   );
 
