@@ -63,6 +63,7 @@ export function createApi(
   );
   app.set("trust proxy", trustedProxyHops > 0 ? trustedProxyHops : false);
   app.use(requestContext);
+  app.use("/v1", auditAuthenticatedRequest);
   const allowedOrigins = new Set(
     (process.env.API_ALLOWED_ORIGINS ?? "http://localhost:3000")
       .split(",")
@@ -156,7 +157,6 @@ export function createApi(
   registerPublicIdentityModule(app, dependencies, utilities);
   app.use("/v1", authenticate(identity.verifyAccessToken.bind(identity)));
   app.use("/v1", tenantRequestContext);
-  app.use("/v1", auditAuthenticatedRequest);
   registerDemoRoleSwitchModule(app, dependencies, utilities);
   app.use("/v1/:municipalityId", (request, response, next) => {
     if (

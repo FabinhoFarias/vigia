@@ -1,6 +1,7 @@
 import "server-only";
 import { connection } from "next/server";
-import { cookies } from "next/headers";
+import { cookies, headers as nextHeaders } from "next/headers";
+import { resolveShortRequestId } from "@/app/shared/http/request-observability";
 
 export class ApiServerFetchError extends Error {
   constructor(
@@ -72,6 +73,18 @@ export async function apiServerFetch<T>(
   ) as { role?: unknown };
   const role = typeof claims.role === "string" ? claims.role : "unknown";
   const scopedPath = pathForMunicipality(path, municipalityId);
+  let requestId: string;
+  try {
+    requestId = resolveShortRequestId(
+      (await nextHeaders()).get("x-request-id"),
+    );
+  } catch {
+    requestId = resolveShortRequestId();
+  }
+  const outgoingHeaders = new Headers(options.headers);
+  outgoingHeaders.set("Authorization", `Bearer ${accessToken}`);
+  outgoingHeaders.set("X-Vigia-Origin", "next-bff");
+  outgoingHeaders.set("X-Request-Id", requestId);
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${scopedPath}`, {
@@ -91,10 +104,7 @@ export async function apiServerFetch<T>(
             },
           }
         : {}),
-      headers: {
-        ...options.headers,
-        Authorization: `Bearer ${accessToken}`,
-      },
+      headers: outgoingHeaders,
     });
   } catch (cause) {
     throw new Error(

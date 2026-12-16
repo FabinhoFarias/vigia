@@ -32,6 +32,25 @@ function safeRequestId(request: AuditRequest) {
     : crypto.randomUUID();
 }
 
+export function apiRequestOrigin(request: AuditRequest) {
+  return requestHeader(request, "x-vigia-origin")?.toLowerCase() === "next-bff"
+    ? "next-bff"
+    : "client";
+}
+
+export function formatApiV1Log(input: {
+  origin: "next-bff" | "client";
+  requestId: string;
+  method: string;
+  route: string;
+  status: number;
+  durationMs: number;
+  role: string;
+  municipalityId: string;
+}) {
+  return `[API:V1] [origem=${input.origin}] [req=${input.requestId}] ${input.method} ${input.route} → ${input.status} · ${input.durationMs}ms · ${input.role} · ${input.municipalityId}`;
+}
+
 export function auditIdentityEvent(
   request: AuditRequest,
   event:
@@ -87,22 +106,19 @@ export function auditAuthenticatedRequest(
   response.once("finish", () => {
     if (process.env.NODE_ENV === "test") return;
     const user = request.user;
-    if (!user) return;
     const route = request.route?.path;
-    const event = {
-      event: "api_access",
-      requestId,
-      method: request.method,
-      route: typeof route === "string" ? route : "unmatched",
-      status: response.statusCode,
-      durationMs: Date.now() - startedAt,
-      actorRef: actorReference(user.id),
-      role: user.role,
-      municipalityId: user.municipalityId,
-      clientType: user.clientType,
-      clientId: user.clientType === "INTEGRATION" ? user.clientId : undefined,
-    };
-    console.info(JSON.stringify(event));
+    console.info(
+      formatApiV1Log({
+        origin: apiRequestOrigin(request),
+        requestId,
+        method: request.method,
+        route: typeof route === "string" ? route : "unmatched",
+        status: response.statusCode,
+        durationMs: Date.now() - startedAt,
+        role: user?.role ?? "ANON",
+        municipalityId: user?.municipalityId ?? "unknown",
+      }),
+    );
   });
   return next();
 }

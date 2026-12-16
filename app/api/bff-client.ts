@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { resolveShortRequestId } from "@/app/shared/http/request-observability";
 
 /** URL server-side da API usada pelos adaptadores BFF do Next. */
 export function apiOrigin() {
@@ -19,7 +19,11 @@ export function apiOrigin() {
 }
 
 export function apiRequestHeaders(request: Request, json = false) {
-  const headers = new Headers({ "X-Request-Id": randomUUID() });
+  const requestId = resolveShortRequestId(request.headers.get("x-request-id"));
+  const headers = new Headers({
+    "X-Request-Id": requestId,
+    "X-Vigia-Origin": "next-bff",
+  });
   if (json) headers.set("Content-Type", "application/json");
   const cookie = request.headers.get("cookie");
   if (cookie) headers.set("Cookie", cookie);
@@ -33,8 +37,11 @@ export async function callApi(
   path: string,
   init: RequestInit,
 ) {
+  const requestId = resolveShortRequestId(request.headers.get("x-request-id"));
   const headers = apiRequestHeaders(request, init.body !== undefined);
   new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+  headers.set("X-Request-Id", requestId);
+  headers.set("X-Vigia-Origin", "next-bff");
   return fetch(`${apiOrigin()}${path}`, {
     ...init,
     cache: "no-store",

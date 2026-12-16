@@ -1,35 +1,69 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  classifyFrontendRequest,
+  resolveShortRequestId,
+  safeFrontendRequestTarget,
+  shouldSkipFrontendLog,
+} from "@/app/shared/http/request-observability";
+
+const protectedPathPrefixes = [
+  "/painel",
+  "/visitas",
+  "/usuarios",
+  "/territorio-conferencia",
+  "/laboratorio",
+  "/planejamento",
+  "/digitacao-relatorios",
+  "/estoque",
+  "/saneamento",
+  "/mapas",
+  "/hotspots",
+  "/priorizacao-territorial",
+  "/diagnostico",
+  "/ingestao",
+  "/simulacao",
+  "/configuracao-municipal",
+];
+
+function isProtectedPath(pathname: string) {
+  return protectedPathPrefixes.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
 
 export function proxy(request: NextRequest) {
-  const token = request.cookies.get("vigia_access_token")?.value;
-  if (!token) {
-    const login = new URL("/login", request.url);
-    login.searchParams.set(
-      "redirect",
-      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+  const { pathname, searchParams } = request.nextUrl;
+  const requestHeaders = new Headers(request.headers);
+  let requestId = requestHeaders.get("x-request-id");
+
+  if (!shouldSkipFrontendLog(pathname)) {
+    requestId = resolveShortRequestId(requestId);
+    requestHeaders.set("x-request-id", requestId);
+    const kind = classifyFrontendRequest({
+      pathname,
+      searchParams,
+      hasNextAction: requestHeaders.has("next-action"),
+      rscHeader: requestHeaders.get("rsc"),
+    });
+    console.info(
+      `[FRONT:${kind}] [req=${requestId}] ${request.method} ${safeFrontendRequestTarget(request.nextUrl)}`,
     );
-    return NextResponse.redirect(login);
   }
-  return NextResponse.next();
+
+  let response: NextResponse;
+  const hasSession = Boolean(request.cookies.get("vigia_access_token")?.value);
+  if (isProtectedPath(pathname) && !hasSession) {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
+    response = NextResponse.redirect(login);
+  } else {
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  if (requestId) response.headers.set("x-request-id", requestId);
+  return response;
 }
 
 export const config = {
-  matcher: [
-    "/painel/:path*",
-    "/visitas/:path*",
-    "/usuarios/:path*",
-    "/territorio-conferencia/:path*",
-    "/laboratorio/:path*",
-    "/planejamento/:path*",
-    "/digitacao-relatorios/:path*",
-    "/estoque/:path*",
-    "/saneamento/:path*",
-    "/mapas/:path*",
-    "/hotspots/:path*",
-    "/priorizacao-territorial/:path*",
-    "/diagnostico/:path*",
-    "/ingestao/:path*",
-    "/simulacao/:path*",
-    "/configuracao-municipal/:path*",
-  ],
+  matcher: ["/((?!_next/|favicon\\.ico$).*)"],
 };
