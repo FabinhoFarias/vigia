@@ -9,9 +9,22 @@ export default async function VisitsPage({
 }: {
   searchParams: Promise<{ ciclo?: string }>;
 }) {
-  const [{ ciclo }, properties] = await Promise.all([
+  const [{ ciclo }, properties, cycles] = await Promise.all([
     searchParams,
     apiServerFetch<SectorPropertyDTO[]>("/v1/imoveis"),
+    apiServerFetch<Array<{ id: string; inicio: string; status: string }>>(
+      "/v1/planejamento/ciclos",
+    ),
   ]);
-  return <VisitsWorkspace properties={properties} initialCycle={ciclo} />;
+  const activeCycle = cycles.find((item) => item.status === "ATIVO");
+  const activeStart = activeCycle?.inicio
+    ? new Date(`${activeCycle.inicio}T12:00:00`)
+    : new Date();
+  const activeCycleKey = `${activeStart.getFullYear()}-${Math.floor(activeStart.getMonth() / 2) + 1}`;
+  return (
+    <VisitsWorkspace
+      properties={properties}
+      initialCycle={ciclo ?? activeCycleKey}
+    />
+  );
 }

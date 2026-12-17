@@ -62,6 +62,43 @@ after(async () => {
   await api.close();
 });
 
+test("fora do expediente, modo local abre ficha sem revelar dados do morador", async () => {
+  const before = process.env.NODE_ENV;
+  try {
+    const denied = await request(
+      "/v1/imoveis/property-377?now=2026-12-16T02%3A00%3A00.000Z",
+      aceToken,
+    );
+    assert.equal(denied.status, 403);
+
+    process.env.NODE_ENV = "development";
+    const localDemo = await request(
+      "/v1/imoveis/property-377?now=2026-12-16T02%3A00%3A00.000Z",
+      aceToken,
+    );
+    assert.equal(localDemo.status, 200);
+    const body = (await localDemo.json()) as {
+      data: {
+        moradorResponsavel: {
+          visivel: boolean;
+          motivoOcultacao: string;
+          nome?: string;
+          cpf?: string;
+        };
+      };
+    };
+    assert.equal(body.data.moradorResponsavel.visivel, false);
+    assert.equal(
+      body.data.moradorResponsavel.motivoOcultacao,
+      "FORA_DO_EXPEDIENTE",
+    );
+    assert.equal(body.data.moradorResponsavel.nome, undefined);
+    assert.equal(body.data.moradorResponsavel.cpf, undefined);
+  } finally {
+    process.env.NODE_ENV = before;
+  }
+});
+
 test("visita do ACE persiste estado, invalida cache e atualiza cobertura do gestor", async () => {
   const cycleId = "ciclo-2026-6";
   const cycleKey = "2026-6";

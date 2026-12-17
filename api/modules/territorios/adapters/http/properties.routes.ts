@@ -123,7 +123,7 @@ export function registerPropertiesRoutes(
       };
       if (residentPrivacyOperations) {
         const injectedTime =
-          process.env.NODE_ENV === "test" &&
+          process.env.NODE_ENV !== "production" &&
           typeof request.query.now === "string"
             ? new Date(request.query.now)
             : new Date();
@@ -143,15 +143,27 @@ export function registerPropertiesRoutes(
             error instanceof Error &&
             "code" in error &&
             error.code === "ACCESS_OUTSIDE_WORK_HOURS"
-          )
-            return response.status(403).json({
-              error: {
-                code: "ACCESS_OUTSIDE_WORK_HOURS",
-                message:
-                  "A consulta de dados pessoais está fora do expediente autorizado.",
-              },
-            });
-          throw error;
+          ) {
+            // Local demonstrations may happen outside the configured shift.
+            // Keep resident data hidden while allowing the ACE to open the visit form.
+            if (process.env.NODE_ENV === "development") {
+              moradorResponsavel = {
+                statusVinculoAps: "INDISPONIVEL",
+                visivel: false,
+                motivoOcultacao: "FORA_DO_EXPEDIENTE",
+              };
+            } else {
+              return response.status(403).json({
+                error: {
+                  code: "ACCESS_OUTSIDE_WORK_HOURS",
+                  message:
+                    "A consulta de dados pessoais está fora do expediente autorizado.",
+                },
+              });
+            }
+          } else {
+            throw error;
+          }
         }
       }
       return response.json({ data: { ...propertyDto, moradorResponsavel } });

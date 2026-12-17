@@ -121,6 +121,18 @@ describe("interface da lista operacional do ACE", () => {
     assert.match(markup, /0 imóveis atribuídos · 0 sem visita neste ciclo/);
     assert.match(markup, /Nenhum imóvel encontrado\./);
   });
+
+  test("preserva o ciclo ativo da API mesmo fora das opções recentes do navegador", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(VisitsWorkspace, {
+        properties: [],
+        initialCycle: "2025-6",
+      }),
+    );
+
+    assert.match(markup, /value="2025-6"/);
+    assert.match(markup, /novembro–dezembro \/ 2025/);
+  });
 });
 
 describe("interface dos relatórios consolidados", () => {

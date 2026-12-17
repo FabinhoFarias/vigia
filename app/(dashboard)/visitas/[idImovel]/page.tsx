@@ -33,8 +33,10 @@ export default async function PropertyVisitPage({
     property = await apiServerFetch<SectorPropertyDTO>(
       `/v1/imoveis/${idImovel}`,
     );
-  } catch {
-    notFound();
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 404)
+      notFound();
+    throw error;
   }
   const activeCycle = cycles.find((item) => item.status === "ATIVO");
   const activeStart = activeCycle?.inicio

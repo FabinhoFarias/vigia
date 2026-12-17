@@ -31,9 +31,9 @@ import {
   type VisitOutcome,
 } from "@/app/shared/visitas/visit-presentation";
 
-function cycleOptions() {
+function cycleOptions(requiredCycle?: string) {
   const now = new Date();
-  return Array.from({ length: 6 }, (_, offset) => {
+  const options = Array.from({ length: 6 }, (_, offset) => {
     const firstMonth = Math.floor(now.getMonth() / 2) * 2 - offset * 2;
     const firstDay = new Date(now.getFullYear(), firstMonth, 1);
     const secondMonth = new Date(
@@ -48,6 +48,20 @@ function cycleOptions() {
       label: `${month(firstDay)}–${month(secondMonth)} / ${firstDay.getFullYear()}`,
     };
   });
+  if (requiredCycle && !options.some((option) => option.key === requiredCycle)) {
+    const [year, period] = requiredCycle.split("-").map(Number);
+    if (Number.isInteger(year) && period >= 1 && period <= 6) {
+      const firstDay = new Date(year, (period - 1) * 2, 1);
+      const secondMonth = new Date(year, (period - 1) * 2 + 1, 1);
+      const month = (date: Date) =>
+        date.toLocaleDateString("pt-BR", { month: "long" });
+      options.unshift({
+        key: requiredCycle,
+        label: `${month(firstDay)}–${month(secondMonth)} / ${year}`,
+      });
+    }
+  }
+  return options;
 }
 
 const outcomeLabels: Record<VisitOutcome, string> = {
@@ -113,7 +127,7 @@ export function VisitsWorkspace({
   properties?: SectorPropertyDTO[];
   initialCycle?: string;
 } = {}) {
-  const cycles = useMemo(() => cycleOptions(), []);
+  const cycles = useMemo(() => cycleOptions(initialCycle), [initialCycle]);
   const properties = initialProperties;
   const [cycle, setCycle] = useState(() =>
     cycles.some((item) => item.key === initialCycle)
