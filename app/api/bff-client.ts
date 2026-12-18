@@ -1,22 +1,7 @@
 import { resolveShortRequestId } from "@/app/shared/http/request-observability";
+import { apiOrigin } from "@/app/api/api-origin";
 
-/** URL server-side da API usada pelos adaptadores BFF do Next. */
-export function apiOrigin() {
-  const configured = process.env.API_BASE_URL?.replace(/\/$/, "");
-  const isLocal =
-    configured?.startsWith("http://localhost") ||
-    configured?.startsWith("http://127.0.0.1");
-  if (process.env.VERCEL === "1" && isLocal && process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-  return (
-    configured ??
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : undefined) ??
-    "http://localhost:4000"
-  );
-}
+export { apiOrigin };
 
 export function apiRequestHeaders(request: Request, json = false) {
   const requestId = resolveShortRequestId(request.headers.get("x-request-id"));

@@ -71,7 +71,7 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
     );
     assert.equal(denied.status, 403);
 
-    process.env.NODE_ENV = "development";
+    Reflect.set(process.env, "NODE_ENV", "development");
     const localDemo = await request(
       "/v1/imoveis/property-377?now=2026-12-16T02%3A00%3A00.000Z",
       aceToken,
@@ -95,7 +95,7 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
     assert.equal(body.data.moradorResponsavel.nome, undefined);
     assert.equal(body.data.moradorResponsavel.cpf, undefined);
   } finally {
-    process.env.NODE_ENV = before;
+    Reflect.set(process.env, "NODE_ENV", before);
   }
 });
 

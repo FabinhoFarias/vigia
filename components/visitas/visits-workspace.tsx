@@ -48,7 +48,10 @@ function cycleOptions(requiredCycle?: string) {
       label: `${month(firstDay)}–${month(secondMonth)} / ${firstDay.getFullYear()}`,
     };
   });
-  if (requiredCycle && !options.some((option) => option.key === requiredCycle)) {
+  if (
+    requiredCycle &&
+    !options.some((option) => option.key === requiredCycle)
+  ) {
     const [year, period] = requiredCycle.split("-").map(Number);
     if (Number.isInteger(year) && period >= 1 && period <= 6) {
       const firstDay = new Date(year, (period - 1) * 2, 1);

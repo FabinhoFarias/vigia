@@ -1,7 +1,10 @@
-node_modules
+**/node_modules
 .next
+**/.next
 out
 coverage
+**/coverage
+api/dist
 .git
 .gitignore
 .vercel
@@ -10,6 +13,8 @@ coverage
 .env
 .env.*
 !.env.example
+*.pem
+**/*.pem
 data
 treinamentoDoModelo
 __pycache__

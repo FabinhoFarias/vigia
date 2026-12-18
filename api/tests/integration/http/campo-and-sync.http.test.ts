@@ -347,7 +347,8 @@ describe("VIGIA+ API — segurança e contratos", () => {
       ["u-4", "u-5", "u-8", "u-10"].map(
         (id) => currentCoverage.get(id)?.cobertura,
       ),
-      [88, 91, 91, 83],
+      // O teste de idempotência anterior registra mais um imóvel para u-5.
+      [88, 92, 91, 83],
     );
     for (const ace of currentCoverage.values()) {
       assert.ok(ace.atribuidos > 0);

@@ -1,0 +1,6 @@
+# Configure API_DOMAIN in Caddy's environment and publish only ports 80/443.
+# Keep the API container on a private Docker network; do not publish port 4000.
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:4000
+}

@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import type { ApiUseCases } from "../modules/gestao";
 import { createApi } from "./app";
 import type { ApiHostOptions } from "./app";
+import { resolveTrustedProxyHops } from "./trust-proxy";
 
 /**
  * Borda Fastify da API. O bridge mantém as rotas Express existentes durante
@@ -12,9 +13,7 @@ export async function buildApp(
   dependencies: ApiUseCases,
   options: ApiHostOptions = {},
 ) {
-  const trustProxyHops = Number(
-    process.env.TRUST_PROXY_HOPS ?? (process.env.VERCEL ? 1 : 0),
-  );
+  const trustProxyHops = resolveTrustedProxyHops();
   const app = Fastify({
     trustProxy:
       trustProxyHops > 0 ? (_address, hop) => hop < trustProxyHops : false,

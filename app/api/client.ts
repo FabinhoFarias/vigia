@@ -2,6 +2,7 @@ import "server-only";
 import { connection } from "next/server";
 import { cookies, headers as nextHeaders } from "next/headers";
 import { resolveShortRequestId } from "@/app/shared/http/request-observability";
+import { apiOrigin } from "@/app/api/api-origin";
 
 export class ApiServerFetchError extends Error {
   constructor(
@@ -13,19 +14,6 @@ export class ApiServerFetchError extends Error {
   }
 }
 
-const configuredBaseUrl = process.env.API_BASE_URL?.replace(/\/$/, "");
-const deploymentBaseUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : undefined;
-const configuredIsLocal =
-  configuredBaseUrl?.startsWith("http://localhost") ||
-  configuredBaseUrl?.startsWith("http://127.0.0.1");
-const baseUrl =
-  (process.env.VERCEL === "1" && configuredIsLocal
-    ? deploymentBaseUrl
-    : configuredBaseUrl) ??
-  deploymentBaseUrl ??
-  "http://localhost:4000";
 async function token() {
   const cookieToken = (await cookies()).get("vigia_access_token")?.value;
   if (!cookieToken) throw new Error("Sessão ausente ou expirada");
@@ -73,6 +61,7 @@ export async function apiServerFetch<T>(
   ) as { role?: unknown };
   const role = typeof claims.role === "string" ? claims.role : "unknown";
   const scopedPath = pathForMunicipality(path, municipalityId);
+  const baseUrl = apiOrigin();
   let requestId: string;
   try {
     requestId = resolveShortRequestId(

@@ -1,7 +1,6 @@
 import { createApiRouteServices } from "../hosts/http-services";
 import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
-import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
@@ -45,6 +44,8 @@ import { registerCampoModule } from "../modules/campo";
 import { registerLaboratorioModule } from "../modules/laboratorio";
 import { registerEstoqueModule } from "../modules/estoque";
 import { registerGestaoModule } from "../modules/gestao";
+import { resolveTrustedProxyHops } from "./trust-proxy";
+import { createCorsPolicy } from "../core/adapters/http/cors-policy";
 
 export interface ApiHostOptions {
   enabledModules?: readonly PlatformModuleCode[];
@@ -58,29 +59,13 @@ export function createApi(
 ): Express {
   const { identity, loginAttempts } = dependencies;
   const app = express();
-  const trustedProxyHops = Number(
-    process.env.TRUST_PROXY_HOPS ?? (process.env.VERCEL ? 1 : 0),
-  );
+  const trustedProxyHops = resolveTrustedProxyHops();
   app.set("trust proxy", trustedProxyHops > 0 ? trustedProxyHops : false);
   app.use(requestContext);
   app.use("/v1", auditAuthenticatedRequest);
-  const allowedOrigins = new Set(
-    (process.env.API_ALLOWED_ORIGINS ?? "http://localhost:3000")
-      .split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean),
-  );
   app.disable("x-powered-by");
   app.use(helmet());
-  app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (!origin || allowedOrigins.has(origin)) return callback(null, true);
-        return callback(new Error("Origem não autorizada"));
-      },
-      credentials: true,
-    }),
-  );
+  app.use(createCorsPolicy());
   app.use(
     rateLimit({
       windowMs: 60_000,
@@ -98,15 +83,14 @@ export function createApi(
     }),
   );
   app.use((request, response, next) => {
-    if (process.env.NODE_ENV === "production") {
-      const protocol =
-        request.header("x-forwarded-proto") ??
-        (request.secure ? "https" : "http");
-      if (protocol !== "https")
-        return response
-          .status(426)
-          .json({ error: "Esta operação exige uma conexão segura HTTPS." });
-    }
+    if (
+      process.env.NODE_ENV === "production" &&
+      request.path !== "/health" &&
+      !request.secure
+    )
+      return response
+        .status(426)
+        .json({ error: "Esta operação exige uma conexão segura HTTPS." });
     return next();
   });
   const loginRateLimit = (

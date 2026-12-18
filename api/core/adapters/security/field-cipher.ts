@@ -15,15 +15,26 @@ let cachedRootKey: Buffer | undefined;
 
 function residentDataProtectionKey() {
   const configured = process.env.VIGIA_RESIDENT_DATA_PROTECTION_KEY;
-  if (configured) return Buffer.from(configured, "utf8");
-  if (
-    process.env.NODE_ENV !== "production" ||
-    process.env.VIGIA_MOCK_DATA === "true"
-  )
+  if (configured) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      Buffer.byteLength(configured, "utf8") < 32
+    )
+      throw new Error(
+        "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve ter ao menos 32 bytes em produção.",
+      );
+    return Buffer.from(configured, "utf8");
+  }
+  if (process.env.NODE_ENV !== "production")
     return Buffer.from(MOCK_RESIDENT_DATA_KEY, "utf8");
   throw new Error(
     "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve estar configurada no ambiente de produção.",
   );
+}
+
+/** Valida no startup o segredo usado para cifrar dados sensíveis. */
+export function assertResidentDataProtectionKeyConfigured() {
+  if (process.env.NODE_ENV === "production") residentDataProtectionKey();
 }
 
 function deriveKey(tenantId: string, purpose: "encryption" | "blind-index") {
