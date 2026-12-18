@@ -3,16 +3,39 @@ name: Deploy API Lightsail
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Atualizar e reiniciar API via SSH
+      - name: Atualizar código, .env e reiniciar API via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          API_ALLOWED_ORIGINS: ${{ secrets.API_ALLOWED_ORIGINS }}
+          API_DEMO_MODE: ${{ secrets.API_DEMO_MODE }}
+          API_JWT_SECRET: ${{ secrets.API_JWT_SECRET }}
+          API_PORT: ${{ secrets.API_PORT }}
+          SENHA_DEMO: ${{ secrets.SENHA_DEMO }}
+          VIGIA_RESIDENT_DATA_PROTECTION_KEY: ${{ secrets.VIGIA_RESIDENT_DATA_PROTECTION_KEY }}
         with:
           host: 18.229.97.67
           username: ubuntu
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          envs: API_ALLOWED_ORIGINS,API_DEMO_MODE,API_JWT_SECRET,API_PORT,SENHA_DEMO,VIGIA_RESIDENT_DATA_PROTECTION_KEY
           script: |
-            cd /opt/vigia && git -C app pull && docker compose up -d --build api
+            set -e
+            cd /opt/vigia
+            git -C app pull origin main
+            cat <<EOF > /opt/vigia/app/api/.env
+            API_ALLOWED_ORIGINS=$API_ALLOWED_ORIGINS
+            API_DEMO_MODE=$API_DEMO_MODE
+            API_JWT_SECRET=$API_JWT_SECRET
+            API_PORT=$API_PORT
+            SENHA_DEMO=$SENHA_DEMO
+            VIGIA_RESIDENT_DATA_PROTECTION_KEY=$VIGIA_RESIDENT_DATA_PROTECTION_KEY
+            EOF
+            chmod 600 /opt/vigia/app/api/.env
+            docker compose up -d --build --force-recreate api
+            docker image prune -f
+            curl -sf https://18-229-97-67.sslip.io/health || true
