@@ -1,6 +1,6 @@
 # Documentação da API VIGIA+
 
-A implementação executável está em `../server`, os casos de uso e adaptadores em `../backend`, e o contrato OpenAPI em `../openapi-v1.json`. Os dados atuais são demonstrativos e ficam em memória; reiniciar o processo restaura as fixtures e elimina alterações feitas durante a execução.
+A implementação, composição e estado atual estão descritos em [`../README.md`](../README.md). O servidor usa Fastify como borda HTTP e `@fastify/express` para hospedar rotas Express ainda em migração. Os dados demonstrativos e a identidade continuam mockados; reiniciar o processo restaura o estado inicial.
 
 ## Arquitetura
 
@@ -8,20 +8,28 @@ A implementação executável está em `../server`, os casos de uso e adaptadore
 Cliente web/mobile/integração
             │ HTTPS + JSON
             ▼
-server/       Express, validação, autenticação, autorização, rotas e auditoria
+server/       Fastify, autenticação, autorização, plugins e bridge Express
             ▼
-modules/*/application  casos de uso e portas inbound/outbound
+hosts/        composição de casos de uso e adapters por módulo
+            ▼
+modules/*/application  casos de uso e ports do contexto
             ▼                 ▲
-modules/*/domain       regras, entidades e agregados
+modules/*/domain       regras, entidades e tipos do contexto
             ▲
-modules/*/adapters  implementação das portas
+modules/*/adapters/http e adapters/mock
             ▲
-hosts  escolhe e injeta adapters
-            │
-database/mock    seeds e stores voláteis
+database/mock  seeds e estado relacional volátil
 ```
 
-A API é independente do framework de interface. `server/app.ts` recebe `ApiUseCases`; os casos de uso dependem das portas em `../core/application/ports`; `../hosts/api-dependencies.ts` cria um grafo isolado com os adapters mockados. A fábrica `createInMemoryDependencies(seed?)` fornece uma base mock nova por instância. Para persistência real, implemente as portas outbound em `../database/prisma` e conecte-as por uma nova composição, sem alterar as rotas.
+`server/app.ts` compõe a borda Fastify. As rotas dos contextos ficam em `modules/<contexto>/adapters/http/`; a validação HTTP comum está em `core/adapters/http/request-schemas.ts`. `hosts/api-use-cases.ts` monta os casos de uso, e `hosts/hybrid-composition.ts` compõe os módulos com `RelationalMemoryDatabase` e adapters mock. A configuração de driver por módulo fica em `server/module-driver-config.ts` e usa variáveis `MODULE_MODE_*`.
+
+O banco relacional em memória já sustenta adapters mock de imóveis/territórios, estoque, laboratório, planejamento, saneamento e sincronização. A memória é volátil e não equivale a PostgreSQL persistente.
+
+## PostgreSQL e identidade
+
+`database/prisma/` contém `schema.prisma`, migration inicial com PostGIS e RLS, seed e cliente Prisma. Os primeiros adapters estão em `database/prisma-adapters/`: repositório de imóveis, repositório de relatórios operacionais e gerenciador de transações. Eles ainda não estão conectados ao runtime padrão, que permanece em modo `mock`; não há persistência PostgreSQL/PostGIS operacional ligada em produção.
+
+A composição padrão usa `MockIdentityProvider` e autenticação demonstrativa. Ainda não há provedor de identidade real ligado em produção. Para um ambiente de produção real, também são necessários armazenamento durável e compartilhado, configuração operacional dos adapters persistentes e um provedor de identidade apropriado.
 
 ## Rodar localmente
 
@@ -36,15 +44,15 @@ Na pasta `api/`, copie `.env.example` para `.env`, instale dependências e execu
 - Recursos municipais usam `:municipalityId` no caminho e o servidor compara o identificador com as claims do token antes de responder.
 - `POST /v1/auth/switch-role` é exclusivo da sessão web demonstrativa e troca o cookie por um novo token.
 
-As permissões são conferidas na API. CORS controla origens de navegadores; não substitui autenticação ou autorização. O login compartilhado e os adaptadores em memória são adequados somente à demonstração.
+As permissões são conferidas na API. CORS controla origens de navegadores; não substitui autenticação ou autorização. O login compartilhado e os adapters em memória são adequados somente à demonstração.
 
 ## Contrato, validação e erros
 
-`../openapi-v1.json` descreve os caminhos documentados. Schemas Zod de entrada ficam em `../server/request-schemas.ts`; o middleware de contexto uniformiza validação e erros. Respostas protegidas usam `Cache-Control: private, no-store`; logs registram rota, status, duração, request ID e referência pseudonimizada, sem incluir tokens, credenciais, query ou corpo.
+[`../openapi-v1.json`](../openapi-v1.json) descreve os caminhos documentados. Schemas Zod de entrada ficam em `../core/adapters/http/request-schemas.ts`; o contexto HTTP uniformiza validação e erros. Respostas protegidas usam `Cache-Control: private, no-store`; logs registram rota, status, duração, request ID e contexto operacional sem incluir tokens, credenciais ou corpo da requisição.
 
 ## Configuração de demonstração
 
-Use as variáveis descritas em `../.env.example`. Em produção, `API_JWT_SECRET` deve ter pelo menos 32 caracteres. A senha demo requer pelo menos 8 caracteres e só fica habilitada quando `API_DEMO_MODE=true`. Nunca versione `.env` ou segredos. Para produção real, substitua o provedor demo, rate limit em memória e repositórios mockados por serviços compartilhados e persistentes.
+Use as variáveis descritas em [`../.env.example`](../.env.example). Em produção, `API_JWT_SECRET` deve ter pelo menos 32 caracteres. A senha demo requer pelo menos 8 caracteres e só fica habilitada quando `API_DEMO_MODE=true`. Nunca versione `.env` ou segredos. Os valores de demonstração não devem ser usados com dados reais.
 
 ## Documentos
 

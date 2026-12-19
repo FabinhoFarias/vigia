@@ -1,34 +1,45 @@
 # VIGIA+ API
 
-Esta pasta contém a implementação executável da API e pode ser copiada para um repositório independente. A borda HTTP usa Fastify, a aplicação e o domínio são independentes do transporte, e os adaptadores mockados, contrato OpenAPI e testes ficam juntos aqui. As rotas Express existentes são hospedadas temporariamente por `@fastify/express` enquanto são migradas. A API não importa componentes ou módulos do front-end.
+Esta pasta contém a implementação da API e pode ser copiada para um repositório independente. A borda HTTP é Fastify, com `@fastify/express` hospedando temporariamente rotas Express em migração. Os contextos, hosts, adapters e testes ficam junto da API; não há dependência dos componentes do front-end.
 
 ## Estrutura
 
 ```text
 api/
-├── core/                  # identidade, primitivas e infraestrutura HTTP comum
-├── modules/               # Campo, Estoque, Gestão, Laboratório e Territórios
-├── hosts/                 # composição dos módulos e seleção dos drivers
+├── core/                         # identidade, privacidade, segurança e HTTP comuns
+├── modules/<contexto>/           # domain, application e adapters/http + adapters/mock
+│   └── campo/application/attachment-storage-port.ts
+├── hosts/
+│   ├── api-use-cases.ts           # casos de uso e portas da aplicação
+│   ├── hybrid-composition.ts      # composição de módulos e adapters
+│   ├── api-dependencies.ts        # dependências da composição padrão
+│   ├── campo-standalone.ts        # host standalone de Campo
+│   ├── laboratorio-standalone.ts # host standalone de Laboratório
+│   └── full-platform.ts           # host da plataforma completa
 ├── database/
-│   ├── mock/              # fixtures e stores demonstrativos
-│   ├── prisma/            # futura persistência
-│   └── schema/            # catálogo lógico gerado do PUML
-├── server/                # adapter Fastify e rotas Express legadas em migração
-├── tests/                 # testes de API, repositórios e contrato OpenAPI
-├── docs/                  # documentação funcional e de governança
-├── openapi-v1.json        # contrato HTTP
-├── index.ts               # adaptador Node/Vercel no monorepo
-├── [...path].ts           # encaminhamento das rotas Vercel no monorepo
-└── package.json           # dependências e comandos independentes
+│   ├── mock/                      # fixtures e RelationalMemoryDatabase
+│   ├── prisma/                    # schema, migration, seed e client Prisma
+│   └── prisma-adapters/           # primeiros adapters de repositório Prisma
+├── server/                       # aplicação Fastify, rotas e bridge Express
+├── tests/contract/ports/          # contratos parametrizados das ports
+├── docs/                          # arquitetura, integração e governança
+├── openapi-v1.json                # contrato HTTP
+├── index.ts                       # adapter Node/Vercel no monorepo
+├── [...path].ts                   # encaminhamento das rotas Vercel no monorepo
+└── package.json                   # dependências e comandos independentes
 ```
 
-Os casos de uso extraídos dependem de contratos em `modules/*/application`. As implementações ficam em `modules/*/adapters/mock` e consultam as fixtures em `database/mock`. `hosts/api-plugin.ts` compõe plugins de infraestrutura, e `createApiWithPlugins` permite construir uma instância escolhendo essas implementações. `buildApp(dependencies)` cria a borda Fastify e permite testes com `inject`; os handlers Express existentes estão em migração e permanecem fora do domínio e da aplicação.
+Os casos de uso dependem de contratos definidos por contexto em `modules/<contexto>/application/`. Implementações mock ficam em `modules/<contexto>/adapters/mock/`; rotas HTTP e mapeamentos ficam em `modules/<contexto>/adapters/http/`. `hosts/` compõe as dependências. A seleção de driver por módulo é controlada por variáveis `MODULE_MODE_*`; o runtime padrão permanece em modo `mock`.
 
-O modelo lógico em `docs/arquitetura/banco/modelo_completo.puml` e o catálogo em `database/schema/modelo-relacional.json` são referências documentais. Eles não geram código executável. O domínio é mantido manualmente por contexto, com entidades comportamentais e regras independentes do banco; veja [`docs/arquitetura-clean.md`](docs/arquitetura-clean.md). A modelagem laboratorial permanece em standby até validação do protocolo.
+O servidor usa Fastify como borda HTTP e `@fastify/express` como ponte temporária para as rotas Express em migração. Consulte [`docs/arquitetura-clean.md`](docs/arquitetura-clean.md) para limites e composição das camadas.
 
-**Estado atual:** o domínio executável está separado por contextos e os adapters mock são injetados pela composição. O PUML e seu snapshot relacional são documentais; a camada de domínio não é regenerada. As regras comportamentais implementadas têm testes unitários próprios, mas isso não significa que cada tabela do DER tenha uma entidade runtime: projeções de leitura usam tipos `*Record`, e o contexto laboratorial permanece em standby.
+## Estado atual de dados e identidade
 
-O mock relacional executável (`database/mock/relational-memory-database.ts`) já é criado no composition root e é usado pelo repositório de imóveis para ler os dados cadastrais, territórios, ciclos, planejamentos e atribuições. A alteração de atribuição por quarteirão atualiza a tabela relacional dentro de uma operação transacional em memória; criação, edição e publicação de ciclo mantêm a tabela `ciclo` alinhada ao catálogo. O restante dos fluxos ainda usa stores mockados próprios. Tudo é volátil e reiniciar o processo restaura os seeds; isto prepara e exercita contratos relacionais, mas não equivale a PostgreSQL ou persistência de produção.
+`RelationalMemoryDatabase` já sustenta adapters mock relacionais de imóveis e territórios, estoque, laboratório, planejamento, saneamento e sincronização. O estado vive na memória do processo; reiniciar a API restaura os dados iniciais e não há persistência PostgreSQL/PostGIS operacional ligada ao runtime de produção.
+
+`database/prisma/` contém `schema.prisma`, migration inicial com PostGIS e RLS, seed e cliente Prisma. Os primeiros adapters Prisma estão em `database/prisma-adapters/`, incluindo repositórios de imóveis e relatórios e o gerenciador de transações. Esses adapters ainda não substituem os adapters mock no runtime padrão. A autenticação usa o provedor demonstrativo `MockIdentityProvider`; não há provedor de identidade real ligado em produção.
+
+O modelo lógico em `../docs/arquitetura/banco/modelo_completo.puml` e o catálogo em `database/schema/modelo-relacional.json` são referências documentais. Regras comportamentais são mantidas por contexto e têm testes próprios; projeções de leitura também usam contratos `*Record`, portanto o modelo relacional não implica uma entidade de domínio por tabela.
 
 ## Executar em um repositório separado
 
@@ -57,12 +68,12 @@ Configure `API_JWT_SECRET` com pelo menos 32 caracteres e `VIGIA_RESIDENT_DATA_P
 
 ## Integração com o front VIGIA+
 
-No monorepo, `npm run dev` inicia o Next.js e esta API juntos. O front usa `app/api/client.ts` e `app/api/services.ts` para suas chamadas server-side. As rotas em `app/api/auth` são adaptadores BFF same-origin: elas chamam a API por HTTP e mantêm o JWT em cookie `HttpOnly`; não importam os repositórios nem a implementação Express.
+No monorepo, `npm run dev` inicia o Next.js e a API juntos. Server Components em `app/(dashboard)/` consultam a API por `app/api/services.ts` e `app/api/client.ts`. Mutações passam por Server Actions em `app/(dashboard)/*/actions.ts`; essas ações chamam a API server-side e revalidam tags e rotas afetadas. Componentes recebem DTOs por props e não chamam a camada HTTP. As rotas em `app/api/auth/` são adaptadores BFF same-origin: chamam a API por HTTP e mantêm o JWT em cookie `HttpOnly`.
 
 Ao separar os repositórios, configure `API_BASE_URL` no front para a origem HTTPS da API e `API_ALLOWED_ORIGINS` na API para as origens web autorizadas. Mobile e integrações usam os endpoints de autenticação próprios e Bearer token, sem depender de cookies do navegador.
 
 ## Relatórios e fontes de dados
 
-A API valida as referências de dia, semana ISO, mês, semana epidemiológica e ciclo, consulta os registros do município autorizado e monta o DTO do relatório. O front solicita o período pela função HTTP em `app/api/services.ts` e apresenta os dados retornados. Não existem rotas de relatório no Next.js; validação, cálculo e DTO ficam na API. A seleção de período consolidado é feita por `GET /v1/:municipalityId/relatorios/periodo`.
+A API valida as referências de dia, semana ISO, mês, semana epidemiológica e ciclo, consulta os registros do município autorizado e monta o DTO do relatório. O front solicita o período pela função HTTP em `app/api/services.ts` e apresenta os dados retornados. A seleção de período consolidado é feita por `GET /v1/:municipalityId/relatorios/periodo`.
 
-Fixtures, repositórios mockados e stores em memória ficam em `database/mock`. `database/prisma` está reservado para o adaptador Prisma futuro. Não há leitura de fixture diretamente pelo frontend.
+Consulte [`docs/README.md`](docs/README.md) para o índice da documentação da API e [`docs/integracao-front-pendencias.md`](docs/integracao-front-pendencias.md) para o inventário de integrações.

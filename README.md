@@ -1,33 +1,36 @@
 # VIGIA+
 
-VIGIA+ é uma plataforma demonstrativa para apoiar a vigilância e a operação de controle de endemias. O repositório reúne a aplicação web, uma API independente e documentação do produto. Os dados operacionais atuais são mockados; não representam registros reais de saúde.
+VIGIA+ é uma plataforma demonstrativa para apoiar a vigilância e a operação de controle de endemias. O repositório reúne a aplicação web, uma API independente e documentação técnica. Os dados operacionais são demonstrativos e não representam registros reais de saúde.
 
 ## Organização do repositório
 
 ```text
-app/                 Next.js: páginas, layouts, ações de servidor e adaptadores BFF
-components/           componentes visuais; recebem dados e disparam eventos
-app/api/              funções cliente/servidor para consultar a API e DTOs do front
-api/                  API Express autocontida, domínio, casos de uso, mocks e OpenAPI
-  ├── backend/        domínio, aplicação e portas de persistência
-  ├── database/mock/  fixtures, repositórios e estado em memória
-  ├── database/prisma/ local reservado para persistência futura
-  ├── server/         rotas HTTP, autenticação, autorização e composição Express
-  ├── tests/          testes independentes da API
-lib/                  utilitários de interface que ainda não foram migrados
+app/                  Next.js: páginas, layouts, Server Actions e adaptadores BFF
+  (dashboard)/*/      Server Components para leituras e actions.ts para mutações
+  api/                cliente HTTP, serviços, contratos e rotas BFF
+components/           componentes de interface desacoplados da camada HTTP
+api/
+  core/               identidade, privacidade, HTTP e segurança transversais
+  modules/            contextos com domain, application e adapters
+  hosts/              composição de casos de uso e adapters
+  server/             borda Fastify e ponte temporária para rotas Express
+  database/           persistência mock em memória e infraestrutura Prisma
+  tests/               testes de API e contratos de ports
 scripts/              desenvolvimento, qualidade e tarefas do projeto
-docs/                 requisitos, arquitetura, pesquisa e apresentações
+docs/                 arquitetura, requisitos e documentação do projeto
 ```
 
 ## Arquitetura em poucas palavras
 
-A aplicação web usa Next.js. As páginas e ações em `app/` consultam a API por funções centralizadas em `app/api/client.ts` e `app/api/services.ts`; os componentes em `components/` não carregam fixtures nem consultam o backend diretamente. As rotas `app/api/auth/` são adaptadores BFF same-origin para sessão web: chamam a API via HTTP e guardam o token em cookie `HttpOnly`.
+O front-end usa Next.js. Server Components em `app/(dashboard)/` carregam dados por `app/api/services.ts` e `app/api/client.ts`. Mutações são iniciadas por Server Actions em `app/(dashboard)/*/actions.ts`, que chamam a API no servidor e invalidam as tags e rotas afetadas. Os componentes em `components/` recebem dados por props e comunicam eventos por callbacks, sem acesso direto à camada HTTP.
 
-A API pode ser copiada da pasta `api/` para um repositório separado. Ela segue uma arquitetura em camadas: `api/backend/domain` contém entidades e contratos, `api/backend/application` contém casos de uso e portas, `api/database/mock` contém fixtures e adaptadores demonstrativos, e `api/server` expõe os endpoints Express. `api/database/prisma` fica reservado ao adaptador persistente futuro. Assim, é possível trocar a implementação dos repositórios sem acoplar o domínio ao front.
+A API tem uma borda Fastify com uma ponte `@fastify/express` que hospeda rotas Express ainda em migração. `api/core/` reúne recursos transversais; cada `api/modules/<contexto>/{domain,application,adapters}` contém as camadas de seu contexto; `api/hosts/` compõe os casos de uso e adapters; `api/server/` monta a aplicação e a borda HTTP. A seleção de driver pode ser configurada por módulo com variáveis `MODULE_MODE_*`.
+
+O runtime padrão continua em modo `mock`: usa `RelationalMemoryDatabase`, repositórios mockados e provedor de identidade demonstrativo. `api/database/prisma/` contém o schema e a migration inicial; os primeiros adapters Prisma ficam em `api/database/prisma-adapters/`. Essa infraestrutura ainda não está conectada ao runtime de produção, que não tem persistência PostgreSQL/PostGIS operacional. Também não há provedor de identidade real ligado em produção.
 
 ## Desenvolvimento local
 
-Na raiz do monorepo, crie `api/.env` a partir de `api/.env.example` e preencha os valores locais da API. As variáveis exclusivas do front ficam no `.env` da raiz; os segredos e configurações do servidor ficam em `api/.env`.
+Na raiz do monorepo, crie `api/.env` a partir de `api/.env.example` e configure os valores locais da API. As variáveis exclusivas do front ficam no `.env` da raiz; segredos e configurações do servidor ficam em `api/.env`.
 
 ```bash
 cp api/.env.example api/.env
@@ -61,4 +64,4 @@ npm install
 npm run dev
 ```
 
-Leia [api/README.md](api/README.md) e [api/docs/README.md](api/docs/README.md) para configuração, rotas e limites da demonstração. Não use os mocks nem a senha demo com dados reais.
+Consulte [`api/README.md`](api/README.md) e [`api/docs/README.md`](api/docs/README.md) para configuração, arquitetura e limites da demonstração. Não use os mocks nem a senha demo com dados reais.
