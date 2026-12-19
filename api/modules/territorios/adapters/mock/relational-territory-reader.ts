@@ -1,13 +1,17 @@
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { Territory, TerritoryKind } from "../../domain/territory";
 import type { TerritoryReader } from "../../application/territory-reader";
+import type { TerritoryRecord } from "../../domain/operational-territory";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
 export class RelationalMockTerritoryReader implements TerritoryReader {
   constructor(private readonly database: InMemoryMockDatabase) {}
 
-  list(municipalityId: string, kind?: TerritoryKind): Territory[] {
+  async list(
+    municipalityId: string,
+    kind?: TerritoryKind,
+  ): Promise<Territory[]> {
     const rows: Row[] = [
       ...this.database.relational.findMany<Row>("bairro", municipalityId),
       ...this.database.relational.findMany<Row>("quarteirao", municipalityId),
@@ -21,7 +25,10 @@ export class RelationalMockTerritoryReader implements TerritoryReader {
       .filter((territory) => !kind || territory.kind === kind);
   }
 
-  get(municipalityId: string, territoryId: string): Territory | null {
+  async get(
+    municipalityId: string,
+    territoryId: string,
+  ): Promise<Territory | null> {
     for (const table of [
       "bairro",
       "quarteirao",
@@ -35,6 +42,34 @@ export class RelationalMockTerritoryReader implements TerritoryReader {
       if (row) return this.toDomain(row);
     }
     return null;
+  }
+
+  async listTerritories(municipalityId: string): Promise<TerritoryRecord[]> {
+    return this.database.api.territorios
+      .filter((territory) => territory.municipalityId === municipalityId)
+      .map((territory) => ({ ...territory }));
+  }
+
+  async mapBounds(municipalityId: string) {
+    return (
+      this.database.mapBounds[
+        municipalityId as keyof typeof this.database.mapBounds
+      ] ?? null
+    );
+  }
+
+  async listLocationEvents(
+    municipalityId: string,
+    filters: { agentIds?: readonly string[] } = {},
+  ) {
+    const allowedAgents = filters.agentIds
+      ? new Set(filters.agentIds)
+      : undefined;
+    return this.database.locationEvents.filter(
+      (event) =>
+        event.municipalityId === municipalityId &&
+        (!allowedAgents || allowedAgents.has(event.agentId)),
+    );
   }
 
   private toDomain(row: Row): Territory {

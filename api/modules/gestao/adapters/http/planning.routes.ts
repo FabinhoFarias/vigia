@@ -4,9 +4,10 @@ import type { ApiRouteServices } from "../../../../http-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
-    municipalCatalog,
     planningOperations,
-    catalogData,
+    organizationDirectory,
+    territoryReader,
+    planningCycleReader,
     userInScope,
     territoryInScope,
     cycleBelongsToMunicipality,
@@ -19,10 +20,10 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/ciclos",
     requirePermission("planning:read"),
-    (request, response) =>
+    async (request, response) =>
       response.json({
-        data: catalogData.ciclos.filter(
-          (cycle) => cycle.municipalityId === request.user!.municipalityId,
+        data: await planningCycleReader!.listCycles(
+          request.user!.municipalityId,
         ),
       }),
   );
@@ -30,7 +31,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/planejamento/ciclos",
     requirePermission("planning:read"),
-    (request, response) => {
+    async (request, response) => {
       const requestedYear = Number(
         request.query.ano ?? new Date().getFullYear(),
       );
@@ -45,7 +46,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       }
 
       const municipalityId = request.user!.municipalityId;
-      const cycles = municipalCatalog.ensureCyclesForYear(
+      const cycles = await planningCycleReader!.ensureCyclesForYear(
         municipalityId,
         requestedYear,
       );
@@ -56,12 +57,17 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/planejamento/ciclos/:id/acoes",
     requirePermission("planning:read"),
-    (request, response) => {
+    async (request, response) => {
       const cycleId = String(request.params.id);
-      if (!cycleBelongsToMunicipality(cycleId, request.user!.municipalityId))
+      if (
+        !(await cycleBelongsToMunicipality(
+          cycleId,
+          request.user!.municipalityId,
+        ))
+      )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       return response.json({
-        data: planningOperations.cycleActions(
+        data: await planningOperations.cycleActions(
           cycleId,
           request.user!.municipalityId,
         ),
@@ -75,7 +81,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/planejamento/ciclos",
     requirePermission("planning:manage"),
     validateBody(cycleBodySchema, "Ciclo inválido."),
-    (request, response) => {
+    async (request, response) => {
       const input = request.body as z.infer<typeof cycleBodySchema>;
       if (input.fim < input.inicio)
         return response.status(400).json({
@@ -84,7 +90,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
             message: "O fim deve ser posterior ao início.",
           },
         });
-      const cycle = planningOperations.createCycle(
+      const cycle = await planningOperations.createCycle(
         input,
         request.user!.municipalityId,
         request.user!.id,
@@ -97,8 +103,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/planejamento/ciclos/:id",
     requirePermission("planning:manage"),
     validateBody(cycleBodySchema.partial(), "Atualização de ciclo inválida."),
-    (request, response) => {
-      const cycle = planningOperations.updateCycle(
+    async (request, response) => {
+      const cycle = await planningOperations.updateCycle(
         String(request.params.id),
         request.body as Record<string, unknown>,
         request.user!.municipalityId,
@@ -114,8 +120,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.post(
     "/v1/:municipalityId/planejamento/ciclos/:id/publicar",
     requirePermission("planning:manage"),
-    (request, response) => {
-      const cycle = planningOperations.publishCycle(
+    async (request, response) => {
+      const cycle = await planningOperations.publishCycle(
         String(request.params.id),
         request.user!.municipalityId,
       );
@@ -131,21 +137,22 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/planejamento/ciclos/:id/acoes",
     requirePermission("planning:manage"),
     validateBody(cycleActionBodySchema, "Ação de ciclo inválida."),
-    (request, response) => {
+    async (request, response) => {
       const cycleId = String(request.params.id);
       const municipalityId = request.user!.municipalityId;
-      if (!cycleBelongsToMunicipality(cycleId, municipalityId))
+      if (!(await cycleBelongsToMunicipality(cycleId, municipalityId)))
         return response.status(404).json({ error: "Ciclo não encontrado." });
       const input = request.body as z.infer<typeof cycleActionBodySchema>;
       const territoryId = input.territorioId ?? input.bairroId;
+      const [territories, users] = await Promise.all([
+        territoryReader!.listTerritories(municipalityId),
+        organizationDirectory!.listUsers(municipalityId),
+      ]);
       const territory = territoryId
-        ? catalogData.territorios.find(
-            (item) =>
-              item.id === territoryId && item.municipalityId === municipalityId,
-          )
+        ? territories.find((item) => item.id === territoryId)
         : undefined;
       const ace = input.aceId
-        ? catalogData.usuarios.find(
+        ? users.find(
             (item) =>
               item.id === input.aceId &&
               item.funcao === "CAMPO" &&
@@ -160,7 +167,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         return response
           .status(404)
           .json({ error: "Território ou ACE não encontrado." });
-      const action = planningOperations.addCycleAction(
+      const action = await planningOperations.addCycleAction(
         cycleId,
         input,
         municipalityId,

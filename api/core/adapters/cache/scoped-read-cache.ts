@@ -21,7 +21,7 @@ export class ScopedReadCache implements ReadCachePort {
     private readonly maxEntries = 2_000,
   ) {}
 
-  get<T>(key: string): T | undefined {
+  async get<T>(key: string): Promise<T | undefined> {
     const entry = this.entries.get(key);
     if (!entry) return undefined;
     if (entry.expiresAt <= this.now()) {
@@ -31,12 +31,12 @@ export class ScopedReadCache implements ReadCachePort {
     return structuredClone(entry.value) as T;
   }
 
-  set<T>(
+  async set<T>(
     key: string,
     value: T,
     scope: ReadCacheScope,
     ttlMs = ACTIVE_READ_CACHE_TTL_MS,
-  ): void {
+  ): Promise<void> {
     if (this.entries.size >= this.maxEntries && !this.entries.has(key)) {
       const oldest = this.entries.keys().next().value;
       if (oldest !== undefined) this.entries.delete(oldest);
@@ -49,11 +49,14 @@ export class ScopedReadCache implements ReadCachePort {
     });
   }
 
-  invalidateTenant(tenantId: string): void {
+  async invalidateTenant(tenantId: string): Promise<void> {
     this.removeWhere((entry) => entry.tenantId === tenantId);
   }
 
-  invalidateTenantCycle(tenantId: string, cycleId: string): void {
+  async invalidateTenantCycle(
+    tenantId: string,
+    cycleId: string,
+  ): Promise<void> {
     this.removeWhere(
       (entry) => entry.tenantId === tenantId && entry.cycleId === cycleId,
     );

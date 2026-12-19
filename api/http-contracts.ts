@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import type * as crypto from "node:crypto";
 import type { z } from "zod";
 import type { ApiUseCases } from "./modules/gestao/application/api-use-cases";
+import type { ManagementTerritoryRecord } from "./modules/gestao/application/api-use-cases";
 import type { PropertyProjection } from "./core/domain/property-projection";
 import type { OperationalRecord } from "./core/domain/operational-record";
 import type { ReportProperty } from "./modules/gestao/domain/operational-report-snapshot";
@@ -24,7 +25,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   resolveCycleId(
     rawCycleId: string | null | undefined,
     municipalityId: string,
-  ): string | undefined;
+  ): Promise<string | undefined>;
   normalizePropertyReference(rawId: string): string;
   planningOperations: NonNullable<ApiUseCases["planningOperations"]>;
   laboratoryOperations: NonNullable<ApiUseCases["laboratoryOperations"]>;
@@ -32,20 +33,11 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   sanitationOperations: NonNullable<ApiUseCases["sanitationOperations"]>;
   propertyQueries: ApiUseCases["properties"];
   dailyReport(request: Request): Promise<{ status: number; body: unknown }>;
-  resolvePeriod(request: Request): ReportPeriodResolution;
+  resolvePeriod(request: Request): Promise<ReportPeriodResolution>;
   aceHistory(request: Request): Promise<{ status: number; body: unknown }>;
   personalHistory(request: Request): Promise<{ status: number; body: unknown }>;
   weeklyReportHandler(request: Request, response: Response): Promise<unknown>;
   cycleReportHandler(request: Request, response: Response): Promise<unknown>;
-  catalogData: {
-    readonly usuarios: ReturnType<ApiUseCases["municipalCatalog"]["users"]>;
-    readonly territorios: ReturnType<
-      ApiUseCases["municipalCatalog"]["territories"]
-    >;
-    readonly ciclos: ReturnType<ApiUseCases["municipalCatalog"]["cycles"]>;
-    readonly amostras: ReturnType<ApiUseCases["municipalCatalog"]["samples"]>;
-    readonly estoque: ReturnType<ApiUseCases["municipalCatalog"]["stock"]>;
-  };
   isValidDateOnly(value: string): boolean;
   resourceInScope(
     request: Request,
@@ -66,9 +58,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   ): boolean;
   territoryInScope(
     request: Request,
-    territory: ReturnType<
-      ApiUseCases["municipalCatalog"]["territories"]
-    >[number],
+    territory: ManagementTerritoryRecord,
   ): boolean;
   synchronizationInScope(
     request: Request,
@@ -89,7 +79,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
     visits: readonly OperationalRecord[],
     municipalityId: string,
     cycleId?: string,
-  ): OperationalRecord[];
+  ): Promise<OperationalRecord[]>;
   operationalReportSnapshot(
     municipalityId: string,
     cycleId: string | undefined,
@@ -104,7 +94,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   getScopedProperties(request: Request): Promise<PropertyProjection[]>;
   scopedTerritories(
     request: Request,
-  ): Promise<ReturnType<ApiUseCases["municipalCatalog"]["territories"]>>;
+  ): Promise<readonly ManagementTerritoryRecord[]>;
   territoryCoverage(input: {
     municipalityId: string;
     cycleId: string;
@@ -114,9 +104,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   }): Record<string, number | string>;
   territoryPrioritization(input: {
     municipalityId: string;
-    territories: readonly ReturnType<
-      ApiUseCases["municipalCatalog"]["territories"]
-    >[number][];
+    territories: readonly ManagementTerritoryRecord[];
     properties: readonly ReportProperty[];
     visits: readonly OperationalRecord[];
   }): Array<Record<string, unknown>>;
@@ -127,9 +115,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
       role?: string;
       userId?: string;
       properties: readonly ReportProperty[];
-      territories: readonly ReturnType<
-        ApiUseCases["municipalCatalog"]["territories"]
-      >[number][];
+      territories: readonly ManagementTerritoryRecord[];
       assignments: readonly Record<string, unknown>[];
       visits: readonly OperationalRecord[];
     },
@@ -148,24 +134,32 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
     visit: Record<string, unknown> | null,
   ): Record<string, unknown> | null;
   municipalityName(municipalityId: string): string;
-  defaultCycleId(municipalityId: string): string;
-  cycleKeyForId(cycleId: string): string | undefined;
-  visitIndexByPropertyAndCycle(municipalityId: string): Map<
-    string,
-    Record<
+  defaultCycleId(municipalityId: string): Promise<string>;
+  cycleKeyForId(
+    cycleId: string,
+    municipalityId: string,
+  ): Promise<string | undefined>;
+  visitIndexByPropertyAndCycle(municipalityId: string): Promise<
+    Map<
       string,
-      {
-        id: string;
-        acesso: "REALIZADO" | "FECHADO" | "RECUSA";
-        dataAtividade: string;
-        formulario: { depositos: Record<string, number> };
-      } | null
+      Record<
+        string,
+        {
+          id: string;
+          acesso: "REALIZADO" | "FECHADO" | "RECUSA";
+          dataAtividade: string;
+          formulario: { depositos: Record<string, number> };
+        } | null
+      >
     >
   >;
   latestVisitIndexByProperty(
     municipalityId: string,
-  ): Map<string, Record<string, unknown>>;
-  cycleBelongsToMunicipality(cycleId: string, municipalityId: string): boolean;
+  ): Promise<Map<string, Record<string, unknown>>>;
+  cycleBelongsToMunicipality(
+    cycleId: string,
+    municipalityId: string,
+  ): Promise<boolean>;
   propertyBelongsToRequest(
     propertyId: unknown,
     request: Request,

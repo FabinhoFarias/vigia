@@ -2,8 +2,14 @@ import type { ApiRouteServices } from "../../http-contracts";
 import type { ModuleHttpRegistrationContext } from "../../core/adapters/http/module-http-context";
 import { registerRoutes } from "./adapters/http/routes";
 import type { AceOperationsRepository } from "./application/ace-operations-repository";
+export type { AceOperations } from "./application/ace-operations";
+export { AceOperationUseCases } from "./application/ace-operations";
+export type { SyncOperationRepository } from "./application/sync-operation-repository";
+export { RelationalMockSyncOperationRepository } from "./adapters/mock/relational-mock-sync-operation-repository";
+export type { AceOperationsRepository } from "./application/ace-operations-repository";
 import type { StockDeductionPort } from "./application/stock-deduction-port";
 import type { VisitWriter } from "./application/visit-writer";
+import type { SyncOperationRepository } from "./application/sync-operation-repository";
 
 export const campoModule = {
   codigo: "CAMPO",
@@ -19,6 +25,7 @@ export interface CampoModuleOverrides {
   visitWriter: VisitWriter;
   aceOperationsRepository: AceOperationsRepository;
   stockDeductionPort: StockDeductionPort;
+  syncOperationRepository: SyncOperationRepository;
 }
 
 export function registerCampoModule(

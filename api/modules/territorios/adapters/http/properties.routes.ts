@@ -7,7 +7,8 @@ export function registerPropertiesRoutes(
 ) {
   const {
     propertyQueries,
-    catalogData,
+    territoryReader,
+    organizationDirectory,
     resourceInScope,
     userInScope,
     normalizeVisit,
@@ -55,19 +56,20 @@ export function registerPropertiesRoutes(
       const pageItems = hasPagination
         ? result.slice((page - 1) * limit, page * limit)
         : result;
-      const visitsByCycle = visitIndexByPropertyAndCycle(
+      const territories = await territoryReader!.listTerritories(
         request.user!.municipalityId,
       );
-      const latestVisits = latestVisitIndexByProperty(
-        request.user!.municipalityId,
-      );
+      const [visitsByCycle, latestVisits] = await Promise.all([
+        visitIndexByPropertyAndCycle(request.user!.municipalityId),
+        latestVisitIndexByProperty(request.user!.municipalityId),
+      ]);
       response.setHeader("X-Total-Count", String(result.length));
       response.setHeader("X-Page", String(page));
       response.setHeader("X-Page-Size", String(limit));
       return response.json({
         data: pageItems.map((property) =>
           projectTerritoryProperty(property, {
-            zone: catalogData.territorios.find(
+            zone: territories.find(
               (territory) =>
                 territory.nome === property.neighborhood &&
                 territory.municipalityId === request.user!.municipalityId,
@@ -100,21 +102,19 @@ export function registerPropertiesRoutes(
       ) {
         return response.status(404).json({ error: "Imóvel não encontrado" });
       }
+      const [territories, visitsByCycle, latestVisits] = await Promise.all([
+        territoryReader!.listTerritories(request.user!.municipalityId),
+        visitIndexByPropertyAndCycle(request.user!.municipalityId),
+        latestVisitIndexByProperty(request.user!.municipalityId),
+      ]);
       const propertyDto = projectTerritoryProperty(property, {
-        zone: catalogData.territorios.find(
+        zone: territories.find(
           (territory) =>
             territory.nome === property.neighborhood &&
             territory.municipalityId === request.user!.municipalityId,
         )?.zona,
-        visitsByCycle:
-          visitIndexByPropertyAndCycle(request.user!.municipalityId).get(
-            property.id,
-          ) ?? {},
-        latestVisit: normalizeVisit(
-          latestVisitIndexByProperty(request.user!.municipalityId).get(
-            property.id,
-          ) ?? null,
-        ),
+        visitsByCycle: visitsByCycle.get(property.id) ?? {},
+        latestVisit: normalizeVisit(latestVisits.get(property.id) ?? null),
       });
       let moradorResponsavel: Record<string, unknown> = {
         statusVinculoAps: "INDISPONIVEL",
@@ -128,16 +128,17 @@ export function registerPropertiesRoutes(
             ? new Date(request.query.now)
             : new Date();
         try {
-          moradorResponsavel = residentPrivacyOperations.presentForProperty({
-            propertyId: property.id,
-            municipalityId: request.user!.municipalityId,
-            actorId: request.user!.id,
-            role: request.user!.role,
-            canViewResidentData:
-              request.user!.role === "AGENTE_CAMPO" &&
-              property.assignedAceId === request.user!.id,
-            nowDate: injectedTime,
-          });
+          moradorResponsavel =
+            await residentPrivacyOperations.presentForProperty({
+              propertyId: property.id,
+              municipalityId: request.user!.municipalityId,
+              actorId: request.user!.id,
+              role: request.user!.role,
+              canViewResidentData:
+                request.user!.role === "AGENTE_CAMPO" &&
+                property.assignedAceId === request.user!.id,
+              nowDate: injectedTime,
+            });
         } catch (error) {
           if (
             error instanceof Error &&
@@ -175,12 +176,12 @@ export function registerPropertiesRoutes(
     requirePermission("visits:read"),
     async (request, response) => {
       const aceId = String(request.params.id);
-      const ace = catalogData.usuarios.find(
-        (user) =>
-          user.id === aceId &&
-          user.funcao === "CAMPO" &&
-          userInScope(request, user),
+      const ace = await organizationDirectory!.findUserById(
+        request.user!.municipalityId,
+        aceId,
       );
+      if (ace && (ace.funcao !== "CAMPO" || !userInScope(request, ace)))
+        return response.status(404).json({ error: "ACE não encontrado" });
       if (!ace)
         return response.status(404).json({ error: "ACE não encontrado" });
       if (request.user?.role === "AGENTE_CAMPO" && aceId !== request.user.id)
@@ -197,7 +198,7 @@ export function registerPropertiesRoutes(
       );
       const includeUnvisited =
         String(request.query.incluirNaoVisitados ?? "true") !== "false";
-      const latestVisits = latestVisitIndexByProperty(
+      const latestVisits = await latestVisitIndexByProperty(
         request.user!.municipalityId,
       );
       const properties = assignedProperties
@@ -206,7 +207,7 @@ export function registerPropertiesRoutes(
           latestVisit: latestVisits.get(property.id) ?? null,
         }))
         .filter(({ latestVisit }) => includeUnvisited || latestVisit !== null);
-      const visitsByCycle = visitIndexByPropertyAndCycle(
+      const visitsByCycle = await visitIndexByPropertyAndCycle(
         request.user!.municipalityId,
       );
       return response.json({

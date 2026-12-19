@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createMockDatabase } from "../../../database/mock/create-mock-database";
 import { OutboxWebhookStockAdapter } from "../../../modules/campo/adapters/mock/outbox-webhook-stock-adapter";
 
-test("outbox registra evento pendente idempotente e confirma entrega", () => {
+test("outbox registra evento pendente idempotente e confirma entrega", async () => {
   const database = createMockDatabase();
   const adapter = new OutboxWebhookStockAdapter(database);
   const dose = {
@@ -19,8 +19,8 @@ test("outbox registra evento pendente idempotente e confirma entrega", () => {
     quantidadeDoses: 2,
     ocorridoEm: "2026-12-14T12:00:00.000Z",
   };
-  adapter.registrarDose(dose);
-  adapter.registrarDose(dose);
+  await adapter.registrarDose(dose);
+  await adapter.registrarDose(dose);
   let events = database.relational.findMany(
     "outbox_integracao",
     dose.prefeituraId,

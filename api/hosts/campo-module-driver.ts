@@ -13,6 +13,7 @@ export function createCampoModuleDriver(
     module: "CAMPO",
     createDependencies: () => ({
       aceOperations: createAceOperations(overrides),
+      syncOperations: overrides.syncOperationRepository,
     }),
   };
 }

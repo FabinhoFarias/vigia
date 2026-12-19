@@ -7,14 +7,14 @@ import type {
 export interface ResidentPrivacyRepository {
   configuration(
     municipalityId: string,
-  ): MunicipalResidentPrivacyConfiguration | null;
+  ): Promise<MunicipalResidentPrivacyConfiguration | null>;
   resident(
     propertyId: string,
     municipalityId: string,
-  ): EncryptedResidentRecord | null;
+  ): Promise<EncryptedResidentRecord | null>;
   updateConfiguration(
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,
-  ): MunicipalResidentPrivacyConfiguration | null;
-  recordAccess(event: ResidentAccessAuditEvent): void;
+  ): Promise<MunicipalResidentPrivacyConfiguration | null>;
+  recordAccess(event: ResidentAccessAuditEvent): Promise<void>;
 }

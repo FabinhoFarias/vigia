@@ -23,7 +23,7 @@ export class ResidentPrivacyOperations {
     return this.repository.updateConfiguration(municipalityId, configuration);
   }
 
-  presentForProperty(input: {
+  async presentForProperty(input: {
     propertyId: string;
     municipalityId: string;
     actorId: string;
@@ -31,7 +31,9 @@ export class ResidentPrivacyOperations {
     canViewResidentData: boolean;
     nowDate: Date;
   }) {
-    const configuration = this.repository.configuration(input.municipalityId);
+    const configuration = await this.repository.configuration(
+      input.municipalityId,
+    );
     if (!configuration)
       return {
         statusVinculoAps: "INDISPONIVEL" as const,
@@ -47,7 +49,7 @@ export class ResidentPrivacyOperations {
     )
       throw new AccessOutsideWorkHoursError();
 
-    const resident = this.repository.resident(
+    const resident = await this.repository.resident(
       input.propertyId,
       input.municipalityId,
     );

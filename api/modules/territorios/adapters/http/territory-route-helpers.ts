@@ -16,12 +16,13 @@ const actorFor = (request: Request): TerritoryActor => ({
 export function createTerritoryRouteHelpers(
   services: Pick<
     ApiRouteServices,
-    "municipalCatalog" | "catalogData" | "propertyQueries" | "resourceInScope"
+    "territoryReader" | "propertyQueries" | "resourceInScope"
   >,
 ) {
   const readModels = new TerritoryReadModels({
     properties: services.propertyQueries,
-    territories: services.catalogData.territorios,
+    territories: (municipalityId) =>
+      services.territoryReader!.listTerritories(municipalityId),
   });
   const inScope =
     (request: Request) =>
@@ -31,9 +32,7 @@ export function createTerritoryRouteHelpers(
     normalizePropertyReference,
     territoryInScope: (
       request: Request,
-      territory: ReturnType<
-        typeof services.municipalCatalog.territories
-      >[number],
+      territory: import("../../domain/operational-territory").TerritoryRecord,
     ) => services.resourceInScope(request, territory),
     scopedPropertyIds: (request: Request) =>
       readModels.scopedPropertyIds(actorFor(request), inScope(request)),

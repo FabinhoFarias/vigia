@@ -6,7 +6,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     aceOperations,
     inventoryOperations,
-    catalogData,
+    stockProductReader,
     resourceInScope,
     scopedPropertyIds,
     requirePermission,
@@ -17,29 +17,33 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/estoque",
     requirePermission("stock:read"),
-    (request, response) =>
+    async (request, response) => {
+      const products = await stockProductReader!.listProducts(
+        request.user!.municipalityId,
+      );
       response.json({
-        data: catalogData.estoque.filter(
+        data: products.filter(
           (item) =>
             item.municipalityId === request.user!.municipalityId &&
             resourceInScope(request, item),
         ),
-      }),
+      });
+    },
   );
 
   app.get(
     "/v1/:municipalityId/estoque/movimentacoes",
     requirePermission("stock:read"),
-    (request, response) =>
+    async (request, response) =>
       response.json({
-        data: inventoryOperations
-          .stockMovements(request.user!.municipalityId)
-          .filter((row) =>
-            resourceInScope(request, {
-              secretariaId: String(row.secretariaId ?? ""),
-              unidadeId: String(row.unidadeId ?? ""),
-            }),
-          ),
+        data: (
+          await inventoryOperations.stockMovements(request.user!.municipalityId)
+        ).filter((row) =>
+          resourceInScope(request, {
+            secretariaId: String(row.secretariaId ?? ""),
+            unidadeId: String(row.unidadeId ?? ""),
+          }),
+        ),
         municipalityId: request.user!.municipalityId,
       }),
   );
@@ -48,17 +52,17 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/estoque/movimentacoes",
     requirePermission("stock:manage"),
     validateBody(stockMovementBodySchema, "Movimentação de estoque inválida."),
-    (request, response) => {
+    async (request, response) => {
       const input = request.body as z.infer<typeof stockMovementBodySchema>;
-      const product = catalogData.estoque.find(
-        (item) =>
-          item.id === input.produtoId &&
-          item.municipalityId === request.user!.municipalityId &&
-          resourceInScope(request, item),
+      const product = await stockProductReader!.getProduct(
+        request.user!.municipalityId,
+        input.produtoId,
       );
+      if (product && !resourceInScope(request, product))
+        return response.status(404).json({ error: "Produto não encontrado." });
       if (!product)
         return response.status(404).json({ error: "Produto não encontrado." });
-      const movement = inventoryOperations.recordStockMovement(
+      const movement = await inventoryOperations.recordStockMovement(
         { ...product },
         input,
         request.user!.municipalityId,
@@ -81,8 +85,11 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
       return response.json({
-        data: aceOperations
-          .visits({ municipalityId: request.user!.municipalityId })
+        data: (
+          await aceOperations.visits({
+            municipalityId: request.user!.municipalityId,
+          })
+        )
           .filter(
             (visit) =>
               (propertyIds.has(String(visit.imovelId ?? "")) &&

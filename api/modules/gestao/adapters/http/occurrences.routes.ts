@@ -6,7 +6,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     aceOperations,
     sanitationOperations,
-    catalogData,
+    territoryReader,
     territoryInScope,
     scopedPropertyIds,
     getScopedProperties,
@@ -24,15 +24,21 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
       const visitIds = new Set(
-        aceOperations
-          .visits({ municipalityId: request.user!.municipalityId })
+        (
+          await aceOperations.visits({
+            municipalityId: request.user!.municipalityId,
+          })
+        )
           .filter((visit) => propertyIds.has(String(visit.imovelId ?? "")))
           .map((visit) => visit.id),
       );
       return response.json({
-        data: aceOperations
-          .occurrences(undefined, request.user!.municipalityId)
-          .filter((occurrence) => visitIds.has(String(occurrence.visitId))),
+        data: (
+          await aceOperations.occurrences(
+            undefined,
+            request.user!.municipalityId,
+          )
+        ).filter((occurrence) => visitIds.has(String(occurrence.visitId))),
       });
     },
   );
@@ -41,27 +47,32 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/saneamento",
     requirePermission("territory:read"),
     async (request, response) => {
+      const territories = await territoryReader!.listTerritories(
+        request.user!.municipalityId,
+      );
       const ownedNeighborhoods = new Set(
         (await getScopedProperties(request)).map(
           (property) => property.neighborhood,
         ),
       );
       return response.json({
-        data: sanitationOperations
-          .sanitationRows(request.user!.municipalityId)
-          .filter((item) => {
-            const territory = catalogData.territorios.find(
-              (candidate) =>
-                candidate.municipalityId === item.municipalityId &&
-                candidate.nome === item.bairro,
-            );
-            return Boolean(
-              territory &&
-                territoryInScope(request, territory) &&
-                (request.user?.role !== "AGENTE_CAMPO" ||
-                  ownedNeighborhoods.has(String(item.bairro))),
-            );
-          }),
+        data: (
+          await sanitationOperations.sanitationRows(
+            request.user!.municipalityId,
+          )
+        ).filter((item) => {
+          const territory = territories.find(
+            (candidate) =>
+              candidate.municipalityId === item.municipalityId &&
+              candidate.nome === item.bairro,
+          );
+          return Boolean(
+            territory &&
+              territoryInScope(request, territory) &&
+              (request.user?.role !== "AGENTE_CAMPO" ||
+                ownedNeighborhoods.has(String(item.bairro))),
+          );
+        }),
       });
     },
   );
@@ -70,9 +81,12 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/saneamento",
     requirePermission("territory:manage"),
     validateBody(sanitationBodySchema, "Ocorrência ambiental inválida."),
-    (request, response) => {
+    async (request, response) => {
       const input = request.body as z.infer<typeof sanitationBodySchema>;
-      const territory = catalogData.territorios.find(
+      const territories = await territoryReader!.listTerritories(
+        request.user!.municipalityId,
+      );
+      const territory = territories.find(
         (item) =>
           item.id === input.territorioId &&
           item.municipalityId === request.user!.municipalityId,
@@ -81,7 +95,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         return response
           .status(404)
           .json({ error: "Território não encontrado." });
-      const occurrence = sanitationOperations.createSanitationOccurrence(
+      const occurrence = await sanitationOperations.createSanitationOccurrence(
         { ...input, bairro: territory.nome },
         request.user!.municipalityId,
         request.user!.id,
@@ -98,12 +112,15 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       sanitationStatusBodySchema,
       "Atualização de ocorrência inválida.",
     ),
-    (request, response) => {
-      const occurrence = sanitationOperations
-        .sanitationRows(request.user!.municipalityId)
-        .find((item) => item.id === request.params.id);
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      const territories =
+        await territoryReader!.listTerritories(municipalityId);
+      const occurrence = (
+        await sanitationOperations.sanitationRows(request.user!.municipalityId)
+      ).find((item) => item.id === request.params.id);
       const territory = occurrence
-        ? catalogData.territorios.find(
+        ? territories.find(
             (item) =>
               item.municipalityId === occurrence.municipalityId &&
               item.nome === occurrence.bairro,
@@ -114,7 +131,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           .status(404)
           .json({ error: "Ocorrência não encontrada." });
       const input = request.body as z.infer<typeof sanitationStatusBodySchema>;
-      const updated = sanitationOperations.updateSanitationStatus(
+      const updated = await sanitationOperations.updateSanitationStatus(
         String(request.params.id),
         request.user!.municipalityId,
         input.status,
@@ -136,7 +153,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
       return response.json({
-        data: aceOperations.occurrences(
+        data: await aceOperations.occurrences(
           String(request.params.id),
           request.user!.municipalityId,
         ),
@@ -156,7 +173,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
       return response.status(201).json({
-        data: aceOperations.createOccurrence(
+        data: await aceOperations.createOccurrence(
           String(request.params.id),
           request.body,
           request.user!.municipalityId,

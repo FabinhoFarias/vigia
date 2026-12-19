@@ -5,7 +5,7 @@ import type { ApiRouteServices } from "../../../../http-contracts";
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     aceOperations,
-    catalogData,
+    syncOperations,
     userInScope,
     synchronizationInScope,
     scopedPropertyIds,
@@ -37,13 +37,16 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       );
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
-      const cycleId = context.resolveCycleId(
+      const cycleId = await context.resolveCycleId(
         context.normalizeCycleId(String(request.body?.cicloId ?? "")),
         request.user!.municipalityId,
       );
       if (
         !cycleId ||
-        !cycleBelongsToMunicipality(cycleId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          cycleId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       const headerKey = request.header("Idempotency-Key");
@@ -63,7 +66,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           },
         });
       const operationUuid = headerKey ?? bodyKey ?? crypto.randomUUID();
-      const result = aceOperations.createVisit(
+      const result = await aceOperations.createVisit(
         {
           ...request.body,
           imovelId: property.id,
@@ -111,16 +114,22 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         : undefined;
       if (
         cicloId &&
-        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          cicloId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       const requestedAceId = request.query.aceId
         ? String(request.query.aceId)
         : undefined;
+      const users = await context.organizationDirectory!.listUsers(
+        request.user!.municipalityId,
+      );
       if (
         request.user?.role !== "AGENTE_CAMPO" &&
         requestedAceId &&
-        !catalogData.usuarios.some(
+        !users.some(
           (user) =>
             user.id === requestedAceId &&
             user.funcao === "CAMPO" &&
@@ -129,8 +138,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       )
         return response.status(404).json({ error: "ACE não encontrado" });
       const propertyIds = await scopedPropertyIds(request);
-      const cycleVisits = context.visitsInCycle(
-        aceOperations.visits({
+      const cycleVisits = await context.visitsInCycle(
+        await aceOperations.visits({
           aceId:
             request.user?.role === "AGENTE_CAMPO"
               ? request.user.id
@@ -200,7 +209,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
               "A extensão do arquivo não corresponde ao tipo de imagem informado.",
           },
         });
-      const attachment = aceOperations.createAttachment(
+      const attachment = await aceOperations.createAttachment(
         String(request.params.id),
         {
           nome: input.nome,
@@ -229,7 +238,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
       return response.json({
-        data: aceOperations.attachments(
+        data: await aceOperations.attachments(
           String(request.params.id),
           request.user!.municipalityId,
         ),
@@ -246,7 +255,10 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         : undefined;
       if (
         cicloId &&
-        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          cicloId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       const propertyIds = await scopedPropertyIds(request);
@@ -256,16 +268,17 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           : request.query.aceId
             ? String(request.query.aceId)
             : undefined;
+      const users = await context.organizationDirectory!.listUsers(
+        request.user!.municipalityId,
+      );
       if (
         aceId &&
-        !catalogData.usuarios.some(
-          (user) => user.id === aceId && userInScope(request, user),
-        )
+        !users.some((user) => user.id === aceId && userInScope(request, user))
       )
         return response.status(404).json({ error: "ACE não encontrado" });
       return response.json({
-        data: aceOperations
-          .returns({
+        data: (
+          await aceOperations.returns({
             aceId,
             propertyId: request.query.imovelId
               ? String(request.query.imovelId)
@@ -273,7 +286,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
             cicloId,
             municipalityId: request.user!.municipalityId,
           })
-          .filter((item) => propertyIds.has(String(item.imovelId))),
+        ).filter((item) => propertyIds.has(String(item.imovelId))),
       });
     },
   );
@@ -290,10 +303,15 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
       const cycleId = String(request.body?.cicloId ?? "");
-      if (!cycleBelongsToMunicipality(cycleId, request.user!.municipalityId))
+      if (
+        !(await cycleBelongsToMunicipality(
+          cycleId,
+          request.user!.municipalityId,
+        ))
+      )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       return response.status(201).json({
-        data: aceOperations.createReturn(
+        data: await aceOperations.createReturn(
           { ...request.body, imovelId: property.id, cicloId: cycleId },
           request.user!.id,
           request.user!.municipalityId,
@@ -313,9 +331,12 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
       return response.json({
-        data: aceOperations
-          .visitsByProperty(property.id, request.user!.municipalityId)
-          .map((visit) => normalizeVisit(visit)),
+        data: (
+          await aceOperations.visits({
+            propertyId: property.id,
+            municipalityId: request.user!.municipalityId,
+          })
+        ).map((visit) => normalizeVisit(visit)),
       });
     },
   );
@@ -331,7 +352,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
       return response.json({
-        data: aceOperations.returns({
+        data: await aceOperations.returns({
           propertyId: property.id,
           municipalityId: request.user!.municipalityId,
         }),
@@ -364,7 +385,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           },
         });
       const operationUuid = headerKey ?? bodyKey ?? crypto.randomUUID();
-      const result = aceOperations.synchronize(
+      const result = await syncOperations.synchronize(
         operationUuid,
         {
           ...request.body,
@@ -405,8 +426,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/sincronizacao/:operationUuid",
     requirePermission("visits:read"),
-    (request, response) => {
-      const record = aceOperations.synchronization(
+    async (request, response) => {
+      const record = await syncOperations.findByOperationUuid(
         String(request.params.operationUuid),
         request.user!.municipalityId,
       );
@@ -419,11 +440,11 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/sincronizacao",
     requirePermission("visits:read"),
-    (request, response) =>
+    async (request, response) =>
       response.json({
-        data: aceOperations
-          .synchronizations(request.user!.municipalityId)
-          .filter((record) => synchronizationInScope(request, record)),
+        data: (await syncOperations.list(request.user!.municipalityId)).filter(
+          (record) => synchronizationInScope(request, record),
+        ),
         municipalityId: request.user!.municipalityId,
       }),
   );
@@ -434,13 +455,15 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     async (request, response) => {
       const propertyIds = await scopedPropertyIds(request);
       return response.json({
-        data: aceOperations
-          .visits({ municipalityId: request.user!.municipalityId })
-          .filter(
-            (visit) =>
-              visit.origemRegistro === "PAPEL" &&
-              propertyIds.has(String(visit.imovelId ?? "")),
-          ),
+        data: (
+          await aceOperations.visits({
+            municipalityId: request.user!.municipalityId,
+          })
+        ).filter(
+          (visit) =>
+            visit.origemRegistro === "PAPEL" &&
+            propertyIds.has(String(visit.imovelId ?? "")),
+        ),
         municipalityId: request.user!.municipalityId,
       });
     },
@@ -452,7 +475,10 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     validateBody(manualFormBodySchema, "Ficha manual inválida."),
     async (request, response) => {
       const input = request.body as z.infer<typeof manualFormBodySchema>;
-      const ace = catalogData.usuarios.find(
+      const users = await context.organizationDirectory!.listUsers(
+        request.user!.municipalityId,
+      );
+      const ace = users.find(
         (user) =>
           user.id === input.aceId &&
           user.funcao === "CAMPO" &&
@@ -464,11 +490,14 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado." });
       if (
-        !cycleBelongsToMunicipality(input.cicloId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          input.cicloId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado." });
       const operationUuid = input.operationUuid ?? crypto.randomUUID();
-      const result = aceOperations.createVisit(
+      const result = await aceOperations.createVisit(
         {
           ...input,
           imovelId: property.id,

@@ -150,7 +150,7 @@ test("gravar visita preserva a projeção cadastral quente de imóveis", async (
   await properties.findById(fixture.id, fixture.municipalityId);
   const projectionRevision = database.relational.propertyProjectionRevision;
 
-  operations.createVisit(
+  await operations.createVisit(
     {
       imovelId: fixture.id,
       cicloId: "ciclo-2026-6",

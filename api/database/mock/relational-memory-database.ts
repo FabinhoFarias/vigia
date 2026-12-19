@@ -394,6 +394,21 @@ export class RelationalMemoryDatabase implements TransactionPort {
     }
   }
 
+  executeForTenant<T>(
+    municipalityId: string,
+    operation: () => T | Promise<T>,
+  ): Promise<T> {
+    if (!municipalityId.trim())
+      return Promise.reject(
+        new PersistenceConstraintError(
+          "Prefeitura obrigatória para abrir uma transação.",
+          "PERSISTENCE_TENANT_REQUIRED",
+          409,
+        ),
+      );
+    return this.execute(operation);
+  }
+
   /** Transação síncrona com snapshot por tabela na primeira escrita. */
   executeSync<T>(operation: () => T): T {
     if (this.transactionContext) return operation();

@@ -146,13 +146,20 @@ export function createApi(
     if (
       request.params.municipalityId !== request.user?.municipalityId ||
       !request.tenantContext?.plataformaId ||
-      !dependencies.moduleEntitlementGuard?.platformMatches(
+      !dependencies.moduleEntitlementGuard
+    )
+      return response.status(404).json({ error: "Rota não encontrada" });
+    void dependencies.moduleEntitlementGuard
+      .platformMatches(
         request.params.municipalityId,
         request.tenantContext.plataformaId,
       )
-    )
-      return response.status(404).json({ error: "Rota não encontrada" });
-    return next();
+      .then((matches) => {
+        if (!matches)
+          return response.status(404).json({ error: "Rota não encontrada" });
+        next();
+      })
+      .catch(next);
   });
   registerCacheRoutes(app, dependencies, requirePermission);
   const licensed = (moduleCode: PlatformModuleCode) =>

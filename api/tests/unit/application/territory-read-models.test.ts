@@ -8,7 +8,7 @@ test("prioritization read model calculates pending properties from matching visi
       list: { execute: async () => [] },
       get: { execute: async () => null },
     },
-    territories: [],
+    territories: async () => [],
   });
   const result = readModels.prioritization({
     municipalityId: "municipio-1",

@@ -6,13 +6,22 @@ import { MockPropertyRepository } from "../modules/territorios/adapters/mock/moc
 import { InMemoryLoginAttemptStore } from "../core/adapters/mock/in-memory-login-attempt-store";
 import { MockIdentityProvider } from "../core/adapters/mock/mock-identity-provider";
 import { InMemoryAceOperationsRepository } from "../modules/campo/adapters/mock/mock-ace-operations-repository";
-import { MockWorkflowRepository } from "../modules/gestao/adapters/mock/mock-workflow-repository";
-import { MockMunicipalCatalogRepository } from "../modules/estoque/adapters/mock/mock-municipal-catalog-repository";
+import { RelationalOperationalWorkflowStore } from "../database/mock/relational-operational-workflow-store";
+import { RelationalMockPlanningCycleWrites } from "../modules/gestao/adapters/mock/relational-mock-planning-cycle-writes";
+import { RelationalMockSanitationRepository } from "../modules/gestao/adapters/mock/relational-mock-sanitation-repository";
+import { RelationalMockStockOperationsRepository } from "../modules/estoque/adapters/mock/relational-mock-stock-operations-repository";
+import { RelationalMockSampleOperationsRepository } from "../modules/laboratorio/adapters/mock/relational-mock-sample-operations-repository";
+import { RelationalMockLaboratorySampleRepository } from "../modules/laboratorio/adapters/mock/relational-laboratory-sample-repository";
+import { RelationalMockOrganizationDirectory } from "../core/adapters/mock/relational-organization-directory";
+import { RelationalMockTerritoryReader } from "../modules/territorios/adapters/mock/relational-territory-reader";
+import { PlanningCycleUseCases } from "../modules/gestao/application/planning-cycle-use-cases";
+import { SanitationOperationsUseCases } from "../modules/gestao/application/sanitation-operations";
+import { StockOperationsUseCases } from "../modules/estoque/application/stock-operations";
+import { LaboratoryOperationsUseCases } from "../modules/laboratorio/application/laboratory-operations";
 import {
   AceOperationUseCases,
-  MunicipalCatalogUseCases,
-  WorkflowUseCases,
-} from "../modules/gestao/application/municipal-operation-use-cases";
+  RelationalMockSyncOperationRepository,
+} from "../modules/campo";
 import { GetPropertyUseCase } from "../modules/territorios/application/get-property";
 import { ListPropertiesUseCase } from "../modules/territorios/application/list-properties";
 import { GetOperationalReportSnapshotUseCase } from "../modules/gestao/application/get-operational-report-snapshot";
@@ -26,7 +35,7 @@ import {
   type InMemoryMockDatabaseSeed,
 } from "../database/mock/create-mock-database";
 import type { AceOperationsSeed } from "../database/mock/data/ace-operations";
-import type { WorkflowOperationsSeed } from "../modules/gestao/adapters/mock/mock-workflow-repository";
+import type { OperationalMockSeed } from "../database/mock/relational-operational-workflow-store";
 import { ModuleEntitlementGuard } from "../core/application/module-entitlement-guard";
 import { RelationalMockModuleEntitlementReader } from "../core/adapters/mock/relational-module-entitlement-reader";
 import { ConfiguredStockDeductionAdapter } from "../modules/campo/adapters/mock/configured-stock-deduction-adapter";
@@ -80,15 +89,17 @@ export function createHybridApiRuntime<T>(factory: () => T): T {
 
 const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
   {
-    TERRITORIOS: ["properties"],
-    CAMPO: ["aceOperations"],
-    ESTOQUE: ["inventoryOperations"],
-    LABORATORIO: ["laboratoryOperations"],
+    TERRITORIOS: ["properties", "territoryReader"],
+    CAMPO: ["aceOperations", "syncOperations"],
+    ESTOQUE: ["inventoryOperations", "stockProductReader"],
+    LABORATORIO: ["laboratoryOperations", "sampleReader"],
     GESTAO: [
       "planningOperations",
       "sanitationOperations",
       "operationalReports",
       "resolveReportPeriod",
+      "organizationDirectory",
+      "planningCycleReader",
     ],
   };
 
@@ -173,9 +184,17 @@ export function composeHybridApiDependencies(
     "operationalReports",
     "resolveReportPeriod",
     "municipalAccess",
-    "municipalCatalog",
+    "organizationDirectory",
+    "territoryReader",
+    "planningCycleReader",
+    "stockProductReader",
+    "sampleReader",
     "aceOperations",
-    "workflowOperations",
+    "syncOperations",
+    "planningOperations",
+    "laboratoryOperations",
+    "inventoryOperations",
+    "sanitationOperations",
   ];
   const missing = required.filter((key) => dependencies[key] === undefined);
   if (missing.length > 0) {
@@ -191,7 +210,7 @@ export type ApiDependencies = ApiUseCases;
 export interface InMemoryDependenciesSeed {
   database?: InMemoryMockDatabaseSeed;
   ace?: AceOperationsSeed;
-  workflow?: WorkflowOperationsSeed;
+  operational?: OperationalMockSeed;
   moduleEntitlements?: Array<{
     municipalityId: string;
     moduleCode: PlatformModuleCode;
@@ -232,6 +251,19 @@ export function createInMemoryDependencies(
     }
   }
   const propertyRepository = new MockPropertyRepository(database);
+  const organizationDirectory = new RelationalMockOrganizationDirectory(
+    database,
+  );
+  const territoryReader = new RelationalMockTerritoryReader(database);
+  const planningCycleReader = new RelationalMockPlanningCycleWrites(database);
+  const stockProductReader = new RelationalMockStockOperationsRepository(
+    database,
+  );
+  const sampleOperations = new RelationalMockSampleOperationsRepository(
+    database,
+  );
+  const sampleReader = new RelationalMockLaboratorySampleRepository(database);
+  const sanitationRepository = new RelationalMockSanitationRepository(database);
   const identityProvider = new MockIdentityProvider(database);
   const domainEventBus = options.domainEventBus ?? new InMemoryDomainEventBus();
   const readCache = new ScopedReadCache();
@@ -244,12 +276,13 @@ export function createInMemoryDependencies(
     "MunicipalConfigUpdated",
     "Campo.DoseMinistrada",
   ]) {
-    domainEventBus.subscribe(eventName, (event) => {
+    domainEventBus.subscribe(eventName, async (event) => {
       const cycleId = String(
         event.payload.cycleId ?? event.payload.cicloId ?? "",
       );
-      if (cycleId) readCache.invalidateTenantCycle(event.prefeituraId, cycleId);
-      else readCache.invalidateTenant(event.prefeituraId);
+      if (cycleId)
+        await readCache.invalidateTenantCycle(event.prefeituraId, cycleId);
+      else await readCache.invalidateTenant(event.prefeituraId);
     });
   }
   const stockDeduction = new EventPublishingStockDeductionAdapter(
@@ -261,15 +294,19 @@ export function createInMemoryDependencies(
     seed.ace,
     stockDeduction,
   );
-  const workflowRepository = new MockWorkflowRepository(
-    database,
-    seed.workflow,
+  new RelationalOperationalWorkflowStore(database, seed.operational);
+  const planningOperations = new PlanningCycleUseCases(planningCycleReader);
+  const laboratoryOperations = new LaboratoryOperationsUseCases(
+    sampleOperations,
   );
-  const catalog = new MunicipalCatalogUseCases(
-    new MockMunicipalCatalogRepository(database),
+  const inventoryOperations = new StockOperationsUseCases(stockProductReader);
+  const sanitationOperations = new SanitationOperationsUseCases(
+    sanitationRepository,
   );
-
-  const workflowUseCases = new WorkflowUseCases(workflowRepository);
+  const organizationalUnits = database.organizations.flatMap(
+    (organization) =>
+      organization.unidades as readonly { id: string; secretariaId: string }[],
+  );
 
   return {
     readCache,
@@ -290,15 +327,20 @@ export function createInMemoryDependencies(
     ),
     resolveReportPeriod: new ResolveReportPeriodUseCase(),
     municipalAccess: new MunicipalAccessPolicy(
-      catalog.secretaryForUnit.bind(catalog),
+      (unitId) =>
+        organizationalUnits.find((unit) => unit.id === unitId)?.secretariaId,
     ),
-    municipalCatalog: catalog,
-    aceOperations: new AceOperationUseCases(aceRepository),
-    workflowOperations: workflowUseCases,
-    planningOperations: workflowUseCases,
-    laboratoryOperations: workflowUseCases,
-    inventoryOperations: workflowUseCases,
-    sanitationOperations: workflowUseCases,
+    organizationDirectory,
+    territoryReader,
+    planningCycleReader,
+    stockProductReader,
+    sampleReader,
+    aceOperations: new AceOperationUseCases(aceRepository, database.relational),
+    syncOperations: new RelationalMockSyncOperationRepository(database),
+    planningOperations,
+    laboratoryOperations,
+    inventoryOperations,
+    sanitationOperations,
     residentPrivacyOperations: new ResidentPrivacyOperations(
       new RelationalMockResidentPrivacyRepository(database),
       decryptSensitiveField,
@@ -329,25 +371,7 @@ export function createApiRouteServices(
     identity,
     loginAttempts,
     municipalAccess,
-    municipalCatalog,
   } = dependencies;
-  const catalogData = {
-    get usuarios() {
-      return municipalCatalog.users();
-    },
-    get territorios() {
-      return municipalCatalog.territories();
-    },
-    get ciclos() {
-      return municipalCatalog.cycles();
-    },
-    get amostras() {
-      return municipalCatalog.samples();
-    },
-    get estoque() {
-      return municipalCatalog.stock();
-    },
-  };
   const identityHelpers = createIdentityRouteHelpers(
     identity,
     loginAttempts,
@@ -358,15 +382,6 @@ export function createApiRouteServices(
     ...utilities,
     ...identityHelpers,
     propertyQueries,
-    catalogData,
-    planningOperations:
-      dependencies.planningOperations ?? dependencies.workflowOperations,
-    laboratoryOperations:
-      dependencies.laboratoryOperations ?? dependencies.workflowOperations,
-    inventoryOperations:
-      dependencies.inventoryOperations ?? dependencies.workflowOperations,
-    sanitationOperations:
-      dependencies.sanitationOperations ?? dependencies.workflowOperations,
   };
   const reports = createReportRouteHelpers(base);
   const territories = createTerritoryRouteHelpers(base);

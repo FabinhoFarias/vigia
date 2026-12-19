@@ -1,25 +1,23 @@
 import type {
-  MunicipalCatalogOperations,
-  AceOperations,
-  WorkflowOperations,
   PlanningOperations,
   LaboratoryOperations,
   InventoryOperations,
   SanitationOperations,
 } from "./municipal-operations";
+import type { IdempotentResult } from "../../../core/application/ports/idempotency";
+import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { IdentityOperationsPort } from "../../../core/application/ports/identity-operations";
 import type { LoginAttemptOperationsPort } from "../../../core/application/ports/login-attempts";
 import type { GetOperationalReportSnapshotPort } from "./operational-reports";
 import type { ResolveReportPeriodPort } from "./report-period";
 import type { MunicipalAccessPort } from "../../../core/application/ports/municipal-access";
 import type { ModuleEntitlementGuard } from "../../../core/application/module-entitlement-guard";
-import type { CycleRecord } from "../domain/cycle";
-import type { MunicipalityOrganizationRecord } from "../../../core/domain/organization/organization";
-import type { MunicipalUserRecord } from "../../../core/domain/identity/municipal-user";
 import type { ReportProperty } from "../domain/operational-report-snapshot";
 import type { ResidentPrivacyOperations } from "../../../core/application/resident-privacy-operations";
 import type { ReadCachePort } from "../../../core/application/ports/read-cache";
 import type { DomainEventBus } from "../../../core/application/domain-event-bus";
+import type { OrganizationDirectoryPort } from "../../../core/application/ports/organization-directory-port";
+import type { PlanningCycleRepository } from "./planning-cycle-repository";
 
 /** Read contracts owned by gestão; adapters supply projections from other domains. */
 export interface ManagementTerritoryRecord extends Record<string, unknown> {
@@ -35,7 +33,7 @@ export interface ManagementSampleRecord extends Record<string, unknown> {
   status: string;
   resultado: unknown;
 }
-export interface ManagementStockRecord extends Record<string, unknown> {
+export interface ManagementStockRecord {
   id: string;
   municipalityId: string;
   nome: string;
@@ -78,6 +76,76 @@ export interface ManagementPropertyReader {
   };
 }
 
+/** Contratos agregados da borda HTTP, sem dependência de módulos concretos. */
+export interface ApiAceOperations {
+  createVisit(
+    payload: Record<string, unknown>,
+    userId: string,
+    municipalityId: string,
+    operationUuid: string,
+  ): Promise<IdempotentResult<OperationalRecord>>;
+  visit(id: string, municipalityId: string): Promise<OperationalRecord | null>;
+  visits(filters: {
+    municipalityId: string;
+    aceId?: string;
+    propertyId?: string;
+  }): Promise<readonly OperationalRecord[]>;
+  latestVisit(
+    propertyId: string,
+    municipalityId: string,
+  ): Promise<OperationalRecord | null>;
+  createOccurrence(
+    visitId: string,
+    payload: Record<string, unknown>,
+    municipalityId: string,
+  ): Promise<OperationalRecord | null>;
+  occurrences(
+    visitId: string | undefined,
+    municipalityId: string,
+  ): Promise<readonly OperationalRecord[]>;
+  createAttachment(
+    visitId: string,
+    payload: Record<string, unknown>,
+    municipalityId: string,
+  ): Promise<OperationalRecord | null>;
+  attachments(
+    visitId: string,
+    municipalityId: string,
+  ): Promise<readonly OperationalRecord[]>;
+  createReturn(
+    payload: Record<string, unknown>,
+    userId: string,
+    municipalityId: string,
+  ): Promise<OperationalRecord>;
+  returns(filters: {
+    municipalityId: string;
+    aceId?: string;
+    propertyId?: string;
+    cicloId?: string;
+  }): Promise<readonly OperationalRecord[]>;
+  upsertAssignment(
+    payload: Record<string, unknown>,
+    municipalityId: string,
+  ): Promise<OperationalRecord>;
+  assignments(
+    aceId: string | undefined,
+    municipalityId: string,
+  ): Promise<readonly OperationalRecord[]>;
+}
+
+export interface ApiSyncOperations {
+  synchronize(
+    operationUuid: string,
+    payload: Record<string, unknown>,
+    municipalityId: string,
+  ): Promise<IdempotentResult<OperationalRecord>>;
+  findByOperationUuid(
+    operationUuid: string,
+    municipalityId: string,
+  ): Promise<OperationalRecord | null>;
+  list(municipalityId: string): Promise<readonly OperationalRecord[]>;
+}
+
 /** Casos de uso disponibilizados à borda HTTP da aplicação. */
 export interface ApiUseCases {
   readCache?: ReadCachePort;
@@ -92,22 +160,35 @@ export interface ApiUseCases {
   operationalReports: GetOperationalReportSnapshotPort;
   resolveReportPeriod: ResolveReportPeriodPort;
   municipalAccess: MunicipalAccessPort;
-  municipalCatalog: MunicipalCatalogOperations<
-    MunicipalUserRecord,
-    ManagementTerritoryRecord,
-    CycleRecord,
-    ManagementSampleRecord,
-    ManagementStockRecord,
-    MunicipalityOrganizationRecord,
-    ManagementLocationEvent,
-    ManagementMapBounds
-  >;
-  aceOperations: AceOperations;
-  workflowOperations: WorkflowOperations;
-  /** Capacidades granulares para substituição incremental por módulo. */
-  planningOperations?: PlanningOperations;
-  laboratoryOperations?: LaboratoryOperations;
-  inventoryOperations?: InventoryOperations;
-  sanitationOperations?: SanitationOperations;
+  organizationDirectory: OrganizationDirectoryPort;
+  territoryReader: {
+    listTerritories(
+      municipalityId: string,
+    ): Promise<readonly ManagementTerritoryRecord[]>;
+    mapBounds(municipalityId: string): Promise<ManagementMapBounds | null>;
+    listLocationEvents(
+      municipalityId: string,
+      filters?: { agentIds?: readonly string[] },
+    ): Promise<readonly ManagementLocationEvent[]>;
+  };
+  planningCycleReader: PlanningCycleRepository;
+  stockProductReader: {
+    listProducts(
+      municipalityId: string,
+    ): Promise<readonly ManagementStockRecord[]>;
+    getProduct(
+      municipalityId: string,
+      productId: string,
+    ): Promise<ManagementStockRecord | null>;
+  };
+  sampleReader: {
+    list(municipalityId: string): Promise<readonly ManagementSampleRecord[]>;
+  };
+  aceOperations: ApiAceOperations;
+  syncOperations: ApiSyncOperations;
+  planningOperations: PlanningOperations;
+  laboratoryOperations: LaboratoryOperations;
+  inventoryOperations: InventoryOperations;
+  sanitationOperations: SanitationOperations;
   residentPrivacyOperations?: ResidentPrivacyOperations;
 }

@@ -107,10 +107,10 @@ describe("integração incremental por HTTP", () => {
     );
     const visitsWrittenByField: string[] = [];
     const aceOperations = withBoundMethods(dependencies.aceOperations, {
-      createVisit: (
+      createVisit: async (
         ...args: Parameters<ApiUseCases["aceOperations"]["createVisit"]>
       ) => {
-        const result = dependencies.aceOperations.createVisit(...args);
+        const result = await dependencies.aceOperations.createVisit(...args);
         if (result.outcome === "created") visitsWrittenByField.push(args[3]);
         return result;
       },
@@ -193,7 +193,7 @@ describe("integração incremental por HTTP", () => {
     const deductions: Array<{ produtoId?: string; quantidadeDoses: number }> =
       [];
     const stockAdapter: StockDeductionPort = {
-      registrarDose(dose) {
+      async registrarDose(dose) {
         deductions.push(dose);
         if (!dose.produtoId) return;
         const row = database.relational.findById<
@@ -263,11 +263,11 @@ describe("integração incremental por HTTP", () => {
       );
     });
     const aceOperations = withBoundMethods(dependencies.aceOperations, {
-      createVisit: (
+      createVisit: async (
         ...args: Parameters<ApiUseCases["aceOperations"]["createVisit"]>
       ) => {
         const [payload, actorId, prefeituraId, operationUuid] = args;
-        const result = dependencies.aceOperations.createVisit(...args);
+        const result = await dependencies.aceOperations.createVisit(...args);
         const form = (payload.formulario ?? payload) as Record<string, unknown>;
         if (
           result.outcome === "created" &&

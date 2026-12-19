@@ -1,4 +1,6 @@
 export { ModuleEntitlementGuard } from "./application/module-entitlement-guard";
+export type { OrganizationDirectoryPort } from "./application/ports/organization-directory-port";
+export { RelationalMockOrganizationDirectory } from "./adapters/mock/relational-organization-directory";
 export type {
   ModuleEntitlementReader,
   ModuleLicenseDecision,

@@ -1,11 +1,10 @@
 import crypto from "node:crypto";
-import type { WorkflowRepository } from "../../application/workflow-repository";
-import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
-import type { OperationalRecord } from "../../../../core/domain/operational-record";
-import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
+import type { InMemoryMockDatabase } from "./create-mock-database";
+import type { OperationalRecord } from "../../core/domain/operational-record";
+import { PersistenceConstraintError } from "./relational-memory-database";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
-export interface WorkflowOperationsSeed {
+export interface OperationalMockSeed {
   cycleActions?: OperationalRecord[];
   stockMovements?: OperationalRecord[];
   sanitation?: OperationalRecord[];
@@ -27,10 +26,10 @@ const publicRow = (row: Row): OperationalRecord => ({
 });
 
 /** Adapter de workflow inteiramente apoiado em tabelas relacionais mockadas. */
-export class MockWorkflowRepository implements WorkflowRepository {
+export class RelationalOperationalWorkflowStore {
   constructor(
     private readonly database: InMemoryMockDatabase,
-    seed: WorkflowOperationsSeed = {},
+    seed: OperationalMockSeed = {},
   ) {
     const db = database.relational;
     for (const action of seed.cycleActions ?? []) {

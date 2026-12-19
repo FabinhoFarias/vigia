@@ -13,20 +13,15 @@ export class EventPublishingStockDeductionAdapter
     private readonly eventos: DomainEventBus,
   ) {}
 
-  registrarDose(dose: DoseMinistrada): void {
-    this.estoque.registrarDose(dose);
-    void this.eventos
-      .publish({
-        eventId: dose.operationUuid,
-        eventName: "Campo.DoseMinistrada",
-        occurredAt: dose.ocorridoEm,
-        plataformaId: dose.plataformaId,
-        prefeituraId: dose.prefeituraId,
-        payload: { ...dose },
-      })
-      .catch(() => {
-        // A publicação é assíncrona; falhas do barramento não podem criar
-        // rejeições sem tratamento no fluxo síncrono de gravação da visita.
-      });
+  async registrarDose(dose: DoseMinistrada): Promise<void> {
+    await this.estoque.registrarDose(dose);
+    await this.eventos.publish({
+      eventId: dose.operationUuid,
+      eventName: "Campo.DoseMinistrada",
+      occurredAt: dose.ocorridoEm,
+      plataformaId: dose.plataformaId,
+      prefeituraId: dose.prefeituraId,
+      payload: { ...dose },
+    });
   }
 }

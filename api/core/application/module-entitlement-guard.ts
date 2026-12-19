@@ -1,8 +1,11 @@
 import type { PlatformModuleCode } from "../domain/module-entitlement";
 
 export interface ModuleEntitlementReader {
-  isLicensed(municipalityId: string, moduleCode: PlatformModuleCode): boolean;
-  platformIdForMunicipality(municipalityId: string): string | null;
+  isLicensed(
+    municipalityId: string,
+    moduleCode: PlatformModuleCode,
+  ): Promise<boolean>;
+  platformIdForMunicipality(municipalityId: string): Promise<string | null>;
 }
 
 export interface ModuleLicenseDecision {
@@ -18,16 +21,22 @@ export class ModuleEntitlementGuard {
   evaluate(
     municipalityId: string,
     moduleCode: PlatformModuleCode,
-  ): ModuleLicenseDecision {
-    if (this.entitlements.isLicensed(municipalityId, moduleCode)) {
-      return { allowed: true, moduleCode };
-    }
-    return { allowed: false, moduleCode, reason: "MODULE_NOT_LICENSED" };
+  ): Promise<ModuleLicenseDecision> {
+    return this.entitlements
+      .isLicensed(municipalityId, moduleCode)
+      .then((allowed) => {
+        if (allowed) return { allowed: true, moduleCode };
+        return { allowed: false, moduleCode, reason: "MODULE_NOT_LICENSED" };
+      });
   }
 
-  platformMatches(municipalityId: string, platformId: string): boolean {
+  async platformMatches(
+    municipalityId: string,
+    platformId: string,
+  ): Promise<boolean> {
     return (
-      this.entitlements.platformIdForMunicipality(municipalityId) === platformId
+      (await this.entitlements.platformIdForMunicipality(municipalityId)) ===
+      platformId
     );
   }
 }

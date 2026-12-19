@@ -16,7 +16,7 @@ export function createFieldRouteHelpers(
   services: Pick<
     ApiRouteServices,
     | "aceOperations"
-    | "catalogData"
+    | "planningCycleReader"
     | "propertyQueries"
     | "resourceInScope"
     | "defaultCycleId"
@@ -30,9 +30,20 @@ export function createFieldRouteHelpers(
   const readModels = new FieldReadModels({
     aceOperations: services.aceOperations,
     propertyQueries: services.propertyQueries,
-    cycles: services.catalogData.ciclos,
-    defaultCycleId: services.defaultCycleId,
-    cycleKeyForId: services.cycleKeyForId,
+    cycles: (municipalityId) =>
+      services.planningCycleReader!.listCycles(municipalityId),
+    defaultCycleId: async (municipalityId) =>
+      (await services.planningCycleReader!.listCycles(municipalityId)).find(
+        (cycle) => cycle.status === "ATIVO",
+      )?.id ?? "",
+    cycleKeyForId: async (cycleId, municipalityId) => {
+      const cycle = (
+        await services.planningCycleReader!.listCycles(municipalityId)
+      ).find((item) => item.id === cycleId);
+      if (!cycle) return undefined;
+      const start = new Date(`${cycle.inicio}T12:00:00`);
+      return `${start.getFullYear()}-${Math.floor(start.getMonth() / 2) + 1}`;
+    },
   });
   for (const eventName of ["VisitRecorded", "SyncBatchCompleted"])
     services.domainEventBus?.subscribe(eventName, (event) => {

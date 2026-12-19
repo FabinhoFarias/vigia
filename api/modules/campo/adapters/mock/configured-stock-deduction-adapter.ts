@@ -16,20 +16,22 @@ export class ConfiguredStockDeductionAdapter implements StockDeductionPort {
     this.semEstoque = new NoOpStockDeductionAdapter();
   }
 
-  registrarDose(dose: Parameters<StockDeductionPort["registrarDose"]>[0]) {
+  async registrarDose(
+    dose: Parameters<StockDeductionPort["registrarDose"]>[0],
+  ): Promise<void> {
     const configuracao = this.database.relational.findMany(
       "prefeitura_modulo",
       dose.prefeituraId,
       { modulo_codigo: "ESTOQUE" },
     )[0];
     if (configuracao?.modo_integracao === "EXTERNO_WEBHOOK") {
-      this.webhook.registrarDose(dose);
+      await this.webhook.registrarDose(dose);
       return;
     }
     if (configuracao?.ativo === true) {
-      this.interno.registrarDose(dose);
+      await this.interno.registrarDose(dose);
       return;
     }
-    this.semEstoque.registrarDose(dose);
+    await this.semEstoque.registrarDose(dose);
   }
 }

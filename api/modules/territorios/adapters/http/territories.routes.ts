@@ -8,10 +8,9 @@ export function registerTerritoriesRoutes(
   context: ApiRouteServices,
 ) {
   const {
-    municipalCatalog,
+    organizationDirectory,
     aceOperations,
     propertyQueries,
-    catalogData,
     resourceInScope,
     userInScope,
     operationalSnapshot,
@@ -54,13 +53,16 @@ export function registerTerritoriesRoutes(
         getScopedProperties(request),
         scopedTerritories(request),
       ]);
-      const cicloId = resolveCycleId(
+      const cicloId = await resolveCycleId(
         normalizeCycleId(
           request.query.cicloId ? String(request.query.cicloId) : undefined,
         ),
         municipalityId,
       );
-      if (cicloId && !cycleBelongsToMunicipality(cicloId, municipalityId))
+      if (
+        cicloId &&
+        !(await cycleBelongsToMunicipality(cicloId, municipalityId))
+      )
         return response.status(404).json({ error: "Ciclo não encontrado" });
       const snapshot = await operationalSnapshot(
         municipalityId,
@@ -73,7 +75,7 @@ export function registerTerritoriesRoutes(
         userId: request.user?.id,
         properties,
         territories,
-        assignments: aceOperations.assignments(undefined, municipalityId),
+        assignments: await aceOperations.assignments(undefined, municipalityId),
         visits: snapshot.visits,
       });
       return response.json({ data: blocks });
@@ -83,32 +85,38 @@ export function registerTerritoriesRoutes(
   app.get(
     "/v1/:municipalityId/atribuicoes",
     requirePermission("territory:read"),
-    (request, response) =>
-      response.json({
-        data: aceOperations
-          .assignments(
-            request.query.aceId ? String(request.query.aceId) : undefined,
-            request.user!.municipalityId,
-          )
-          .filter((assignment) => {
-            const block = Number(
-              String(assignment.quarteiraoId).match(/(\d+)$/)?.[1],
-            );
-            const unitId = municipalCatalog.unitScopeForTerritory(
-              request.user!.municipalityId,
-              block > 30 ? "Rural" : "Urbana",
-            );
-            return Boolean(
-              unitId &&
-                (request.user?.role !== "AGENTE_CAMPO" ||
-                  assignment.aceId === request.user.id) &&
-                resourceInScope(request, {
-                  secretariaId: municipalCatalog.secretaryForUnit(unitId),
-                  unidadeId: unitId,
-                }),
-            );
-          }),
-      }),
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      const assignments = await aceOperations.assignments(
+        request.query.aceId ? String(request.query.aceId) : undefined,
+        municipalityId,
+      );
+      const scoped = await Promise.all(
+        assignments.map(async (assignment) => {
+          const block = Number(
+            String(assignment.quarteiraoId).match(/(\d+)$/)?.[1],
+          );
+          const unitId = await organizationDirectory!.unitScopeForTerritory(
+            municipalityId,
+            block > 30 ? "Rural" : "Urbana",
+          );
+          const secretariaId = unitId
+            ? await organizationDirectory!.secretaryForUnit(
+                municipalityId,
+                unitId,
+              )
+            : undefined;
+          return unitId &&
+            secretariaId &&
+            (request.user?.role !== "AGENTE_CAMPO" ||
+              assignment.aceId === request.user.id) &&
+            resourceInScope(request, { secretariaId, unidadeId: unitId })
+            ? assignment
+            : null;
+        }),
+      );
+      return response.json({ data: scoped.filter((item) => item !== null) });
+    },
   );
 
   app.post(
@@ -132,33 +140,35 @@ export function registerTerritoriesRoutes(
       const blockExists = scopedProperties.some(
         (property) => property.block === blockNumber,
       );
+      const [users, unitId] = await Promise.all([
+        organizationDirectory!.listUsers(municipalityId),
+        organizationDirectory!.unitScopeForTerritory(
+          municipalityId,
+          blockNumber > 30 ? "Rural" : "Urbana",
+        ),
+      ]);
       if (
         !blockMatch ||
         !Number.isInteger(blockNumber) ||
         blockNumber < 1 ||
         !blockExists ||
         (input.quarteiraoId !== scopedBlockId &&
-          !aceOperations
-            .assignments(undefined, municipalityId)
-            .some((item) => item.quarteiraoId === input.quarteiraoId)) ||
-        !cycleBelongsToMunicipality(input.cicloId, municipalityId)
+          !(await aceOperations.assignments(undefined, municipalityId)).some(
+            (item) => item.quarteiraoId === input.quarteiraoId,
+          )) ||
+        !(await cycleBelongsToMunicipality(input.cicloId, municipalityId))
       )
         return response
           .status(404)
           .json({ error: "Território ou ciclo não encontrado" });
       if (
         input.aceId !== null &&
-        !catalogData.usuarios.some(
+        !users.some(
           (user) =>
             user.id === input.aceId &&
             user.funcao === "CAMPO" &&
             userInScope(request, user) &&
-            user.unidadeIds?.includes(
-              municipalCatalog.unitScopeForTerritory(
-                municipalityId,
-                blockNumber > 30 ? "Rural" : "Urbana",
-              ) ?? "",
-            ),
+            user.unidadeIds?.includes(unitId ?? ""),
         )
       )
         return response.status(404).json({ error: "ACE não encontrado" });
@@ -172,7 +182,7 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cicloId = resolveCycleId(
+      const cicloId = await resolveCycleId(
         normalizeCycleId(
           request.query.cicloId ? String(request.query.cicloId) : undefined,
         ),
@@ -180,30 +190,37 @@ export function registerTerritoriesRoutes(
       );
       if (
         cicloId &&
-        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          cicloId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
+      const cicloPadrao = await defaultCycleId(request.user!.municipalityId);
       return cachedJson({
         context,
         request,
         response,
         resource: "cobertura",
-        cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+        cycleId: cicloId ?? cicloPadrao,
         load: async () => {
           const snapshot = await operationalSnapshot(
             request.user!.municipalityId,
             cicloId,
             request,
           );
+          const users = await organizationDirectory!.listUsers(
+            request.user!.municipalityId,
+          );
           const coverage = territoryCoverage({
             municipalityId: request.user!.municipalityId,
-            cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+            cycleId: cicloId ?? cicloPadrao,
             properties: snapshot.properties,
             assignedProperties: snapshot.assignedProperties,
             visitedPropertyIds: snapshot.visitedPropertyIds,
           });
           const aceIds = new Set(
-            catalogData.usuarios
+            users
               .filter(
                 (user) => user.funcao === "CAMPO" && userInScope(request, user),
               )
@@ -226,7 +243,7 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura/aces",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cicloId = resolveCycleId(
+      const cicloId = await resolveCycleId(
         normalizeCycleId(
           request.query.cicloId ? String(request.query.cicloId) : undefined,
         ),
@@ -234,22 +251,29 @@ export function registerTerritoriesRoutes(
       );
       if (
         cicloId &&
-        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          cicloId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
+      const cicloPadrao = await defaultCycleId(request.user!.municipalityId);
       return cachedJson({
         context,
         request,
         response,
         resource: "cobertura-aces",
-        cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+        cycleId: cicloId ?? cicloPadrao,
         load: async () => {
           const snapshot = await operationalSnapshot(
             request.user!.municipalityId,
             cicloId,
             request,
           );
-          const aceRows = catalogData.usuarios
+          const users = await organizationDirectory!.listUsers(
+            request.user!.municipalityId,
+          );
+          const aceRows = users
             .filter(
               (user) => user.funcao === "CAMPO" && userInScope(request, user),
             )
@@ -337,7 +361,7 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura/territorios",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cicloId = resolveCycleId(
+      const cicloId = await resolveCycleId(
         normalizeCycleId(
           request.query.cicloId ? String(request.query.cicloId) : undefined,
         ),
@@ -345,20 +369,27 @@ export function registerTerritoriesRoutes(
       );
       if (
         cicloId &&
-        !cycleBelongsToMunicipality(cicloId, request.user!.municipalityId)
+        !(await cycleBelongsToMunicipality(
+          cicloId,
+          request.user!.municipalityId,
+        ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
+      const cicloPadrao = await defaultCycleId(request.user!.municipalityId);
       return cachedJson({
         context,
         request,
         response,
         resource: "cobertura-territorios",
-        cycleId: cicloId ?? defaultCycleId(request.user!.municipalityId),
+        cycleId: cicloId ?? cicloPadrao,
         load: async () => {
           const snapshot = await operationalSnapshot(
             request.user!.municipalityId,
             cicloId,
             request,
+          );
+          const users = await organizationDirectory!.listUsers(
+            request.user!.municipalityId,
           );
           return (await scopedTerritories(request)).map((territory) => {
             const territoryProperties = snapshot.assignedProperties.filter(
@@ -370,7 +401,7 @@ export function registerTerritoriesRoutes(
                 .map((property) => property.id),
             );
             const aceIds = new Set(
-              catalogData.usuarios
+              users
                 .filter(
                   (user) =>
                     user.funcao === "CAMPO" && userInScope(request, user),

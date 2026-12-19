@@ -4,8 +4,13 @@ export interface ReadCacheScope {
 }
 
 export interface ReadCachePort {
-  get<T>(key: string): T | undefined;
-  set<T>(key: string, value: T, scope: ReadCacheScope, ttlMs?: number): void;
-  invalidateTenant(tenantId: string): void;
-  invalidateTenantCycle(tenantId: string, cycleId: string): void;
+  get<T>(key: string): Promise<T | undefined>;
+  set<T>(
+    key: string,
+    value: T,
+    scope: ReadCacheScope,
+    ttlMs?: number,
+  ): Promise<void>;
+  invalidateTenant(tenantId: string): Promise<void>;
+  invalidateTenantCycle(tenantId: string, cycleId: string): Promise<void>;
 }

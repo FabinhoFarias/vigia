@@ -10,7 +10,7 @@ type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 export class InternalStockDeductionAdapter implements StockDeductionPort {
   constructor(private readonly database: InMemoryMockDatabase) {}
 
-  registrarDose(dose: DoseMinistrada): void {
+  async registrarDose(dose: DoseMinistrada): Promise<void> {
     if (!dose.produtoId) return;
     const database = this.database.relational;
     const produto = database.findById<Row>(

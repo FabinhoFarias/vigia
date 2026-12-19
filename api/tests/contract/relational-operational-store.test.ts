@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MockWorkflowRepository } from "../../modules/gestao/adapters/mock/mock-workflow-repository";
+import { RelationalOperationalWorkflowStore } from "../../database/mock/relational-operational-workflow-store";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
 
 test("criar, editar e publicar ciclos mantém catálogo e tabela relacional alinhados", () => {
   const database = createMockDatabase();
-  const workflows = new MockWorkflowRepository(database);
+  const workflows = new RelationalOperationalWorkflowStore(database);
   const created = workflows.createCycle(
     {
       nome: "Ciclo demonstrativo 2027",

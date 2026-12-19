@@ -78,7 +78,7 @@ export class InMemoryAceOperationsRepository
     return asRecord(row);
   }
 
-  createVisit(
+  async createVisit(
     payload: Record<string, unknown>,
     userId: string,
     municipalityId: string,
@@ -109,149 +109,146 @@ export class InMemoryAceOperationsRepository
         "PERSISTENCE_FK_CONFLICT",
         409,
       );
-    return db.executeSync(() => {
-      const activityDate = String(payload.dataAtividade ?? now().slice(0, 10));
-      const access = String(payload.acesso ?? "REALIZADO");
-      const unoccupied =
-        payload.imovelDesocupado === "S" || payload.imovelDesocupado === true;
-      const situation = unoccupied
-        ? "DESOCUPADO"
-        : access === "REALIZADO"
-          ? "TRABALHADO"
-          : access === "RECUSA"
-            ? "RECUSADA"
-            : "FECHADA";
-      const activityTime = String(payload.horaEntrada ?? "12:00");
-      const visitedAt = new Date(
-        `${activityDate}T${activityTime}:00-03:00`,
-      ).toISOString();
-      const unitId = String(
-        link.unidade_id ??
-          db
-            .findMany<Row>("atribuicao", municipalityId, {
-              responsavel_id: link.id,
-            })
-            .map(
-              (a) =>
-                db.findById<Row>(
-                  "planejamento",
-                  String(a.planejamento_id),
-                  municipalityId,
-                )?.unidade_responsavel_id,
-            )
-            .find(Boolean) ??
-          "",
-      );
-      const expeditionId = `expediente:${municipalityId}:${userId}:${activityDate}`;
-      let expedition = db.findById<Row>(
-        "expediente",
-        expeditionId,
-        municipalityId,
-      );
-      if (!expedition)
-        expedition = db.insert("expediente", municipalityId, {
-          id: expeditionId,
-          prefeitura_id: municipalityId,
-          unidade_responsavel_id: unitId,
-          vinculo_usuario_id: link.id,
-          data_expediente: activityDate,
-          modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
-        });
-      const publicId = `visita:${municipalityId}:${operationUuid}`;
-      const form = { ...payload };
-      const row = db.insert("visita", municipalityId, {
-        ...form,
-        id: publicId,
-        prefeitura_id: municipalityId,
-        imovel_id: propertyId,
-        ciclo_id: cycleId,
-        expediente_id: expedition.id,
-        modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
-        autor_id: link.id,
-        digitador_id: link.id,
-        retorno_de_visita_id: null,
-        item_planejamento_id:
-          db
-            .findMany<Row>("item_planejamento", municipalityId, {
-              imovel_id: propertyId,
-            })
-            .find(
-              (item) =>
-                db.findById<Row>(
-                  "planejamento",
-                  String(item.planejamento_id),
-                  municipalityId,
-                )?.ciclo_id === cycleId,
-            )?.id ?? null,
-        operation_uuid: operationUuid,
-        operation_fingerprint: fingerprint,
-        aceId: userId,
-        municipalityId,
-        imovelId: propertyId,
-        cicloId: cycleId,
-        datasTentativas: Array.isArray(payload.datasTentativas)
-          ? payload.datasTentativas
-          : [activityDate],
-        formulario: form,
-        dataAtividade: activityDate,
-        visitadoEm: visitedAt,
-        situacao: situation,
-        data_visita: activityDate,
-        createdAt: now(),
-        statusConteudo: "CONCLUIDO",
-        status_conteudo: "VALIDADO",
-        status: "SINCRONIZADO",
-        origem: "API_MOCK",
-      });
-      const formulario = payload.formulario as
-        | Record<string, unknown>
-        | undefined;
-      const formularioDeposits = formulario?.depositos as
-        | Record<string, unknown>
-        | undefined;
-      const deposits = Object.fromEntries(
-        ["A1", "A2", "B", "C", "D1", "D2", "E"].map((key) => [
-          key,
-          payload[`deposito_${key}`] ?? formularioDeposits?.[key] ?? 0,
-        ]),
-      );
-      db.insert("observacao_deposito", municipalityId, {
-        id: `observacao-deposito:${publicId}`,
-        prefeitura_id: municipalityId,
-        visita_id: publicId,
-        categoria_deposito_versao_id: `categoria-deposito:${municipalityId}:mock`,
-        quantidades: deposits,
-        imovel_inspecionado: payload.imovelInspecionado ?? false,
-        criado_em: row.createdAt,
-      });
-      this.recordProductApplications({
-        db,
-        payload,
-        municipalityId,
-        operationUuid,
-        visitId: publicId,
-        propertyId,
-        actorLinkId: link.id,
-        occurredAt: row.createdAt,
-      });
-      const syncRecord = {
-        id: `sync:${municipalityId}:${operationUuid}`,
-        prefeitura_id: municipalityId,
-        operation_uuid: operationUuid,
-        autor_id: link.id,
-        visita_id: publicId,
-        entidade: "visita",
-        registro_id: publicId,
-        estado: "SINCRONIZADO",
-        payload_fingerprint: fingerprint,
-        ocorrido_em: row.createdAt,
+    const committed = db.findMany<Row>("visita", municipalityId, {
+      operation_uuid: operationUuid,
+    })[0];
+    if (committed)
+      return {
+        outcome:
+          committed.operation_fingerprint === fingerprint &&
+          committed.autor_id === link.id
+            ? ("replayed" as const)
+            : ("conflict" as const),
+        record: this.visitPublic(committed),
       };
-      db.insert("sync_operacoes", municipalityId, syncRecord);
-      return { outcome: "created" as const, record: this.visitPublic(row) };
+    const activityDate = String(payload.dataAtividade ?? now().slice(0, 10));
+    const access = String(payload.acesso ?? "REALIZADO");
+    const unoccupied =
+      payload.imovelDesocupado === "S" || payload.imovelDesocupado === true;
+    const situation = unoccupied
+      ? "DESOCUPADO"
+      : access === "REALIZADO"
+        ? "TRABALHADO"
+        : access === "RECUSA"
+          ? "RECUSADA"
+          : "FECHADA";
+    const activityTime = String(payload.horaEntrada ?? "12:00");
+    const visitedAt = new Date(
+      `${activityDate}T${activityTime}:00-03:00`,
+    ).toISOString();
+    const unitId = String(
+      link.unidade_id ??
+        db
+          .findMany<Row>("atribuicao", municipalityId, {
+            responsavel_id: link.id,
+          })
+          .map(
+            (a) =>
+              db.findById<Row>(
+                "planejamento",
+                String(a.planejamento_id),
+                municipalityId,
+              )?.unidade_responsavel_id,
+          )
+          .find(Boolean) ??
+        "",
+    );
+    const expeditionId = `expediente:${municipalityId}:${userId}:${activityDate}`;
+    let expedition = db.findById<Row>(
+      "expediente",
+      expeditionId,
+      municipalityId,
+    );
+    if (!expedition)
+      expedition = db.insert("expediente", municipalityId, {
+        id: expeditionId,
+        prefeitura_id: municipalityId,
+        unidade_responsavel_id: unitId,
+        vinculo_usuario_id: link.id,
+        data_expediente: activityDate,
+        modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
+      });
+    const publicId = `visita:${municipalityId}:${operationUuid}`;
+    const form = { ...payload };
+    const row = db.insert("visita", municipalityId, {
+      ...form,
+      id: publicId,
+      prefeitura_id: municipalityId,
+      imovel_id: propertyId,
+      ciclo_id: cycleId,
+      expediente_id: expedition.id,
+      modalidade_versao_id: `modalidade:${municipalityId}:levantamento-indice`,
+      autor_id: link.id,
+      digitador_id: link.id,
+      retorno_de_visita_id: null,
+      item_planejamento_id:
+        db
+          .findMany<Row>("item_planejamento", municipalityId, {
+            imovel_id: propertyId,
+          })
+          .find(
+            (item) =>
+              db.findById<Row>(
+                "planejamento",
+                String(item.planejamento_id),
+                municipalityId,
+              )?.ciclo_id === cycleId,
+          )?.id ?? null,
+      operation_uuid: operationUuid,
+      operation_fingerprint: fingerprint,
+      aceId: userId,
+      municipalityId,
+      imovelId: propertyId,
+      cicloId: cycleId,
+      datasTentativas: Array.isArray(payload.datasTentativas)
+        ? payload.datasTentativas
+        : [activityDate],
+      formulario: form,
+      dataAtividade: activityDate,
+      visitadoEm: visitedAt,
+      situacao: situation,
+      data_visita: activityDate,
+      createdAt: now(),
+      statusConteudo: "CONCLUIDO",
+      status_conteudo: "VALIDADO",
+      status: "SINCRONIZADO",
+      origem: "API_MOCK",
     });
+    const formulario = payload.formulario as
+      | Record<string, unknown>
+      | undefined;
+    const formularioDeposits = formulario?.depositos as
+      | Record<string, unknown>
+      | undefined;
+    const deposits = Object.fromEntries(
+      ["A1", "A2", "B", "C", "D1", "D2", "E"].map((key) => [
+        key,
+        payload[`deposito_${key}`] ?? formularioDeposits?.[key] ?? 0,
+      ]),
+    );
+    db.insert("observacao_deposito", municipalityId, {
+      id: `observacao-deposito:${publicId}`,
+      prefeitura_id: municipalityId,
+      visita_id: publicId,
+      categoria_deposito_versao_id: `categoria-deposito:${municipalityId}:mock`,
+      quantidades: deposits,
+      imovel_inspecionado: payload.imovelInspecionado ?? false,
+      criado_em: row.createdAt,
+    });
+    await this.recordProductApplications({
+      db,
+      payload,
+      municipalityId,
+      operationUuid,
+      visitId: publicId,
+      propertyId,
+      actorLinkId: link.id,
+      occurredAt: row.createdAt,
+    });
+    return { outcome: "created" as const, record: this.visitPublic(row) };
   }
 
-  private recordProductApplications(input: {
+  private async recordProductApplications(input: {
     db: InMemoryMockDatabase["relational"];
     payload: Record<string, unknown>;
     municipalityId: string;
@@ -331,7 +328,7 @@ export class InMemoryAceOperationsRepository
         unidade: String(product?.unidade ?? "DOSE"),
         criado_em: input.occurredAt,
       });
-      this.stockDeduction?.registrarDose({
+      await this.stockDeduction?.registrarDose({
         prefeituraId: input.municipalityId,
         plataformaId: String(platform?.plataforma_id ?? ""),
         operationUuid,
@@ -347,17 +344,11 @@ export class InMemoryAceOperationsRepository
       });
     }
   }
-  visit(id: string, municipalityId: string) {
+  async visit(id: string, municipalityId: string) {
     const row = this.requireVisit(id, municipalityId);
     return row ? this.visitPublic(row) : null;
   }
-  visitsByProperty(propertyId: string, municipalityId: string) {
-    return this.visits({ propertyId, municipalityId });
-  }
-  visitsByAce(aceId: string, municipalityId: string) {
-    return this.visits({ aceId, municipalityId });
-  }
-  visits(filters: {
+  async visits(filters: {
     aceId?: string;
     propertyId?: string;
     municipalityId: string;
@@ -374,7 +365,7 @@ export class InMemoryAceOperationsRepository
       .findMany<Row>("visita", filters.municipalityId, relationalFilters)
       .map((row) => this.visitPublic(row));
   }
-  latestVisit(propertyId: string, municipalityId: string) {
+  async latestVisit(propertyId: string, municipalityId: string) {
     const latest = this.relational()
       .findMany<Row>("visita", municipalityId, { imovel_id: propertyId })
       .sort((left, right) =>
@@ -386,7 +377,7 @@ export class InMemoryAceOperationsRepository
       )[0];
     return latest ? this.visitPublic(latest) : null;
   }
-  createOccurrence(
+  async createOccurrence(
     visitId: string,
     payload: Record<string, unknown>,
     municipalityId: string,
@@ -412,7 +403,7 @@ export class InMemoryAceOperationsRepository
     });
     return asRecord(row);
   }
-  occurrences(visitId: string | undefined, municipalityId: string) {
+  async occurrences(visitId: string | undefined, municipalityId: string) {
     return this.relational()
       .findMany<Row>("ocorrencia", municipalityId, {
         ...(visitId ? { visita_id: visitId } : {}),
@@ -420,7 +411,7 @@ export class InMemoryAceOperationsRepository
       .filter((row) => row.origem_registro === "VISITA")
       .map(asRecord);
   }
-  createAttachment(
+  async createAttachment(
     visitId: string,
     payload: Record<string, unknown>,
     municipalityId: string,
@@ -449,19 +440,19 @@ export class InMemoryAceOperationsRepository
     });
     return asRecord(row);
   }
-  attachments(visitId: string, municipalityId: string) {
+  async attachments(visitId: string, municipalityId: string) {
     return this.relational()
       .findMany<Row>("anexo", municipalityId, { visita_id: visitId })
       .map(asRecord);
   }
-  createReturn(
+  async createReturn(
     payload: Record<string, unknown>,
     userId: string,
     municipalityId: string,
   ) {
     const propertyId = String(payload.imovelId ?? "");
     const cycleId = String(payload.cicloId ?? "");
-    const visit = this.visitsByProperty(propertyId, municipalityId)
+    const visit = (await this.visits({ propertyId, municipalityId }))
       .filter((item) => item.cicloId === cycleId)
       .sort((a, b) =>
         String(b.createdAt).localeCompare(String(a.createdAt)),
@@ -489,7 +480,7 @@ export class InMemoryAceOperationsRepository
     });
     return asRecord(row);
   }
-  returns(filters: {
+  async returns(filters: {
     aceId?: string;
     propertyId?: string;
     cicloId?: string;
@@ -596,7 +587,7 @@ export class InMemoryAceOperationsRepository
       updatedAt: now(),
     };
   }
-  assignments(aceId: string | undefined, municipalityId: string) {
+  async assignments(aceId: string | undefined, municipalityId: string) {
     return this.relational()
       .findMany<Row>("atribuicao", municipalityId)
       .map((row) => {
@@ -628,66 +619,5 @@ export class InMemoryAceOperationsRepository
         };
       })
       .filter((row) => !aceId || row.aceId === aceId);
-  }
-  synchronize(
-    operationUuid: string,
-    payload: Record<string, unknown>,
-    municipalityId: string,
-  ) {
-    const db = this.relational();
-    const actor = String(payload.userId ?? "");
-    const link = this.linkForUser(actor, municipalityId);
-    if (!link)
-      throw new PersistenceConstraintError(
-        "Usuário não possui vínculo nesta prefeitura.",
-        "PERSISTENCE_FK_CONFLICT",
-        409,
-      );
-    const fingerprint = digest(payload);
-    const existing = db.findMany<Row>("sync_operacoes", municipalityId, {
-      operation_uuid: operationUuid,
-    })[0];
-    if (existing)
-      return {
-        outcome:
-          existing.autor_id === link.id &&
-          existing.payload_fingerprint === fingerprint
-            ? ("replayed" as const)
-            : ("conflict" as const),
-        record: asRecord(existing),
-      };
-    const targetId = String(payload.registroId ?? "");
-    const visit = targetId
-      ? db.findById<Row>("visita", targetId, municipalityId)
-      : null;
-    const row = db.insert("sync_operacoes", municipalityId, {
-      ...payload,
-      id: `sync:${municipalityId}:${operationUuid}`,
-      prefeitura_id: municipalityId,
-      operation_uuid: operationUuid,
-      autor_id: link.id,
-      ...(visit ? { visita_id: visit.id } : {}),
-      entidade: payload.entidade ?? payload.tipo ?? "OPERACAO",
-      registro_id: payload.registroId ?? null,
-      estado: "SINCRONIZADO",
-      status: "SINCRONIZADO",
-      payload_fingerprint: fingerprint,
-      synchronizedAt: now(),
-      ocorrido_em: now(),
-    });
-    return { outcome: "created" as const, record: asRecord(row) };
-  }
-  synchronization(operationUuid: string, municipalityId: string) {
-    const row = this.relational().findMany<Row>(
-      "sync_operacoes",
-      municipalityId,
-      { operation_uuid: operationUuid },
-    )[0];
-    return row ? asRecord(row) : null;
-  }
-  synchronizations(municipalityId: string) {
-    return this.relational()
-      .findMany<Row>("sync_operacoes", municipalityId)
-      .map(asRecord);
   }
 }

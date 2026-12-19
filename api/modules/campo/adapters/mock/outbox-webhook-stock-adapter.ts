@@ -8,7 +8,7 @@ import type {
 export class OutboxWebhookStockAdapter implements StockDeductionPort {
   constructor(private readonly database: InMemoryMockDatabase) {}
 
-  registrarDose(dose: DoseMinistrada): void {
+  async registrarDose(dose: DoseMinistrada): Promise<void> {
     const operationUuid = dose.operationUuid;
     const existing = this.database.relational.findMany(
       "outbox_integracao",

@@ -1,0 +1,112 @@
+import crypto from "node:crypto";
+import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
+import type { IdempotentResult } from "../../../../core/application/ports/idempotency";
+import type { OperationalRecord } from "../../../../core/domain/operational-record";
+import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
+import type { SyncOperationRepository } from "../../application/sync-operation-repository";
+
+type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
+const now = () => new Date().toISOString();
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value as Record<string, unknown>)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, item]) => `${JSON.stringify(key)}:${stableJson(item)}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function fingerprint(value: unknown): string {
+  return crypto.createHash("sha256").update(stableJson(value)).digest("hex");
+}
+
+function toOperationalRecord(row: Row): OperationalRecord {
+  return {
+    ...row,
+    municipalityId: row.prefeitura_id,
+    ...(row.visita_id ? { visitId: row.visita_id } : {}),
+  };
+}
+
+export class RelationalMockSyncOperationRepository
+  implements SyncOperationRepository
+{
+  constructor(private readonly database: InMemoryMockDatabase) {}
+
+  async synchronize(
+    operationUuid: string,
+    payload: Record<string, unknown>,
+    municipalityId: string,
+  ): Promise<IdempotentResult<OperationalRecord>> {
+    return this.database.relational.executeForTenant(municipalityId, () => {
+      const db = this.database.relational;
+      const actorId = String(payload.userId ?? "");
+      const actor = db.findMany<Row>("vinculo_usuario", municipalityId, {
+        usuario_id: actorId,
+      })[0];
+      if (!actor)
+        throw new PersistenceConstraintError(
+          "Usuário não possui vínculo nesta prefeitura.",
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
+
+      const payloadFingerprint = fingerprint(payload);
+      const existing = db.findMany<Row>("sync_operacoes", municipalityId, {
+        operation_uuid: operationUuid,
+      })[0];
+      if (existing)
+        return {
+          outcome:
+            existing.autor_id === actor.id &&
+            existing.payload_fingerprint === payloadFingerprint
+              ? ("replayed" as const)
+              : ("conflict" as const),
+          record: toOperationalRecord(existing),
+        };
+
+      const targetId = String(payload.registroId ?? "");
+      const visit = targetId
+        ? db.findById<Row>("visita", targetId, municipalityId)
+        : null;
+      const timestamp = now();
+      const row = db.insert("sync_operacoes", municipalityId, {
+        ...payload,
+        id: `sync:${municipalityId}:${operationUuid}`,
+        prefeitura_id: municipalityId,
+        operation_uuid: operationUuid,
+        autor_id: actor.id,
+        ...(visit ? { visita_id: visit.id } : {}),
+        entidade: payload.entidade ?? payload.tipo ?? "OPERACAO",
+        registro_id: payload.registroId ?? null,
+        estado: "SINCRONIZADO",
+        status: "SINCRONIZADO",
+        payload_fingerprint: payloadFingerprint,
+        synchronizedAt: timestamp,
+        ocorrido_em: timestamp,
+      });
+      return { outcome: "created" as const, record: toOperationalRecord(row) };
+    });
+  }
+
+  async findByOperationUuid(
+    operationUuid: string,
+    municipalityId: string,
+  ): Promise<OperationalRecord | null> {
+    const row = this.database.relational.findMany<Row>(
+      "sync_operacoes",
+      municipalityId,
+      { operation_uuid: operationUuid },
+    )[0];
+    return row ? toOperationalRecord(row) : null;
+  }
+
+  async list(municipalityId: string): Promise<readonly OperationalRecord[]> {
+    return this.database.relational
+      .findMany<Row>("sync_operacoes", municipalityId)
+      .map(toOperationalRecord);
+  }
+}

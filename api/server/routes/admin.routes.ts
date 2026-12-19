@@ -5,8 +5,9 @@ import { createApiRouteServices } from "../../hosts/http-services";
 
 function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
-    municipalCatalog,
-    catalogData,
+    organizationDirectory,
+    territoryReader,
+    stockProductReader,
     userInScope,
     municipalityName,
     requirePermission,
@@ -18,29 +19,39 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/usuarios",
     requirePermission("users:read"),
-    (request, response) =>
-      response.json({
-        data: catalogData.usuarios.filter((user) => userInScope(request, user)),
-      }),
+    async (request, response) => {
+      const users = await organizationDirectory!.listUsers(
+        request.user!.municipalityId,
+      );
+      return response.json({
+        data: users.filter((user) => userInScope(request, user)),
+      });
+    },
   );
 
   app.get(
     "/v1/:municipalityId/usuarios/aces",
     requirePermission("users:read"),
-    (request, response) =>
-      response.json({
-        data: catalogData.usuarios.filter((user) => userInScope(request, user)),
-      }),
+    async (request, response) => {
+      const users = await organizationDirectory!.listUsers(
+        request.user!.municipalityId,
+      );
+      return response.json({
+        data: users.filter((user) => userInScope(request, user)),
+      });
+    },
   );
 
   app.get(
     "/v1/:municipalityId/usuarios/:id",
     requirePermission("users:read"),
-    (request, response) => {
-      const user = catalogData.usuarios.find(
-        (item) =>
-          item.id === String(request.params.id) && userInScope(request, item),
+    async (request, response) => {
+      const user = await organizationDirectory!.findUserById(
+        request.user!.municipalityId,
+        String(request.params.id),
       );
+      if (user && !userInScope(request, user))
+        return response.status(404).json({ error: "Usuário não encontrado" });
       if (!user)
         return response.status(404).json({ error: "Usuário não encontrado" });
       return response.json({ data: user });
@@ -63,17 +74,14 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/configuracao-municipal",
     requirePermission("territory:read"),
-    (request, response) => {
+    async (request, response) => {
       const municipalityId = request.user!.municipalityId;
-      const organization = municipalCatalog
-        .organizations()
-        .find((item) => item.municipalityId === municipalityId);
-      const territories = catalogData.territorios.filter(
-        (item) => item.municipalityId === municipalityId,
-      );
-      const stock = catalogData.estoque.filter(
-        (item) => item.municipalityId === municipalityId,
-      );
+      const [organization, territories, stock, users] = await Promise.all([
+        organizationDirectory!.getOrganization(municipalityId),
+        territoryReader!.listTerritories(municipalityId),
+        stockProductReader!.listProducts(municipalityId),
+        organizationDirectory!.listUsers(municipalityId),
+      ]);
       const moduleCatalog = [
         [
           "painel",
@@ -166,7 +174,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
       const ibgeCode =
         municipalityId === "lagoa-de-itaenga" ? "2608503" : "2611606";
       const residentPrivacy =
-        residentPrivacyOperations?.configuration(municipalityId);
+        await residentPrivacyOperations?.configuration(municipalityId);
       response.json({
         data: {
           municipalityId,
@@ -207,7 +215,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           residentPrivacy,
           aceOptions:
             request.user?.role === "GESTOR" || request.user?.role === "ADMIN"
-              ? catalogData.usuarios
+              ? users
                   .filter(
                     (user) =>
                       user.funcao === "CAMPO" && userInScope(request, user),
@@ -227,12 +235,12 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
       residentPrivacyPolicyBodySchema,
       "Política municipal inválida.",
     ),
-    (request, response) => {
+    async (request, response) => {
       if (!residentPrivacyOperations)
         return response
           .status(503)
           .json({ error: "Configuração indisponível." });
-      const updated = residentPrivacyOperations.updateConfiguration(
+      const updated = await residentPrivacyOperations.updateConfiguration(
         request.user!.municipalityId,
         request.body,
       );

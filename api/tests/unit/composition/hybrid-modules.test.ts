@@ -21,9 +21,17 @@ const emptyUseCases = {
   operationalReports: {},
   resolveReportPeriod: {},
   municipalAccess: {},
-  municipalCatalog: {},
+  organizationDirectory: {},
+  territoryReader: {},
+  planningCycleReader: {},
+  stockProductReader: {},
+  sampleReader: {},
   aceOperations: { name: "mock-campo" },
-  workflowOperations: { name: "mock-workflows" },
+  syncOperations: { name: "mock-sync" },
+  planningOperations: { name: "mock-planning" },
+  laboratoryOperations: { name: "mock-laboratory" },
+  inventoryOperations: { name: "mock-stock" },
+  sanitationOperations: { name: "mock-sanitation" },
 } as unknown as ApiUseCases;
 const emptyAceOperations = {} as unknown as ApiUseCases["aceOperations"];
 
@@ -74,10 +82,13 @@ test("Campo real e Estoque real substituem portas distintas sem trocar Laborató
   );
   assert.equal(dependencies.aceOperations, campoReal);
   assert.equal(dependencies.inventoryOperations, estoqueReal);
-  assert.equal(dependencies.laboratoryOperations, undefined);
   assert.equal(
-    dependencies.workflowOperations,
-    emptyUseCases.workflowOperations,
+    dependencies.laboratoryOperations,
+    emptyUseCases.laboratoryOperations,
+  );
+  assert.equal(
+    dependencies.planningOperations,
+    emptyUseCases.planningOperations,
   );
 });
 
@@ -213,11 +224,13 @@ test("contrato CampoModuleOverrides é adaptado para a porta de aplicação do h
     create: async () => ({ created: true, visitId: "v1" }),
   };
   const aceOperationsRepository = {};
-  const stockDeductionPort = { registrarDose: () => undefined };
+  const stockDeductionPort = { registrarDose: async () => undefined };
+  const syncOperationRepository = {};
   const overrides: CampoModuleOverrides = {
     visitWriter,
     aceOperationsRepository: aceOperationsRepository as never,
     stockDeductionPort,
+    syncOperationRepository: syncOperationRepository as never,
   };
   const aceOperations = { ...emptyAceOperations, source: "campo-real" };
   const driver = createCampoModuleDriver(overrides, (received) => {
@@ -226,7 +239,10 @@ test("contrato CampoModuleOverrides é adaptado para a porta de aplicação do h
   });
 
   assert.equal(driver.module, "CAMPO");
-  assert.deepEqual(driver.createDependencies(), { aceOperations });
+  assert.deepEqual(driver.createDependencies(), {
+    aceOperations,
+    syncOperations: syncOperationRepository,
+  });
 });
 
 test("Campo encaminha abatimento por porta e publica evento com UUID idempotente", async () => {
@@ -237,7 +253,11 @@ test("Campo encaminha abatimento por porta e publica evento com UUID idempotente
     received.push(event);
   });
   const adapter = new EventPublishingStockDeductionAdapter(
-    { registrarDose: (dose) => deductions.push(dose) },
+    {
+      registrarDose: async (dose) => {
+        deductions.push(dose);
+      },
+    },
     eventBus,
   );
   const dose = {
@@ -253,7 +273,7 @@ test("Campo encaminha abatimento por porta e publica evento com UUID idempotente
     ocorridoEm: "2026-12-13T12:00:00.000Z",
   };
 
-  adapter.registrarDose(dose);
+  await adapter.registrarDose(dose);
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.deepEqual(deductions, [dose]);
@@ -312,7 +332,7 @@ test("Campo real preserva as portas mockadas dos outros módulos", () => {
     planningOperations: {},
     sanitationOperations: {},
   } as ApiUseCases;
-  const campoReal = { ...mocks.aceOperations, visits: () => [] };
+  const campoReal = { ...mocks.aceOperations, visits: async () => [] };
   const dependencies = composeHybridDependencies(
     mocks,
     [

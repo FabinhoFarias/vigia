@@ -18,7 +18,7 @@ function stable(value: unknown): string {
 }
 
 export async function cachedJson<T>(input: {
-  context: Pick<ApiRouteServices, "readCache" | "catalogData">;
+  context: Pick<ApiRouteServices, "readCache" | "planningCycleReader">;
   request: Request;
   response: Response;
   resource: string;
@@ -33,20 +33,26 @@ export async function cachedJson<T>(input: {
     .digest("hex");
   const key = `${actor.municipalityId}:${cycleId ?? "sem-ciclo"}:${resource}:${scope}:${queryHash}`;
   const cache = context.readCache;
-  const hit = cache?.get<T>(key);
+  const hit = await cache?.get<T>(key);
   if (hit !== undefined) {
     response.setHeader("X-Cache", "HIT");
     return response.json({ data: hit });
   }
   const value = await load();
-  const cycle = cycleId
-    ? context.catalogData.ciclos.find((item) => item.id === cycleId)
+  const cycles = cycleId
+    ? await context.planningCycleReader?.listCycles(actor.municipalityId)
     : undefined;
+  const cycle = cycles?.find((item) => item.id === cycleId);
   const ttl =
     cycle?.status === "ENCERRADO"
       ? CLOSED_READ_CACHE_TTL_MS
       : ACTIVE_READ_CACHE_TTL_MS;
-  cache?.set(key, value, { tenantId: actor.municipalityId, cycleId }, ttl);
+  await cache?.set(
+    key,
+    value,
+    { tenantId: actor.municipalityId, cycleId },
+    ttl,
+  );
   response.setHeader("X-Cache", "MISS");
   return response.json({ data: value });
 }

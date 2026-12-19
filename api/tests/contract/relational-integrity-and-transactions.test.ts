@@ -4,6 +4,7 @@ import { createMockDatabase } from "../../database/mock/create-mock-database";
 import { PersistenceConstraintError } from "../../database/mock/relational-memory-database";
 import { InMemoryAceOperationsRepository } from "../../modules/campo/adapters/mock/mock-ace-operations-repository";
 import { InternalStockDeductionAdapter } from "../../modules/campo/adapters/mock/internal-stock-deduction-adapter";
+import { AceOperationUseCases } from "../../modules/campo/application/ace-operations";
 
 test("mock relacional rejeita chaves estrangeiras ausentes ou de outro município", () => {
   const db = createMockDatabase().relational;
@@ -31,6 +32,7 @@ test("replay concorrente de operação grava visita e baixa de estoque uma únic
     undefined,
     new InternalStockDeductionAdapter(db),
   );
+  const operations = new AceOperationUseCases(ace, db.relational);
   const payload = {
     imovelId: "property-1",
     cicloId: "ciclo-2026-6",
@@ -41,7 +43,12 @@ test("replay concorrente de operação grava visita e baixa de estoque uma únic
   const results = await Promise.all(
     Array.from({ length: 3 }, () =>
       Promise.resolve().then(() =>
-        ace.createVisit(payload, "u-4", "lagoa-de-itaenga", "offline-replay-1"),
+        operations.createVisit(
+          payload,
+          "u-4",
+          "lagoa-de-itaenga",
+          "offline-replay-1",
+        ),
       ),
     ),
   );

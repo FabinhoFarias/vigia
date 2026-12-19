@@ -18,8 +18,7 @@ export function requireLicensedModule(
       });
       return;
     }
-    const decision = guard?.evaluate(municipalityId, moduleCode);
-    if (!enabledModules.has(moduleCode) || !decision?.allowed) {
+    if (!guard || !enabledModules.has(moduleCode)) {
       response.status(403).json({
         error: {
           code: "MODULE_NOT_LICENSED",
@@ -29,6 +28,21 @@ export function requireLicensedModule(
       });
       return;
     }
-    next();
+    guard
+      .evaluate(municipalityId, moduleCode)
+      .then((decision) => {
+        if (!decision.allowed) {
+          response.status(403).json({
+            error: {
+              code: "MODULE_NOT_LICENSED",
+              message: `O módulo ${moduleCode} não está habilitado para esta prefeitura.`,
+              metadata: { required_module: moduleCode },
+            },
+          });
+          return;
+        }
+        next();
+      })
+      .catch(next);
   };
 }

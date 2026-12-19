@@ -6,8 +6,9 @@ export function registerLocationEventsRoutes(
   context: ApiRouteServices,
 ) {
   const {
-    municipalCatalog,
-    catalogData,
+    planningCycleReader,
+    organizationDirectory,
+    territoryReader,
     userInScope,
     municipalityName,
     requirePermission,
@@ -29,47 +30,47 @@ export function registerLocationEventsRoutes(
   app.get(
     "/v1/:municipalityId/hotspots",
     requirePermission("maps:read"),
-    (request, response) => {
+    async (request, response) => {
       const municipalityId = request.user!.municipalityId;
       const requestedCycleId =
         typeof request.query.cicloId === "string"
           ? request.query.cicloId
           : undefined;
+      const cycles = requestedCycleId
+        ? await planningCycleReader!.listCycles(municipalityId)
+        : [];
       const cycle = requestedCycleId
-        ? municipalCatalog
-            .cycles()
-            .find(
-              (item) =>
-                item.id === requestedCycleId &&
-                item.municipalityId === municipalityId,
-            )
+        ? cycles.find((item) => item.id === requestedCycleId)
         : undefined;
       if (requestedCycleId && !cycle)
         return response.status(404).json({ error: "Ciclo não encontrado" });
+      const users = await organizationDirectory!.listUsers(municipalityId);
       const allowedAceIds = new Set(
-        catalogData.usuarios
+        users
           .filter(
             (user) => userInScope(request, user) && user.funcao === "CAMPO",
           )
           .map((user) => user.id),
       );
-      const events = municipalCatalog
-        .locationEvents()
-        .filter(
-          (event) =>
-            event.municipalityId === municipalityId &&
-            allowedAceIds.has(event.agentId) &&
-            (!cycle ||
-              event.cycleId === cycle.id ||
-              (!event.cycleId &&
-                event.timestamp.slice(0, 10) >= cycle.inicio &&
-                event.timestamp.slice(0, 10) <= cycle.fim)),
-        );
+      const [eventsForMunicipality, mapBounds] = await Promise.all([
+        territoryReader!.listLocationEvents(municipalityId, {
+          agentIds: [...allowedAceIds],
+        }),
+        territoryReader!.mapBounds(municipalityId),
+      ]);
+      const events = eventsForMunicipality.filter(
+        (event) =>
+          !cycle ||
+          event.cycleId === cycle.id ||
+          (!event.cycleId &&
+            event.timestamp.slice(0, 10) >= cycle.inicio &&
+            event.timestamp.slice(0, 10) <= cycle.fim),
+      );
       return response.json({
         data: {
           municipalityId,
           events,
-          mapBounds: municipalCatalog.mapBounds(municipalityId),
+          mapBounds,
           origem: "MOCK_API",
         },
       });
@@ -79,9 +80,12 @@ export function registerLocationEventsRoutes(
   app.get(
     "/v1/:municipalityId/mapas/aces",
     requirePermission("maps:read"),
-    (request, response) =>
+    async (request, response) => {
+      const users = await organizationDirectory!.listUsers(
+        request.user!.municipalityId,
+      );
       response.json({
-        data: catalogData.usuarios
+        data: users
           .filter((user) => userInScope(request, user))
           .map((user, index) => ({
             municipalityId: user.municipalityId,
@@ -92,6 +96,7 @@ export function registerLocationEventsRoutes(
             atualizadoEm: "2026-11-22T09:00:00-03:00",
             origem: "MOCK",
           })),
-      }),
+      });
+    },
   );
 }

@@ -14,7 +14,9 @@ const queryValue = (request: Request, name: string) =>
 export function createReportRouteHelpers(
   services: Pick<
     ApiRouteServices,
-    | "catalogData"
+    | "planningCycleReader"
+    | "organizationDirectory"
+    | "territoryReader"
     | "resourceInScope"
     | "userInScope"
     | "operationalReports"
@@ -24,15 +26,14 @@ export function createReportRouteHelpers(
     | "propertyQueries"
   >,
 ) {
-  const canonicalCycleId = (
+  const canonicalCycleId = async (
     rawCycleId: string | null | undefined,
     municipalityId: string,
   ) => {
     const normalized = normalizeCycleId(rawCycleId);
-    return (
-      resolveCycleId(normalized, services.catalogData.ciclos, municipalityId) ??
-      normalized
-    );
+    const cycles =
+      await services.planningCycleReader!.listCycles(municipalityId);
+    return resolveCycleId(normalized, cycles, municipalityId) ?? normalized;
   };
   const cycleFor = (request: Request) =>
     canonicalCycleId(
@@ -40,9 +41,12 @@ export function createReportRouteHelpers(
       actorFor(request).municipalityId,
     );
   const application = new ReportQueryService({
-    cycles: () => services.catalogData.ciclos,
-    users: () => services.catalogData.usuarios,
-    territories: () => services.catalogData.territorios,
+    cycles: (municipalityId) =>
+      services.planningCycleReader!.listCycles(municipalityId),
+    users: (municipalityId) =>
+      services.organizationDirectory!.listUsers(municipalityId),
+    territories: (municipalityId) =>
+      services.territoryReader!.listTerritories(municipalityId),
     visits: services.aceOperations,
     properties: services.propertyQueries,
     operationalReports: services.operationalReports,
@@ -63,7 +67,7 @@ export function createReportRouteHelpers(
   const weeklyReportHandler = async (request: Request, response: Response) => {
     const result = await application.weekly({
       actor: actorFor(request),
-      cycleId: cycleFor(request),
+      cycleId: await cycleFor(request),
       aceId: queryValue(request, "aceId"),
       week: queryValue(request, "semana"),
       startDate: queryValue(request, "dataInicio"),
@@ -74,28 +78,28 @@ export function createReportRouteHelpers(
   const cycleReportHandler = async (request: Request, response: Response) => {
     const result = await application.cycle({
       actor: actorFor(request),
-      cycleId: cycleFor(request),
+      cycleId: await cycleFor(request),
       aceId: queryValue(request, "aceId"),
     });
     return response.status(result.status).json(result.body);
   };
-  const dailyReport = (request: Request) =>
+  const dailyReport = async (request: Request) =>
     application.daily({
       actor: actorFor(request),
-      cycleId: cycleFor(request),
+      cycleId: await cycleFor(request),
       date: queryValue(request, "data"),
       aceId: queryValue(request, "aceId"),
     });
-  const aceHistory = (request: Request) =>
+  const aceHistory = async (request: Request) =>
     application.aceHistory({
       actor: actorFor(request),
       aceId: String(request.params.id ?? ""),
-      cycleId: cycleFor(request),
+      cycleId: await cycleFor(request),
     });
-  const personalHistory = (request: Request) =>
+  const personalHistory = async (request: Request) =>
     application.personalHistory({
       actor: actorFor(request),
-      cycleId: cycleFor(request),
+      cycleId: await cycleFor(request),
       date: queryValue(request, "data"),
       week: queryValue(request, "semana"),
     });
@@ -111,22 +115,22 @@ export function createReportRouteHelpers(
     normalizeCycleId,
     resolveCycleId: canonicalCycleId,
     isValidDateOnly: application.isValidDateOnly.bind(application),
-    operationalReportSnapshot: (
+    operationalReportSnapshot: async (
       municipalityId: string,
       cycleId: string | undefined,
       request: Request,
     ) =>
       application.operationalReportSnapshot(
         municipalityId,
-        canonicalCycleId(normalizeCycleId(cycleId), municipalityId),
+        await canonicalCycleId(normalizeCycleId(cycleId), municipalityId),
         actorFor(request),
       ),
     municipalityName: application.municipalityName.bind(application),
     defaultCycleId: application.defaultCycleId.bind(application),
-    cycleKeyForId: (cycleId: string) => {
-      const cycle = services.catalogData.ciclos.find(
-        (item) => item.id === cycleId,
-      );
+    cycleKeyForId: async (cycleId: string, municipalityId: string) => {
+      const cycle = (
+        await services.planningCycleReader!.listCycles(municipalityId)
+      ).find((item) => item.id === cycleId);
       if (!cycle) return undefined;
       const start = new Date(`${cycle.inicio}T12:00:00`);
       return `${start.getFullYear()}-${Math.floor(start.getMonth() / 2) + 1}`;

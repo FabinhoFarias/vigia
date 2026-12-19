@@ -1,13 +1,35 @@
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { LaboratorySample, SampleState } from "../../domain/sample";
-import type { LaboratorySampleRepository } from "../../application/sample-repository";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
-export class RelationalMockLaboratorySampleRepository
-  implements LaboratorySampleRepository
-{
+export class RelationalMockLaboratorySampleRepository {
   constructor(private readonly database: InMemoryMockDatabase) {}
+
+  async list(municipalityId: string) {
+    const db = this.database.relational;
+    return db.findMany<Row>("amostra", municipalityId).map((row) => {
+      const visit = db.findById<Row>(
+        "visita",
+        String(row.visita_id),
+        municipalityId,
+      );
+      const result = db
+        .findMany<Row>("resultado_analise", municipalityId, {
+          amostra_id: row.id,
+        })
+        .sort((a, b) => Number(b.versao) - Number(a.versao))[0];
+      return {
+        id: row.id,
+        municipalityId,
+        imovelId: String(row.imovel_id ?? visit?.imovel_id ?? ""),
+        status: String(row.status ?? row.estado ?? "PENDENTE"),
+        resultado: result?.conclusao ?? row.resultado ?? null,
+        codigo: String(row.codigo ?? row.id),
+        ...(result ? { resultadoDetalhe: result } : {}),
+      };
+    });
+  }
 
   async save(
     sample: LaboratorySample,

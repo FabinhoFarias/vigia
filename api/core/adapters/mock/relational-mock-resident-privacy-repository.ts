@@ -16,9 +16,9 @@ export class RelationalMockResidentPrivacyRepository
 {
   constructor(private readonly database: InMemoryMockDatabase) {}
 
-  configuration(
+  async configuration(
     municipalityId: string,
-  ): MunicipalResidentPrivacyConfiguration | null {
+  ): Promise<MunicipalResidentPrivacyConfiguration | null> {
     const row = this.database.relational.findById<Row>(
       "prefeitura",
       municipalityId,
@@ -41,10 +41,10 @@ export class RelationalMockResidentPrivacyRepository
     };
   }
 
-  resident(
+  async resident(
     propertyId: string,
     municipalityId: string,
-  ): EncryptedResidentRecord | null {
+  ): Promise<EncryptedResidentRecord | null> {
     const row = this.database.relational.findMany<Row>(
       "morador_responsavel",
       municipalityId,
@@ -60,10 +60,10 @@ export class RelationalMockResidentPrivacyRepository
     };
   }
 
-  updateConfiguration(
+  async updateConfiguration(
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,
-  ) {
+  ): Promise<MunicipalResidentPrivacyConfiguration | null> {
     const row = this.database.relational.update(
       "prefeitura",
       municipalityId,
@@ -71,12 +71,12 @@ export class RelationalMockResidentPrivacyRepository
       configuration as unknown as Record<string, unknown>,
     );
     return (
-      this.configuration(municipalityId) ??
+      (await this.configuration(municipalityId)) ??
       (row as unknown as MunicipalResidentPrivacyConfiguration)
     );
   }
 
-  recordAccess(event: ResidentAccessAuditEvent): void {
+  async recordAccess(event: ResidentAccessAuditEvent): Promise<void> {
     this.database.relational.insert(
       "auditoria_privacidade",
       event.municipalityId,

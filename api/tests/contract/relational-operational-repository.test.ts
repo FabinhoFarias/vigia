@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { InMemoryAceOperationsRepository } from "../../modules/campo/adapters/mock/mock-ace-operations-repository";
-import { MockWorkflowRepository } from "../../modules/gestao/adapters/mock/mock-workflow-repository";
+import { RelationalMockSyncOperationRepository } from "../../modules/campo/adapters/mock/relational-mock-sync-operation-repository";
+import { RelationalOperationalWorkflowStore } from "../../database/mock/relational-operational-workflow-store";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
 import { PersistenceConstraintError } from "../../database/mock/relational-memory-database";
 
-test("visitas, anexos, pendências e sincronização persistem nas tabelas relacionais", () => {
+test("visitas, anexos, pendências e sincronização persistem nas tabelas relacionais", async () => {
   const database = createMockDatabase();
   const ace = new InMemoryAceOperationsRepository(database);
+  const syncRepository = new RelationalMockSyncOperationRepository(database);
   const payload = {
     imovelId: "property-1",
     cicloId: "ciclo-2026-6",
@@ -15,19 +17,19 @@ test("visitas, anexos, pendências e sincronização persistem nas tabelas relac
     dataAtividade: "2026-11-23",
     deposito_A1: 2,
   };
-  const first = ace.createVisit(
+  const first = await ace.createVisit(
     payload,
     "u-4",
     "lagoa-de-itaenga",
     "teste-visita-01",
   );
-  const replay = ace.createVisit(
+  const replay = await ace.createVisit(
     payload,
     "u-4",
     "lagoa-de-itaenga",
     "teste-visita-01",
   );
-  const conflict = ace.createVisit(
+  const conflict = await ace.createVisit(
     { ...payload, deposito_A1: 3 },
     "u-4",
     "lagoa-de-itaenga",
@@ -36,7 +38,7 @@ test("visitas, anexos, pendências e sincronização persistem nas tabelas relac
   assert.equal(first.outcome, "created");
   assert.equal(replay.outcome, "replayed");
   assert.equal(conflict.outcome, "conflict");
-  assert.equal(ace.visit(first.record.id, "recife"), null);
+  assert.equal(await ace.visit(first.record.id, "recife"), null);
   assert.equal(
     database.relational.findMany("visita", "lagoa-de-itaenga", {
       operation_uuid: "teste-visita-01",
@@ -49,7 +51,7 @@ test("visitas, anexos, pendências e sincronização persistem nas tabelas relac
     }).length,
     1,
   );
-  const attachment = ace.createAttachment(
+  const attachment = await ace.createAttachment(
     first.record.id,
     {
       nome: "foto.jpg",
@@ -60,41 +62,44 @@ test("visitas, anexos, pendências e sincronização persistem nas tabelas relac
     "lagoa-de-itaenga",
   );
   assert.ok(attachment?.id);
-  const occurrence = ace.createOccurrence(
+  const occurrence = await ace.createOccurrence(
     first.record.id,
     { tipo: "RISCO_AMBIENTAL", descricao: "Foco encontrado" },
     "lagoa-de-itaenga",
   );
   assert.ok(occurrence?.id);
-  const pending = ace.createReturn(
+  const pending = await ace.createReturn(
     { imovelId: "property-1", cicloId: "ciclo-2026-6", motivo: "RETORNO" },
     "u-4",
     "lagoa-de-itaenga",
   );
   assert.equal(
-    ace
-      .returns({ municipalityId: "lagoa-de-itaenga" })
-      .some((item) => item.id === pending.id),
+    (await ace.returns({ municipalityId: "lagoa-de-itaenga" })).some(
+      (item) => item.id === pending.id,
+    ),
     true,
   );
-  const sync = ace.synchronize(
+  const sync = await syncRepository.synchronize(
     "sync-teste-01",
     { userId: "u-4", entidade: "visita", registroId: first.record.id },
     "lagoa-de-itaenga",
   );
-  const syncReplay = ace.synchronize(
+  const syncReplay = await syncRepository.synchronize(
     "sync-teste-01",
     { userId: "u-4", entidade: "visita", registroId: first.record.id },
     "lagoa-de-itaenga",
   );
   assert.equal(sync.outcome, "created");
   assert.equal(syncReplay.outcome, "replayed");
-  assert.equal(ace.synchronizations("lagoa-de-itaenga").length >= 1, true);
+  assert.equal(
+    (await syncRepository.list("lagoa-de-itaenga")).length >= 1,
+    true,
+  );
 });
 
 test("laboratório normaliza recipiente, cadeia de custódia, resultado e retificação por prefeitura", () => {
   const database = createMockDatabase();
-  const workflow = new MockWorkflowRepository(database);
+  const workflow = new RelationalOperationalWorkflowStore(database);
   const received = workflow.receiveSample(
     "amostra-001",
     "lagoa-de-itaenga",
@@ -152,7 +157,7 @@ test("laboratório normaliza recipiente, cadeia de custódia, resultado e retifi
 
 test("workflow de ocorrência e movimento de estoque usa relações e mantém tenant", () => {
   const database = createMockDatabase();
-  const workflow = new MockWorkflowRepository(database);
+  const workflow = new RelationalOperationalWorkflowStore(database);
   const initialMovementCount =
     workflow.stockMovements("lagoa-de-itaenga").length;
   const initialStock = database.relational.findById(

@@ -29,7 +29,7 @@ export interface TerritoryReadModelPorts {
       ): Promise<TerritoryProperty | null>;
     };
   };
-  territories: readonly TerritoryRecordView[];
+  territories(municipalityId: string): Promise<readonly TerritoryRecordView[]>;
 }
 
 /** Projeções e filtros territoriais autorizados, independentes de HTTP. */
@@ -103,7 +103,9 @@ export class TerritoryReadModels {
     actor: TerritoryActor,
     inScope: (resource: TerritoryRecordView) => boolean,
   ) {
-    const territories = this.ports.territories.filter(
+    const territories = (
+      await this.ports.territories(actor.municipalityId)
+    ).filter(
       (territory) =>
         territory.municipalityId === actor.municipalityId && inScope(territory),
     );

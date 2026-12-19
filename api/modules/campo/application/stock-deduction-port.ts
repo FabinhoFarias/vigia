@@ -15,5 +15,5 @@ export interface DoseMinistrada {
 }
 
 export interface StockDeductionPort {
-  registrarDose(dose: DoseMinistrada): void;
+  registrarDose(dose: DoseMinistrada): Promise<void>;
 }

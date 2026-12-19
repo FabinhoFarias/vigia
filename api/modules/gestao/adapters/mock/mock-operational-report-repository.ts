@@ -8,11 +8,13 @@ interface PropertyRepository {
 }
 
 type OperationalStore = {
-  visits(filters: { municipalityId: string }): Array<Record<string, unknown>>;
+  visits(filters: {
+    municipalityId: string;
+  }): Promise<readonly Record<string, unknown>[]>;
   returns(filters: {
     municipalityId: string;
     cicloId?: string;
-  }): Array<Record<string, unknown>>;
+  }): Promise<readonly Record<string, unknown>[]>;
 };
 
 /** Junta fontes mockadas e impõe município e ciclo na consulta de relatórios. */
@@ -37,22 +39,23 @@ export class MockOperationalReportRepository
         .filter((property) => property.municipalityId === municipalityId)
         .map((property) => property.id),
     );
-    const visits = this.store
-      .visits({ municipalityId })
-      .filter(
-        (visit) =>
-          visit.municipalityId === municipalityId &&
-          propertyIds.has(String(visit.imovelId ?? "")) &&
-          (!cycleId || visit.cicloId === cycleId),
-      ) as OperationalReportSnapshot["visits"];
-    const returns = this.store
-      .returns({ municipalityId, ...(cycleId ? { cicloId: cycleId } : {}) })
-      .filter(
-        (item) =>
-          item.municipalityId === municipalityId &&
-          propertyIds.has(String(item.imovelId ?? "")) &&
-          (!cycleId || item.cicloId === cycleId),
-      ) as OperationalReportSnapshot["returns"];
+    const visits = (await this.store.visits({ municipalityId })).filter(
+      (visit) =>
+        visit.municipalityId === municipalityId &&
+        propertyIds.has(String(visit.imovelId ?? "")) &&
+        (!cycleId || visit.cicloId === cycleId),
+    ) as OperationalReportSnapshot["visits"];
+    const returns = (
+      await this.store.returns({
+        municipalityId,
+        ...(cycleId ? { cicloId: cycleId } : {}),
+      })
+    ).filter(
+      (item) =>
+        item.municipalityId === municipalityId &&
+        propertyIds.has(String(item.imovelId ?? "")) &&
+        (!cycleId || item.cicloId === cycleId),
+    ) as OperationalReportSnapshot["returns"];
 
     return {
       properties: properties.filter((property) => propertyIds.has(property.id)),

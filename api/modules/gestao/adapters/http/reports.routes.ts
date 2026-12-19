@@ -18,7 +18,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/relatorios/diario",
     requirePermission("reports:read"),
     async (request, response) => {
-      const cycleId = resolveCycleId(
+      const cycleId = await resolveCycleId(
         request.query.cicloId ? String(request.query.cicloId) : undefined,
         request.user!.municipalityId,
       );
@@ -51,8 +51,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.get(
     "/v1/:municipalityId/relatorios/periodo",
     requirePermission("reports:read"),
-    (request, response) => {
-      const resolution = resolvePeriod(request);
+    async (request, response) => {
+      const resolution = await resolvePeriod(request);
       if ("error" in resolution)
         return response
           .status(resolution.status)
@@ -79,7 +79,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         request,
         response,
         resource: `historico-ace:${String(request.params.id)}`,
-        cycleId: resolveCycleId(
+        cycleId: await resolveCycleId(
           request.query.cicloId ? String(request.query.cicloId) : undefined,
           request.user!.municipalityId,
         ),

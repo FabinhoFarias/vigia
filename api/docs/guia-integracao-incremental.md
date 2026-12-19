@@ -74,12 +74,12 @@ e saneamento, permitindo misturar essas capacidades. Se dois drivers
 reivindicarem a mesma porta, a inicialização falha. Essa validação evita
 substituições silenciosas.
 
-Ainda existem contratos compartilhados, em especial `municipalCatalog`, e
-`ApiUseCases` mantém `workflowOperations` como compatibilidade para a composição
-mockada atual. Antes de ativar drivers reais simultâneos para Territórios e
-Gestão, separe leituras do catálogo por contexto e remova o uso de
-compatibilidade. O modo `real` é um seletor de composição; ele não cria por si
-só adapter, conexão ou migração de banco.
+As leituras municipais estão separadas por contexto: `organizationDirectory`,
+`territoryReader`, `planningCycleReader`, `stockProductReader` e `sampleReader`.
+O catálogo genérico foi removido. A composição mantém ports de aplicação
+separados para planejamento, laboratório, estoque e saneamento. O modo `real` é
+um seletor de composição; ele não cria por si só adapter, conexão ou migração
+de banco.
 
 Os registradores públicos ficam nos `index.ts` das frentes. O host reúne
 os helpers de adaptação HTTP em `hosts/http-services.ts`; cálculos e projeções

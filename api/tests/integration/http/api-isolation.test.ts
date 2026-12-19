@@ -85,21 +85,21 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
 
   test("cada prefeitura permanece vinculada à sua plataforma", async () => {
     assert.equal(
-      dependencies.moduleEntitlementGuard?.platformMatches(
+      await dependencies.moduleEntitlementGuard?.platformMatches(
         "lagoa-de-itaenga",
         "plataforma-vigia",
       ),
       true,
     );
     assert.equal(
-      dependencies.moduleEntitlementGuard?.platformMatches(
+      await dependencies.moduleEntitlementGuard?.platformMatches(
         "recife",
         "plataforma-parceira-demo",
       ),
       true,
     );
     assert.equal(
-      dependencies.moduleEntitlementGuard?.platformMatches(
+      await dependencies.moduleEntitlementGuard?.platformMatches(
         "recife",
         "plataforma-vigia",
       ),
@@ -121,7 +121,7 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
     );
     const outraComposicao = createInMemoryDependencies();
     const operationUuid = "isolamento-visita-0001";
-    const created = dependencies.aceOperations.createVisit(
+    const created = await dependencies.aceOperations.createVisit(
       {
         imovelId: "property-1",
         cicloId: "ciclo-2026-6",
@@ -134,9 +134,11 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
     );
     assert.equal(created.outcome, "created");
     assert.equal(
-      outraComposicao.aceOperations
-        .visits({ municipalityId: "lagoa-de-itaenga" })
-        .some((row) => row.operationUuid === operationUuid),
+      (
+        await outraComposicao.aceOperations.visits({
+          municipalityId: "lagoa-de-itaenga",
+        })
+      ).some((row) => row.operationUuid === operationUuid),
       false,
     );
   });

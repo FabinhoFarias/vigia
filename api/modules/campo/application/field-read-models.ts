@@ -99,14 +99,20 @@ export interface FieldReadModelPorts {
       ): Promise<FieldProperty | null>;
     };
   };
-  cycles: readonly FieldCycleWindow[];
-  defaultCycleId(municipalityId: string): string;
-  cycleKeyForId(cycleId: string): string | undefined;
+  cycles(municipalityId: string): Promise<readonly FieldCycleWindow[]>;
+  defaultCycleId(municipalityId: string): Promise<string>;
+  cycleKeyForId(
+    cycleId: string,
+    municipalityId: string,
+  ): Promise<string | undefined>;
 }
 
 /** Read models de campo: filtragem e normalização fora do adapter HTTP. */
 export class FieldReadModels {
-  private readonly visitIndexesByMunicipality = new Map<string, VisitIndexes>();
+  private readonly visitIndexesByMunicipality = new Map<
+    string,
+    Promise<VisitIndexes>
+  >();
 
   constructor(private readonly ports: FieldReadModelPorts) {}
 
@@ -120,7 +126,9 @@ export class FieldReadModels {
     actor?: FieldActor,
     isInScope?: (property: FieldProperty) => boolean,
   ) {
-    const activeCycleId = cycleId ?? this.ports.defaultCycleId(municipalityId);
+    const activeCycleId =
+      cycleId ?? (await this.ports.defaultCycleId(municipalityId));
+    const cycles = await this.ports.cycles(municipalityId);
     const municipalityProperties =
       await this.ports.propertyQueries.list.execute({
         municipalityId,
@@ -136,21 +144,21 @@ export class FieldReadModels {
     const assignedProperties = properties.filter(
       (property) => property.assignedAceId,
     );
-    const cycle = this.ports.cycles.find(
+    const cycle = cycles.find(
       (item) =>
         item.id === activeCycleId && item.municipalityId === municipalityId,
     );
     const propertyIds = new Set(properties.map((property) => property.id));
-    const visits = this.ports.aceOperations
-      .visits({ municipalityId })
-      .filter(
-        (visit) =>
-          propertyIds.has(String(visit.imovelId ?? "")) &&
-          (actor?.role !== "AGENTE_CAMPO" || visit.aceId === actor.userId) &&
-          String(visit.cicloId ?? this.ports.defaultCycleId(municipalityId)) ===
-            activeCycleId &&
-          isVisitWithinCycleWindow(visit, cycle),
-      );
+    const defaultCycleId = await this.ports.defaultCycleId(municipalityId);
+    const visits = (
+      await this.ports.aceOperations.visits({ municipalityId })
+    ).filter(
+      (visit) =>
+        propertyIds.has(String(visit.imovelId ?? "")) &&
+        (actor?.role !== "AGENTE_CAMPO" || visit.aceId === actor.userId) &&
+        String(visit.cicloId ?? defaultCycleId) === activeCycleId &&
+        isVisitWithinCycleWindow(visit, cycle),
+    );
     return {
       properties,
       assignedProperties,
@@ -164,21 +172,22 @@ export class FieldReadModels {
     };
   }
 
-  visitsInCycle(
+  async visitsInCycle(
     visits: readonly OperationalRecord[],
     municipalityId: string,
     cycleId?: string,
   ) {
     const selectedCycleId =
-      cycleId ?? this.ports.defaultCycleId(municipalityId);
-    const cycle = this.ports.cycles.find(
+      cycleId ?? (await this.ports.defaultCycleId(municipalityId));
+    const cycles = await this.ports.cycles(municipalityId);
+    const cycle = cycles.find(
       (item) =>
         item.id === selectedCycleId && item.municipalityId === municipalityId,
     );
     return visits.filter(
       (visit) =>
-        String(visit.cicloId ?? this.ports.defaultCycleId(municipalityId)) ===
-          selectedCycleId && isVisitWithinCycleWindow(visit, cycle),
+        String(visit.cicloId ?? selectedCycleId) === selectedCycleId &&
+        isVisitWithinCycleWindow(visit, cycle),
     );
   }
 
@@ -197,29 +206,43 @@ export class FieldReadModels {
     };
   }
 
-  latestVisitIndexByProperty(municipalityId: string) {
-    return this.visitIndexes(municipalityId).latestByProperty;
+  async latestVisitIndexByProperty(municipalityId: string) {
+    return (await this.visitIndexes(municipalityId)).latestByProperty;
   }
 
-  visitIndexByPropertyAndCycle(municipalityId: string) {
-    return this.visitIndexes(municipalityId).byPropertyAndCycle;
+  async visitIndexByPropertyAndCycle(municipalityId: string) {
+    return (await this.visitIndexes(municipalityId)).byPropertyAndCycle;
   }
 
-  private visitIndexes(municipalityId: string): VisitIndexes {
+  private visitIndexes(municipalityId: string): Promise<VisitIndexes> {
     const cached = this.visitIndexesByMunicipality.get(municipalityId);
     if (cached) return cached;
 
+    const indexes = this.buildVisitIndexes(municipalityId).catch((error) => {
+      this.visitIndexesByMunicipality.delete(municipalityId);
+      throw error;
+    });
+    this.visitIndexesByMunicipality.set(municipalityId, indexes);
+    return indexes;
+  }
+
+  private async buildVisitIndexes(
+    municipalityId: string,
+  ): Promise<VisitIndexes> {
     const latestByProperty = new Map<string, OperationalRecord>();
     const byPropertyAndCycle = new Map<
       string,
       Record<string, CycleVisitSummary | null>
     >();
+    const cycles = await this.ports.cycles(municipalityId);
     const cyclesById = new Map(
-      this.ports.cycles
+      cycles
         .filter((item) => item.municipalityId === municipalityId)
         .map((cycle) => [cycle.id, cycle]),
     );
-    for (const visit of this.ports.aceOperations.visits({ municipalityId })) {
+    for (const visit of await this.ports.aceOperations.visits({
+      municipalityId,
+    })) {
       const cycleId = String(visit.cicloId ?? "");
       const cycle = cyclesById.get(cycleId);
       if (cycle && !isVisitWithinCycleWindow(visit, cycle)) continue;
@@ -237,7 +260,7 @@ export class FieldReadModels {
       );
       if (!current || currentDate >= previousDate)
         latestByProperty.set(propertyId, visit);
-      const cycleKey = this.ports.cycleKeyForId(cycleId);
+      const cycleKey = await this.ports.cycleKeyForId(cycleId, municipalityId);
       if (!propertyId || !cycleKey) continue;
       const visitsForProperty = byPropertyAndCycle.get(propertyId) ?? {};
       const previous = visitsForProperty[cycleKey];
@@ -264,13 +287,12 @@ export class FieldReadModels {
     const availableCycles = [...cyclesById.values()];
     for (const [propertyId, visitsForProperty] of byPropertyAndCycle) {
       for (const cycle of availableCycles) {
-        const key = this.ports.cycleKeyForId(cycle.id);
+        const key = await this.ports.cycleKeyForId(cycle.id, municipalityId);
         if (key && !(key in visitsForProperty)) visitsForProperty[key] = null;
       }
       byPropertyAndCycle.set(propertyId, visitsForProperty);
     }
     const indexes = { latestByProperty, byPropertyAndCycle };
-    this.visitIndexesByMunicipality.set(municipalityId, indexes);
     return indexes;
   }
 
@@ -279,7 +301,10 @@ export class FieldReadModels {
     actor: FieldActor,
     isInScope: (property: FieldProperty) => boolean,
   ) {
-    const visit = this.ports.aceOperations.visit(visitId, actor.municipalityId);
+    const visit = await this.ports.aceOperations.visit(
+      visitId,
+      actor.municipalityId,
+    );
     if (
       !visit ||
       (actor.role === "AGENTE_CAMPO" && visit.aceId !== actor.userId)

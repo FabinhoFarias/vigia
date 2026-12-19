@@ -51,7 +51,7 @@ test("filtra visitas pela janela inclusiva do ciclo e limita o ciclo ativo à re
   );
 });
 
-test("índices de visitas são compartilhados e invalidados após gravação", () => {
+test("índices de visitas são compartilhados e invalidados após gravação", async () => {
   const cycle: FieldCycleWindow = {
     id: "active",
     municipalityId: "m1",
@@ -72,28 +72,29 @@ test("índices de visitas são compartilhados e invalidados após gravação", (
   let reads = 0;
   const readModels = new FieldReadModels({
     aceOperations: {
-      visits: () => {
+      visits: async () => {
         reads += 1;
         return visits;
       },
-      visit: () => null,
+      visit: async () => null,
     },
     propertyQueries: {
       list: { execute: async () => [] },
       get: { execute: async () => null },
     },
-    cycles: [cycle],
-    defaultCycleId: () => cycle.id,
-    cycleKeyForId: () => "2026-6",
+    cycles: async () => [cycle],
+    defaultCycleId: async () => cycle.id,
+    cycleKeyForId: async () => "2026-6",
   });
 
   assert.equal(
-    readModels.latestVisitIndexByProperty("m1").get("property-1")?.id,
+    (await readModels.latestVisitIndexByProperty("m1")).get("property-1")?.id,
     "old",
   );
   assert.equal(
-    readModels.visitIndexByPropertyAndCycle("m1").get("property-1")?.["2026-6"]
-      ?.id,
+    (await readModels.visitIndexByPropertyAndCycle("m1")).get("property-1")?.[
+      "2026-6"
+    ]?.id,
     "old",
   );
   assert.equal(reads, 1, "os dois read models compartilham uma leitura");
@@ -111,12 +112,13 @@ test("índices de visitas são compartilhados e invalidados após gravação", (
   ];
   readModels.invalidateVisitIndexes("m1");
   assert.equal(
-    readModels.latestVisitIndexByProperty("m1").get("property-1")?.id,
+    (await readModels.latestVisitIndexByProperty("m1")).get("property-1")?.id,
     "new",
   );
   assert.equal(
-    readModels.visitIndexByPropertyAndCycle("m1").get("property-1")?.["2026-6"]
-      ?.id,
+    (await readModels.visitIndexByPropertyAndCycle("m1")).get("property-1")?.[
+      "2026-6"
+    ]?.id,
     "new",
   );
   assert.equal(reads, 2);

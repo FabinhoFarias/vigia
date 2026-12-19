@@ -111,7 +111,7 @@ function maskCpf(cpf: string) {
   return `***.${digits.slice(3, 6)}.${digits.slice(6, 9)}-**`;
 }
 
-export function resolveResidentPresentation(
+export async function resolveResidentPresentation(
   encryptedResident: EncryptedResidentRecord | null,
   privacyPolicy: ResidentPrivacyPolicy,
   workSchedulePolicy: AceWorkSchedulePolicy,
@@ -124,7 +124,7 @@ export function resolveResidentPresentation(
   },
   nowDate: Date,
   decryptSensitiveField: (ciphertext: string, tenantId: string) => string,
-  emitAudit: (event: ResidentAccessAuditEvent) => void,
+  emitAudit: (event: ResidentAccessAuditEvent) => Promise<void> | void,
 ) {
   const statusVinculoAps =
     encryptedResident?.statusVinculoAps ?? "INDISPONIVEL";
@@ -152,7 +152,7 @@ export function resolveResidentPresentation(
     encryptedResident.cpfCifrado,
     actorContext.municipalityId,
   );
-  emitAudit({
+  await emitAudit({
     actorId: actorContext.actorId,
     role: actorContext.role,
     municipalityId: actorContext.municipalityId,

@@ -3,6 +3,7 @@ import { afterEach, describe, test } from "node:test";
 import { createMockDatabase } from "../../../database/mock/create-mock-database";
 import { ConfiguredStockDeductionAdapter } from "../../../modules/campo/adapters/mock/configured-stock-deduction-adapter";
 import { InMemoryAceOperationsRepository } from "../../../modules/campo/adapters/mock/mock-ace-operations-repository";
+import { AceOperationUseCases } from "../../../modules/campo/application/ace-operations";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
 import type { PlatformModuleCode } from "../../../core/domain/module-entitlement";
 
@@ -199,7 +200,7 @@ describe("hosts modulares e integração de doses", () => {
     assert.equal(result.json().data.resultado, "POSITIVO");
   });
 
-  test("modo sem estoque registra aplicação, mas não toca no saldo", () => {
+  test("modo sem estoque registra aplicação, mas não toca no saldo", async () => {
     const database = createMockDatabase();
     setModule(database, "ESTOQUE", false, "DESABILITADO");
     const saldoInicial = Number(
@@ -209,7 +210,7 @@ describe("hosts modulares e integração de doses", () => {
         "lagoa-de-itaenga",
       )?.saldo,
     );
-    const created = registerVisit(database, "sem-estoque-01", 4);
+    const created = await registerVisit(database, "sem-estoque-01", 4);
     assert.equal(created.outcome, "created");
     assert.equal(
       database.relational.findMany("aplicacao_produto", "lagoa-de-itaenga", {
@@ -233,36 +234,39 @@ describe("hosts modulares e integração de doses", () => {
     );
   });
 
-  test("falha no adaptador de estoque reverte visita, depósitos e aplicações", () => {
+  test("falha no adaptador de estoque reverte visita, depósitos e aplicações", async () => {
     const database = createMockDatabase();
     const operationUuid = "estoque-atomicidade-01";
     const repository = new InMemoryAceOperationsRepository(
       database,
       undefined,
       {
-        registrarDose() {
+        async registrarDose() {
           throw new Error("falha simulada do adaptador de estoque");
         },
       },
     );
+    const operations = new AceOperationUseCases(
+      repository,
+      database.relational,
+    );
 
-    assert.throws(
-      () =>
-        repository.createVisit(
-          {
-            imovelId: "property-1",
-            cicloId: "ciclo-2026-6",
-            acesso: "REALIZADO",
-            dataAtividade: "2026-11-24",
-            formulario: {
-              larvicida1Tipo: "Larvicida biológico Bti",
-              larvicida1Quantidade: 2,
-            },
+    await assert.rejects(
+      operations.createVisit(
+        {
+          imovelId: "property-1",
+          cicloId: "ciclo-2026-6",
+          acesso: "REALIZADO",
+          dataAtividade: "2026-11-24",
+          formulario: {
+            larvicida1Tipo: "Larvicida biológico Bti",
+            larvicida1Quantidade: 2,
           },
-          "u-4",
-          "lagoa-de-itaenga",
-          operationUuid,
-        ),
+        },
+        "u-4",
+        "lagoa-de-itaenga",
+        operationUuid,
+      ),
       /falha simulada/,
     );
 
@@ -286,7 +290,7 @@ describe("hosts modulares e integração de doses", () => {
     );
   });
 
-  test("estoque interno abate saldo uma vez e registra divergência sem rejeitar visita", () => {
+  test("estoque interno abate saldo uma vez e registra divergência sem rejeitar visita", async () => {
     const database = createMockDatabase();
     setModule(database, "ESTOQUE", true, "INTERNO");
     const initial = Number(
@@ -297,7 +301,7 @@ describe("hosts modulares e integração de doses", () => {
       )?.saldo,
     );
     const operationUuid = "estoque-interno-01";
-    const created = registerVisit(database, operationUuid, initial + 20);
+    const created = await registerVisit(database, operationUuid, initial + 20);
     assert.equal(created.outcome, "created");
     assert.equal(
       database.relational.findById(
@@ -319,7 +323,7 @@ describe("hosts modulares e integração de doses", () => {
       }).length,
       1,
     );
-    const replay = registerVisit(database, operationUuid, initial + 20);
+    const replay = await registerVisit(database, operationUuid, initial + 20);
     assert.equal(replay.outcome, "replayed");
     assert.equal(
       database.relational.findMany("movimentacao_estoque", "lagoa-de-itaenga", {
@@ -329,7 +333,7 @@ describe("hosts modulares e integração de doses", () => {
     );
   });
 
-  test("modo webhook grava evento de outbox idempotente sem abater estoque", () => {
+  test("modo webhook grava evento de outbox idempotente sem abater estoque", async () => {
     const database = createMockDatabase();
     setModule(database, "ESTOQUE", false, "EXTERNO_WEBHOOK");
     const saldoInicial = Number(
@@ -340,8 +344,8 @@ describe("hosts modulares e integração de doses", () => {
       )?.saldo,
     );
     const operationUuid = "estoque-webhook-01";
-    registerVisit(database, operationUuid, 5);
-    registerVisit(database, operationUuid, 5);
+    await registerVisit(database, operationUuid, 5);
+    await registerVisit(database, operationUuid, 5);
     const events = database.relational.findMany(
       "outbox_integracao",
       "lagoa-de-itaenga",

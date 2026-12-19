@@ -13,7 +13,10 @@ export class RelationalMockModuleEntitlementReader
 {
   constructor(private readonly database: InMemoryMockDatabase) {}
 
-  isLicensed(municipalityId: string, moduleCode: PlatformModuleCode): boolean {
+  async isLicensed(
+    municipalityId: string,
+    moduleCode: PlatformModuleCode,
+  ): Promise<boolean> {
     const row = this.database.relational.findMany<EntitlementRow>(
       "prefeitura_modulo",
       municipalityId,
@@ -22,7 +25,9 @@ export class RelationalMockModuleEntitlementReader
     return row?.ativo === true && row.modo_integracao !== "DESABILITADO";
   }
 
-  platformIdForMunicipality(municipalityId: string): string | null {
+  async platformIdForMunicipality(
+    municipalityId: string,
+  ): Promise<string | null> {
     const row = this.database.relational.findById<EntitlementRow>(
       "prefeitura",
       municipalityId,
