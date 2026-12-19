@@ -9,21 +9,27 @@ import {
 import { SampleSummary } from "@/components/laboratorio/sample-summary";
 import { SampleTimeline } from "@/components/laboratorio/sample-timeline";
 import { MetricCard, PageHeading } from "@/components/plataforma/dashboard-ui";
-import {
-  type LaboratoryPhase,
-  type LaboratorySampleDTO,
-  type LaboratorySpecies,
-} from "@/app/api/contracts";
+import { type LaboratorySampleDTO } from "@/app/api/contracts";
+import type { LaboratoryActionResult } from "@/app/(dashboard)/laboratorio/actions";
 
-const LABORATORY_USER = "João Silva · ACE Laboratorista";
 const finishedStatuses = ["CONCLUIDA", "INCONCLUSIVA"];
 
 export function LaboratoryWorkspace({
   initialSamples = [],
   primaryColor,
+  receiveSample,
+  startSampleAnalysis,
+  completeSampleAnalysis,
 }: {
   initialSamples?: LaboratorySampleDTO[];
   primaryColor: string;
+  receiveSample: (id: string) => Promise<LaboratoryActionResult>;
+  startSampleAnalysis: (id: string) => Promise<LaboratoryActionResult>;
+  completeSampleAnalysis: (
+    id: string,
+    result: "POSITIVO" | "NEGATIVO" | "INCONCLUSIVO",
+    observation?: string,
+  ) => Promise<LaboratoryActionResult>;
 }) {
   const [samples, setSamples] = useState<LaboratorySampleDTO[]>(initialSamples);
   const [selectedId, setSelectedId] = useState(samples[0]?.id ?? "");
@@ -42,57 +48,54 @@ export function LaboratoryWorkspace({
     [filter, samples],
   );
 
-  const updateSelected = (
-    change: (sample: LaboratorySampleDTO) => LaboratorySampleDTO,
-  ) =>
-    setSamples((current) =>
-      current.map((sample) =>
-        sample.id === selectedId ? change(sample) : sample,
-      ),
-    );
-
-  const receiveSample = () =>
-    updateSelected((sample) => ({
-      ...sample,
-      status: "RECEBIDA",
-      receivedAt: new Date().toISOString(),
-      receivedBy: LABORATORY_USER,
-    }));
-
-  const startAnalysis = () =>
-    updateSelected((sample) => ({
-      ...sample,
-      status: "EM_ANALISE",
-      analysisStartedAt: new Date().toISOString(),
-    }));
-
-  const saveResult = (event: FormEvent<HTMLFormElement>) => {
+  const [isPending, setIsPending] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [feedbackError, setFeedbackError] = useState(false);
+  const applyResult = (result: LaboratoryActionResult) => {
+    setIsPending(false);
+    setFeedbackError(!result.ok);
+    setFeedback(result.ok ? "Operação registrada." : result.message);
+    if (result.ok)
+      setSamples((current) =>
+        current.map((sample) =>
+          sample.id === result.sample.id ? result.sample : sample,
+        ),
+      );
+  };
+  const receive = async () => {
+    if (!selected) return;
+    setIsPending(true);
+    setFeedback("");
+    applyResult(await receiveSample(selected.id));
+  };
+  const startAnalysis = async () => {
+    if (!selected) return;
+    setIsPending(true);
+    setFeedback("");
+    applyResult(await startSampleAnalysis(selected.id));
+  };
+  const saveResult = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!selected) return;
     const data = new FormData(event.currentTarget);
     const conclusion = String(data.get("conclusion")) as
       | "POSITIVO"
       | "NEGATIVO"
       | "INCONCLUSIVO";
-
-    updateSelected((sample) => ({
-      ...sample,
-      status: conclusion === "INCONCLUSIVO" ? "INCONCLUSIVA" : "CONCLUIDA",
-      result: {
-        species: String(data.get("species")) as LaboratorySpecies,
-        phase: String(data.get("phase")) as LaboratoryPhase,
-        specimenCount: Number(data.get("specimenCount")),
-        method: String(data.get("method")),
+    setIsPending(true);
+    setFeedback("");
+    applyResult(
+      await completeSampleAnalysis(
+        selected.id,
         conclusion,
-        notes: String(data.get("notes")),
-        analyzedBy: LABORATORY_USER,
-        completedAt: new Date().toISOString(),
-      },
-    }));
+        String(data.get("notes") ?? ""),
+      ),
+    );
   };
 
   if (!selected) return null;
 
-  const pending = samples.filter(
+  const pendingCount = samples.filter(
     (sample) => !finishedStatuses.includes(sample.status),
   ).length;
   const awaiting = samples.filter(
@@ -123,7 +126,7 @@ export function LaboratoryWorkspace({
         />
         <MetricCard
           label="Pendentes"
-          value={String(pending)}
+          value={String(pendingCount)}
           detail="Recebidas ou em análise"
         />
         <MetricCard
@@ -145,8 +148,9 @@ export function LaboratoryWorkspace({
         <div className="space-y-5">
           <SampleSummary
             sample={selected}
-            onReceive={receiveSample}
+            onReceive={receive}
             onStartAnalysis={startAnalysis}
+            disabled={isPending}
           />
           <SampleTimeline sample={selected} />
           {(selected.status === "EM_ANALISE" || selected.result) && (
@@ -154,10 +158,19 @@ export function LaboratoryWorkspace({
               key={`${selected.id}-${selected.result?.completedAt ?? "new"}`}
               sample={selected}
               onSubmit={saveResult}
+              pending={isPending}
             />
           )}
         </div>
       </div>
+      {feedback && (
+        <p
+          role={feedbackError ? "alert" : "status"}
+          className={`mt-4 border p-3 text-sm ${feedbackError ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+        >
+          {feedback}
+        </p>
+      )}
     </div>
   );
 }

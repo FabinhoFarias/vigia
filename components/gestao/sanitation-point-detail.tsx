@@ -1,7 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, MapPin, UserRound } from "lucide-react";
+import { useState } from "react";
 import type { SanitationPointDTO } from "@/app/api/contracts";
 import { PageHeading, Panel } from "@/components/plataforma/dashboard-ui";
+import { useRouter } from "next/navigation";
+import type { SanitationResult } from "@/app/(dashboard)/saneamento/actions";
 
 const possibleAggravations = [
   "Água parada",
@@ -29,10 +34,50 @@ function formatDate(value?: string) {
 }
 
 export function SanitationPointDetail({
-  point,
+  point: initialPoint,
+  updateStatus,
 }: {
   point: SanitationPointDTO;
+  updateStatus: (
+    id: string,
+    input: {
+      status: "ABERTO" | "EM_TRATATIVA" | "RESOLVIDO";
+      observacao?: string;
+    },
+  ) => Promise<SanitationResult<SanitationPointDTO[]>>;
 }) {
+  const router = useRouter();
+  const [currentPoint, setCurrentPoint] = useState(initialPoint);
+  const [statusChoice, setStatusChoice] = useState(
+    initialPoint.status ?? "ABERTO",
+  );
+  const [observation, setObservation] = useState("");
+  const [pending, setPending] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [isError, setIsError] = useState(false);
+  async function saveStatus() {
+    setPending(true);
+    setFeedback("");
+    const result = await updateStatus(currentPoint.id, {
+      status: statusChoice,
+      ...(observation.trim() ? { observacao: observation.trim() } : {}),
+    });
+    setPending(false);
+    setIsError(!result.ok);
+    if (!result.ok) {
+      setFeedback(result.message);
+      return;
+    }
+    const updated = result.data.find((item) => item.id === currentPoint.id);
+    if (updated) {
+      setCurrentPoint(updated);
+      setStatusChoice(updated.status);
+    }
+    setObservation("");
+    setFeedback("Situação atualizada.");
+    router.refresh();
+  }
+  const point = currentPoint;
   const selectedAggravations = new Set(point.agravos ?? []);
   const status = point.status ?? "ABERTO";
   const history = point.historico ?? [];
@@ -146,6 +191,50 @@ export function SanitationPointDetail({
           </dl>
         </Panel>
 
+        <Panel title="Atualizar acompanhamento">
+          <div className="space-y-3">
+            <label className="block text-sm font-medium">
+              Situação
+              <select
+                value={statusChoice}
+                onChange={(event) =>
+                  setStatusChoice(event.target.value as typeof statusChoice)
+                }
+                className="mt-1 min-h-10 w-full border border-slate-300 bg-white px-3"
+              >
+                <option value="ABERTO">Aberto</option>
+                <option value="EM_TRATATIVA">Em tratativa</option>
+                <option value="RESOLVIDO">Resolvido</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium">
+              Observação da atualização
+              <textarea
+                value={observation}
+                onChange={(event) => setObservation(event.target.value)}
+                maxLength={1000}
+                rows={3}
+                className="mt-1 w-full border border-slate-300 p-3"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={saveStatus}
+              disabled={pending}
+              className="min-h-10 bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
+            >
+              {pending ? "Salvando..." : "Salvar atualização"}
+            </button>
+            {feedback && (
+              <p
+                role={isError ? "alert" : "status"}
+                className={`text-sm ${isError ? "text-red-700" : "text-emerald-800"}`}
+              >
+                {feedback}
+              </p>
+            )}
+          </div>
+        </Panel>
         <Panel title="Histórico do ponto" className="xl:col-span-2">
           {history.length === 0 ? (
             <p className="text-sm text-slate-600">

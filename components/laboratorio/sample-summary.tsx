@@ -10,10 +10,12 @@ export function SampleSummary({
   sample,
   onReceive,
   onStartAnalysis,
+  disabled = false,
 }: {
   sample: LaboratorySampleDTO;
   onReceive: () => void;
   onStartAnalysis: () => void;
+  disabled?: boolean;
 }) {
   return (
     <Panel
@@ -53,10 +55,14 @@ export function SampleSummary({
           </Link>
         )}
         {sample.status === "COLETADA" && (
-          <ActionButton onClick={onReceive}>Confirmar recebimento</ActionButton>
+          <ActionButton onClick={onReceive} disabled={disabled}>
+            {disabled ? "Registrando..." : "Confirmar recebimento"}
+          </ActionButton>
         )}
         {sample.status === "RECEBIDA" && (
-          <ActionButton onClick={onStartAnalysis}>Iniciar análise</ActionButton>
+          <ActionButton onClick={onStartAnalysis} disabled={disabled}>
+            {disabled ? "Registrando..." : "Iniciar análise"}
+          </ActionButton>
         )}
       </div>
     </Panel>
@@ -88,15 +94,18 @@ function Info({
 function ActionButton({
   children,
   onClick,
+  disabled,
 }: {
   children: ReactNode;
   onClick: () => void;
+  disabled: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="min-h-10 bg-vigia-green px-4 text-sm font-semibold text-white hover:brightness-90"
+      disabled={disabled}
+      className="min-h-10 bg-vigia-green px-4 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50"
     >
       {children}
     </button>

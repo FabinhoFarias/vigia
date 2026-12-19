@@ -8,57 +8,19 @@ const controlClass =
 export function AnalysisForm({
   sample,
   onSubmit,
+  pending = false,
 }: {
   sample: LaboratorySampleDTO;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  pending?: boolean;
 }) {
   const result = sample.result;
   return (
     <Panel
       title="Resultado da análise"
-      description="O resultado laboratorial não é inferido pela observação visual do ACE."
+      description="Registre a conclusão e a observação, conforme o contrato da API laboratorial."
     >
       <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
-        <Field label="Espécie">
-          <select
-            name="species"
-            defaultValue={result?.species ?? "AEDES_AEGYPTI"}
-            className={controlClass}
-          >
-            <option value="AEDES_AEGYPTI">Aedes aegypti</option>
-            <option value="AEDES_ALBOPICTUS">Aedes albopictus</option>
-            <option value="OUTRA">Outra</option>
-            <option value="NAO_IDENTIFICADA">Não identificada</option>
-          </select>
-        </Field>
-        <Field label="Fase">
-          <select
-            name="phase"
-            defaultValue={result?.phase ?? "LARVA"}
-            className={controlClass}
-          >
-            <option value="LARVA">Larva</option>
-            <option value="PUPA">Pupa</option>
-            <option value="ADULTO">Adulto</option>
-            <option value="EXUVIA">Exúvia</option>
-          </select>
-        </Field>
-        <Field label="Número de exemplares">
-          <input
-            name="specimenCount"
-            type="number"
-            min="0"
-            defaultValue={result?.specimenCount ?? 0}
-            className={controlClass}
-          />
-        </Field>
-        <Field label="Método">
-          <input
-            name="method"
-            defaultValue={result?.method ?? "Identificação morfológica"}
-            className={controlClass}
-          />
-        </Field>
         <Field label="Conclusão">
           <select
             name="conclusion"
@@ -81,9 +43,14 @@ export function AnalysisForm({
         <div className="flex justify-center sm:col-span-2">
           <button
             type="submit"
-            className="min-h-11 bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90"
+            disabled={pending}
+            className="min-h-11 bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50"
           >
-            {result ? "Atualizar resultado" : "Concluir análise"}
+            {pending
+              ? "Salvando..."
+              : result
+                ? "Atualizar resultado"
+                : "Concluir análise"}
           </button>
         </div>
       </form>

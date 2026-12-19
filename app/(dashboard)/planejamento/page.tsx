@@ -1,5 +1,11 @@
 import { CyclePlanning } from "@/components/planejamento/cycle-planning";
 import { apiServices } from "@/app/api/services";
+import {
+  addCycleAction,
+  createCycleAction,
+  publishCycleAction,
+  updateCycleAction,
+} from "./actions";
 
 export const instant = false;
 
@@ -44,6 +50,10 @@ export default async function PlanejamentoPage({
         municipality: configuration.municipio,
         activityCatalog: configuration.activityCatalog,
       }}
+      createCycle={createCycleAction}
+      updateCycle={updateCycleAction}
+      publishCycle={publishCycleAction}
+      addAction={addCycleAction}
     />
   );
 }

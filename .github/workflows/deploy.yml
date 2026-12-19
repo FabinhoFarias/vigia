@@ -3,6 +3,9 @@ name: Deploy API Lightsail
 on:
   push:
     branches: [ main ]
+    paths:
+      - "api/**"
+      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 jobs:

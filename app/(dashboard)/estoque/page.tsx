@@ -1,5 +1,6 @@
 import { InventoryWorkspace } from "@/components/gestao/inventory-workspace";
 import { apiServices } from "@/app/api/services";
+import { recordStockMovementAction } from "./actions";
 
 export const instant = false;
 
@@ -16,6 +17,7 @@ export default async function InventoryPage() {
         movements,
         consumption,
       }}
+      recordMovement={recordStockMovementAction}
     />
   );
 }
