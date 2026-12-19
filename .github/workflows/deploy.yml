@@ -33,7 +33,8 @@ jobs:
           script: |
             set -e
             cd /opt/vigia
-            git -C app pull --ff-only origin main
+            git -C app fetch origin main
+            git -C app reset --hard origin/main
             cat <<EOF > /opt/vigia/app/api/.env
             NODE_ENV=production
             PORT=${API_PORT:-4000}
