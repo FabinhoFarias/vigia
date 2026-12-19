@@ -1,15 +1,18 @@
 import type { IdempotentResult } from "../../../core/application/ports/idempotency";
-import type { SynchronizationInput, SynchronizationRecord } from "./contracts";
+import type {
+  SynchronizeOperationInput,
+  SyncOperationRecord,
+} from "./contracts";
 
 export interface SyncOperationRepository {
   synchronize(
     operationUuid: string,
-    payload: SynchronizationInput,
+    payload: SynchronizeOperationInput,
     municipalityId: string,
-  ): Promise<IdempotentResult<SynchronizationRecord>>;
+  ): Promise<IdempotentResult<SyncOperationRecord>>;
   findByOperationUuid(
     operationUuid: string,
     municipalityId: string,
-  ): Promise<SynchronizationRecord | null>;
-  list(municipalityId: string): Promise<readonly SynchronizationRecord[]>;
+  ): Promise<SyncOperationRecord | null>;
+  list(municipalityId: string): Promise<readonly SyncOperationRecord[]>;
 }

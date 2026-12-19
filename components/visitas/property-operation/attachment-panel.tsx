@@ -3,9 +3,27 @@ import { Camera } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { OperationalSection } from "./shared";
 
-export function AttachmentPanel({ propertyId }: { propertyId: string }) {
+export function AttachmentPanel({
+  propertyId,
+  visitId,
+  createAttachment,
+}: {
+  propertyId: string;
+  visitId?: string;
+  createAttachment?: (
+    visitId: string,
+    input: {
+      nome: string;
+      tipoMime: "image/jpeg" | "image/png" | "image/webp";
+      tamanhoBytes: number;
+      descricao?: string;
+    },
+  ) => Promise<{ ok: boolean; message?: string }>;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"LOCAL" | "ENVIADO">("LOCAL");
+  const [notice, setNotice] = useState("");
+  const [pending, setPending] = useState(false);
   const preview = useMemo(
     () => (file ? URL.createObjectURL(file) : ""),
     [file],
@@ -49,7 +67,7 @@ export function AttachmentPanel({ propertyId }: { propertyId: string }) {
                 className={`px-2 py-1 font-semibold ${status === "ENVIADO" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}
               >
                 {status === "ENVIADO"
-                  ? "Envio fictício concluído"
+                  ? "Metadados registrados"
                   : "Somente no aparelho"}
               </span>
             </div>
@@ -58,10 +76,47 @@ export function AttachmentPanel({ propertyId }: { propertyId: string }) {
             <div className="mt-3 flex gap-2">
               <button
                 type="button"
-                onClick={() => setStatus("ENVIADO")}
+                onClick={async () => {
+                  if (!visitId || !createAttachment) {
+                    setNotice(
+                      "Registre uma visita antes de anexar uma evidência.",
+                    );
+                    return;
+                  }
+                  const mimeType = file.type as
+                    | "image/jpeg"
+                    | "image/png"
+                    | "image/webp";
+                  if (
+                    !["image/jpeg", "image/png", "image/webp"].includes(
+                      mimeType,
+                    )
+                  ) {
+                    setNotice("Use uma imagem JPEG, PNG ou WebP.");
+                    return;
+                  }
+                  setPending(true);
+                  const result = await createAttachment(visitId, {
+                    nome: file.name,
+                    tipoMime: mimeType,
+                    tamanhoBytes: file.size,
+                  });
+                  setPending(false);
+                  if (!result.ok) {
+                    setNotice(
+                      result.message ?? "Não foi possível registrar o anexo.",
+                    );
+                    return;
+                  }
+                  setStatus("ENVIADO");
+                  setNotice(
+                    "Metadados do anexo registrados. O arquivo da foto continua apenas neste aparelho.",
+                  );
+                }}
+                disabled={pending}
                 className="min-h-10 bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
               >
-                Simular envio
+                {pending ? "Registrando…" : "Registrar anexo"}
               </button>
               <button
                 type="button"
@@ -71,6 +126,11 @@ export function AttachmentPanel({ propertyId }: { propertyId: string }) {
                 Remover
               </button>
             </div>
+          )}
+          {notice && (
+            <p role="status" className="mt-2 text-xs text-slate-700">
+              {notice}
+            </p>
           )}
         </div>
         <div className="relative min-h-40 overflow-hidden border border-slate-200 bg-slate-100">
@@ -90,8 +150,9 @@ export function AttachmentPanel({ propertyId }: { propertyId: string }) {
         </div>
       </div>
       <p className="mt-3 text-xs leading-5 text-slate-500">
-        Não fotografe moradores como comprovação padrão da visita. Anexo
-        fictício vinculado somente a esta tela.
+        Não fotografe moradores como comprovação padrão da visita. Os metadados
+        do anexo são registrados; o conteúdo da imagem não é enviado pelo
+        contrato HTTP atual.
       </p>
     </OperationalSection>
   );

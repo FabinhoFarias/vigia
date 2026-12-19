@@ -27,6 +27,7 @@ const emptyUseCases = {
   stockProductReader: {},
   sampleReader: {},
   aceOperations: { name: "mock-campo" },
+  attachmentStorage: {},
   syncOperations: { name: "mock-sync" },
   planningOperations: { name: "mock-planning" },
   laboratoryOperations: { name: "mock-laboratory" },

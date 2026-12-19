@@ -3,16 +3,50 @@ import { useState, type FormEvent } from "react";
 import { OperationalSection } from "./shared";
 import type { OccurrenceItem } from "./types";
 
-export function OccurrencePanel() {
+export function OccurrencePanel({
+  visitId,
+  createOccurrence,
+}: {
+  visitId?: string;
+  createOccurrence?: (
+    visitId: string,
+    input: {
+      tipo: string;
+      descricao: string;
+      categoria: string;
+      risco: "BAIXO" | "MEDIO" | "ALTO";
+    },
+  ) => Promise<{ ok: boolean; message?: string; data?: unknown }>;
+}) {
   const [occurrences, setOccurrences] = useState<OccurrenceItem[]>([]);
   const [notice, setNotice] = useState("");
-  function addOccurrence(event: FormEvent<HTMLFormElement>) {
+  async function addOccurrence(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const description = String(data.get("occurrenceDescription") ?? "").trim();
     if (!description) {
       setNotice("Descreva o risco observado.");
+      return;
+    }
+    if (!visitId || !createOccurrence) {
+      setNotice("Registre uma visita antes de adicionar uma ocorrência.");
+      return;
+    }
+    const result = await createOccurrence(visitId, {
+      tipo: String(data.get("occurrenceCategory")),
+      categoria: String(data.get("occurrenceCategory")),
+      risco:
+        (
+          { Rotina: "BAIXO", Atenção: "MEDIO", Urgente: "ALTO" } as Record<
+            string,
+            "BAIXO" | "MEDIO" | "ALTO"
+          >
+        )[String(data.get("occurrenceSeverity"))] ?? "BAIXO",
+      descricao: description,
+    });
+    if (!result.ok) {
+      setNotice(result.message ?? "Não foi possível registrar a ocorrência.");
       return;
     }
     setOccurrences((current) => [
@@ -26,7 +60,7 @@ export function OccurrencePanel() {
       },
     ]);
     form.reset();
-    setNotice("Ocorrência fictícia adicionada à ficha.");
+    setNotice("Ocorrência registrada pela API.");
   }
   return (
     <OperationalSection

@@ -49,8 +49,9 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
+      const input = request.body as z.infer<typeof visitBodySchema>;
       const headerKey = request.header("Idempotency-Key");
-      const bodyKey = request.body.operationUuid as string | undefined;
+      const bodyKey = input.operationUuid;
       if (headerKey && !/^[A-Za-z0-9._:-]{1,100}$/.test(headerKey))
         return response.status(400).json({
           error: {
@@ -68,7 +69,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       const operationUuid = headerKey ?? bodyKey ?? crypto.randomUUID();
       const result = await aceOperations.createVisit(
         {
-          ...request.body,
+          ...input,
           imovelId: property.id,
           cicloId: cycleId,
           operationUuid,
@@ -209,18 +210,45 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
               "A extensão do arquivo não corresponde ao tipo de imagem informado.",
           },
         });
-      const attachment = await aceOperations.createAttachment(
-        String(request.params.id),
-        {
-          nome: input.nome,
-          tipoMime: input.tipoMime,
-          tamanhoBytes: input.tamanhoBytes,
-          descricao: input.descricao,
-          userId: request.user!.id,
-          uploadedAt: new Date().toISOString(),
-        },
-        request.user!.municipalityId,
-      );
+      const stored = await context.attachmentStorage.store({
+        municipalityId: request.user!.municipalityId,
+        visitId: String(request.params.id),
+        fileName: input.nome,
+        mimeType: input.tipoMime,
+        sizeBytes: input.tamanhoBytes,
+      });
+      let attachment: Awaited<
+        ReturnType<typeof aceOperations.createAttachment>
+      >;
+      try {
+        attachment = await aceOperations.createAttachment(
+          String(request.params.id),
+          {
+            nome: input.nome,
+            tipoMime: input.tipoMime,
+            tamanhoBytes: stored.sizeBytes,
+            descricao: input.descricao,
+            userId: request.user!.id,
+            uploadedAt: new Date().toISOString(),
+            storageKey: stored.storageKey,
+            storageUrl: stored.url,
+          },
+          request.user!.municipalityId,
+        );
+      } catch (error) {
+        await context.attachmentStorage.remove(
+          request.user!.municipalityId,
+          stored.storageKey,
+        );
+        throw error;
+      }
+      if (!attachment) {
+        await context.attachmentStorage.remove(
+          request.user!.municipalityId,
+          stored.storageKey,
+        );
+        return response.status(404).json({ error: "Visita não encontrada" });
+      }
       return response.status(201).json({
         data: attachment,
       });
@@ -296,13 +324,11 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("visits:write"),
     validateBody(returnBodySchema, "Retorno inválido."),
     async (request, response) => {
-      const property = await propertyBelongsToRequest(
-        request.body?.imovelId,
-        request,
-      );
+      const input = request.body as z.infer<typeof returnBodySchema>;
+      const property = await propertyBelongsToRequest(input.imovelId, request);
       if (!property)
         return response.status(404).json({ error: "Imóvel não encontrado" });
-      const cycleId = String(request.body?.cicloId ?? "");
+      const cycleId = String(input.cicloId ?? "");
       if (
         !(await cycleBelongsToMunicipality(
           cycleId,
@@ -312,7 +338,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         return response.status(404).json({ error: "Ciclo não encontrado" });
       return response.status(201).json({
         data: await aceOperations.createReturn(
-          { ...request.body, imovelId: property.id, cicloId: cycleId },
+          { ...input, imovelId: property.id, cicloId: cycleId },
           request.user!.id,
           request.user!.municipalityId,
         ),
@@ -369,7 +395,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     ),
     async (request, response) => {
       const headerKey = request.header("Idempotency-Key");
-      const bodyKey = request.body.operationUuid as string | undefined;
+      const input = request.body as z.infer<typeof synchronizationBodySchema>;
+      const bodyKey = input.operationUuid;
       if (headerKey && !/^[A-Za-z0-9._:-]{1,100}$/.test(headerKey))
         return response.status(400).json({
           error: {
@@ -388,7 +415,10 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       const result = await syncOperations.synchronize(
         operationUuid,
         {
-          ...request.body,
+          ...input,
+          ...(typeof input.payload?.cicloId === "string"
+            ? { cicloId: input.payload.cicloId }
+            : {}),
           userId: request.user!.id,
           secretariaIds: request.user!.secretariaIds,
           unidadeIds: request.user!.unidadeIds,
@@ -404,9 +434,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           },
         });
       if (result.outcome === "created") {
-        const cycleId = String(
-          request.body.cicloId ?? request.body.cycleId ?? "",
-        );
+        const cycleId = String(input.payload?.cicloId ?? "");
         await context.domainEventBus?.publish({
           eventId: crypto.randomUUID(),
           eventName: "SyncBatchCompleted",

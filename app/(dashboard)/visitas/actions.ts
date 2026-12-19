@@ -5,6 +5,132 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 
+export type VisitActionResult<T = unknown> =
+  | { ok: true; data: T }
+  | { ok: false; message: string };
+
+async function mutateVisit<T>(
+  operation: (municipalityId: string) => Promise<T>,
+  path: string,
+): Promise<VisitActionResult<T>> {
+  try {
+    const identity = await apiServerFetch<{ municipalityId: string }>(
+      "/v1/auth/me",
+    );
+    const data = await operation(identity.municipalityId);
+    revalidateTag(`vigia:${identity.municipalityId}`, { expire: 0 });
+    revalidatePath("/visitas");
+    revalidatePath(path);
+    revalidatePath("/painel");
+    return { ok: true, data };
+  } catch (error) {
+    const status =
+      error instanceof ApiServerFetchError ? ` (${error.status})` : "";
+    return {
+      ok: false,
+      message: `${error instanceof Error ? error.message : "Não foi possível salvar a operação."}${status}`,
+    };
+  }
+}
+
+export async function createVisitOccurrenceAction(
+  visitId: string,
+  input: {
+    tipo: string;
+    descricao: string;
+    categoria: string;
+    risco: "BAIXO" | "MEDIO" | "ALTO";
+  },
+) {
+  return mutateVisit(
+    () =>
+      apiServerFetch(`/v1/visitas/${encodeURIComponent(visitId)}/ocorrencias`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      }),
+    `/visitas`,
+  );
+}
+
+export async function createVisitAttachmentAction(
+  visitId: string,
+  input: {
+    nome: string;
+    tipoMime: "image/jpeg" | "image/png" | "image/webp";
+    tamanhoBytes: number;
+    descricao?: string;
+  },
+) {
+  return mutateVisit(
+    () =>
+      apiServerFetch(`/v1/visitas/${encodeURIComponent(visitId)}/anexos`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      }),
+    "/visitas",
+  );
+}
+
+export async function createVisitReturnAction(input: {
+  imovelId: string;
+  cicloId: string;
+  motivo: "RECUSA" | "FECHADO" | "RETORNO" | "OUTRO";
+  observacao?: string;
+  dataPrevista?: string;
+  visitaId?: string;
+}) {
+  const payload = {
+    imovelId: input.imovelId,
+    cicloId: input.cicloId,
+    motivo: input.motivo,
+    ...(input.observacao?.trim()
+      ? { observacao: input.observacao.trim() }
+      : {}),
+    ...(input.dataPrevista?.trim()
+      ? { dataPrevista: input.dataPrevista.trim() }
+      : {}),
+    ...(input.visitaId ? { visitaId: input.visitaId } : {}),
+  };
+  return mutateVisit(
+    () =>
+      apiServerFetch("/v1/retornos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+    "/visitas",
+  );
+}
+
+export async function synchronizeVisitAction(input: {
+  operationUuid: string;
+  tipo: string;
+  entidade: string;
+  registroId: string;
+  cicloId: string;
+  payload: Record<string, unknown>;
+  status: "PENDENTE" | "ENVIANDO" | "SINCRONIZADO" | "CONFLITO" | "REJEITADO";
+}) {
+  const { cicloId, ...body } = input;
+  return mutateVisit(
+    () =>
+      apiServerFetch("/v1/sincronizacao", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": input.operationUuid,
+        },
+        body: JSON.stringify({
+          ...body,
+          payload: { ...input.payload, cicloId },
+        }),
+      }),
+    "/visitas",
+  );
+}
+
 export type SaveVisitResult =
   | { ok: true; id?: string }
   | { ok: false; message: string };

@@ -50,4 +50,11 @@ jobs:
             chmod 600 /opt/vigia/app/api/.env
             docker compose up -d --build --force-recreate api
             docker image prune -f
-            curl -sf --retry 5 --retry-delay 2 --retry-all-errors https://18-229-97-67.sslip.io/health
+            sleep 3
+            if ! curl -fsS --retry 10 --retry-delay 3 --retry-all-errors https://18-229-97-67.sslip.io/health; then
+              echo "=== Healthcheck externo falhou ==="
+              curl -sS -o /dev/null -w "HTTP_STATUS=%{http_code}\n" https://18-229-97-67.sslip.io/health || true
+              docker compose ps
+              docker compose logs --tail=80 api
+              exit 1
+            fi

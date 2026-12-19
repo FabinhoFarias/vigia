@@ -6,13 +6,13 @@ import {
 } from "../../../../database/mock/create-mock-database";
 import type { AceOperationsSeed } from "../../../../database/mock/data/ace-operations";
 import type {
-  AceAssignmentRecord,
+  AssignmentRecord,
   CreateVisitAttachmentInput,
   CreateVisitInput,
   CreateVisitOccurrenceInput,
-  CreateVisitReturnInput,
+  CreateReturnInput,
   FieldVisitRecord,
-  FieldVisitReturnRecord,
+  ReturnRecord,
   VisitAttachmentRecord,
   VisitOccurrenceRecord,
   UpsertAssignmentInput,
@@ -22,6 +22,17 @@ import type { StockDeductionPort } from "../../application/stock-deduction-port"
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 const now = () => new Date().toISOString();
+const visitAccess = (value: unknown): FieldVisitRecord["acesso"] =>
+  value === "REALIZADO" || value === "RECUSA" || value === "FECHADO"
+    ? value
+    : undefined;
+const returnReason = (value: unknown): ReturnRecord["motivo"] =>
+  value === "RECUSA" ||
+  value === "FECHADO" ||
+  value === "RETORNO" ||
+  value === "OUTRO"
+    ? value
+    : "OUTRO";
 const stable = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
   if (value && typeof value === "object")
@@ -45,11 +56,16 @@ const asFieldVisitRecord = (row: Row): FieldVisitRecord => ({
   ...(typeof row.status_conteudo === "string"
     ? { statusConteudo: row.status_conteudo }
     : {}),
-  ...(typeof row.status === "string" ? { status: row.status } : {}),
+  ...(row.status === "PENDENTE" ||
+  row.status === "SINCRONIZADO" ||
+  row.status === "REJEITADO" ||
+  row.status === "CONFLITO"
+    ? { status: row.status }
+    : {}),
   ...(typeof row.origemRegistro === "string"
     ? { origemRegistro: row.origemRegistro }
     : {}),
-  ...(typeof row.acesso === "string" ? { acesso: row.acesso } : {}),
+  ...(visitAccess(row.acesso) ? { acesso: visitAccess(row.acesso) } : {}),
   ...(typeof row.dataAtividade === "string"
     ? { dataAtividade: row.dataAtividade }
     : {}),
@@ -63,6 +79,20 @@ const asFieldVisitRecord = (row: Row): FieldVisitRecord => ({
     : {}),
   ...(typeof row.formulario === "object" && row.formulario !== null
     ? { formulario: row.formulario as Record<string, unknown> }
+    : {}),
+  ...(typeof row.larvicida1Tipo === "string"
+    ? { larvicida1Tipo: row.larvicida1Tipo }
+    : {}),
+  ...(typeof row.larvicida1Quantidade === "number" ||
+  typeof row.larvicida1Quantidade === "string"
+    ? { larvicida1Quantidade: row.larvicida1Quantidade }
+    : {}),
+  ...(typeof row.larvicida2Tipo === "string"
+    ? { larvicida2Tipo: row.larvicida2Tipo }
+    : {}),
+  ...(typeof row.larvicida2Quantidade === "number" ||
+  typeof row.larvicida2Quantidade === "string"
+    ? { larvicida2Quantidade: row.larvicida2Quantidade }
     : {}),
 });
 
@@ -503,12 +533,13 @@ export class InMemoryAceOperationsRepository
       autor_id:
         this.linkForUser(String(payload.userId ?? visit.aceId), municipalityId)
           ?.id ?? visit.autor_id,
-      object_key: `mock-private/${municipalityId}/${id}`,
+      object_key: payload.storageKey ?? `mock-private/${municipalityId}/${id}`,
       checksum: payload.checksum ?? null,
       estado_envio: "VALIDADO_MOCK",
       storage: {
         mode: "SIMULADO",
-        objectKey: `mock-private/${municipalityId}/${id}`,
+        objectKey: payload.storageKey ?? `mock-private/${municipalityId}/${id}`,
+        ...(payload.storageUrl ? { url: payload.storageUrl } : {}),
         contentStored: false,
       },
       createdAt: now(),
@@ -526,7 +557,8 @@ export class InMemoryAceOperationsRepository
       status: "VALIDADO_MOCK",
       storage: {
         mode: "SIMULADO",
-        objectKey: `mock-private/${municipalityId}/${id}`,
+        objectKey: payload.storageKey ?? `mock-private/${municipalityId}/${id}`,
+        ...(payload.storageUrl ? { url: payload.storageUrl } : {}),
         contentStored: false,
       },
     } satisfies VisitAttachmentRecord;
@@ -553,11 +585,15 @@ export class InMemoryAceOperationsRepository
             ...(typeof row.createdAt === "string"
               ? { createdAt: row.createdAt }
               : {}),
+            ...(row.storage && typeof row.storage === "object"
+              ? { storage: row.storage as VisitAttachmentRecord["storage"] }
+              : {}),
+            ...(typeof row.status === "string" ? { status: row.status } : {}),
           }) satisfies VisitAttachmentRecord,
       );
   }
   async createReturn(
-    payload: CreateVisitReturnInput,
+    payload: CreateReturnInput,
     userId: string,
     municipalityId: string,
   ) {
@@ -600,14 +636,14 @@ export class InMemoryAceOperationsRepository
       ...(payload.dataPrevista ? { dataPrevista: payload.dataPrevista } : {}),
       visitaId: String(payload.visitaId ?? visit.id),
       createdAt: String(row.createdAt ?? ""),
-    } satisfies FieldVisitReturnRecord;
+    } satisfies ReturnRecord;
   }
   async returns(filters: {
     aceId?: string;
     propertyId?: string;
     cicloId?: string;
     municipalityId: string;
-  }): Promise<FieldVisitReturnRecord[]> {
+  }): Promise<ReturnRecord[]> {
     return this.relational()
       .findMany<Row>("pendencia_campo", filters.municipalityId)
       .map((row) => {
@@ -628,7 +664,7 @@ export class InMemoryAceOperationsRepository
           imovelId: String(row.imovel_id ?? ""),
           cicloId: String(row.cicloId ?? visit?.ciclo_id ?? ""),
           aceId: String(row.aceId ?? owner?.usuario_id ?? ""),
-          motivo: String(row.motivo ?? "OUTRO"),
+          motivo: returnReason(row.motivo),
           ...(typeof row.observacao === "string"
             ? { observacao: row.observacao }
             : {}),
@@ -639,7 +675,7 @@ export class InMemoryAceOperationsRepository
           ...(typeof row.createdAt === "string"
             ? { createdAt: row.createdAt }
             : {}),
-        } satisfies FieldVisitReturnRecord;
+        } satisfies ReturnRecord;
       })
       .filter(
         (row) =>
@@ -723,7 +759,7 @@ export class InMemoryAceOperationsRepository
   async assignments(
     aceId: string | undefined,
     municipalityId: string,
-  ): Promise<AceAssignmentRecord[]> {
+  ): Promise<AssignmentRecord[]> {
     return this.relational()
       .findMany<Row>("atribuicao", municipalityId)
       .map((row) => {

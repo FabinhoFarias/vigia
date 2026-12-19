@@ -17,6 +17,13 @@ export interface MunicipalUserScope extends MunicipalResourceScope {
   unidadeIds?: readonly string[];
 }
 
+export interface MunicipalSynchronizationScope {
+  municipalityId: string;
+  userId?: string;
+  secretariaIds?: readonly string[];
+  unidadeIds?: readonly string[];
+}
+
 /** Porta para as regras de escopo da aplicação, independente do Express. */
 export interface MunicipalAccessPort {
   allowsResource(
@@ -29,6 +36,6 @@ export interface MunicipalAccessPort {
   ): boolean;
   allowsSynchronization(
     principal: MunicipalAccessPrincipal,
-    record: Record<string, unknown> | null,
+    record: MunicipalSynchronizationScope | null,
   ): boolean;
 }

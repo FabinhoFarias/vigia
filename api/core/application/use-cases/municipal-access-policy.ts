@@ -3,6 +3,7 @@ import type {
   MunicipalAccessPrincipal,
   MunicipalResourceScope,
   MunicipalUserScope,
+  MunicipalSynchronizationScope,
 } from "../ports/municipal-access";
 
 /** Regras de autorização por prefeitura, secretaria e unidade organizacional. */
@@ -44,19 +45,15 @@ export class MunicipalAccessPolicy implements MunicipalAccessPort {
 
   allowsSynchronization(
     principal: MunicipalAccessPrincipal,
-    record: Record<string, unknown> | null,
+    record: MunicipalSynchronizationScope | null,
   ) {
     if (!record || record.municipalityId !== principal.municipalityId)
       return false;
     if (principal.role === "AGENTE_CAMPO" && record.userId !== principal.id)
       return false;
 
-    const secretaryIds = Array.isArray(record.secretariaIds)
-      ? (record.secretariaIds as string[])
-      : [];
-    const unitIds = Array.isArray(record.unidadeIds)
-      ? (record.unidadeIds as string[])
-      : [];
+    const secretaryIds = record.secretariaIds ?? [];
+    const unitIds = record.unidadeIds ?? [];
 
     return (
       secretaryIds.length > 0 &&

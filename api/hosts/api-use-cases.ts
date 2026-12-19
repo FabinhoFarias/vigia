@@ -7,6 +7,7 @@ import type { OrganizationDirectoryPort } from "../core/application/ports/organi
 import type { ModuleEntitlementGuard } from "../core/application/module-entitlement-guard";
 import type { ResidentPrivacyOperations } from "../core/application/resident-privacy-operations";
 import type { AceOperations } from "../modules/campo/application/ace-operations";
+import type { AttachmentStoragePort } from "../modules/campo/application/attachment-storage-port";
 import type { SyncOperationRepository } from "../modules/campo/application/sync-operation-repository";
 import type { InventoryOperations } from "../modules/estoque/application/stock-contracts";
 import type { StockRepository } from "../modules/estoque/application/stock-repository";
@@ -44,6 +45,7 @@ export interface ApiUseCases {
   stockProductReader: Pick<StockRepository, "listProducts" | "getProduct">;
   sampleReader: Pick<LaboratorySampleRepository, "list">;
   aceOperations: AceOperations;
+  attachmentStorage: AttachmentStoragePort;
   syncOperations: SyncOperationRepository;
   planningOperations: PlanningOperations;
   laboratoryOperations: LaboratoryOperations;

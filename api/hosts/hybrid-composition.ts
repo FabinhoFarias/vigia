@@ -6,6 +6,7 @@ import { MockPropertyRepository } from "../modules/territorios/adapters/mock/moc
 import { InMemoryLoginAttemptStore } from "../core/adapters/mock/in-memory-login-attempt-store";
 import { MockIdentityProvider } from "../core/adapters/mock/mock-identity-provider";
 import { InMemoryAceOperationsRepository } from "../modules/campo/adapters/mock/mock-ace-operations-repository";
+import { InMemoryAttachmentStorageAdapter } from "../modules/campo/adapters/mock/in-memory-attachment-storage-adapter";
 import { RelationalOperationalWorkflowStore } from "../database/mock/relational-operational-workflow-store";
 import { RelationalMockPlanningCycleWrites } from "../modules/gestao/adapters/mock/relational-mock-planning-cycle-writes";
 import { RelationalMockSanitationRepository } from "../modules/gestao/adapters/mock/relational-mock-sanitation-repository";
@@ -89,7 +90,7 @@ export function createHybridApiRuntime<T>(factory: () => T): T {
 const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
   {
     TERRITORIOS: ["properties", "territoryReader"],
-    CAMPO: ["aceOperations", "syncOperations"],
+    CAMPO: ["aceOperations", "syncOperations", "attachmentStorage"],
     ESTOQUE: ["inventoryOperations", "stockProductReader"],
     LABORATORIO: ["laboratoryOperations", "sampleReader"],
     GESTAO: [
@@ -188,6 +189,7 @@ export function composeHybridApiDependencies(
     "stockProductReader",
     "sampleReader",
     "aceOperations",
+    "attachmentStorage",
     "syncOperations",
     "planningOperations",
     "laboratoryOperations",
@@ -291,6 +293,7 @@ export function createInMemoryDependencies(
     seed.ace,
     stockDeduction,
   );
+  const attachmentStorage = new InMemoryAttachmentStorageAdapter();
   new RelationalOperationalWorkflowStore(database, seed.operational);
   const planningOperations = new PlanningCycleUseCases(planningCycleReader);
   const laboratoryOperations = new LaboratoryOperationsUseCases(
@@ -333,6 +336,7 @@ export function createInMemoryDependencies(
     stockProductReader,
     sampleReader,
     aceOperations: new AceOperationUseCases(aceRepository, database.relational),
+    attachmentStorage,
     syncOperations: new RelationalMockSyncOperationRepository(database),
     planningOperations,
     laboratoryOperations,

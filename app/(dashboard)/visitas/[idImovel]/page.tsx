@@ -3,6 +3,12 @@ import { PropertyVisitForm } from "@/components/visitas/property-visit-form";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 import type { SectorPropertyDTO } from "@/app/api/contracts";
 import { saveVisitThroughApi } from "../actions";
+import {
+  createVisitAttachmentAction,
+  createVisitOccurrenceAction,
+  createVisitReturnAction,
+  synchronizeVisitAction,
+} from "../actions";
 
 // A ficha depende do imóvel e do ciclo definidos na URL.
 export const instant = false;
@@ -53,6 +59,14 @@ export default async function PropertyVisitPage({
     );
   });
   if (!cycleRecord) notFound();
+  const synchronization = await apiServerFetch<
+    Array<{ registroId?: string; status?: string }>
+  >("/v1/sincronizacao").catch(() => []);
+  const currentSync = property.ultimaVisita
+    ? synchronization.find(
+        (item) => item.registroId === property.ultimaVisita?.id,
+      )
+    : undefined;
   const saveVisit = saveVisitThroughApi.bind(
     null,
     idImovel,
@@ -63,8 +77,23 @@ export default async function PropertyVisitPage({
     <PropertyVisitForm
       property={property}
       cycle={cycle}
+      cycleId={cycleRecord.id}
       saveVisit={saveVisit}
       stockItems={stock}
+      initialSyncStatus={
+        currentSync?.status === "CONFLITO" ||
+        currentSync?.status === "REJEITADO" ||
+        currentSync?.status === "ENVIANDO" ||
+        currentSync?.status === "SINCRONIZADO"
+          ? currentSync.status
+          : "PENDENTE"
+      }
+      operationActions={{
+        createOccurrence: createVisitOccurrenceAction,
+        createAttachment: createVisitAttachmentAction,
+        createReturn: createVisitReturnAction,
+        synchronize: synchronizeVisitAction,
+      }}
     />
   );
 }

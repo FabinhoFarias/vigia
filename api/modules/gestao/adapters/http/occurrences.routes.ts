@@ -176,10 +176,11 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       );
       if (!visit)
         return response.status(404).json({ error: "Visita não encontrada" });
+      const input = request.body as z.infer<typeof occurrenceBodySchema>;
       return response.status(201).json({
         data: await aceOperations.createOccurrence(
           String(request.params.id),
-          request.body,
+          input,
           request.user!.municipalityId,
         ),
       });

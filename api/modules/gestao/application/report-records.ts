@@ -38,6 +38,8 @@ export interface ReportVisitRecord {
   acesso?: string;
   dataAtividade?: string;
   createdAt?: string;
+  visitadoEm?: string;
+  situacao?: string;
   formulario?: ReportVisitForm;
 }
 
@@ -50,4 +52,5 @@ export interface ReportReturnRecord {
   createdAt?: string;
   dataPrevista?: string;
   motivo?: string;
+  observacao?: string;
 }

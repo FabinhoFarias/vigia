@@ -37,7 +37,7 @@ async function saveSanitation<T>(
   }
 }
 
-export function createSanitationOccurrenceAction(input: {
+export async function createSanitationOccurrenceAction(input: {
   tipo: string;
   endereco: string;
   territorioId: string;
@@ -58,7 +58,7 @@ export function createSanitationOccurrenceAction(input: {
   });
 }
 
-export function updateSanitationStatusAction(
+export async function updateSanitationStatusAction(
   id: string,
   input: {
     status: "ABERTO" | "EM_TRATATIVA" | "RESOLVIDO";

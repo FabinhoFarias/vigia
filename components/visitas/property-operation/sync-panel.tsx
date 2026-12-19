@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { OperationalSection } from "./shared";
 import type { DemoSyncStatus } from "./types";
+import { useState } from "react";
 
 const presentation: Record<
   DemoSyncStatus,
@@ -16,19 +17,19 @@ const presentation: Record<
 > = {
   PENDENTE: {
     label: "Pendente",
-    description: "Registro salvo no aparelho e aguardando conexão.",
+    description: "A ficha ainda não foi marcada como sincronizada pela API.",
     style: "border-amber-300 bg-amber-50 text-amber-900",
     icon: Clock3,
   },
   ENVIANDO: {
     label: "Enviando",
-    description: "Transmissão fictícia em andamento.",
+    description: "A operação está em transmissão.",
     style: "border-blue-300 bg-blue-50 text-blue-900",
     icon: Upload,
   },
   SINCRONIZADO: {
     label: "Sincronizado",
-    description: "Registro fictício recebido sem pendências.",
+    description: "Operação recebida pela API sem pendências.",
     style: "border-emerald-300 bg-emerald-50 text-emerald-900",
     icon: CheckCircle2,
   },
@@ -48,17 +49,32 @@ const presentation: Record<
 
 export function SyncPanel({
   status,
-  onStatusChange,
+  visitId,
+  cycleId,
+  synchronize,
 }: {
   status: DemoSyncStatus;
-  onStatusChange: (status: DemoSyncStatus) => void;
+  visitId?: string;
+  cycleId?: string;
+  synchronize?: (input: {
+    operationUuid: string;
+    tipo: string;
+    entidade: string;
+    registroId: string;
+    cicloId: string;
+    payload: Record<string, unknown>;
+    status: "SINCRONIZADO";
+  }) => Promise<{ ok: boolean; message?: string }>;
 }) {
-  const current = presentation[status];
+  const [currentStatus, setCurrentStatus] = useState(status);
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const current = presentation[currentStatus];
   const Icon = current.icon;
   return (
     <OperationalSection
       title="Sincronização da ficha"
-      description="Simulação dos estados que o aplicativo deverá tratar quando funcionar offline."
+      description="Envie à API o estado de sincronização desta visita."
     >
       <div className={`flex items-start gap-3 border p-3 ${current.style}`}>
         <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -67,29 +83,47 @@ export function SyncPanel({
           <p className="mt-1 text-xs leading-5">{current.description}</p>
         </div>
       </div>
-      <label className="mt-4 block text-xs font-semibold text-slate-700">
-        Simular estado da transmissão
-        <select
-          value={status}
-          onChange={(event) =>
-            onStatusChange(event.target.value as DemoSyncStatus)
+      <button
+        type="button"
+        disabled={pending || !visitId || !cycleId || !synchronize}
+        onClick={async () => {
+          setPending(true);
+          setMessage("");
+          const result = await synchronize!({
+            operationUuid: `visit-sync:${visitId}:${cycleId}`,
+            tipo: "VISITA",
+            entidade: "VISITA",
+            registroId: visitId!,
+            cicloId: cycleId!,
+            payload: { visitId },
+            status: "SINCRONIZADO",
+          });
+          setPending(false);
+          if (!result.ok)
+            setMessage(result.message ?? "Não foi possível sincronizar.");
+          else {
+            setCurrentStatus("SINCRONIZADO");
+            setMessage("Operação registrada pela API.");
           }
-          className="mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100"
-        >
-          {Object.entries(presentation).map(([value, item]) => (
-            <option key={value} value={value}>
-              {item.label}
-            </option>
-          ))}
-        </select>
-      </label>
+        }}
+        className="mt-4 min-h-10 bg-emerald-800 px-4 text-sm font-semibold text-white disabled:opacity-60"
+      >
+        {pending ? "Sincronizando…" : "Sincronizar ficha"}
+      </button>
+      {message && (
+        <p role="status" className="mt-2 text-xs text-slate-600">
+          {message}
+        </p>
+      )}
       <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-        {status === "PENDENTE" ? (
+        {currentStatus === "PENDENTE" ? (
           <WifiOff className="h-4 w-4" aria-hidden="true" />
         ) : (
           <Wifi className="h-4 w-4" aria-hidden="true" />
         )}
-        Demonstração local; nenhum dado é transmitido.
+        {visitId
+          ? "A operação fica registrada no serviço de sincronização da prefeitura."
+          : "Registre a visita antes de sincronizar."}
       </p>
     </OperationalSection>
   );

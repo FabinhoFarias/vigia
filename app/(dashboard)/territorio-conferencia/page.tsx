@@ -8,6 +8,7 @@ import type {
   SectorPropertyDTO,
   TerritoryReviewItemDTO,
 } from "@/app/api/contracts";
+import { saveTerritoryAssignmentAction } from "./actions";
 
 export const instant = false;
 
@@ -39,6 +40,11 @@ export default async function TerritoryReviewPage() {
   const properties = await apiServerFetch<SectorPropertyDTO[]>(
     "/v1/imoveis?page=1&limit=200",
   );
+  const cycles = await apiServerFetch<Array<{ id: string; status: string }>>(
+    "/v1/planejamento/ciclos",
+  );
+  const cycleId =
+    cycles.find((item) => item.status === "ATIVO")?.id ?? cycles[0]?.id ?? "";
 
   const aces: TerritoryReviewAce[] = apiAces.map((ace) => ({
     id: ace.id,
@@ -91,6 +97,8 @@ export default async function TerritoryReviewPage() {
       aces={aces}
       blocks={blocks}
       initialAssignments={initialAssignments}
+      cycleId={cycleId}
+      saveAssignment={saveTerritoryAssignmentAction}
     />
   );
 }

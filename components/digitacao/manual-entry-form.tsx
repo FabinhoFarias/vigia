@@ -20,6 +20,9 @@ export interface ManualEntry {
   source: "PAPEL";
   transcribedAt: string;
   transcribedBy: string;
+  cycleId: string;
+  aceId: string;
+  depositCounts: Record<string, number>;
 }
 
 const fieldClass =
@@ -28,12 +31,20 @@ const fieldClass =
 export function ManualEntryForm({
   onSave,
   properties = [],
+  aces = [],
+  cycles = [],
 }: {
-  onSave: (entry: ManualEntry) => void;
+  onSave: (
+    entry: ManualEntry,
+  ) => Promise<{ ok: boolean; message?: string; data?: unknown }>;
   properties?: unknown[];
+  aces?: unknown[];
+  cycles?: unknown[];
 }) {
   const [saved, setSaved] = useState(false);
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -41,11 +52,16 @@ export function ManualEntryForm({
       (total, category) => total + Number(data.get(`deposit_${category}`)),
       0,
     );
-    onSave({
+    setPending(true);
+    setError("");
+    const entry: ManualEntry = {
       id: `paper-${Date.now()}`,
       paperFormNumber: String(data.get("paperFormNumber")),
       propertyId: String(data.get("propertyId")),
-      agent: String(data.get("agent")),
+      agent: String(
+        (form.elements.namedItem("aceId") as HTMLSelectElement | null)
+          ?.selectedOptions[0]?.textContent ?? "ACE",
+      ),
       activityDate: String(data.get("activityDate")),
       access: String(data.get("access")),
       deposits,
@@ -57,9 +73,32 @@ export function ManualEntryForm({
       source: "PAPEL",
       transcribedAt: new Date().toISOString(),
       transcribedBy: "Ana Beatriz · Digitadora",
-    });
-    setSaved(true);
-    form.reset();
+      cycleId: String(data.get("cycleId")),
+      aceId: String(data.get("aceId")),
+      depositCounts: Object.fromEntries(
+        ["A1", "A2", "B", "C", "D1", "D2", "E"].map((category) => [
+          category,
+          Number(data.get(`deposit_${category}`) ?? 0),
+        ]),
+      ),
+    };
+    try {
+      const result = await onSave(entry);
+      if (!result.ok) {
+        setError(result.message ?? "Não foi possível salvar a ficha.");
+        return;
+      }
+      setSaved(true);
+      form.reset();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Não foi possível salvar a ficha.",
+      );
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -80,12 +119,16 @@ export function ManualEntryForm({
           />
         </Field>
         <Field label="ACE responsável pela ficha">
-          <input
-            required
-            name="agent"
-            defaultValue="José Antônio da Silva"
-            className={fieldClass}
-          />
+          <select required name="aceId" className={fieldClass}>
+            {aces.map((rawAce) => {
+              const ace = rawAce as Record<string, unknown>;
+              return (
+                <option key={String(ace.id)} value={String(ace.id)}>
+                  {String(ace.nome ?? ace.name ?? ace.id)}
+                </option>
+              );
+            })}
+          </select>
         </Field>
         <Field label="Data da atividade">
           <input
@@ -105,6 +148,31 @@ export function ManualEntryForm({
                   Qd. {String(property.quarteirao ?? "")} ·{" "}
                   {String(property.logradouro ?? property.endereco ?? "")},{" "}
                   {String(property.numero ?? "")}
+                </option>
+              );
+            })}
+          </select>
+        </Field>
+        <Field label="Ciclo operacional">
+          <select
+            required
+            name="cycleId"
+            defaultValue={String(
+              (
+                cycles.find(
+                  (rawCycle) =>
+                    (rawCycle as Record<string, unknown>).status === "ATIVO",
+                ) as Record<string, unknown> | undefined
+              )?.id ?? "",
+            )}
+            className={fieldClass}
+          >
+            {cycles.map((rawCycle) => {
+              const cycle = rawCycle as Record<string, unknown>;
+              return (
+                <option key={String(cycle.id)} value={String(cycle.id)}>
+                  {String(cycle.nome ?? cycle.id)} ·{" "}
+                  {String(cycle.inicio ?? "")}
                 </option>
               );
             })}
@@ -194,11 +262,28 @@ export function ManualEntryForm({
         <div className="flex justify-center sm:col-span-2 lg:col-span-3">
           <button
             type="submit"
+            disabled={pending}
             className="min-h-11 bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90"
           >
-            Salvar transcrição da ficha
+            {pending ? "Salvando ficha…" : "Salvar transcrição da ficha"}
           </button>
         </div>
+        {error && (
+          <p
+            role="alert"
+            className="text-sm text-red-700 sm:col-span-2 lg:col-span-3"
+          >
+            {error}
+          </p>
+        )}
+        {saved && (
+          <p
+            role="status"
+            className="text-sm text-emerald-800 sm:col-span-2 lg:col-span-3"
+          >
+            Ficha manual registrada pela API.
+          </p>
+        )}
         {saved && (
           <p
             role="status"

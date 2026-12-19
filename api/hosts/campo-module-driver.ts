@@ -14,6 +14,9 @@ export function createCampoModuleDriver(
     createDependencies: () => ({
       aceOperations: createAceOperations(overrides),
       syncOperations: overrides.syncOperationRepository,
+      ...(overrides.attachmentStoragePort
+        ? { attachmentStorage: overrides.attachmentStoragePort }
+        : {}),
     }),
   };
 }

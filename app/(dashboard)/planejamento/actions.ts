@@ -29,7 +29,7 @@ async function withPlanning<T>(
   }
 }
 
-export function createCycleAction(input: {
+export async function createCycleAction(input: {
   nome: string;
   inicio: string;
   fim: string;
@@ -44,7 +44,7 @@ export function createCycleAction(input: {
   );
 }
 
-export function updateCycleAction(
+export async function updateCycleAction(
   id: string,
   input: {
     nome: string;
@@ -62,7 +62,7 @@ export function updateCycleAction(
   );
 }
 
-export function publishCycleAction(
+export async function publishCycleAction(
   id: string,
 ): Promise<PlanningResult<unknown>> {
   return withPlanning(() =>
@@ -73,7 +73,7 @@ export function publishCycleAction(
   );
 }
 
-export function addCycleAction(
+export async function addCycleAction(
   id: string,
   input: {
     titulo: string;

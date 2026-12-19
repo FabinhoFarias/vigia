@@ -171,13 +171,55 @@ function Section({
 export function PropertyVisitForm({
   property,
   cycle,
+  cycleId,
   saveVisit,
   stockItems = [],
+  operationActions,
+  initialSyncStatus,
 }: {
   property: SectorPropertyDTO;
   cycle: string;
+  cycleId: string;
+  initialSyncStatus?: DemoSyncStatus;
   saveVisit?: (payload: Record<string, unknown>) => Promise<unknown>;
   stockItems?: unknown[];
+  operationActions?: {
+    createOccurrence: (
+      visitId: string,
+      input: {
+        tipo: string;
+        descricao: string;
+        categoria: string;
+        risco: "BAIXO" | "MEDIO" | "ALTO";
+      },
+    ) => Promise<{ ok: boolean; message?: string; data?: unknown }>;
+    createAttachment: (
+      visitId: string,
+      input: {
+        nome: string;
+        tipoMime: "image/jpeg" | "image/png" | "image/webp";
+        tamanhoBytes: number;
+        descricao?: string;
+      },
+    ) => Promise<{ ok: boolean; message?: string }>;
+    createReturn: (input: {
+      imovelId: string;
+      cicloId: string;
+      motivo: "RECUSA" | "FECHADO" | "RETORNO" | "OUTRO";
+      observacao?: string;
+      dataPrevista?: string;
+      visitaId?: string;
+    }) => Promise<{ ok: boolean; message?: string }>;
+    synchronize: (input: {
+      operationUuid: string;
+      tipo: string;
+      entidade: string;
+      registroId: string;
+      cicloId: string;
+      payload: Record<string, unknown>;
+      status: "SINCRONIZADO";
+    }) => Promise<{ ok: boolean; message?: string }>;
+  };
 }) {
   const larvicideOptions = (stockItems ?? []).filter((item) =>
     ["bti", "diflu"].includes(String((item as Record<string, unknown>).id)),
@@ -195,10 +237,12 @@ export function PropertyVisitForm({
   const [horaEntrada] = useState(
     existingForm?.horaEntrada ?? currentTimeInRecife(),
   );
-  const [syncStatus, setSyncStatus] = useState<DemoSyncStatus>(() =>
-    existingVisit?.operacaoSync.status === "RECEBIDA"
-      ? "SINCRONIZADO"
-      : "PENDENTE",
+  const [syncStatus, setSyncStatus] = useState<DemoSyncStatus>(
+    () =>
+      initialSyncStatus ??
+      (existingVisit?.operacaoSync.status === "RECEBIDA"
+        ? "SINCRONIZADO"
+        : "PENDENTE"),
   );
   const [liInspected, setLiInspected] = useState(
     existingForm?.imovelInspecionado ?? true,
@@ -594,7 +638,12 @@ export function PropertyVisitForm({
         <PropertyOperationSupport
           property={property}
           syncStatus={syncStatus}
-          onSyncStatusChange={setSyncStatus}
+          visitId={existingVisit?.id}
+          cycleId={cycleId}
+          createOccurrence={operationActions?.createOccurrence}
+          createAttachment={operationActions?.createAttachment}
+          createReturn={operationActions?.createReturn}
+          synchronize={operationActions?.synchronize}
           readOnly={!isCurrentCycle}
         />
       </section>

@@ -35,11 +35,19 @@ export function TerritoryReview({
   aces,
   blocks,
   initialAssignments,
+  cycleId,
+  saveAssignment,
 }: {
   initialItems: TerritoryReviewItemDTO[];
   aces: TerritoryReviewAce[];
   blocks: TerritoryReviewBlock[];
   initialAssignments: Record<string, string>;
+  cycleId: string;
+  saveAssignment: (input: {
+    quarteiraoId: string;
+    aceId: string | null;
+    cicloId: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
 }) {
   const [items, setItems] = useState(initialItems);
   const [search, setSearch] = useState("");
@@ -205,6 +213,7 @@ export function TerritoryReview({
                         disabled={isSaving}
                         onChange={(event) => {
                           const nextAceId = event.target.value;
+                          const previousAceId = assignments[block.id] ?? "";
                           setAssignments((current) => ({
                             ...current,
                             [block.id]: nextAceId,
@@ -214,15 +223,46 @@ export function TerritoryReview({
                             ...current,
                             [block.id]: "Salvando atribuição…",
                           }));
-                          window.setTimeout(() => {
-                            setSavingBlockId((current) =>
-                              current === block.id ? null : current,
+                          void saveAssignment({
+                            quarteiraoId: block.id,
+                            aceId: nextAceId || null,
+                            cicloId: cycleId,
+                          })
+                            .then((result) => {
+                              if (!result.ok) {
+                                setAssignments((current) => ({
+                                  ...current,
+                                  [block.id]: previousAceId,
+                                }));
+                                setSyncLabels((current) => ({
+                                  ...current,
+                                  [block.id]:
+                                    result.message ?? "Falha ao salvar",
+                                }));
+                              } else
+                                setSyncLabels((current) => ({
+                                  ...current,
+                                  [block.id]: "Salvo pela API",
+                                }));
+                            })
+                            .catch((error: unknown) => {
+                              setAssignments((current) => ({
+                                ...current,
+                                [block.id]: previousAceId,
+                              }));
+                              setSyncLabels((current) => ({
+                                ...current,
+                                [block.id]:
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Falha ao salvar",
+                              }));
+                            })
+                            .finally(() =>
+                              setSavingBlockId((current) =>
+                                current === block.id ? null : current,
+                              ),
                             );
-                            setSyncLabels((current) => ({
-                              ...current,
-                              [block.id]: "Sincronizado agora",
-                            }));
-                          }, 900);
                         }}
                         className={`min-h-10 min-w-56 cursor-pointer border border-emerald-700 bg-white px-2 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-200 disabled:cursor-wait disabled:opacity-70`}
                       >

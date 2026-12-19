@@ -1,12 +1,12 @@
 import type {
-  AceAssignmentRecord,
+  AssignmentRecord,
   CreateVisitAttachmentInput,
   CreateVisitInput,
   CreateVisitOccurrenceInput,
   CreateVisitResult,
-  CreateVisitReturnInput,
+  CreateReturnInput,
   FieldVisitRecord,
-  FieldVisitReturnRecord,
+  ReturnRecord,
   VisitAttachmentRecord,
   VisitOccurrenceRecord,
   UpsertAssignmentInput,
@@ -49,22 +49,22 @@ export interface AceOperationsRepository {
     municipalityId: string,
   ): Promise<readonly VisitAttachmentRecord[]>;
   createReturn(
-    payload: CreateVisitReturnInput,
+    payload: CreateReturnInput,
     userId: string,
     municipalityId: string,
-  ): Promise<FieldVisitReturnRecord>;
+  ): Promise<ReturnRecord>;
   returns(filters: {
     municipalityId: string;
     aceId?: string;
     propertyId?: string;
     cicloId?: string;
-  }): Promise<readonly FieldVisitReturnRecord[]>;
+  }): Promise<readonly ReturnRecord[]>;
   upsertAssignment(
     payload: UpsertAssignmentInput,
     municipalityId: string,
-  ): Promise<AceAssignmentRecord>;
+  ): Promise<AssignmentRecord>;
   assignments(
     aceId: string | undefined,
     municipalityId: string,
-  ): Promise<readonly AceAssignmentRecord[]>;
+  ): Promise<readonly AssignmentRecord[]>;
 }

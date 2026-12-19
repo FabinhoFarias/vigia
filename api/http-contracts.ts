@@ -8,7 +8,7 @@ import type { ReportProperty } from "./modules/gestao/domain/operational-report-
 import type {
   FieldVisitRecord,
   NormalizedFieldVisitRecord,
-  SynchronizationRecord,
+  SyncOperationRecord,
 } from "./modules/campo/application/contracts";
 import type {
   ReportVisitRecord,
@@ -77,7 +77,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   ): boolean;
   synchronizationInScope(
     request: Request,
-    record: SynchronizationRecord | null,
+    record: SyncOperationRecord | null,
   ): boolean;
   operationalSnapshot(
     municipalityId: string,

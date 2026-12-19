@@ -4,7 +4,10 @@ import { auditIdentityEvent } from "./request-audit";
 import { loginClientKeyFromAddress } from "./client-key";
 import type { IdentityOperationsPort } from "../../application/ports/identity-operations";
 import type { LoginAttemptOperationsPort } from "../../application/ports/login-attempts";
-import type { MunicipalAccessPort } from "../../application/ports/municipal-access";
+import type {
+  MunicipalAccessPort,
+  MunicipalSynchronizationScope,
+} from "../../application/ports/municipal-access";
 
 export function createIdentityRouteHelpers(
   identity: IdentityOperationsPort,
@@ -116,7 +119,7 @@ export function createIdentityRouteHelpers(
 
   function synchronizationInScope(
     request: Request,
-    record: Record<string, unknown> | null,
+    record: MunicipalSynchronizationScope | null,
   ) {
     return municipalAccess.allowsSynchronization(request.user!, record);
   }

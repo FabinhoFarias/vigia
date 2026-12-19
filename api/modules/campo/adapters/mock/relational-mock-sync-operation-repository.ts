@@ -2,8 +2,8 @@ import crypto from "node:crypto";
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { IdempotentResult } from "../../../../core/application/ports/idempotency";
 import type {
-  SynchronizationInput,
-  SynchronizationRecord,
+  SynchronizeOperationInput,
+  SyncOperationRecord,
 } from "../../application/contracts";
 import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
 import type { SyncOperationRepository } from "../../application/sync-operation-repository";
@@ -26,11 +26,54 @@ function fingerprint(value: unknown): string {
   return crypto.createHash("sha256").update(stableJson(value)).digest("hex");
 }
 
-function toSynchronizationRecord(row: Row): SynchronizationRecord {
+function toSynchronizationRecord(row: Row): SyncOperationRecord {
   return {
-    ...row,
+    id: row.id,
     municipalityId: row.prefeitura_id,
-    ...(row.visita_id ? { visitId: row.visita_id } : {}),
+    ...(typeof row.tipo === "string" ? { tipo: row.tipo } : {}),
+    ...(typeof row.entidade === "string" ? { entidade: row.entidade } : {}),
+    ...(typeof row.operation_uuid === "string"
+      ? { operationUuid: row.operation_uuid }
+      : {}),
+    ...(typeof row.registro_id === "string"
+      ? { registroId: row.registro_id }
+      : {}),
+    ...(typeof row.cicloId === "string"
+      ? { cicloId: row.cicloId }
+      : typeof row.ciclo_id === "string"
+        ? { cicloId: row.ciclo_id }
+        : {}),
+    ...(typeof row.userId === "string" ? { userId: row.userId } : {}),
+    ...(Array.isArray(row.secretariaIds)
+      ? {
+          secretariaIds: row.secretariaIds.filter(
+            (id): id is string => typeof id === "string",
+          ),
+        }
+      : {}),
+    ...(Array.isArray(row.unidadeIds)
+      ? {
+          unidadeIds: row.unidadeIds.filter(
+            (id): id is string => typeof id === "string",
+          ),
+        }
+      : {}),
+    ...(row.payload &&
+    typeof row.payload === "object" &&
+    !Array.isArray(row.payload)
+      ? { payload: row.payload as Record<string, unknown> }
+      : {}),
+    ...(row.status === "PENDENTE" ||
+    row.status === "ENVIANDO" ||
+    row.status === "SINCRONIZADO" ||
+    row.status === "CONFLITO" ||
+    row.status === "REJEITADO"
+      ? { status: row.status }
+      : {}),
+    ...(typeof row.visita_id === "string" ? { visitId: row.visita_id } : {}),
+    ...(typeof row.synchronizedAt === "string"
+      ? { synchronizedAt: row.synchronizedAt }
+      : {}),
   };
 }
 
@@ -41,9 +84,9 @@ export class RelationalMockSyncOperationRepository
 
   async synchronize(
     operationUuid: string,
-    payload: SynchronizationInput,
+    payload: SynchronizeOperationInput,
     municipalityId: string,
-  ): Promise<IdempotentResult<SynchronizationRecord>> {
+  ): Promise<IdempotentResult<SyncOperationRecord>> {
     return this.database.relational.executeForTenant(municipalityId, () => {
       const db = this.database.relational;
       const actorId = String(payload.userId ?? "");
@@ -101,7 +144,7 @@ export class RelationalMockSyncOperationRepository
   async findByOperationUuid(
     operationUuid: string,
     municipalityId: string,
-  ): Promise<SynchronizationRecord | null> {
+  ): Promise<SyncOperationRecord | null> {
     const row = this.database.relational.findMany<Row>(
       "sync_operacoes",
       municipalityId,
@@ -110,9 +153,7 @@ export class RelationalMockSyncOperationRepository
     return row ? toSynchronizationRecord(row) : null;
   }
 
-  async list(
-    municipalityId: string,
-  ): Promise<readonly SynchronizationRecord[]> {
+  async list(municipalityId: string): Promise<readonly SyncOperationRecord[]> {
     return this.database.relational
       .findMany<Row>("sync_operacoes", municipalityId)
       .map(toSynchronizationRecord);

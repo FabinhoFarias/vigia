@@ -61,8 +61,17 @@ export interface FieldVisitRecord {
   imovel_id?: string;
   aceId?: string;
   usuarioId?: string;
+  autor_id?: string;
   cicloId?: string;
-  acesso?: "REALIZADO" | "RECUSA" | "FECHADO" | string;
+  ciclo_id?: string;
+  visitId?: string;
+  visita_id?: string;
+  quarteirao?: string | number;
+  larvicida1Tipo?: string;
+  larvicida1Quantidade?: number | string;
+  larvicida2Tipo?: string;
+  larvicida2Quantidade?: number | string;
+  acesso?: "REALIZADO" | "RECUSA" | "FECHADO";
   dataAtividade?: string;
   visitadoEm?: string;
   situacao?: "TRABALHADO" | "FECHADA" | "RECUSADA" | "DESOCUPADO";
@@ -70,14 +79,13 @@ export interface FieldVisitRecord {
   formulario?: Record<string, unknown>;
   operationUuid?: string;
   statusConteudo?: string;
-  status?: string;
+  status?: "PENDENTE" | "SINCRONIZADO" | "REJEITADO" | "CONFLITO";
   origemRegistro?: string;
   operacaoSync?: {
     operationUuid?: string;
     status?: string;
     recebidaEm?: string | null;
   };
-  [key: string]: unknown;
 }
 
 export interface NormalizedFieldVisitRecord extends FieldVisitRecord {
@@ -108,7 +116,9 @@ export interface VisitOccurrenceRecord {
   local?: string;
   risco?: "BAIXO" | "MEDIO" | "ALTO";
   createdAt?: string;
-  [key: string]: unknown;
+  prefeitura_id?: string;
+  visita_id?: string;
+  criado_em?: string;
 }
 
 export interface CreateVisitAttachmentInput {
@@ -121,6 +131,8 @@ export interface CreateVisitAttachmentInput {
   userId?: string;
   uploadedAt?: string;
   checksum?: string;
+  storageKey?: string;
+  storageUrl?: string;
 }
 
 export interface VisitAttachmentRecord {
@@ -133,15 +145,23 @@ export interface VisitAttachmentRecord {
   descricao?: string;
   createdAt?: string;
   status?: string;
+  storageKey?: string;
+  storageUrl?: string;
+  object_key?: string;
+  autor_id?: string;
+  checksumSha256?: string;
   storage?: {
     mode: string;
     objectKey?: string;
+    url?: string;
     contentStored: boolean;
   };
-  [key: string]: unknown;
+  prefeitura_id?: string;
+  visita_id?: string;
+  criado_em?: string;
 }
 
-export interface CreateVisitReturnInput {
+export interface CreateReturnInput {
   imovelId: string;
   cicloId: string;
   municipalityId?: string;
@@ -152,18 +172,19 @@ export interface CreateVisitReturnInput {
   visitaId?: string;
 }
 
-export interface FieldVisitReturnRecord {
+export interface ReturnRecord {
   id: string;
   municipalityId?: string;
   imovelId?: string;
   cicloId?: string;
   aceId?: string;
-  motivo: string;
+  motivo: "RECUSA" | "FECHADO" | "RETORNO" | "OUTRO";
   observacao?: string;
   dataPrevista?: string;
   visitaId?: string;
   createdAt?: string;
-  [key: string]: unknown;
+  visita_id?: string;
+  autor_id?: string;
 }
 
 export interface UpsertAssignmentInput {
@@ -172,16 +193,18 @@ export interface UpsertAssignmentInput {
   cicloId: string;
 }
 
-export interface AceAssignmentRecord {
+export interface AssignmentRecord {
   id: string;
   municipalityId?: string;
   quarteiraoId?: string;
   aceId?: string | null;
   cicloId?: string;
-  [key: string]: unknown;
+  planejamento_id?: string;
+  responsavel_id?: string | null;
+  updatedAt?: string;
 }
 
-export interface SynchronizationInput {
+export interface SynchronizeOperationInput {
   userId?: string;
   secretariaIds?: string[];
   unidadeIds?: string[];
@@ -193,9 +216,13 @@ export interface SynchronizationInput {
   cycleId?: string;
   payload?: Record<string, unknown>;
   status?: "PENDENTE" | "ENVIANDO" | "SINCRONIZADO" | "CONFLITO" | "REJEITADO";
+  operation_uuid?: string;
+  registro_id?: string;
+  estado?: string;
+  autor_id?: string;
 }
 
-export interface SynchronizationRecord {
+export interface SyncOperationRecord {
   id: string;
   municipalityId: string;
   operationUuid?: string;
@@ -205,8 +232,24 @@ export interface SynchronizationRecord {
   cicloId?: string;
   cycleId?: string;
   payload?: Record<string, unknown>;
-  status?: string;
-  [key: string]: unknown;
+  status?: "PENDENTE" | "ENVIANDO" | "SINCRONIZADO" | "CONFLITO" | "REJEITADO";
+  userId?: string;
+  secretariaIds?: string[];
+  unidadeIds?: string[];
+  operation_uuid?: string;
+  registro_id?: string;
+  visita_id?: string;
+  prefeitura_id?: string;
+  autor_id?: string;
+  estado?: string;
+  synchronizedAt?: string;
 }
 
 export type CreateVisitResult = IdempotentResult<FieldVisitRecord>;
+
+/** Compatibilidade temporária para consumidores com a nomenclatura anterior. */
+export type CreateVisitReturnInput = CreateReturnInput;
+export type FieldVisitReturnRecord = ReturnRecord;
+export type AceAssignmentRecord = AssignmentRecord;
+export type SynchronizationInput = SynchronizeOperationInput;
+export type SynchronizationRecord = SyncOperationRecord;

@@ -6,10 +6,17 @@ export type { AceOperations } from "./application/ace-operations";
 export { AceOperationUseCases } from "./application/ace-operations";
 export type { SyncOperationRepository } from "./application/sync-operation-repository";
 export { RelationalMockSyncOperationRepository } from "./adapters/mock/relational-mock-sync-operation-repository";
+export { InMemoryAttachmentStorageAdapter } from "./adapters/mock/in-memory-attachment-storage-adapter";
+export type {
+  AttachmentStoragePort,
+  StoreAttachmentInput,
+  StoredAttachment,
+} from "./application/attachment-storage-port";
 export type { AceOperationsRepository } from "./application/ace-operations-repository";
 import type { StockDeductionPort } from "./application/stock-deduction-port";
 import type { VisitWriter } from "./application/visit-writer";
 import type { SyncOperationRepository } from "./application/sync-operation-repository";
+import type { AttachmentStoragePort } from "./application/attachment-storage-port";
 
 export const campoModule = {
   codigo: "CAMPO",
@@ -26,6 +33,7 @@ export interface CampoModuleOverrides {
   aceOperationsRepository: AceOperationsRepository;
   stockDeductionPort: StockDeductionPort;
   syncOperationRepository: SyncOperationRepository;
+  attachmentStoragePort?: AttachmentStoragePort;
 }
 
 export function registerCampoModule(
