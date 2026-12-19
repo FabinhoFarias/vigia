@@ -13,7 +13,7 @@ test("visitas, anexos, pendências e sincronização persistem nas tabelas relac
   const payload = {
     imovelId: "property-1",
     cicloId: "ciclo-2026-6",
-    acesso: "REALIZADO",
+    acesso: "REALIZADO" as const,
     dataAtividade: "2026-11-23",
     deposito_A1: 2,
   };

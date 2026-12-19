@@ -4,7 +4,7 @@ import { isIsoDate } from "../../../core/domain/iso-date";
 
 export type CycleStatus = "PLANEJADO" | "ATIVO" | "ENCERRADO";
 
-export interface CycleRecord extends Record<string, unknown> {
+export interface CycleRecord {
   id: string;
   municipalityId: string;
   nome: string;
@@ -12,6 +12,8 @@ export interface CycleRecord extends Record<string, unknown> {
   fim: string;
   status: string;
   atividades: string[];
+  modalidades?: string[];
+  observacao?: string;
 }
 
 /** Converte a chave pública bimestral para a forma canônica sem alterar IDs opacos. */

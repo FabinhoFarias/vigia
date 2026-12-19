@@ -1,6 +1,6 @@
 import expressBridge from "@fastify/express";
 import Fastify from "fastify";
-import type { ApiUseCases } from "../modules/gestao";
+import type { ApiUseCases } from "../hosts/api-use-cases";
 import { createApi } from "./app";
 import type { ApiHostOptions } from "./app";
 import { resolveTrustedProxyHops } from "./trust-proxy";

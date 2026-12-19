@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { z } from "zod";
-import type { ApiUseCases } from "../../modules/gestao";
+import type { ApiUseCases } from "../../hosts/api-use-cases";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
 import { createApiRouteServices } from "../../hosts/http-services";
 import { auditIdentityEvent } from "../../core/adapters/http/request-audit";

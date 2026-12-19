@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "../../../hosts/api-use-cases";
 import {
   composeHybridApiDependencies,
   composeHybridDependencies,
@@ -291,7 +291,7 @@ test("Campo encaminha abatimento por porta e publica evento com UUID idempotente
 test("agregações de relatório e cobertura são determinísticas e contam imóveis únicos", () => {
   const visits = [
     {
-      acesso: "REALIZADO",
+      acesso: "REALIZADO" as const,
       imovelId: "imovel-1",
       dataAtividade: "2026-12-12",
       formulario: {
@@ -301,7 +301,7 @@ test("agregações de relatório e cobertura são determinísticas e contam imó
       },
     },
     {
-      acesso: "RECUSA",
+      acesso: "RECUSA" as const,
       imovelId: "imovel-1",
       dataAtividade: "2026-12-12",
       formulario: { depositos: { A1: 1 } },

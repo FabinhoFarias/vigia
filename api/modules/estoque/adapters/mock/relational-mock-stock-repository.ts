@@ -1,10 +1,20 @@
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { StockProductRecord } from "../../domain/operational-stock-product";
+import type { StockRepository } from "../../application/stock-repository";
+import type {
+  RecordStockMovementInput,
+  StockMovementRecord,
+} from "../../application/stock-contracts";
+import { RelationalOperationalWorkflowStore } from "../../../../database/mock/relational-operational-workflow-store";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
-export class RelationalMockStockRepository {
-  constructor(private readonly database: InMemoryMockDatabase) {}
+export class RelationalMockStockRepository implements StockRepository {
+  private readonly workflow: RelationalOperationalWorkflowStore;
+
+  constructor(private readonly database: InMemoryMockDatabase) {
+    this.workflow = new RelationalOperationalWorkflowStore(database);
+  }
 
   async listProducts(municipalityId: string): Promise<StockProductRecord[]> {
     return this.database.relational
@@ -19,6 +29,29 @@ export class RelationalMockStockRepository {
       municipalityId,
     );
     return row ? this.toRecord(row) : null;
+  }
+
+  async recordMovement(
+    municipalityId: string,
+    actorId: string,
+    product: StockProductRecord,
+    input: RecordStockMovementInput,
+  ): Promise<StockMovementRecord | null> {
+    const result = this.workflow.recordStockMovement(
+      product as unknown as Record<string, unknown>,
+      input as unknown as Record<string, unknown>,
+      municipalityId,
+      actorId,
+    );
+    return result as unknown as StockMovementRecord | null;
+  }
+
+  async listMovements(
+    municipalityId: string,
+  ): Promise<readonly StockMovementRecord[]> {
+    return this.workflow.stockMovements(
+      municipalityId,
+    ) as unknown as StockMovementRecord[];
   }
 
   private toRecord(row: Row): StockProductRecord {

@@ -1,6 +1,10 @@
 import type { ReportProperty } from "../domain/operational-report-snapshot";
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { aggregateVisitData } from "./aggregate-report-data";
+import type {
+  ReportReturnRecord,
+  ReportVisitForm,
+  ReportVisitRecord,
+} from "./report-records";
 
 export interface DailyReportInput {
   municipalityId: string;
@@ -10,8 +14,8 @@ export interface DailyReportInput {
   aceId?: string;
   aceName?: string;
   properties: readonly ReportProperty[];
-  visits: readonly OperationalRecord[];
-  returns: readonly OperationalRecord[];
+  visits: readonly ReportVisitRecord[];
+  returns: readonly ReportReturnRecord[];
   territories: ReadonlyArray<{ nome: string; zona?: string }>;
   generatedAt: string;
   generationId: string;
@@ -42,13 +46,13 @@ function propertyTypeAbbreviation(type: unknown): string {
   }
 }
 
-function textValues(forms: readonly Record<string, unknown>[], key: string) {
+function textValues(forms: readonly ReportVisitForm[], key: string) {
   return [
     ...new Set(forms.map((form) => String(form[key] ?? "")).filter(Boolean)),
   ].join(" + ");
 }
 
-function sumValues(forms: readonly Record<string, unknown>[], key: string) {
+function sumValues(forms: readonly ReportVisitForm[], key: string) {
   return forms.reduce((total, form) => {
     const value = Number(form[key] ?? 0);
     return total + (Number.isFinite(value) && value > 0 ? value : 0);
@@ -77,14 +81,11 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
   const propertiesById = new Map(
     input.properties.map((property) => [String(property.id), property]),
   );
-  const forms = visits.map(
-    (visit) => (visit.formulario ?? {}) as Record<string, unknown>,
-  );
+  const forms = visits.map((visit) => visit.formulario ?? {});
   const completedVisits = visits.filter(
     (visit) =>
       visit.acesso === "REALIZADO" &&
-      (visit.formulario as Record<string, unknown> | undefined)
-        ?.imovelDesocupado !== true,
+      visit.formulario?.imovelDesocupado !== true,
   );
   const refusals = visits.filter((visit) => visit.acesso === "RECUSA").length;
   const closed = visits.filter((visit) => visit.acesso === "FECHADO").length;
@@ -149,8 +150,8 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
   const depositsByType = aggregate.depositsByType;
   const rows = visits.map((visit) => {
     const property = propertiesById.get(String(visit.imovelId));
-    const form = (visit.formulario ?? {}) as Record<string, unknown>;
-    const deposits = (form.depositos ?? {
+    const form = visit.formulario ?? {};
+    const deposits = form.depositos ?? {
       A1: form.deposito_A1,
       A2: form.deposito_A2,
       B: form.deposito_B,
@@ -158,7 +159,7 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
       D1: form.deposito_D1,
       D2: form.deposito_D2,
       E: form.deposito_E,
-    }) as Record<string, unknown>;
+    };
     const activityDate = String(visit.dataAtividade ?? visit.createdAt ?? "");
     return [
       property?.block ?? "",
@@ -172,7 +173,7 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
       form.horaEntrada ?? activityDate.slice(11, 16),
       visit.acesso === "REALIZADO" ? "N" : "R",
       visit.acesso === "RECUSA" ? "R" : visit.acesso === "FECHADO" ? "F" : "",
-      ...["A1", "A2", "B", "C", "D1", "D2", "E"].map((key) =>
+      ...(["A1", "A2", "B", "C", "D1", "D2", "E"] as const).map((key) =>
         Number(deposits[key] ?? 0),
       ),
       form.imovelInspecionado === true || form.imovelInspecionado === "S"

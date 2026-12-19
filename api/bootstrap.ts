@@ -1,7 +1,7 @@
 import { buildHostWithPlugins } from "./hosts/full-platform";
 import { createHybridApiRuntime } from "./hosts/hybrid-composition";
 import type { ApiPlugin } from "./hosts/api-plugin";
-import type { ApiUseCases } from "./modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "./hosts/api-use-cases";
 
 /** Raiz de composição: monta o adapter HTTP com os plugins escolhidos. */
 export function createApiWithPlugins(

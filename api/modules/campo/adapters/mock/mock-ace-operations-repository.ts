@@ -5,7 +5,18 @@ import {
   type InMemoryMockDatabase,
 } from "../../../../database/mock/create-mock-database";
 import type { AceOperationsSeed } from "../../../../database/mock/data/ace-operations";
-import type { OperationalRecord } from "../../../../core/domain/operational-record";
+import type {
+  AceAssignmentRecord,
+  CreateVisitAttachmentInput,
+  CreateVisitInput,
+  CreateVisitOccurrenceInput,
+  CreateVisitReturnInput,
+  FieldVisitRecord,
+  FieldVisitReturnRecord,
+  VisitAttachmentRecord,
+  VisitOccurrenceRecord,
+  UpsertAssignmentInput,
+} from "../../application/contracts";
 import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
 import type { StockDeductionPort } from "../../application/stock-deduction-port";
 
@@ -22,14 +33,37 @@ const stable = (value: unknown): string => {
 };
 const digest = (value: unknown) =>
   crypto.createHash("sha256").update(stable(value)).digest("hex");
-const asRecord = (row: Row): OperationalRecord => ({
-  ...row,
-  municipalityId: row.prefeitura_id,
-  ...(row.imovel_id ? { imovelId: row.imovel_id } : {}),
-  ...(row.ciclo_id ? { cicloId: row.ciclo_id } : {}),
-  ...(row.visita_id ? { visitId: row.visita_id } : {}),
-  ...(row.autor_id ? { aceId: row.aceId ?? row.autor_id } : {}),
-  ...(row.status_conteudo ? { statusConteudo: row.status_conteudo } : {}),
+const asFieldVisitRecord = (row: Row): FieldVisitRecord => ({
+  id: row.id,
+  municipalityId: String(row.prefeitura_id),
+  ...(typeof row.imovel_id === "string" ? { imovelId: row.imovel_id } : {}),
+  ...(typeof row.ciclo_id === "string" ? { cicloId: row.ciclo_id } : {}),
+  ...(typeof row.visita_id === "string" ? { visitId: row.visita_id } : {}),
+  ...(typeof (row.aceId ?? row.autor_id) === "string"
+    ? { aceId: String(row.aceId ?? row.autor_id) }
+    : {}),
+  ...(typeof row.status_conteudo === "string"
+    ? { statusConteudo: row.status_conteudo }
+    : {}),
+  ...(typeof row.status === "string" ? { status: row.status } : {}),
+  ...(typeof row.origemRegistro === "string"
+    ? { origemRegistro: row.origemRegistro }
+    : {}),
+  ...(typeof row.acesso === "string" ? { acesso: row.acesso } : {}),
+  ...(typeof row.dataAtividade === "string"
+    ? { dataAtividade: row.dataAtividade }
+    : {}),
+  ...(typeof row.visitadoEm === "string" ? { visitadoEm: row.visitadoEm } : {}),
+  ...(typeof row.situacao === "string"
+    ? { situacao: row.situacao as FieldVisitRecord["situacao"] }
+    : {}),
+  ...(typeof row.createdAt === "string" ? { createdAt: row.createdAt } : {}),
+  ...(typeof row.operation_uuid === "string"
+    ? { operationUuid: row.operation_uuid }
+    : {}),
+  ...(typeof row.formulario === "object" && row.formulario !== null
+    ? { formulario: row.formulario as Record<string, unknown> }
+    : {}),
 });
 
 /** Adapter ACE backed only by the tenant-scoped relational mock database. */
@@ -74,12 +108,12 @@ export class InMemoryAceOperationsRepository
       })[0] ?? null
     );
   }
-  private visitPublic(row: Row): OperationalRecord {
-    return asRecord(row);
+  private visitPublic(row: Row): FieldVisitRecord {
+    return asFieldVisitRecord(row);
   }
 
   async createVisit(
-    payload: Record<string, unknown>,
+    payload: CreateVisitInput,
     userId: string,
     municipalityId: string,
     operationUuid: string,
@@ -123,8 +157,7 @@ export class InMemoryAceOperationsRepository
       };
     const activityDate = String(payload.dataAtividade ?? now().slice(0, 10));
     const access = String(payload.acesso ?? "REALIZADO");
-    const unoccupied =
-      payload.imovelDesocupado === "S" || payload.imovelDesocupado === true;
+    const unoccupied = payload.imovelDesocupado === "S";
     const situation = unoccupied
       ? "DESOCUPADO"
       : access === "REALIZADO"
@@ -221,9 +254,11 @@ export class InMemoryAceOperationsRepository
       | Record<string, unknown>
       | undefined;
     const deposits = Object.fromEntries(
-      ["A1", "A2", "B", "C", "D1", "D2", "E"].map((key) => [
+      (["A1", "A2", "B", "C", "D1", "D2", "E"] as const).map((key) => [
         key,
-        payload[`deposito_${key}`] ?? formularioDeposits?.[key] ?? 0,
+        payload[`deposito_${key}` as keyof CreateVisitInput] ??
+          formularioDeposits?.[key] ??
+          0,
       ]),
     );
     db.insert("observacao_deposito", municipalityId, {
@@ -250,7 +285,7 @@ export class InMemoryAceOperationsRepository
 
   private async recordProductApplications(input: {
     db: InMemoryMockDatabase["relational"];
-    payload: Record<string, unknown>;
+    payload: CreateVisitInput;
     municipalityId: string;
     operationUuid: string;
     visitId: string;
@@ -379,7 +414,7 @@ export class InMemoryAceOperationsRepository
   }
   async createOccurrence(
     visitId: string,
-    payload: Record<string, unknown>,
+    payload: CreateVisitOccurrenceInput,
     municipalityId: string,
   ) {
     const visit = this.requireVisit(visitId, municipalityId);
@@ -401,7 +436,25 @@ export class InMemoryAceOperationsRepository
       criado_em: now(),
       origem_registro: "VISITA",
     });
-    return asRecord(row);
+    return {
+      id: String(row.id),
+      visitId: visitId,
+      municipalityId,
+      tipo: String(row.tipo ?? payload.tipo),
+      ...(typeof row.descricao === "string"
+        ? { descricao: row.descricao }
+        : {}),
+      ...(typeof row.categoria === "string"
+        ? { categoria: row.categoria }
+        : {}),
+      ...(typeof row.local === "string" ? { local: row.local } : {}),
+      ...(row.risco === "BAIXO" || row.risco === "MEDIO" || row.risco === "ALTO"
+        ? { risco: row.risco }
+        : {}),
+      ...(typeof row.criado_em === "string"
+        ? { createdAt: row.criado_em }
+        : {}),
+    } satisfies VisitOccurrenceRecord;
   }
   async occurrences(visitId: string | undefined, municipalityId: string) {
     return this.relational()
@@ -409,11 +462,34 @@ export class InMemoryAceOperationsRepository
         ...(visitId ? { visita_id: visitId } : {}),
       })
       .filter((row) => row.origem_registro === "VISITA")
-      .map(asRecord);
+      .map(
+        (row) =>
+          ({
+            id: String(row.id),
+            visitId: String(row.visita_id ?? ""),
+            municipalityId,
+            tipo: String(row.tipo ?? ""),
+            ...(typeof row.descricao === "string"
+              ? { descricao: row.descricao }
+              : {}),
+            ...(typeof row.categoria === "string"
+              ? { categoria: row.categoria }
+              : {}),
+            ...(typeof row.local === "string" ? { local: row.local } : {}),
+            ...(row.risco === "BAIXO" ||
+            row.risco === "MEDIO" ||
+            row.risco === "ALTO"
+              ? { risco: row.risco }
+              : {}),
+            ...(typeof row.criado_em === "string"
+              ? { createdAt: row.criado_em }
+              : {}),
+          }) satisfies VisitOccurrenceRecord,
+      );
   }
   async createAttachment(
     visitId: string,
-    payload: Record<string, unknown>,
+    payload: CreateVisitAttachmentInput,
     municipalityId: string,
   ) {
     const visit = this.requireVisit(visitId, municipalityId);
@@ -438,15 +514,50 @@ export class InMemoryAceOperationsRepository
       createdAt: now(),
       status: "VALIDADO_MOCK",
     });
-    return asRecord(row);
+    return {
+      id,
+      visitId,
+      municipalityId,
+      nome: payload.nome,
+      tipoMime: payload.tipoMime,
+      tamanhoBytes: payload.tamanhoBytes,
+      ...(payload.descricao ? { descricao: payload.descricao } : {}),
+      createdAt: String(row.createdAt ?? now()),
+      status: "VALIDADO_MOCK",
+      storage: {
+        mode: "SIMULADO",
+        objectKey: `mock-private/${municipalityId}/${id}`,
+        contentStored: false,
+      },
+    } satisfies VisitAttachmentRecord;
   }
   async attachments(visitId: string, municipalityId: string) {
     return this.relational()
       .findMany<Row>("anexo", municipalityId, { visita_id: visitId })
-      .map(asRecord);
+      .map(
+        (row) =>
+          ({
+            id: String(row.id),
+            visitId: String(row.visita_id ?? visitId),
+            municipalityId,
+            nome: String(row.nome ?? ""),
+            ...(typeof row.tipoMime === "string"
+              ? { tipoMime: row.tipoMime }
+              : {}),
+            ...(typeof row.tamanhoBytes === "number"
+              ? { tamanhoBytes: row.tamanhoBytes }
+              : {}),
+            ...(typeof row.descricao === "string"
+              ? { descricao: row.descricao }
+              : {}),
+            ...(typeof row.createdAt === "string"
+              ? { createdAt: row.createdAt }
+              : {}),
+          }) satisfies VisitAttachmentRecord,
+      );
   }
   async createReturn(
-    payload: Record<string, unknown>,
+    payload: CreateVisitReturnInput,
     userId: string,
     municipalityId: string,
   ) {
@@ -478,14 +589,25 @@ export class InMemoryAceOperationsRepository
       createdAt: now(),
       status: "PENDENTE",
     });
-    return asRecord(row);
+    return {
+      id: String(row.id),
+      municipalityId,
+      imovelId: propertyId,
+      cicloId: cycleId,
+      aceId: userId,
+      motivo: payload.motivo,
+      ...(payload.observacao ? { observacao: payload.observacao } : {}),
+      ...(payload.dataPrevista ? { dataPrevista: payload.dataPrevista } : {}),
+      visitaId: String(payload.visitaId ?? visit.id),
+      createdAt: String(row.createdAt ?? ""),
+    } satisfies FieldVisitReturnRecord;
   }
   async returns(filters: {
     aceId?: string;
     propertyId?: string;
     cicloId?: string;
     municipalityId: string;
-  }) {
+  }): Promise<FieldVisitReturnRecord[]> {
     return this.relational()
       .findMany<Row>("pendencia_campo", filters.municipalityId)
       .map((row) => {
@@ -500,13 +622,24 @@ export class InMemoryAceOperationsRepository
               filters.municipalityId,
             )
           : null;
-        return asRecord({
-          ...row,
-          imovelId: row.imovel_id,
-          cicloId: row.cicloId ?? visit?.ciclo_id,
-          aceId: row.aceId ?? owner?.usuario_id,
-          municipalityId: row.prefeitura_id,
-        });
+        return {
+          id: String(row.id),
+          municipalityId: String(row.prefeitura_id),
+          imovelId: String(row.imovel_id ?? ""),
+          cicloId: String(row.cicloId ?? visit?.ciclo_id ?? ""),
+          aceId: String(row.aceId ?? owner?.usuario_id ?? ""),
+          motivo: String(row.motivo ?? "OUTRO"),
+          ...(typeof row.observacao === "string"
+            ? { observacao: row.observacao }
+            : {}),
+          ...(typeof row.dataPrevista === "string"
+            ? { dataPrevista: row.dataPrevista }
+            : {}),
+          visitaId: String(row.visita_origem_id ?? ""),
+          ...(typeof row.createdAt === "string"
+            ? { createdAt: row.createdAt }
+            : {}),
+        } satisfies FieldVisitReturnRecord;
       })
       .filter(
         (row) =>
@@ -516,7 +649,7 @@ export class InMemoryAceOperationsRepository
       );
   }
   async upsertAssignment(
-    payload: Record<string, unknown>,
+    payload: UpsertAssignmentInput,
     municipalityId: string,
   ) {
     const blockNumber = Number(
@@ -587,7 +720,10 @@ export class InMemoryAceOperationsRepository
       updatedAt: now(),
     };
   }
-  async assignments(aceId: string | undefined, municipalityId: string) {
+  async assignments(
+    aceId: string | undefined,
+    municipalityId: string,
+  ): Promise<AceAssignmentRecord[]> {
     return this.relational()
       .findMany<Row>("atribuicao", municipalityId)
       .map((row) => {
@@ -614,8 +750,9 @@ export class InMemoryAceOperationsRepository
           quarteiraoId: `quarteirao-${String(territory?.codigo_local ?? "")
             .split(":")
             .at(-1)}`,
-          aceId: user?.usuario_id,
-          cicloId: plan?.ciclo_id,
+          aceId: typeof user?.usuario_id === "string" ? user.usuario_id : null,
+          cicloId:
+            typeof plan?.ciclo_id === "string" ? plan.ciclo_id : undefined,
         };
       })
       .filter((row) => !aceId || row.aceId === aceId);

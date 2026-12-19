@@ -1,16 +1,18 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { DomainError } from "../../../core/domain/domain-error";
 import type { StockRepository } from "./stock-repository";
+import type { RecordStockMovementInput } from "./stock-contracts";
+import type { StockProductRecord } from "../domain/operational-stock-product";
+import type { InventoryOperations } from "./stock-contracts";
 
-export class StockOperationsUseCases {
+export class StockOperationsUseCases implements InventoryOperations {
   constructor(private readonly repository: StockRepository) {}
 
   async recordStockMovement(
-    product: Record<string, unknown>,
-    input: Record<string, unknown>,
+    product: StockProductRecord,
+    input: RecordStockMovementInput,
     municipalityId: string,
     actorId: string,
-  ): Promise<OperationalRecord | null> {
+  ) {
     try {
       validateStockMovement(product, input);
     } catch (error) {
@@ -25,22 +27,23 @@ export class StockOperationsUseCases {
     );
   }
 
-  async stockMovements(municipalityId: string): Promise<OperationalRecord[]> {
+  async stockMovements(municipalityId: string) {
     return [...(await this.repository.listMovements(municipalityId))];
   }
 }
 
 function validateStockMovement(
-  product: Record<string, unknown>,
-  input: Record<string, unknown>,
+  product: StockProductRecord,
+  input: RecordStockMovementInput,
 ) {
-  const kind = String(input.tipo ?? "");
-  const quantity = Number(input.quantidade);
-  const balance = Number(product.saldo ?? 0);
+  const kind = input.tipo;
+  const quantity = input.quantidade;
+  const balance = product.saldo;
   if (
-    !String(product.id ?? "").trim() ||
-    !String(product.nome ?? "").trim() ||
-    !String(product.unidade ?? "").trim()
+    !product.id.trim() ||
+    !product.municipalityId.trim() ||
+    !product.nome.trim() ||
+    !product.unidade.trim()
   )
     throw new DomainError(
       "Produto, prefeitura e unidade de estoque são obrigatórios.",

@@ -1,6 +1,11 @@
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
-import type { OperationalRecord } from "../../../../core/domain/operational-record";
 import type { SanitationRepository } from "../../application/sanitation-repository";
+import type {
+  CreateSanitationOccurrenceInput,
+  SanitationOccurrenceRecord,
+  SanitationStatus,
+  SanitationTerritoryRef,
+} from "../../application/sanitation-contracts";
 import { RelationalOperationalWorkflowStore } from "../../../../database/mock/relational-operational-workflow-store";
 
 export class RelationalMockSanitationRepository
@@ -12,26 +17,28 @@ export class RelationalMockSanitationRepository
   }
   async listOccurrences(
     municipalityId: string,
-  ): Promise<readonly OperationalRecord[]> {
-    return this.operations.sanitationRows(municipalityId);
+  ): Promise<readonly SanitationOccurrenceRecord[]> {
+    return this.operations.sanitationRows(
+      municipalityId,
+    ) as unknown as SanitationOccurrenceRecord[];
   }
   async createOccurrence(
     municipalityId: string,
     actorId: string,
-    values: Record<string, unknown>,
-    territory: Record<string, unknown>,
+    values: CreateSanitationOccurrenceInput,
+    territory: SanitationTerritoryRef,
   ) {
     return this.operations.createSanitationOccurrence(
-      values,
+      { ...values, bairro: territory.nome },
       municipalityId,
       actorId,
-      territory,
-    );
+      { ...territory },
+    ) as unknown as SanitationOccurrenceRecord;
   }
   async updateStatus(
     municipalityId: string,
     occurrenceId: string,
-    status: string,
+    status: SanitationStatus,
     actorId: string,
     observation?: string,
   ) {
@@ -41,6 +48,6 @@ export class RelationalMockSanitationRepository
       status,
       actorId,
       observation,
-    );
+    ) as unknown as SanitationOccurrenceRecord | null;
   }
 }

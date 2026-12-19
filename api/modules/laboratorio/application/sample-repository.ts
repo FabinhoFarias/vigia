@@ -1,9 +1,15 @@
 import type { LaboratorySample, SampleState } from "../domain/sample";
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { IdempotentResult } from "../../../core/application/ports/idempotency";
+import type {
+  CompleteSampleAnalysisInput,
+  CreateExternalSampleInput,
+  LaboratoryMutationRecord,
+  LaboratorySampleRecord,
+  ReceiveSampleInput,
+} from "./laboratory-contracts";
 
 export interface LaboratorySampleRepository {
-  list(municipalityId: string): Promise<readonly OperationalRecord[]>;
+  list(municipalityId: string): Promise<readonly LaboratorySampleRecord[]>;
   save(
     sample: LaboratorySample,
     operationUuid: string,
@@ -24,23 +30,23 @@ export interface LaboratorySampleRepository {
     actorId: string,
     clientId: string | undefined,
     operationUuid: string,
-    values: Record<string, unknown>,
-  ): Promise<IdempotentResult<OperationalRecord>>;
+    values: CreateExternalSampleInput,
+  ): Promise<IdempotentResult<LaboratorySampleRecord>>;
   receiveSample(
     municipalityId: string,
     sampleId: string,
     actorId: string,
-    values: Record<string, unknown>,
-  ): Promise<OperationalRecord | null>;
+    values: ReceiveSampleInput,
+  ): Promise<LaboratoryMutationRecord | null>;
   startAnalysis(
     municipalityId: string,
     sampleId: string,
     actorId: string,
-  ): Promise<OperationalRecord | null>;
+  ): Promise<LaboratoryMutationRecord | null>;
   completeAnalysis(
     municipalityId: string,
     sampleId: string,
     actorId: string,
-    values: Record<string, unknown>,
-  ): Promise<OperationalRecord | null>;
+    values: CompleteSampleAnalysisInput,
+  ): Promise<LaboratoryMutationRecord | null>;
 }

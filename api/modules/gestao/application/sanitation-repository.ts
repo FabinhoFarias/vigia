@@ -1,20 +1,25 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
+import type {
+  CreateSanitationOccurrenceInput,
+  SanitationOccurrenceRecord,
+  SanitationStatus,
+  SanitationTerritoryRef,
+} from "./sanitation-contracts";
 
 export interface SanitationRepository {
   listOccurrences(
     municipalityId: string,
-  ): Promise<readonly OperationalRecord[]>;
+  ): Promise<readonly SanitationOccurrenceRecord[]>;
   createOccurrence(
     municipalityId: string,
     actorId: string,
-    values: Record<string, unknown>,
-    territory: Record<string, unknown>,
-  ): Promise<OperationalRecord>;
+    values: CreateSanitationOccurrenceInput,
+    territory: SanitationTerritoryRef,
+  ): Promise<SanitationOccurrenceRecord>;
   updateStatus(
     municipalityId: string,
     occurrenceId: string,
-    status: string,
+    status: SanitationStatus,
     actorId: string,
     observation?: string,
-  ): Promise<OperationalRecord | null>;
+  ): Promise<SanitationOccurrenceRecord | null>;
 }

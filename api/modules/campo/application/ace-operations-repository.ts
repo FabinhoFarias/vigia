@@ -1,59 +1,70 @@
-import type { IdempotentResult } from "../../../core/application/ports/idempotency";
-import type { OperationalRecord } from "../../../core/domain/operational-record";
+import type {
+  AceAssignmentRecord,
+  CreateVisitAttachmentInput,
+  CreateVisitInput,
+  CreateVisitOccurrenceInput,
+  CreateVisitResult,
+  CreateVisitReturnInput,
+  FieldVisitRecord,
+  FieldVisitReturnRecord,
+  VisitAttachmentRecord,
+  VisitOccurrenceRecord,
+  UpsertAssignmentInput,
+} from "./contracts";
 
 /** Porta de operações do ACE; toda leitura e escrita é escopada por prefeitura. */
 export interface AceOperationsRepository {
   createVisit(
-    payload: Record<string, unknown>,
+    payload: CreateVisitInput,
     userId: string,
     municipalityId: string,
     operationUuid: string,
-  ): Promise<IdempotentResult<OperationalRecord>>;
-  visit(id: string, municipalityId: string): Promise<OperationalRecord | null>;
+  ): Promise<CreateVisitResult>;
+  visit(id: string, municipalityId: string): Promise<FieldVisitRecord | null>;
   visits(filters: {
     municipalityId: string;
     aceId?: string;
     propertyId?: string;
-  }): Promise<readonly OperationalRecord[]>;
+  }): Promise<readonly FieldVisitRecord[]>;
   latestVisit(
     propertyId: string,
     municipalityId: string,
-  ): Promise<OperationalRecord | null>;
+  ): Promise<FieldVisitRecord | null>;
   createOccurrence(
     visitId: string,
-    payload: Record<string, unknown>,
+    payload: CreateVisitOccurrenceInput,
     municipalityId: string,
-  ): Promise<OperationalRecord | null>;
+  ): Promise<VisitOccurrenceRecord | null>;
   occurrences(
     visitId: string | undefined,
     municipalityId: string,
-  ): Promise<readonly OperationalRecord[]>;
+  ): Promise<readonly VisitOccurrenceRecord[]>;
   createAttachment(
     visitId: string,
-    payload: Record<string, unknown>,
+    payload: CreateVisitAttachmentInput,
     municipalityId: string,
-  ): Promise<OperationalRecord | null>;
+  ): Promise<VisitAttachmentRecord | null>;
   attachments(
     visitId: string,
     municipalityId: string,
-  ): Promise<readonly OperationalRecord[]>;
+  ): Promise<readonly VisitAttachmentRecord[]>;
   createReturn(
-    payload: Record<string, unknown>,
+    payload: CreateVisitReturnInput,
     userId: string,
     municipalityId: string,
-  ): Promise<OperationalRecord>;
+  ): Promise<FieldVisitReturnRecord>;
   returns(filters: {
     municipalityId: string;
     aceId?: string;
     propertyId?: string;
     cicloId?: string;
-  }): Promise<readonly OperationalRecord[]>;
+  }): Promise<readonly FieldVisitReturnRecord[]>;
   upsertAssignment(
-    payload: Record<string, unknown>,
+    payload: UpsertAssignmentInput,
     municipalityId: string,
-  ): Promise<OperationalRecord>;
+  ): Promise<AceAssignmentRecord>;
   assignments(
     aceId: string | undefined,
     municipalityId: string,
-  ): Promise<readonly OperationalRecord[]>;
+  ): Promise<readonly AceAssignmentRecord[]>;
 }

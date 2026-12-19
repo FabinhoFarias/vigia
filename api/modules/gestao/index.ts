@@ -43,6 +43,23 @@ export { RelationalMockPlanningCycleWrites } from "./adapters/mock/relational-mo
 export { RelationalMockSanitationRepository } from "./adapters/mock/relational-mock-sanitation-repository";
 export type { OperationalReadModelReader } from "./application/operational-read-model";
 export { CallbackOperationalReadModel } from "./adapters/mock/callback-operational-read-model";
-export * from "./application/api-use-cases";
+export type {
+  GetManagementPropertyPort,
+  ListManagementPropertiesPort,
+  ManagementPropertyReader,
+  ManagementTerritoryRecord,
+} from "./application/management-read-ports";
+export type {
+  CreateCycleActionInput,
+  CreateCycleInput,
+  CycleActionRecord,
+  UpdateCycleInput,
+} from "./application/planning-contracts";
+export type {
+  CreateSanitationOccurrenceInput,
+  SanitationOccurrenceRecord,
+  SanitationStatus,
+  SanitationTerritoryRef,
+} from "./application/sanitation-contracts";
 export * from "./domain/cycle";
 export { createReportRouteHelpers } from "./adapters/http/report-route-helpers";

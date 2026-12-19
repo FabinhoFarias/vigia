@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { Express } from "express";
 import type { ApiRouteServices } from "../../../../http-contracts";
+import type {
+  CreateSanitationOccurrenceInput,
+  SanitationStatus,
+} from "../../application/sanitation-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -82,7 +86,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("territory:manage"),
     validateBody(sanitationBodySchema, "Ocorrência ambiental inválida."),
     async (request, response) => {
-      const input = request.body as z.infer<typeof sanitationBodySchema>;
+      const input = request.body as CreateSanitationOccurrenceInput;
       const territories = await territoryReader!.listTerritories(
         request.user!.municipalityId,
       );
@@ -96,7 +100,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           .status(404)
           .json({ error: "Território não encontrado." });
       const occurrence = await sanitationOperations.createSanitationOccurrence(
-        { ...input, bairro: territory.nome },
+        input,
         request.user!.municipalityId,
         request.user!.id,
         territory,
@@ -134,7 +138,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       const updated = await sanitationOperations.updateSanitationStatus(
         String(request.params.id),
         request.user!.municipalityId,
-        input.status,
+        input.status as SanitationStatus,
         request.user!.id,
         input.observacao,
       );

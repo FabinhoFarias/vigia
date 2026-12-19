@@ -1,6 +1,6 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { coveragePercentage } from "../domain/territorial-coverage";
 import type { ReportProperty } from "../domain/operational-report-snapshot";
+import type { ReportVisitRecord } from "./report-records";
 
 export interface AceHistoryFilters {
   cycleId?: string;
@@ -21,7 +21,7 @@ function isoWeek(value: string) {
 }
 
 export function filterAceHistory(
-  visits: readonly OperationalRecord[],
+  visits: readonly ReportVisitRecord[],
   aceId: string,
   filters: AceHistoryFilters,
 ) {
@@ -39,7 +39,7 @@ export function summarizeAceHistory(input: {
   municipalityId: string;
   aceId: string;
   coverageCycleId: string;
-  visits: readonly OperationalRecord[];
+  visits: readonly ReportVisitRecord[];
   assignedProperties: readonly ReportProperty[];
 }) {
   const visitedIds = new Set(
@@ -68,7 +68,7 @@ export function summarizeAceHistory(input: {
 export function summarizePersonalVisitHistory(input: {
   municipalityId: string;
   aceId: string;
-  visits: readonly OperationalRecord[];
+  visits: readonly ReportVisitRecord[];
   assignedProperties: readonly ReportProperty[];
 }) {
   return {

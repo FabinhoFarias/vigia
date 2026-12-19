@@ -1,11 +1,26 @@
 import type { Request, Response } from "express";
 import type * as crypto from "node:crypto";
 import type { z } from "zod";
-import type { ApiUseCases } from "./modules/gestao/application/api-use-cases";
-import type { ManagementTerritoryRecord } from "./modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "./hosts/api-use-cases";
+import type { ManagementTerritoryRecord } from "./modules/gestao/application/management-read-ports";
 import type { PropertyProjection } from "./core/domain/property-projection";
-import type { OperationalRecord } from "./core/domain/operational-record";
 import type { ReportProperty } from "./modules/gestao/domain/operational-report-snapshot";
+import type {
+  FieldVisitRecord,
+  NormalizedFieldVisitRecord,
+  SynchronizationRecord,
+} from "./modules/campo/application/contracts";
+import type {
+  ReportVisitRecord,
+  ReportReturnRecord,
+} from "./modules/gestao/application/report-records";
+import type {
+  TerritoryAssignmentRecord,
+  TerritoryBlockRecord,
+  TerritoryCoverageRecord,
+  TerritoryPrioritizationRecord,
+  TerritoryVisitRecord,
+} from "./modules/territorios/application/territory-read-models";
 import type { requirePermission } from "./core/adapters/http/security";
 import type { validateBody } from "./core/adapters/http/request-context";
 import type { ReportPeriodResolution } from "./modules/gestao/application/report-period";
@@ -62,7 +77,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   ): boolean;
   synchronizationInScope(
     request: Request,
-    record: Record<string, unknown> | null,
+    record: SynchronizationRecord | null,
   ): boolean;
   operationalSnapshot(
     municipalityId: string,
@@ -71,15 +86,15 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   ): Promise<{
     properties: ReportProperty[];
     assignedProperties: ReportProperty[];
-    visits: OperationalRecord[];
+    visits: FieldVisitRecord[];
     visitedPropertyIds: Set<string>;
     cicloId: string;
   }>;
   visitsInCycle(
-    visits: readonly OperationalRecord[],
+    visits: readonly FieldVisitRecord[],
     municipalityId: string,
     cycleId?: string,
-  ): Promise<OperationalRecord[]>;
+  ): Promise<FieldVisitRecord[]>;
   operationalReportSnapshot(
     municipalityId: string,
     cycleId: string | undefined,
@@ -87,8 +102,8 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   ): Promise<{
     properties: PropertyProjection[];
     assignedProperties: PropertyProjection[];
-    visits: OperationalRecord[];
-    returns: OperationalRecord[];
+    visits: ReportVisitRecord[];
+    returns: ReportReturnRecord[];
   }>;
   scopedPropertyIds(request: Request): Promise<Set<string>>;
   getScopedProperties(request: Request): Promise<PropertyProjection[]>;
@@ -101,13 +116,13 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
     properties: readonly PropertyProjection[];
     assignedProperties: readonly PropertyProjection[];
     visitedPropertyIds: ReadonlySet<string>;
-  }): Record<string, number | string>;
+  }): TerritoryCoverageRecord;
   territoryPrioritization(input: {
     municipalityId: string;
     territories: readonly ManagementTerritoryRecord[];
     properties: readonly ReportProperty[];
-    visits: readonly OperationalRecord[];
-  }): Array<Record<string, unknown>>;
+    visits: readonly TerritoryVisitRecord[];
+  }): TerritoryPrioritizationRecord[];
   territoryBlocks(
     request: Request,
     input: {
@@ -116,23 +131,33 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
       userId?: string;
       properties: readonly ReportProperty[];
       territories: readonly ManagementTerritoryRecord[];
-      assignments: readonly Record<string, unknown>[];
-      visits: readonly OperationalRecord[];
+      assignments: readonly TerritoryAssignmentRecord[];
+      visits: readonly TerritoryVisitRecord[];
     },
-  ): Array<Record<string, unknown>>;
+  ): TerritoryBlockRecord[];
   projectTerritoryProperty(
     property: PropertyProjection,
     input?: {
       zone?: string;
-      visitsByCycle?: Record<string, unknown>;
-      latestVisit?: unknown;
+      visitsByCycle?: Record<
+        string,
+        {
+          id: string;
+          acesso: string;
+          situacao?: string;
+          dataAtividade: string;
+          visitadoEm?: string;
+          formulario: { depositos: Record<string, number> };
+        } | null
+      >;
+      latestVisit?: FieldVisitRecord | null;
       demoCoordinates?: boolean;
       semVisita?: boolean;
     },
   ): Record<string, unknown>;
   normalizeVisit(
-    visit: Record<string, unknown> | null,
-  ): Record<string, unknown> | null;
+    visit: FieldVisitRecord | null,
+  ): NormalizedFieldVisitRecord | null;
   municipalityName(municipalityId: string): string;
   defaultCycleId(municipalityId: string): Promise<string>;
   cycleKeyForId(
@@ -155,7 +180,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   >;
   latestVisitIndexByProperty(
     municipalityId: string,
-  ): Promise<Map<string, Record<string, unknown>>>;
+  ): Promise<Map<string, FieldVisitRecord>>;
   cycleBelongsToMunicipality(
     cycleId: string,
     municipalityId: string,
@@ -167,7 +192,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   visitBelongsToRequest(
     visitId: string,
     request: Request,
-  ): Promise<OperationalRecord | null>;
+  ): Promise<FieldVisitRecord | null>;
   demoUserLogin(
     request: Request,
     response: Response,

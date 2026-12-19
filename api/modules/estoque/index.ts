@@ -23,10 +23,14 @@ export { saldoAposAplicacao } from "./domain/stock-product";
 export type { StockRepository } from "./application/stock-repository";
 export { StockOperationsUseCases } from "./application/stock-operations";
 export { RelationalMockStockRepository } from "./adapters/mock/relational-mock-stock-repository";
-export { RelationalMockStockOperationsRepository } from "./adapters/mock/relational-mock-stock-operations-repository";
 export { StockProduct as OperationalStockProduct } from "./domain/operational-stock-product";
 export type {
   StockProductRecord,
   StockMovementKind,
   StockMovementResult,
 } from "./domain/operational-stock-product";
+export type { InventoryOperations } from "./application/stock-contracts";
+export type {
+  RecordStockMovementInput,
+  StockMovementRecord,
+} from "./application/stock-contracts";

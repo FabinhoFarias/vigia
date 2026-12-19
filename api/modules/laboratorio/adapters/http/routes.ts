@@ -1,7 +1,12 @@
 import crypto from "node:crypto";
-import { z } from "zod";
 import type { Express, Request, Response } from "express";
 import type { ApiRouteServices } from "../../../../http-contracts";
+import type {
+  CompleteSampleAnalysisInput,
+  CreateExternalSampleInput,
+  LaboratorySampleRecord,
+  ReceiveSampleInput,
+} from "../../application/laboratory-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -30,7 +35,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     })
     .strict();
 
-  function sampleInScope(sample: Record<string, unknown>, request: Request) {
+  function sampleInScope(sample: LaboratorySampleRecord, request: Request) {
     if (
       String(sample.municipalityId ?? sample.prefeitura_id ?? "") !==
       request.user?.municipalityId
@@ -69,7 +74,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     );
   }
 
-  function toLaboratorySampleDto(sample: Record<string, unknown>) {
+  function toLaboratorySampleDto(sample: LaboratorySampleRecord) {
     const rawProperty =
       typeof sample.imovel === "object" && sample.imovel !== null
         ? (sample.imovel as Record<string, unknown>)
@@ -160,7 +165,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
 
   const createExternalSample = async (request: Request, response: Response) => {
     const headerUuid = request.header("Idempotency-Key");
-    const bodyUuid = request.body.operationUuid as string | undefined;
+    const bodyUuid = (request.body as CreateExternalSampleInput).operationUuid;
     if (headerUuid && bodyUuid && headerUuid !== bodyUuid) {
       return response.status(400).json({
         error: {
@@ -171,7 +176,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     }
     const operationUuid = headerUuid ?? bodyUuid ?? crypto.randomUUID();
     const result = await laboratoryOperations.createExternalSample(
-      request.body,
+      request.body as CreateExternalSampleInput,
       request.user!.municipalityId,
       request.user!.id,
       request.user!.clientId,
@@ -248,7 +253,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       );
       if (!sample)
         return response.status(404).json({ error: "Amostra não encontrada." });
-      const input = request.body as z.infer<typeof sampleReceiptBodySchema>;
+      const input = request.body as ReceiveSampleInput;
       const result = await laboratoryOperations.receiveSample(
         sample.id,
         request.user!.municipalityId,
@@ -299,7 +304,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("laboratory:write"),
     validateBody(sampleResultBodySchema, "Resultado laboratorial inválido."),
     async (request, response) => {
-      const input = request.body as z.infer<typeof sampleResultBodySchema>;
+      const input = request.body as CompleteSampleAnalysisInput;
       const sample = (
         await laboratoryOperations.samples(request.user!.municipalityId)
       ).find(
@@ -311,7 +316,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
         sample.id,
         request.user!.municipalityId,
         request.user!.id,
-        { resultado: input.resultado, observacaoResultado: input.observacao },
+        input,
       );
       if (!result)
         return response.status(409).json({

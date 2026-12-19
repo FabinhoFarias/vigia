@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { FastifyInstance } from "fastify";
-import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "../../../hosts/api-use-cases";
 import type { ModuleDriver } from "../../../hosts/hybrid-composition";
 import type { StockDeductionPort } from "../../../modules/campo/application/stock-deduction-port";
 import { InMemoryDomainEventBus } from "../../../core/adapters/mock/in-memory-domain-event-bus";

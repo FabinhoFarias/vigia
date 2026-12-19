@@ -1,13 +1,18 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { DomainError } from "../../../core/domain/domain-error";
 import { Cycle, type CycleRecord } from "../domain/cycle";
 import type { PlanningCycleRepository } from "./planning-cycle-repository";
+import type {
+  CreateCycleActionInput,
+  CreateCycleInput,
+  CycleActionRecord,
+  UpdateCycleInput,
+} from "./planning-contracts";
 
 export class PlanningCycleUseCases {
   constructor(private readonly repository: PlanningCycleRepository) {}
 
   createCycle(
-    values: Record<string, unknown>,
+    values: CreateCycleInput,
     municipalityId: string,
     actorId: string,
   ): Promise<CycleRecord> {
@@ -27,7 +32,7 @@ export class PlanningCycleUseCases {
 
   async updateCycle(
     cycleId: string,
-    values: Record<string, unknown>,
+    values: UpdateCycleInput,
     municipalityId: string,
   ): Promise<CycleRecord | null> {
     const stored = await this.repository.findCycle(municipalityId, cycleId);
@@ -72,10 +77,10 @@ export class PlanningCycleUseCases {
 
   addCycleAction(
     cycleId: string,
-    values: Record<string, unknown>,
+    values: CreateCycleActionInput,
     municipalityId: string,
     actorId: string,
-  ): Promise<OperationalRecord> {
+  ): Promise<CycleActionRecord> {
     return this.repository.addCycleAction(
       municipalityId,
       cycleId,
@@ -87,7 +92,7 @@ export class PlanningCycleUseCases {
   async cycleActions(
     cycleId: string,
     municipalityId: string,
-  ): Promise<OperationalRecord[]> {
+  ): Promise<CycleActionRecord[]> {
     return [
       ...(await this.repository.listCycleActions(municipalityId, cycleId)),
     ];
@@ -110,7 +115,10 @@ function normalizeCycleRecord(
     nome: String(record.nome ?? ""),
     inicio: String(record.inicio ?? ""),
     fim: String(record.fim ?? ""),
-    status: String(record.status ?? "PLANEJADO"),
+    status:
+      record.status === "ATIVO" || record.status === "ENCERRADO"
+        ? record.status
+        : "PLANEJADO",
     atividades: activities,
   };
 }

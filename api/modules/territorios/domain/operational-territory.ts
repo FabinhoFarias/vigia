@@ -32,7 +32,7 @@ export interface NeighborhoodRecord {
 /** Projeção tipada usada pelas fixtures e consultas do contexto geográfico. */
 export type Neighborhood = NeighborhoodRecord;
 
-export interface TerritoryRecord extends Record<string, unknown> {
+export interface TerritoryRecord {
   id: string;
   municipalityId: string;
   nome: string;

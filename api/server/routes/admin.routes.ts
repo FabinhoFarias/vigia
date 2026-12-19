@@ -1,5 +1,5 @@
 import type { Express } from "express";
-import type { ApiUseCases } from "../../modules/gestao";
+import type { ApiUseCases } from "../../hosts/api-use-cases";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
 import { createApiRouteServices } from "../../hosts/http-services";
 

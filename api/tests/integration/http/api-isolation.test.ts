@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, test } from "node:test";
-import type { ApiUseCases } from "../../../modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "../../../hosts/api-use-cases";
 
 type ApiApp = Awaited<
   ReturnType<typeof import("../../../server/fastify-app").buildApp>

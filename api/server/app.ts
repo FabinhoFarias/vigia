@@ -4,7 +4,7 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
-import type { ApiUseCases } from "../modules/gestao";
+import type { ApiUseCases } from "../hosts/api-use-cases";
 import {
   authenticate,
   requirePermission,

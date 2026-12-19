@@ -1,15 +1,15 @@
 import type { ReportProperty } from "../domain/operational-report-snapshot";
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import { aggregateVisitData } from "./aggregate-report-data";
 import { coveragePercentage } from "../domain/territorial-coverage";
+import type { ReportReturnRecord, ReportVisitRecord } from "./report-records";
 
 export interface PeriodicReportInput {
   municipalityId: string;
   cycleId: string;
   aceId?: string;
-  visits: readonly OperationalRecord[];
+  visits: readonly ReportVisitRecord[];
   assignedProperties: readonly ReportProperty[];
-  returns: readonly OperationalRecord[];
+  returns: readonly ReportReturnRecord[];
   generatedAt: string;
   generationId: string;
 }
@@ -20,7 +20,7 @@ export interface WeeklyReportInput extends PeriodicReportInput {
   endDate?: string;
 }
 
-function dateOf(record: OperationalRecord) {
+function dateOf(record: ReportVisitRecord) {
   return String(record.dataAtividade ?? record.createdAt ?? "").slice(0, 10);
 }
 
@@ -40,7 +40,7 @@ function weekBounds(week: string) {
   };
 }
 
-function currentWeekBounds(visits: readonly OperationalRecord[]) {
+function currentWeekBounds(visits: readonly ReportVisitRecord[]) {
   const latest = visits.map(dateOf).filter(Boolean).sort().at(-1);
   const monday = new Date(
     `${latest ?? new Date().toISOString().slice(0, 10)}T12:00:00Z`,
@@ -57,7 +57,7 @@ function currentWeekBounds(visits: readonly OperationalRecord[]) {
 
 function summarizeVisits(
   input: PeriodicReportInput,
-  visits: readonly OperationalRecord[],
+  visits: readonly ReportVisitRecord[],
 ) {
   const aggregate = aggregateVisitData(visits);
   const assignedIds = input.assignedProperties

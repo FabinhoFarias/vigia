@@ -36,7 +36,7 @@ test("replay concorrente de operação grava visita e baixa de estoque uma únic
   const payload = {
     imovelId: "property-1",
     cicloId: "ciclo-2026-6",
-    acesso: "REALIZADO",
+    acesso: "REALIZADO" as const,
     larvicida1Tipo: "BTI",
     larvicida1Quantidade: 1,
   };

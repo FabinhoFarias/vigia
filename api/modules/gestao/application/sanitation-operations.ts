@@ -1,15 +1,20 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { SanitationRepository } from "./sanitation-repository";
+import type {
+  CreateSanitationOccurrenceInput,
+  SanitationOccurrenceRecord,
+  SanitationStatus,
+  SanitationTerritoryRef,
+} from "./sanitation-contracts";
 
 export class SanitationOperationsUseCases {
   constructor(private readonly repository: SanitationRepository) {}
 
   createSanitationOccurrence(
-    values: Record<string, unknown>,
+    values: CreateSanitationOccurrenceInput,
     municipalityId: string,
     actorId: string,
-    territory: Record<string, unknown>,
-  ): Promise<OperationalRecord> {
+    territory: SanitationTerritoryRef,
+  ): Promise<SanitationOccurrenceRecord> {
     return this.repository.createOccurrence(
       municipalityId,
       actorId,
@@ -18,17 +23,19 @@ export class SanitationOperationsUseCases {
     );
   }
 
-  async sanitationRows(municipalityId: string): Promise<OperationalRecord[]> {
+  async sanitationRows(
+    municipalityId: string,
+  ): Promise<SanitationOccurrenceRecord[]> {
     return [...(await this.repository.listOccurrences(municipalityId))];
   }
 
   updateSanitationStatus(
     occurrenceId: string,
     municipalityId: string,
-    status: string,
+    status: SanitationStatus,
     actorId: string,
     observation?: string,
-  ): Promise<OperationalRecord | null> {
+  ): Promise<SanitationOccurrenceRecord | null> {
     return this.repository.updateStatus(
       municipalityId,
       occurrenceId,

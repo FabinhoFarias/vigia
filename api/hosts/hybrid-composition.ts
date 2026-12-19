@@ -1,4 +1,4 @@
-import type { ApiUseCases } from "../modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "./api-use-cases";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
 import { readModuleDriverModes } from "../server/module-driver-config";
 import { MockOperationalReportRepository } from "../modules/gestao/adapters/mock/mock-operational-report-repository";
@@ -9,9 +9,8 @@ import { InMemoryAceOperationsRepository } from "../modules/campo/adapters/mock/
 import { RelationalOperationalWorkflowStore } from "../database/mock/relational-operational-workflow-store";
 import { RelationalMockPlanningCycleWrites } from "../modules/gestao/adapters/mock/relational-mock-planning-cycle-writes";
 import { RelationalMockSanitationRepository } from "../modules/gestao/adapters/mock/relational-mock-sanitation-repository";
-import { RelationalMockStockOperationsRepository } from "../modules/estoque/adapters/mock/relational-mock-stock-operations-repository";
-import { RelationalMockSampleOperationsRepository } from "../modules/laboratorio/adapters/mock/relational-mock-sample-operations-repository";
 import { RelationalMockLaboratorySampleRepository } from "../modules/laboratorio/adapters/mock/relational-laboratory-sample-repository";
+import { RelationalMockStockRepository } from "../modules/estoque/adapters/mock/relational-mock-stock-repository";
 import { RelationalMockOrganizationDirectory } from "../core/adapters/mock/relational-organization-directory";
 import { RelationalMockTerritoryReader } from "../modules/territorios/adapters/mock/relational-territory-reader";
 import { PlanningCycleUseCases } from "../modules/gestao/application/planning-cycle-use-cases";
@@ -55,7 +54,7 @@ import type { ApiRouteServices, RouteUtilities } from "../http-contracts";
 import { createIdentityRouteHelpers } from "../core/adapters/http/identity-route-helpers";
 import { createTerritoryRouteHelpers } from "../modules/territorios";
 import { createFieldRouteHelpers } from "../modules/campo";
-import { createReportRouteHelpers } from "../modules/gestao";
+import { createReportRouteHelpers } from "../modules/gestao/adapters/http/report-route-helpers";
 
 /** Um driver fornece somente as portas que substitui para um módulo. */
 export interface ModuleDriver {
@@ -98,7 +97,6 @@ const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
       "sanitationOperations",
       "operationalReports",
       "resolveReportPeriod",
-      "organizationDirectory",
       "planningCycleReader",
     ],
   };
@@ -256,13 +254,12 @@ export function createInMemoryDependencies(
   );
   const territoryReader = new RelationalMockTerritoryReader(database);
   const planningCycleReader = new RelationalMockPlanningCycleWrites(database);
-  const stockProductReader = new RelationalMockStockOperationsRepository(
+  const stockRepository = new RelationalMockStockRepository(database);
+  const stockProductReader = stockRepository;
+  const sampleRepository = new RelationalMockLaboratorySampleRepository(
     database,
   );
-  const sampleOperations = new RelationalMockSampleOperationsRepository(
-    database,
-  );
-  const sampleReader = new RelationalMockLaboratorySampleRepository(database);
+  const sampleReader = sampleRepository;
   const sanitationRepository = new RelationalMockSanitationRepository(database);
   const identityProvider = new MockIdentityProvider(database);
   const domainEventBus = options.domainEventBus ?? new InMemoryDomainEventBus();
@@ -297,9 +294,9 @@ export function createInMemoryDependencies(
   new RelationalOperationalWorkflowStore(database, seed.operational);
   const planningOperations = new PlanningCycleUseCases(planningCycleReader);
   const laboratoryOperations = new LaboratoryOperationsUseCases(
-    sampleOperations,
+    sampleRepository,
   );
-  const inventoryOperations = new StockOperationsUseCases(stockProductReader);
+  const inventoryOperations = new StockOperationsUseCases(stockRepository);
   const sanitationOperations = new SanitationOperationsUseCases(
     sanitationRepository,
   );

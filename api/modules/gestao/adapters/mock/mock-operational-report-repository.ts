@@ -44,7 +44,7 @@ export class MockOperationalReportRepository
         visit.municipalityId === municipalityId &&
         propertyIds.has(String(visit.imovelId ?? "")) &&
         (!cycleId || visit.cicloId === cycleId),
-    ) as OperationalReportSnapshot["visits"];
+    ) as unknown as OperationalReportSnapshot["visits"];
     const returns = (
       await this.store.returns({
         municipalityId,
@@ -55,7 +55,7 @@ export class MockOperationalReportRepository
         item.municipalityId === municipalityId &&
         propertyIds.has(String(item.imovelId ?? "")) &&
         (!cycleId || item.cicloId === cycleId),
-    ) as OperationalReportSnapshot["returns"];
+    ) as unknown as OperationalReportSnapshot["returns"];
 
     return {
       properties: properties.filter((property) => propertyIds.has(property.id)),

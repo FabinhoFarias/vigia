@@ -1,4 +1,10 @@
 import type { CycleRecord } from "../domain/cycle";
+import type {
+  CreateCycleActionInput,
+  CreateCycleInput,
+  CycleActionRecord,
+  UpdateCycleInput,
+} from "./planning-contracts";
 
 export interface PlanningCycleRepository {
   listCycles(municipalityId: string): Promise<readonly CycleRecord[]>;
@@ -13,12 +19,12 @@ export interface PlanningCycleRepository {
   createCycle(
     municipalityId: string,
     actorId: string,
-    values: Record<string, unknown>,
+    values: CreateCycleInput,
   ): Promise<CycleRecord>;
   updateCycle(
     municipalityId: string,
     cycleId: string,
-    values: Record<string, unknown>,
+    values: UpdateCycleInput,
   ): Promise<CycleRecord | null>;
   publishCycle(
     municipalityId: string,
@@ -28,14 +34,10 @@ export interface PlanningCycleRepository {
     municipalityId: string,
     cycleId: string,
     actorId: string,
-    values: Record<string, unknown>,
-  ): Promise<
-    import("../../../core/domain/operational-record").OperationalRecord
-  >;
+    values: CreateCycleActionInput,
+  ): Promise<CycleActionRecord>;
   listCycleActions(
     municipalityId: string,
     cycleId: string,
-  ): Promise<
-    readonly import("../../../core/domain/operational-record").OperationalRecord[]
-  >;
+  ): Promise<readonly CycleActionRecord[]>;
 }

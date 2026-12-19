@@ -1,34 +1,31 @@
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { LaboratorySample, SampleState } from "../../domain/sample";
+import type { LaboratorySampleRepository } from "../../application/sample-repository";
+import type {
+  CompleteSampleAnalysisInput,
+  CreateExternalSampleInput,
+  LaboratoryMutationRecord,
+  LaboratorySampleRecord,
+  ReceiveSampleInput,
+} from "../../application/laboratory-contracts";
+import type { IdempotentResult } from "../../../../core/application/ports/idempotency";
+import { RelationalOperationalWorkflowStore } from "../../../../database/mock/relational-operational-workflow-store";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
-export class RelationalMockLaboratorySampleRepository {
-  constructor(private readonly database: InMemoryMockDatabase) {}
+export class RelationalMockLaboratorySampleRepository
+  implements LaboratorySampleRepository
+{
+  private readonly operations: RelationalOperationalWorkflowStore;
 
-  async list(municipalityId: string) {
-    const db = this.database.relational;
-    return db.findMany<Row>("amostra", municipalityId).map((row) => {
-      const visit = db.findById<Row>(
-        "visita",
-        String(row.visita_id),
-        municipalityId,
-      );
-      const result = db
-        .findMany<Row>("resultado_analise", municipalityId, {
-          amostra_id: row.id,
-        })
-        .sort((a, b) => Number(b.versao) - Number(a.versao))[0];
-      return {
-        id: row.id,
-        municipalityId,
-        imovelId: String(row.imovel_id ?? visit?.imovel_id ?? ""),
-        status: String(row.status ?? row.estado ?? "PENDENTE"),
-        resultado: result?.conclusao ?? row.resultado ?? null,
-        codigo: String(row.codigo ?? row.id),
-        ...(result ? { resultadoDetalhe: result } : {}),
-      };
-    });
+  constructor(private readonly database: InMemoryMockDatabase) {
+    this.operations = new RelationalOperationalWorkflowStore(database);
+  }
+
+  async list(
+    municipalityId: string,
+  ): Promise<readonly LaboratorySampleRecord[]> {
+    return this.operations.samples(municipalityId) as LaboratorySampleRecord[];
   }
 
   async save(
@@ -116,5 +113,65 @@ export class RelationalMockLaboratorySampleRepository {
       collectedAt: String(row.coletada_em ?? ""),
       state: String(row.estado ?? row.status ?? "COLETADA") as SampleState,
     };
+  }
+
+  async createExternalSample(
+    municipalityId: string,
+    actorId: string,
+    clientId: string | undefined,
+    operationUuid: string,
+    values: CreateExternalSampleInput,
+  ): Promise<IdempotentResult<LaboratorySampleRecord>> {
+    const result = await this.operations.createExternalSample(
+      { ...values },
+      municipalityId,
+      actorId,
+      clientId,
+      operationUuid,
+    );
+    return {
+      outcome: result.outcome,
+      record: result.sample as LaboratorySampleRecord,
+    };
+  }
+
+  async receiveSample(
+    municipalityId: string,
+    sampleId: string,
+    actorId: string,
+    values: ReceiveSampleInput,
+  ): Promise<LaboratoryMutationRecord | null> {
+    return (await this.operations.receiveSample(
+      sampleId,
+      municipalityId,
+      actorId,
+      { ...values },
+    )) as LaboratoryMutationRecord | null;
+  }
+
+  async startAnalysis(
+    municipalityId: string,
+    sampleId: string,
+    actorId: string,
+  ): Promise<LaboratoryMutationRecord | null> {
+    return (await this.operations.startSampleAnalysis(
+      sampleId,
+      municipalityId,
+      actorId,
+    )) as LaboratoryMutationRecord | null;
+  }
+
+  async completeAnalysis(
+    municipalityId: string,
+    sampleId: string,
+    actorId: string,
+    values: CompleteSampleAnalysisInput,
+  ): Promise<LaboratoryMutationRecord | null> {
+    return (await this.operations.completeSampleAnalysis(
+      sampleId,
+      municipalityId,
+      actorId,
+      { ...values },
+    )) as LaboratoryMutationRecord | null;
   }
 }

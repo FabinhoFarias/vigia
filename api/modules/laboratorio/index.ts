@@ -22,5 +22,11 @@ export type { LaboratorySample, SampleState } from "./domain/sample";
 export type { LaboratorySampleRepository } from "./application/sample-repository";
 export { LaboratoryOperationsUseCases } from "./application/laboratory-operations";
 export { RelationalMockLaboratorySampleRepository } from "./adapters/mock/relational-laboratory-sample-repository";
-export { RelationalMockSampleOperationsRepository } from "./adapters/mock/relational-mock-sample-operations-repository";
+export type {
+  CompleteSampleAnalysisInput,
+  CreateExternalSampleInput,
+  LaboratoryOperations,
+  LaboratorySampleRecord,
+  ReceiveSampleInput,
+} from "./application/laboratory-contracts";
 export * from "./domain/sample-record";

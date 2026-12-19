@@ -1,18 +1,23 @@
-import type { IdempotentResult } from "../../../core/application/ports/idempotency";
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { LaboratorySample } from "../domain/sample";
 import type { LaboratorySampleRepository } from "./sample-repository";
+import type {
+  CompleteSampleAnalysisInput,
+  CreateExternalSampleInput,
+  LaboratoryOperations,
+  LaboratorySampleRecord,
+  ReceiveSampleInput,
+} from "./laboratory-contracts";
 
-export class LaboratoryOperationsUseCases {
+export class LaboratoryOperationsUseCases implements LaboratoryOperations {
   constructor(private readonly repository: LaboratorySampleRepository) {}
 
   createExternalSample(
-    values: Record<string, unknown>,
+    values: CreateExternalSampleInput,
     municipalityId: string,
     actorId: string,
     clientId: string | undefined,
     operationUuid: string,
-  ): Promise<IdempotentResult<OperationalRecord>> {
+  ) {
     return this.repository.createExternalSample(
       municipalityId,
       actorId,
@@ -22,7 +27,7 @@ export class LaboratoryOperationsUseCases {
     );
   }
 
-  async samples(municipalityId: string): Promise<OperationalRecord[]> {
+  async samples(municipalityId: string): Promise<LaboratorySampleRecord[]> {
     return [...(await this.repository.list(municipalityId))];
   }
 
@@ -30,8 +35,8 @@ export class LaboratoryOperationsUseCases {
     sampleId: string,
     municipalityId: string,
     actorId: string,
-    values: Record<string, unknown>,
-  ): Promise<OperationalRecord | null> {
+    values: ReceiveSampleInput,
+  ) {
     return this.repository.receiveSample(
       municipalityId,
       sampleId,
@@ -44,7 +49,7 @@ export class LaboratoryOperationsUseCases {
     sampleId: string,
     municipalityId: string,
     actorId: string,
-  ): Promise<OperationalRecord | null> {
+  ) {
     return this.repository.startAnalysis(municipalityId, sampleId, actorId);
   }
 
@@ -52,8 +57,8 @@ export class LaboratoryOperationsUseCases {
     sampleId: string,
     municipalityId: string,
     actorId: string,
-    values: Record<string, unknown>,
-  ): Promise<OperationalRecord | null> {
+    values: CompleteSampleAnalysisInput,
+  ) {
     return this.repository.completeAnalysis(
       municipalityId,
       sampleId,

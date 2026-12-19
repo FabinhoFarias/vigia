@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { IdempotentResult } from "../../../../core/application/ports/idempotency";
-import type { OperationalRecord } from "../../../../core/domain/operational-record";
+import type {
+  SynchronizationInput,
+  SynchronizationRecord,
+} from "../../application/contracts";
 import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
 import type { SyncOperationRepository } from "../../application/sync-operation-repository";
 
@@ -23,7 +26,7 @@ function fingerprint(value: unknown): string {
   return crypto.createHash("sha256").update(stableJson(value)).digest("hex");
 }
 
-function toOperationalRecord(row: Row): OperationalRecord {
+function toSynchronizationRecord(row: Row): SynchronizationRecord {
   return {
     ...row,
     municipalityId: row.prefeitura_id,
@@ -38,9 +41,9 @@ export class RelationalMockSyncOperationRepository
 
   async synchronize(
     operationUuid: string,
-    payload: Record<string, unknown>,
+    payload: SynchronizationInput,
     municipalityId: string,
-  ): Promise<IdempotentResult<OperationalRecord>> {
+  ): Promise<IdempotentResult<SynchronizationRecord>> {
     return this.database.relational.executeForTenant(municipalityId, () => {
       const db = this.database.relational;
       const actorId = String(payload.userId ?? "");
@@ -65,7 +68,7 @@ export class RelationalMockSyncOperationRepository
             existing.payload_fingerprint === payloadFingerprint
               ? ("replayed" as const)
               : ("conflict" as const),
-          record: toOperationalRecord(existing),
+          record: toSynchronizationRecord(existing),
         };
 
       const targetId = String(payload.registroId ?? "");
@@ -88,25 +91,30 @@ export class RelationalMockSyncOperationRepository
         synchronizedAt: timestamp,
         ocorrido_em: timestamp,
       });
-      return { outcome: "created" as const, record: toOperationalRecord(row) };
+      return {
+        outcome: "created" as const,
+        record: toSynchronizationRecord(row),
+      };
     });
   }
 
   async findByOperationUuid(
     operationUuid: string,
     municipalityId: string,
-  ): Promise<OperationalRecord | null> {
+  ): Promise<SynchronizationRecord | null> {
     const row = this.database.relational.findMany<Row>(
       "sync_operacoes",
       municipalityId,
       { operation_uuid: operationUuid },
     )[0];
-    return row ? toOperationalRecord(row) : null;
+    return row ? toSynchronizationRecord(row) : null;
   }
 
-  async list(municipalityId: string): Promise<readonly OperationalRecord[]> {
+  async list(
+    municipalityId: string,
+  ): Promise<readonly SynchronizationRecord[]> {
     return this.database.relational
       .findMany<Row>("sync_operacoes", municipalityId)
-      .map(toOperationalRecord);
+      .map(toSynchronizationRecord);
   }
 }

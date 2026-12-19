@@ -10,3 +10,4 @@ export type {
   InMemoryDependenciesSeed,
   InMemoryDependencyOptions,
 } from "./hybrid-composition";
+export type { ApiUseCases } from "./api-use-cases";

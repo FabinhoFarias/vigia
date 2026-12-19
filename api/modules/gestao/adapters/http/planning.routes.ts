@@ -1,6 +1,10 @@
-import { z } from "zod";
 import type { Express } from "express";
 import type { ApiRouteServices } from "../../../../http-contracts";
+import type {
+  CreateCycleInput,
+  CreateCycleActionInput,
+  UpdateCycleInput,
+} from "../../application/planning-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -82,7 +86,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("planning:manage"),
     validateBody(cycleBodySchema, "Ciclo inválido."),
     async (request, response) => {
-      const input = request.body as z.infer<typeof cycleBodySchema>;
+      const input = request.body as CreateCycleInput;
       if (input.fim < input.inicio)
         return response.status(400).json({
           error: {
@@ -106,7 +110,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     async (request, response) => {
       const cycle = await planningOperations.updateCycle(
         String(request.params.id),
-        request.body as Record<string, unknown>,
+        request.body as UpdateCycleInput,
         request.user!.municipalityId,
       );
       if (!cycle)
@@ -142,7 +146,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       const municipalityId = request.user!.municipalityId;
       if (!(await cycleBelongsToMunicipality(cycleId, municipalityId)))
         return response.status(404).json({ error: "Ciclo não encontrado." });
-      const input = request.body as z.infer<typeof cycleActionBodySchema>;
+      const input = request.body as CreateCycleActionInput;
       const territoryId = input.territorioId ?? input.bairroId;
       const [territories, users] = await Promise.all([
         territoryReader!.listTerritories(municipalityId),

@@ -1,5 +1,4 @@
 import { calculateCoverage } from "./calculate-coverage";
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { PropertyProjection } from "../../../core/domain/property-projection";
 
 export interface TerritoryActor {
@@ -12,7 +11,67 @@ export interface TerritoryRecordView {
   id: string;
   municipalityId: string;
   nome: string;
-  [key: string]: unknown;
+  zona?: string;
+  suspectedCases?: number;
+  vectorFoci?: number;
+  secretariaId?: string;
+  unidadeId?: string;
+}
+export interface TerritoryVisitRecord {
+  id: string;
+  imovelId?: string;
+  aceId?: string;
+  cicloId?: string;
+  acesso?: string;
+  visitadoEm?: string;
+  dataAtividade?: string;
+  createdAt?: string;
+  situacao?: string;
+}
+export interface TerritoryAssignmentRecord {
+  id: string;
+  quarteiraoId?: string;
+  aceId?: string | null;
+  cicloId?: string | null;
+}
+export interface TerritoryCoverageRecord {
+  municipalityId: string;
+  cicloId: string;
+  atribuidos: number;
+  visitados: number;
+  pendentes: number;
+  percentual: number;
+  totalImoveisMunicipais: number;
+  visitadosMunicipais: number;
+  pendentesMunicipais: number;
+  semAtribuicao: number;
+  percentualMunicipal: number;
+}
+export interface TerritoryPrioritizationRecord {
+  id: string;
+  municipalityId: string;
+  nome: string;
+  distrito: string;
+  notificacoesRecentes: number;
+  notificacoesAnteriores: number;
+  focosInformados: number;
+  imoveisPendentes: number;
+  imoveisTotal: number;
+  origem: string;
+}
+export interface TerritoryBlockRecord {
+  id: string;
+  numero: number;
+  bairro: string;
+  aceId: string | null;
+  cicloId: string | null;
+  municipalityId: string;
+  secretariaId: string | null;
+  unidadeId: string | null;
+  imoveisTotal: number;
+  visitados: number;
+  pendentes: number;
+  cobertura: number;
 }
 export interface TerritoryReadModelPorts {
   properties: {
@@ -40,8 +99,8 @@ export class TerritoryReadModels {
     municipalityId: string;
     territories: readonly TerritoryRecordView[];
     properties: readonly TerritoryProperty[];
-    visits: readonly OperationalRecord[];
-  }) {
+    visits: readonly TerritoryVisitRecord[];
+  }): TerritoryPrioritizationRecord[] {
     return input.territories.map((territory) => {
       const properties = input.properties.filter(
         (property) => property.neighborhood === territory.nome,
@@ -148,7 +207,7 @@ export class TerritoryReadModels {
     properties: readonly TerritoryProperty[];
     assignedProperties: readonly TerritoryProperty[];
     visitedPropertyIds: ReadonlySet<string>;
-  }) {
+  }): TerritoryCoverageRecord {
     const assigned = calculateCoverage(
       input.assignedProperties.map((property) => property.id),
       input.visitedPropertyIds,
@@ -178,9 +237,9 @@ export class TerritoryReadModels {
     userId?: string;
     properties: readonly TerritoryProperty[];
     territories: readonly TerritoryRecordView[];
-    assignments: readonly Record<string, unknown>[];
-    visits: readonly OperationalRecord[];
-  }) {
+    assignments: readonly TerritoryAssignmentRecord[];
+    visits: readonly TerritoryVisitRecord[];
+  }): TerritoryBlockRecord[] {
     return [
       ...new Set(input.properties.map((property) => Number(property.block))),
     ]
@@ -239,8 +298,11 @@ export class TerritoryReadModels {
     property: TerritoryProperty,
     input: {
       zone?: string;
-      visitsByCycle?: Record<string, unknown>;
-      latestVisit?: unknown;
+      visitsByCycle?: Record<
+        string,
+        { id: string; acesso: string; dataAtividade?: string } | null
+      >;
+      latestVisit?: TerritoryVisitRecord | null;
       demoCoordinates?: boolean;
       semVisita?: boolean;
     } = {},

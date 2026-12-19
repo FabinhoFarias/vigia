@@ -1,4 +1,3 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { IdentityPrincipal } from "../../../core/domain/identity/session";
 import type { ReportProperty } from "../domain/operational-report-snapshot";
 import { generateDailyOperationalReport } from "./daily-report";
@@ -15,6 +14,7 @@ import type {
   ResolveReportPeriodInput,
   ResolveReportPeriodPort,
 } from "./report-period";
+import type { ReportReturnRecord, ReportVisitRecord } from "./report-records";
 
 export type ReportActor = IdentityPrincipal;
 export interface ReportQueryResult {
@@ -44,7 +44,8 @@ export interface ReportQueryPorts {
       municipalityId: string;
       nome: string;
       zona?: string;
-      [key: string]: unknown;
+      secretariaId?: string;
+      unidadeId?: string;
     }[]
   >;
   visits: {
@@ -52,12 +53,12 @@ export interface ReportQueryPorts {
       municipalityId: string;
       aceId?: string;
       propertyId?: string;
-    }): Promise<readonly OperationalRecord[]>;
+    }): Promise<readonly ReportVisitRecord[]>;
     returns(filters: {
       aceId?: string;
       cicloId?: string;
       municipalityId: string;
-    }): Promise<readonly OperationalRecord[]>;
+    }): Promise<readonly ReportReturnRecord[]>;
   };
   properties: {
     list: {
@@ -73,8 +74,8 @@ export interface ReportQueryPorts {
       cycleId?: string,
     ): Promise<{
       properties: ReportProperty[];
-      visits: OperationalRecord[];
-      returns: OperationalRecord[];
+      visits: ReportVisitRecord[];
+      returns: ReportReturnRecord[];
     }>;
   };
   resolveReportPeriod: ResolveReportPeriodPort;

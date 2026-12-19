@@ -1,5 +1,5 @@
-import type { OperationalRecord } from "../../../core/domain/operational-record";
 import type { AceOperationsRepository } from "./ace-operations-repository";
+import type { FieldVisitRecord, NormalizedFieldVisitRecord } from "./contracts";
 import type { PropertyProjection } from "../../../core/domain/property-projection";
 
 export interface FieldActor {
@@ -20,7 +20,7 @@ type CycleVisitSummary = {
 };
 
 type VisitIndexes = {
-  latestByProperty: Map<string, OperationalRecord>;
+  latestByProperty: Map<string, FieldVisitRecord>;
   byPropertyAndCycle: Map<string, Record<string, CycleVisitSummary | null>>;
 };
 
@@ -41,7 +41,7 @@ export function localReferenceDate(now = new Date()) {
 }
 
 export function isVisitWithinCycleWindow(
-  visit: OperationalRecord,
+  visit: FieldVisitRecord,
   cycle: FieldCycleWindow | undefined,
   referenceDate = localReferenceDate(),
 ) {
@@ -63,11 +63,11 @@ export function isVisitWithinCycleWindow(
 }
 
 export function latestVisitsByProperty(
-  visits: readonly OperationalRecord[],
-  keyForVisit: (visit: OperationalRecord) => string = (visit) =>
+  visits: readonly FieldVisitRecord[],
+  keyForVisit: (visit: FieldVisitRecord) => string = (visit) =>
     String(visit.imovelId ?? ""),
 ) {
-  const latest = new Map<string, OperationalRecord>();
+  const latest = new Map<string, FieldVisitRecord>();
   for (const visit of visits) {
     const key = keyForVisit(visit);
     if (!key) continue;
@@ -173,7 +173,7 @@ export class FieldReadModels {
   }
 
   async visitsInCycle(
-    visits: readonly OperationalRecord[],
+    visits: readonly FieldVisitRecord[],
     municipalityId: string,
     cycleId?: string,
   ) {
@@ -191,19 +191,24 @@ export class FieldReadModels {
     );
   }
 
-  normalizeVisit(visit: Record<string, unknown> | null) {
+  normalizeVisit(visit: FieldVisitRecord | null) {
     if (!visit) return null;
     const createdAt = String(visit.createdAt ?? new Date().toISOString());
+    const sync = visit.operacaoSync;
     return {
       ...visit,
       dataAtividade: String(visit.dataAtividade ?? createdAt.slice(0, 10)),
       formulario: (visit.formulario ?? {}) as Record<string, unknown>,
-      operacaoSync: visit.operacaoSync ?? {
-        operationUuid: String(visit.id),
-        status: visit.status === "SINCRONIZADO" ? "RECEBIDA" : "PENDENTE",
-        recebidaEm: visit.status === "SINCRONIZADO" ? createdAt : null,
+      operacaoSync: {
+        operationUuid: String(sync?.operationUuid ?? visit.id),
+        status:
+          sync?.status ??
+          (visit.status === "SINCRONIZADO" ? "RECEBIDA" : "PENDENTE"),
+        recebidaEm:
+          sync?.recebidaEm ??
+          (visit.status === "SINCRONIZADO" ? createdAt : null),
       },
-    };
+    } satisfies NormalizedFieldVisitRecord;
   }
 
   async latestVisitIndexByProperty(municipalityId: string) {
@@ -229,7 +234,7 @@ export class FieldReadModels {
   private async buildVisitIndexes(
     municipalityId: string,
   ): Promise<VisitIndexes> {
-    const latestByProperty = new Map<string, OperationalRecord>();
+    const latestByProperty = new Map<string, FieldVisitRecord>();
     const byPropertyAndCycle = new Map<
       string,
       Record<string, CycleVisitSummary | null>

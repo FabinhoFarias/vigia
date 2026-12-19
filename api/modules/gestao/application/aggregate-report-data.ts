@@ -1,10 +1,6 @@
-export type VisitAggregateInput = Record<string, unknown> & {
-  readonly acesso?: unknown;
-  readonly imovelId?: unknown;
-  readonly dataAtividade?: unknown;
-  readonly createdAt?: unknown;
-  readonly formulario?: unknown;
-};
+import type { ReportVisitRecord } from "./report-records";
+
+export type VisitAggregateInput = ReportVisitRecord;
 
 export interface VisitAggregate {
   readonly visits: number;
@@ -41,8 +37,8 @@ export function aggregateVisitData(
   const properties = new Set<string>();
   const depositsByType = depositTypes.map((type) =>
     visits.reduce((total, visit) => {
-      const form = (visit.formulario ?? {}) as Record<string, unknown>;
-      const deposits = (form.depositos ?? {}) as Record<string, unknown>;
+      const form = visit.formulario ?? {};
+      const deposits = form.depositos ?? {};
       const value = Number(deposits[type] ?? form[`deposito_${type}`] ?? 0);
       return total + (Number.isFinite(value) && value > 0 ? value : 0);
     }, 0),
@@ -66,18 +62,15 @@ export function aggregateVisitData(
     row.visits += 1;
     if (visit.acesso === "RECUSA") row.refusals += 1;
     if (visit.acesso === "FECHADO") row.closed += 1;
-    const form = (visit.formulario ?? {}) as Record<string, unknown>;
+    const form = visit.formulario ?? {};
     const unoccupied = form.imovelDesocupado === true;
     if (visit.acesso === "REALIZADO" && !unoccupied) row.completed += 1;
     byDate.set(date, row);
 
-    const explicitPositives = (form.depositosPositivos ?? {}) as Record<
-      string,
-      unknown
-    >;
+    const explicitPositives = form.depositosPositivos ?? {};
     const positives = Object.keys(explicitPositives).length
       ? explicitPositives
-      : ((form.depositos ?? {}) as Record<string, unknown>);
+      : (form.depositos ?? {});
     const positiveCount = Object.values(positives).reduce<number>(
       (sum, value) => sum + Math.max(0, Number(value) || 0),
       0,
@@ -94,15 +87,12 @@ export function aggregateVisitData(
     completed: visits.filter(
       (visit) =>
         visit.acesso === "REALIZADO" &&
-        (visit.formulario as Record<string, unknown> | undefined)
-          ?.imovelDesocupado !== true,
+        visit.formulario?.imovelDesocupado !== true,
     ).length,
     refusals: visits.filter((visit) => visit.acesso === "RECUSA").length,
     closed: visits.filter((visit) => visit.acesso === "FECHADO").length,
     unoccupied: visits.filter(
-      (visit) =>
-        (visit.formulario as Record<string, unknown> | undefined)
-          ?.imovelDesocupado === true,
+      (visit) => visit.formulario?.imovelDesocupado === true,
     ).length,
     distinctProperties: properties.size,
     inspectedDeposits: depositsByType.reduce(

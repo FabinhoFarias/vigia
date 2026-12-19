@@ -1,6 +1,6 @@
-import { z } from "zod";
 import type { Express } from "express";
 import type { ApiRouteServices } from "../../../../http-contracts";
+import type { RecordStockMovementInput } from "../../application/stock-contracts";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -53,7 +53,7 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("stock:manage"),
     validateBody(stockMovementBodySchema, "Movimentação de estoque inválida."),
     async (request, response) => {
-      const input = request.body as z.infer<typeof stockMovementBodySchema>;
+      const input = request.body as RecordStockMovementInput;
       const product = await stockProductReader!.getProduct(
         request.user!.municipalityId,
         input.produtoId,

@@ -1,4 +1,4 @@
-import type { ApiUseCases } from "../modules/gestao/application/api-use-cases";
+import type { ApiUseCases } from "./api-use-cases";
 import {
   composeHybridApiDependencies,
   type ApiDependencyPlugin,

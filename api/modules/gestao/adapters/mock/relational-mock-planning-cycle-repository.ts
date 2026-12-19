@@ -18,7 +18,10 @@ export class RelationalMockPlanningCycleRepository {
         atividades: Array.isArray(row.atividades)
           ? (row.atividades as string[])
           : [],
-        status: String(row.status ?? "PLANEJADO"),
+        status:
+          row.status === "ATIVO" || row.status === "ENCERRADO"
+            ? row.status
+            : "PLANEJADO",
       }));
   }
 
