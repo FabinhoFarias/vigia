@@ -1,7 +1,7 @@
 import type { ResidentPrivacyRepository } from "./ports/resident-privacy-repository";
 import {
   AccessOutsideWorkHoursError,
-  isWithinWorkSchedule,
+  isWithinConfiguredWorkSchedule,
   resolveResidentPresentation,
   type MunicipalResidentPrivacyConfiguration,
 } from "../domain/privacy/resident-privacy-policy";
@@ -31,42 +31,114 @@ export class ResidentPrivacyOperations {
     canViewResidentData: boolean;
     nowDate: Date;
   }) {
-    const configuration = await this.repository.configuration(
-      input.municipalityId,
-    );
-    if (!configuration)
-      return {
-        statusVinculoAps: "INDISPONIVEL" as const,
-        visivel: false as const,
-        motivoOcultacao: "POLITICA_MUNICIPAL" as const,
-      };
-    const isAuthorizedAce =
-      input.role === "AGENTE_CAMPO" && input.canViewResidentData;
-    if (
-      isAuthorizedAce &&
-      configuration.exibirDadosMoradorParaAce &&
-      !isWithinWorkSchedule(configuration, input.nowDate, input.actorId)
-    )
-      throw new AccessOutsideWorkHoursError();
-
-    const resident = await this.repository.resident(
-      input.propertyId,
-      input.municipalityId,
-    );
-    return resolveResidentPresentation(
-      resident,
-      configuration,
-      configuration,
-      {
+    const fetchedAt = Number.isNaN(input.nowDate.getTime())
+      ? new Date().toISOString()
+      : input.nowDate.toISOString();
+    const sourceMetadata = {
+      fonteDadosMoradores: "Atenção Básica — demonstração mock",
+      fonteAtualizadaEm: null,
+      consultadoEm: fetchedAt,
+      dadosDemonstrativos: true,
+      atualizacaoFonte: "NAO_INFORMADA" as const,
+    };
+    const auditAttempt = (outcome: "PERMITIDA" | "NEGADA", reason?: string) =>
+      this.repository.recordAccess({
         actorId: input.actorId,
         role: input.role,
         municipalityId: input.municipalityId,
         propertyId: input.propertyId,
-        canViewResidentData: input.canViewResidentData,
-      },
-      input.nowDate,
-      this.decrypt,
-      (event) => this.repository.recordAccess(event),
+        occurredAt: fetchedAt,
+        purpose: "CONSULTA_DADOS_MORADOR_ATENDIMENTO_CAMPO",
+        outcome,
+        ...(reason ? { reason } : {}),
+      });
+    const configuration = await this.repository.configuration(
+      input.municipalityId,
     );
+    const hiddenResident = {
+      statusVinculoAps: "INDISPONIVEL" as const,
+      visivel: false as const,
+      motivoOcultacao: "POLITICA_MUNICIPAL" as const,
+    };
+    if (!configuration) {
+      await auditAttempt("NEGADA", "CONFIGURACAO_INDISPONIVEL");
+      return {
+        ...sourceMetadata,
+        statusConsultaMoradores: "ACESSO_NEGADO" as const,
+        exibirDadosMoradorParaAce: false,
+        mascararCpfParaAce: true,
+        moradoresResponsaveis: [],
+        moradorResponsavel: hiddenResident,
+      };
+    }
+    const privacyPolicy = {
+      exibirDadosMoradorParaAce: configuration.exibirDadosMoradorParaAce,
+      mascararCpfParaAce: configuration.mascararCpfParaAce,
+    };
+    // A política municipal é a autorização principal: uma exceção de horário
+    // nunca habilita dados pessoais quando esta opção estiver desativada.
+    if (!configuration.exibirDadosMoradorParaAce) {
+      await auditAttempt("NEGADA", "POLITICA_MUNICIPAL");
+      return {
+        ...privacyPolicy,
+        ...sourceMetadata,
+        statusConsultaMoradores: "ACESSO_NEGADO" as const,
+        moradoresResponsaveis: [],
+        moradorResponsavel: hiddenResident,
+      };
+    }
+    const isAuthorizedAce =
+      input.role === "AGENTE_CAMPO" && input.canViewResidentData;
+    if (!isAuthorizedAce) {
+      await auditAttempt("NEGADA", "PERMISSAO_INSUFICIENTE");
+      return {
+        ...privacyPolicy,
+        ...sourceMetadata,
+        statusConsultaMoradores: "ACESSO_NEGADO" as const,
+        moradoresResponsaveis: [],
+        moradorResponsavel: hiddenResident,
+      };
+    }
+    if (!isWithinConfiguredWorkSchedule(configuration, input.nowDate)) {
+      await auditAttempt("NEGADA", "FORA_DO_EXPEDIENTE");
+      throw new AccessOutsideWorkHoursError();
+    }
+
+    const residents = await this.repository.residents(
+      input.propertyId,
+      input.municipalityId,
+    );
+    const presentations = await Promise.all(
+      residents.map((resident) =>
+        resolveResidentPresentation(
+          resident,
+          configuration,
+          configuration,
+          {
+            actorId: input.actorId,
+            role: input.role,
+            municipalityId: input.municipalityId,
+            propertyId: input.propertyId,
+            canViewResidentData: input.canViewResidentData,
+          },
+          input.nowDate,
+          this.decrypt,
+        ),
+      ),
+    );
+    await auditAttempt("PERMITIDA");
+    const visibleResidents = presentations.filter(
+      (resident) => resident.visivel,
+    );
+    return {
+      ...privacyPolicy,
+      ...sourceMetadata,
+      statusConsultaMoradores: residents.length
+        ? ("DISPONIVEL" as const)
+        : ("SEM_REGISTRO_MOCK" as const),
+      moradoresResponsaveis: visibleResidents,
+      // Campo singular preservado durante a transição dos consumidores da API.
+      moradorResponsavel: visibleResidents[0] ?? hiddenResident,
+    };
   }
 }

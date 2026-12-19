@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { FieldVisitDTO, SectorPropertyDTO } from "@/app/api/contracts";
 import { ConsolidatedReports } from "@/components/digitacao/consolidated-reports";
 import { FieldHelp } from "@/components/plataforma/field-help";
+import { PropertyVisitForm } from "@/components/visitas/property-visit-form";
 import { VisitsWorkspace } from "@/components/visitas/visits-workspace";
 
 function visit(id: string, date: string): FieldVisitDTO {
@@ -142,6 +143,66 @@ describe("interface da lista operacional do ACE", () => {
 
     assert.match(markup, /value="2025-6"/);
     assert.match(markup, /novembro–dezembro \/ 2025/);
+  });
+});
+
+describe("consulta de moradores na ficha de visita", () => {
+  test("mostra a ação quando a política municipal habilita a consulta", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(PropertyVisitForm, {
+        property: {
+          ...property("property-residents-enabled", null),
+          exibirDadosMoradorParaAce: true,
+          mascararCpfParaAce: true,
+          moradoresResponsaveis: [
+            {
+              statusVinculoAps: "CONFIRMADO",
+              visivel: true,
+              nomeCompleto: "Ana Beatriz Silva",
+              cpf: "***.123.456-**",
+            },
+            {
+              statusVinculoAps: "AMBIGUO",
+              visivel: true,
+              nomeCompleto: "João Miguel Santos",
+              cpf: "***.654.321-**",
+            },
+          ],
+        },
+        cycle: "2026-6",
+        cycleId: "ciclo-2026-6",
+      }),
+    );
+
+    assert.match(markup, /Ver moradores/);
+    assert.match(markup, /aria-haspopup="dialog"/);
+    assert.doesNotMatch(markup, /Ana Beatriz Silva|João Miguel Santos/);
+  });
+
+  test("bloqueia a consulta e não renderiza dados quando a política desabilita", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(PropertyVisitForm, {
+        property: {
+          ...property("property-residents-disabled", null),
+          exibirDadosMoradorParaAce: false,
+          mascararCpfParaAce: true,
+          moradoresResponsaveis: [
+            {
+              statusVinculoAps: "CONFIRMADO",
+              visivel: true,
+              nomeCompleto: "Nome que não pode vazar",
+              cpf: "12345678901",
+            },
+          ],
+        },
+        cycle: "2026-6",
+        cycleId: "ciclo-2026-6",
+      }),
+    );
+
+    assert.match(markup, /<button[^>]*disabled=""[^>]*>Ver moradores/);
+    assert.match(markup, /desativada na configuração municipal/);
+    assert.doesNotMatch(markup, /Nome que não pode vazar|12345678901/);
   });
 });
 

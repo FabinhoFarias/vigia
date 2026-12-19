@@ -79,6 +79,8 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
     assert.equal(localDemo.status, 200);
     const body = (await localDemo.json()) as {
       data: {
+        exibirDadosMoradorParaAce: boolean;
+        statusConsultaMoradores: string;
         moradorResponsavel: {
           visivel: boolean;
           motivoOcultacao: string;
@@ -87,6 +89,8 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
         };
       };
     };
+    assert.equal(body.data.exibirDadosMoradorParaAce, true);
+    assert.equal(body.data.statusConsultaMoradores, "ACESSO_NEGADO");
     assert.equal(body.data.moradorResponsavel.visivel, false);
     assert.equal(
       body.data.moradorResponsavel.motivoOcultacao,
@@ -96,6 +100,143 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
     assert.equal(body.data.moradorResponsavel.cpf, undefined);
   } finally {
     Reflect.set(process.env, "NODE_ENV", before);
+  }
+});
+
+test("política municipal controla consulta de múltiplos moradores pelo ACE", async () => {
+  const configurationResponse = await request(
+    "/v1/configuracao-municipal",
+    managerToken,
+  );
+  assert.equal(configurationResponse.status, 200);
+  const configurationBody = (await configurationResponse.json()) as {
+    data: { residentPrivacy: Record<string, unknown> };
+  };
+  const original = configurationBody.data.residentPrivacy;
+  const allowedPolicy = {
+    ...original,
+    exibirDadosMoradorParaAce: true,
+    mascararCpfParaAce: true,
+    horarioInicio: "00:00",
+    horarioFim: "23:59",
+    diasPermitidos: ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"],
+    vigenciaAtiva: true,
+  };
+  const queryTime = "?now=2026-12-16T12%3A00%3A00.000Z";
+
+  try {
+    const enableResponse = await request(
+      "/v1/configuracao-municipal",
+      managerToken,
+      { method: "PUT", body: JSON.stringify(allowedPolicy) },
+    );
+    assert.equal(enableResponse.status, 200);
+
+    const maskedResponse = await request(
+      `/v1/imoveis/property-377${queryTime}`,
+      aceToken,
+    );
+    assert.equal(maskedResponse.status, 200);
+    const maskedBody = (await maskedResponse.json()) as {
+      data: {
+        exibirDadosMoradorParaAce: boolean;
+        mascararCpfParaAce: boolean;
+        fonteDadosMoradores: string;
+        fonteAtualizadaEm: string | null;
+        consultadoEm: string;
+        dadosDemonstrativos: boolean;
+        atualizacaoFonte: string;
+        statusConsultaMoradores: string;
+        moradoresResponsaveis: Array<{
+          visivel: boolean;
+          nomeCompleto?: string;
+          cpf?: string;
+        }>;
+      };
+    };
+    assert.equal(maskedBody.data.exibirDadosMoradorParaAce, true);
+    assert.equal(maskedBody.data.mascararCpfParaAce, true);
+    assert.equal(
+      maskedBody.data.fonteDadosMoradores,
+      "Atenção Básica — demonstração mock",
+    );
+    assert.equal(maskedBody.data.fonteAtualizadaEm, null);
+    assert.equal(maskedBody.data.dadosDemonstrativos, true);
+    assert.equal(maskedBody.data.atualizacaoFonte, "NAO_INFORMADA");
+    assert.equal(maskedBody.data.statusConsultaMoradores, "DISPONIVEL");
+    assert.equal(typeof maskedBody.data.consultadoEm, "string");
+    assert.equal(maskedBody.data.moradoresResponsaveis.length, 2);
+    assert(
+      maskedBody.data.moradoresResponsaveis.every(
+        (resident) => resident.visivel,
+      ),
+    );
+    assert(
+      maskedBody.data.moradoresResponsaveis.every(
+        (resident) => resident.nomeCompleto,
+      ),
+    );
+    assert(
+      maskedBody.data.moradoresResponsaveis.every((resident) =>
+        resident.cpf?.startsWith("***."),
+      ),
+    );
+
+    const unmaskedPolicy = { ...allowedPolicy, mascararCpfParaAce: false };
+    const unmaskResponse = await request(
+      "/v1/configuracao-municipal",
+      managerToken,
+      { method: "PUT", body: JSON.stringify(unmaskedPolicy) },
+    );
+    assert.equal(unmaskResponse.status, 200);
+    const unmaskedResponse = await request(
+      `/v1/imoveis/property-377${queryTime}`,
+      aceToken,
+    );
+    const unmaskedBody = (await unmaskedResponse.json()) as {
+      data: { moradoresResponsaveis: Array<{ cpf?: string }> };
+    };
+    assert(
+      unmaskedBody.data.moradoresResponsaveis.every((resident) =>
+        /^\d{11}$/.test(resident.cpf ?? ""),
+      ),
+    );
+
+    const disabledPolicy = {
+      ...unmaskedPolicy,
+      exibirDadosMoradorParaAce: false,
+    };
+    const disableResponse = await request(
+      "/v1/configuracao-municipal",
+      managerToken,
+      { method: "PUT", body: JSON.stringify(disabledPolicy) },
+    );
+    assert.equal(disableResponse.status, 200);
+    const hiddenResponse = await request(
+      `/v1/imoveis/property-377${queryTime}`,
+      aceToken,
+    );
+    const hiddenText = await hiddenResponse.text();
+    assert.equal(hiddenResponse.status, 200);
+    const hiddenBody = JSON.parse(hiddenText) as {
+      data: {
+        exibirDadosMoradorParaAce: boolean;
+        moradoresResponsaveis: unknown[];
+        moradorResponsavel: { nomeCompleto?: string; cpf?: string };
+      };
+    };
+    assert.equal(hiddenBody.data.exibirDadosMoradorParaAce, false);
+    assert.deepEqual(hiddenBody.data.moradoresResponsaveis, []);
+    assert.equal(hiddenBody.data.moradorResponsavel.nomeCompleto, undefined);
+    assert.equal(hiddenBody.data.moradorResponsavel.cpf, undefined);
+    assert.doesNotMatch(hiddenText, /nomeCompleto|cpfCifrado/);
+  } finally {
+    const restoreResponse = await request(
+      "/v1/configuracao-municipal",
+      managerToken,
+      { method: "PUT", body: JSON.stringify(original) },
+    );
+    assert.equal(restoreResponse.status, 200);
   }
 });
 

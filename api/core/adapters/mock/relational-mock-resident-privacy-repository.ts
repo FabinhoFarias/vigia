@@ -41,23 +41,22 @@ export class RelationalMockResidentPrivacyRepository
     };
   }
 
-  async resident(
+  async residents(
     propertyId: string,
     municipalityId: string,
-  ): Promise<EncryptedResidentRecord | null> {
-    const row = this.database.relational.findMany<Row>(
+  ): Promise<EncryptedResidentRecord[]> {
+    const rows = this.database.relational.findMany<Row>(
       "morador_responsavel",
       municipalityId,
       { imovel_id: propertyId },
-    )[0];
-    if (!row) return null;
-    return {
+    );
+    return rows.map((row) => ({
       imovelId: String(row.imovel_id),
       statusVinculoAps:
         row.status_vinculo_aps as EncryptedResidentRecord["statusVinculoAps"],
       nomeCompletoCifrado: String(row.nome_completo_cifrado),
       cpfCifrado: String(row.cpf_cifrado),
-    };
+    }));
   }
 
   async updateConfiguration(
@@ -87,6 +86,8 @@ export class RelationalMockResidentPrivacyRepository
         perfil: event.role,
         imovel_id: event.propertyId,
         finalidade: event.purpose,
+        resultado: event.outcome,
+        motivo: event.reason,
         ocorrido_em: event.occurredAt,
         evento: "CONSULTA_DADOS_MORADOR",
       },

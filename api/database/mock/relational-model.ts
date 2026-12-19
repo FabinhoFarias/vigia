@@ -508,6 +508,5 @@ export const relationalUniqueKeys: Partial<
   service_client: [["prefeitura_id", "client_id"]],
   unidade_modulo: [["prefeitura_id", "prefeitura_modulo_id", "unidade_id"]],
   outbox_integracao: [["prefeitura_id", "operation_uuid"]],
-  morador_responsavel: [["prefeitura_id", "imovel_id"]],
   aplicacao_produto: [["prefeitura_id", "operation_uuid"]],
 };

@@ -19,15 +19,15 @@ Um item marcado como implementado aqui pode continuar futuro no documento integr
 
 <!-- requirements-progress:start -->
 
-![Progresso do protótipo mockado: 68%](https://geps.dev/progress/68)
+![Progresso do protótipo mockado: 69%](https://geps.dev/progress/69)
 
-**Progresso do protótipo mockado:** 68% (44 de 65 requisitos com status Implementado).
+**Progresso do protótipo mockado:** 69% (45 de 65 requisitos com status Implementado).
 
 | Status          | Quantidade |
 | :-------------- | ---------: |
-| ✅ Implementado |         44 |
+| ✅ Implementado |         45 |
 | 🏗 Parcial      |          6 |
-| ⏳ Futuro       |         15 |
+| ⏳ Futuro       |         14 |
 | 🔎 A verificar  |          0 |
 | **Total**       |     **65** |
 
@@ -64,9 +64,9 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 ### RF-032 — Consulta de moradores da Atenção Básica com integração inicialmente simulada
 
-**Status:** ⏳ **Futuro**
+**Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** Falta a seção de moradores fictícios na ficha, incluindo fonte, atualização, vínculo confirmado, ambíguo, indisponível e acesso negado.
+**Evidência e lacunas:** `/visitas/[idImovel]` consulta múltiplos responsáveis em modal, com nome, vínculo APS e CPF conforme a política municipal. `GET /v1/:municipalityId/imoveis/:id` prioriza `exibirDadosMoradorParaAce`, verifica perfil/território e exige dia e horário configurados para revelar os dados; a restrição de expediente vale para a consulta mesmo quando há exceção individual ou a vigência está desativada. O modal identifica a fonte como demonstração mock, informa quando a origem não fornece atualização e mostra a data da consulta; a API distingue dados disponíveis, ausência de registro mock e acesso negado. Acesso autorizado e negado é auditado em memória na tabela mock `auditoria_privacidade`. Os testes em `api/tests/integration/http/ace-visit-to-manager-panel.http.test.ts` e `api/tests/unit/application/resident-privacy-operations.test.ts` cobrem consulta múltipla, máscara, política, expediente, exceções e auditoria. O escopo implementado é demonstrativo: não há conexão com a APS, data real de atualização da origem, simulação de fonte externa indisponível ou persistência durável.
 
 ### RF-014 — Alertas de Campo
 
@@ -114,7 +114,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Status:** ⏳ **Futuro**
 
-**Evidência e lacunas:** Falta fluxo opcional, separado da visita vetorial, com autorização e aviso de dados fictícios.
+**Evidência e lacunas:** Permanece sem fluxo próprio. A consulta somente leitura do RF-032 identifica moradores e vínculo mockado, mas não coleta contexto de moradores ou sinais/sintomas em atividade autorizada separada da visita vetorial.
 
 ### RF-036 — Registro de ocorrências e riscos observados
 
@@ -454,7 +454,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 ## Prioridade para completar a exposição acadêmica
 
-1. Moradores fictícios e estados da integração APS (`RF-032`).
+1. Validar com ACEs a consulta mockada de moradores e preparar eventual integração APS (`RF-032`).
 2. Tarefas gerenciais, retornos e protocolo intersetorial (`RF-040`, `RF-038`).
 3. Telas conceituais de finalidade/compartilhamento, auditoria, continuidade e arquitetura sem migração (`RNF-006`, `RNF-019`, `RNF-021`, `RNF-009`), sempre identificadas como simulação.
 

@@ -236,6 +236,32 @@ export interface SectorPropertyDTO {
     | null
   >;
   semVisita?: boolean;
+  exibirDadosMoradorParaAce?: boolean;
+  mascararCpfParaAce?: boolean;
+  moradoresResponsaveis?: Array<{
+    statusVinculoAps: "CONFIRMADO" | "AMBIGUO" | "INDISPONIVEL";
+    visivel: boolean;
+    motivoOcultacao?: "POLITICA_MUNICIPAL";
+    nomeCompleto?: string;
+    cpf?: string;
+  }>;
+  /** Campo singular mantido para compatibilidade com clientes legados. */
+  moradorResponsavel?: {
+    statusVinculoAps: "CONFIRMADO" | "AMBIGUO" | "INDISPONIVEL";
+    visivel: boolean;
+    motivoOcultacao?: "POLITICA_MUNICIPAL" | "FORA_DO_EXPEDIENTE";
+    nomeCompleto?: string;
+    cpf?: string;
+  };
+  fonteDadosMoradores?: string;
+  fonteAtualizadaEm?: string | null;
+  consultadoEm?: string;
+  dadosDemonstrativos?: boolean;
+  atualizacaoFonte?: "NAO_INFORMADA";
+  statusConsultaMoradores?:
+    | "DISPONIVEL"
+    | "SEM_REGISTRO_MOCK"
+    | "ACESSO_NEGADO";
 }
 
 export type LaboratorySampleStatus =

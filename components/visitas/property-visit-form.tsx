@@ -31,6 +31,16 @@ function formatDateBr(isoDate: string) {
   return `${day}/${month}/${year}`;
 }
 
+function formatDateTimeBr(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Data indisponível";
+  return new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone: "America/Recife",
+  }).format(date);
+}
+
 function dateBrToIso(value: string) {
   const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!match) return null;
@@ -230,9 +240,14 @@ export function PropertyVisitForm({
       ? property.ultimaVisita
       : null;
   const existingForm = existingVisit?.formulario;
+  const residentAccessEnabled = property.exibirDadosMoradorParaAce === true;
+  const visibleResidents = (property.moradoresResponsaveis ?? []).filter(
+    (resident) => resident.visivel && resident.nomeCompleto && resident.cpf,
+  );
   const isCurrentCycle = cycle === currentCycleKey();
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [showResidents, setShowResidents] = useState(false);
   const savingRef = useRef(false);
   const [horaEntrada] = useState(
     existingForm?.horaEntrada ?? currentTimeInRecife(),
@@ -327,7 +342,116 @@ export function PropertyVisitForm({
             {property.complemento || "Sem complemento"}
           </p>
         </div>
+        <div className="flex flex-col items-start gap-1 sm:items-end">
+          <button
+            type="button"
+            disabled={!residentAccessEnabled}
+            aria-haspopup="dialog"
+            aria-expanded={showResidents}
+            onClick={() => setShowResidents(true)}
+            className="min-h-8 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700 hover:text-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+          >
+            Ver moradores
+          </button>
+          {!residentAccessEnabled && (
+            <p className="max-w-60 text-xs text-slate-500">
+              A exibição de dados de moradores está desativada na configuração
+              municipal.
+            </p>
+          )}
+        </div>
       </div>
+      {showResidents && residentAccessEnabled && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowResidents(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="resident-dialog-title"
+            className="max-h-[85vh] w-full max-w-xl overflow-y-auto border border-slate-200 bg-white shadow-xl"
+          >
+            <header className="flex items-start justify-between gap-4 border-b border-slate-200 p-4 sm:p-5">
+              <div>
+                <h2
+                  id="resident-dialog-title"
+                  className="text-lg font-bold text-slate-950"
+                >
+                  Moradores responsáveis
+                </h2>
+                <p className="mt-1 text-xs text-slate-600">
+                  Dados demonstrativos do imóvel. Use somente para confirmar a
+                  identificação durante o atendimento.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowResidents(false)}
+                className="min-h-9 border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Fechar
+              </button>
+            </header>
+            <div className="grid gap-3 p-4 sm:p-5">
+              {visibleResidents.length ? (
+                visibleResidents.map((resident, index) => (
+                  <article
+                    key={`${property.id}-resident-${index}`}
+                    className="border border-slate-200 bg-slate-50 p-3"
+                  >
+                    <h3 className="font-semibold text-slate-900">
+                      {resident.nomeCompleto}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-700">
+                      CPF: {resident.cpf}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-600">
+                      Vínculo APS: {resident.statusVinculoAps}
+                    </p>
+                  </article>
+                ))
+              ) : (
+                <p className="text-sm text-slate-600">
+                  {property.statusConsultaMoradores === "ACESSO_NEGADO"
+                    ? "A consulta dos dados de moradores não está autorizada para esta sessão."
+                    : property.statusConsultaMoradores === "SEM_REGISTRO_MOCK"
+                      ? "Não há registros demonstrativos de moradores para este imóvel."
+                      : "Nenhum responsável está disponível para consulta neste imóvel."}
+                </p>
+              )}
+              <dl className="grid gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600 sm:grid-cols-2">
+                <div>
+                  <dt className="font-semibold">Fonte</dt>
+                  <dd>{property.fonteDadosMoradores ?? "Origem mock"}</dd>
+                </div>
+                <div>
+                  <dt className="font-semibold">Atualização da fonte</dt>
+                  <dd>
+                    {property.fonteAtualizadaEm
+                      ? formatDateTimeBr(property.fonteAtualizadaEm)
+                      : "Não informada pela origem demonstrativa"}
+                  </dd>
+                </div>
+                {property.consultadoEm && (
+                  <div>
+                    <dt className="font-semibold">Consultado em</dt>
+                    <dd>{formatDateTimeBr(property.consultadoEm)}</dd>
+                  </div>
+                )}
+              </dl>
+              {property.mascararCpfParaAce && (
+                <p className="text-xs text-slate-500">
+                  Os CPFs são exibidos parcialmente conforme a política
+                  municipal.
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
       <form id="property-visit-form" ref={formRef} onSubmit={save}>
         <fieldset
           disabled={!isCurrentCycle}

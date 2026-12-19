@@ -42,6 +42,8 @@ export interface ResidentAccessAuditEvent {
   propertyId: string;
   occurredAt: string;
   purpose: string;
+  outcome: "PERMITIDA" | "NEGADA";
+  reason?: string;
 }
 
 export class AccessOutsideWorkHoursError extends Error {
@@ -77,6 +79,14 @@ export function isWithinWorkSchedule(
 ): boolean {
   if (!policy.vigenciaAtiva || policy.excecoesAceIds.includes(aceUserId))
     return true;
+  return isWithinConfiguredWorkSchedule(policy, nowDate);
+}
+
+/** Verifica os dias e horários sem aplicar bypass de vigência ou exceções. */
+export function isWithinConfiguredWorkSchedule(
+  policy: AceWorkSchedulePolicy,
+  nowDate: Date,
+): boolean {
   if (!Number.isFinite(nowDate.getTime())) return false;
   const start = minuteOfDay(policy.horarioInicio);
   const end = minuteOfDay(policy.horarioFim);
@@ -124,7 +134,6 @@ export async function resolveResidentPresentation(
   },
   nowDate: Date,
   decryptSensitiveField: (ciphertext: string, tenantId: string) => string,
-  emitAudit: (event: ResidentAccessAuditEvent) => Promise<void> | void,
 ) {
   const statusVinculoAps =
     encryptedResident?.statusVinculoAps ?? "INDISPONIVEL";
@@ -141,7 +150,7 @@ export async function resolveResidentPresentation(
       motivoOcultacao: "POLITICA_MUNICIPAL" as const,
     };
   }
-  if (!isWithinWorkSchedule(workSchedulePolicy, nowDate, actorContext.actorId))
+  if (!isWithinConfiguredWorkSchedule(workSchedulePolicy, nowDate))
     throw new AccessOutsideWorkHoursError();
 
   const nomeCompleto = decryptSensitiveField(
@@ -152,14 +161,6 @@ export async function resolveResidentPresentation(
     encryptedResident.cpfCifrado,
     actorContext.municipalityId,
   );
-  await emitAudit({
-    actorId: actorContext.actorId,
-    role: actorContext.role,
-    municipalityId: actorContext.municipalityId,
-    propertyId: actorContext.propertyId,
-    occurredAt: nowDate.toISOString(),
-    purpose: "CONSULTA_DADOS_MORADOR_ATENDIMENTO_CAMPO",
-  });
   return {
     statusVinculoAps,
     visivel: true as const,

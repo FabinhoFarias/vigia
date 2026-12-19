@@ -116,10 +116,15 @@ export function registerPropertiesRoutes(
         visitsByCycle: visitsByCycle.get(property.id) ?? {},
         latestVisit: normalizeVisit(latestVisits.get(property.id) ?? null),
       });
-      let moradorResponsavel: Record<string, unknown> = {
-        statusVinculoAps: "INDISPONIVEL",
-        visivel: false,
-        motivoOcultacao: "POLITICA_MUNICIPAL",
+      let residentPresentation: Record<string, unknown> = {
+        exibirDadosMoradorParaAce: false,
+        mascararCpfParaAce: true,
+        moradoresResponsaveis: [],
+        moradorResponsavel: {
+          statusVinculoAps: "INDISPONIVEL",
+          visivel: false,
+          motivoOcultacao: "POLITICA_MUNICIPAL",
+        },
       };
       if (residentPrivacyOperations) {
         const injectedTime =
@@ -128,7 +133,7 @@ export function registerPropertiesRoutes(
             ? new Date(request.query.now)
             : new Date();
         try {
-          moradorResponsavel =
+          residentPresentation =
             await residentPrivacyOperations.presentForProperty({
               propertyId: property.id,
               municipalityId: request.user!.municipalityId,
@@ -148,10 +153,23 @@ export function registerPropertiesRoutes(
             // Local demonstrations may happen outside the configured shift.
             // Keep resident data hidden while allowing the ACE to open the visit form.
             if (process.env.NODE_ENV === "development") {
-              moradorResponsavel = {
-                statusVinculoAps: "INDISPONIVEL",
-                visivel: false,
-                motivoOcultacao: "FORA_DO_EXPEDIENTE",
+              residentPresentation = {
+                exibirDadosMoradorParaAce: true,
+                mascararCpfParaAce: true,
+                moradoresResponsaveis: [],
+                fonteDadosMoradores: "Atenção Básica — demonstração mock",
+                fonteAtualizadaEm: null,
+                consultadoEm: Number.isNaN(injectedTime.getTime())
+                  ? new Date().toISOString()
+                  : injectedTime.toISOString(),
+                dadosDemonstrativos: true,
+                atualizacaoFonte: "NAO_INFORMADA",
+                statusConsultaMoradores: "ACESSO_NEGADO",
+                moradorResponsavel: {
+                  statusVinculoAps: "INDISPONIVEL",
+                  visivel: false,
+                  motivoOcultacao: "FORA_DO_EXPEDIENTE",
+                },
               };
             } else {
               return response.status(403).json({
@@ -167,7 +185,9 @@ export function registerPropertiesRoutes(
           }
         }
       }
-      return response.json({ data: { ...propertyDto, moradorResponsavel } });
+      return response.json({
+        data: { ...propertyDto, ...residentPresentation },
+      });
     },
   );
 

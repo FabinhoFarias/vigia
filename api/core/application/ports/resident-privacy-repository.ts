@@ -8,10 +8,10 @@ export interface ResidentPrivacyRepository {
   configuration(
     municipalityId: string,
   ): Promise<MunicipalResidentPrivacyConfiguration | null>;
-  resident(
+  residents(
     propertyId: string,
     municipalityId: string,
-  ): Promise<EncryptedResidentRecord | null>;
+  ): Promise<EncryptedResidentRecord[]>;
   updateConfiguration(
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,

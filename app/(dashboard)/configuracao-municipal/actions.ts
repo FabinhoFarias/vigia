@@ -46,6 +46,8 @@ export async function updateMunicipalWorkSchedule(
 
     revalidateTag(`vigia:${identity.municipalityId}`, "max");
     revalidatePath("/configuracao-municipal");
+    revalidatePath("/visitas");
+    revalidatePath("/visitas/[idImovel]", "page");
     return { ok: true, configuration: saved };
   } catch (error) {
     return {
