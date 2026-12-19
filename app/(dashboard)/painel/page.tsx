@@ -181,6 +181,28 @@ export default async function OverviewPage({
       pending: Number(coverage.pendentes ?? 0),
     },
     statusCounts,
+    managerObservations: visits.flatMap((visit) => {
+      const formulario = visit.formulario as
+        | Record<string, unknown>
+        | undefined;
+      const observation = String(formulario?.observacoes ?? "").trim();
+      if (!observation) return [];
+      return [
+        {
+          id: String(
+            visit.id ?? `${visit.imovelId ?? "imovel"}-${visit.aceId ?? "ace"}`,
+          ),
+          ace: String(
+            aces.find((ace) => ace.id === String(visit.aceId ?? ""))?.nome ??
+              visit.aceId ??
+              "ACE não identificado",
+          ),
+          propertyId: String(visit.imovelId ?? ""),
+          date: String(visit.visitadoEm ?? visit.dataAtividade ?? ""),
+          observation,
+        },
+      ];
+    }),
     cycleId: cicloId,
     cycles: cycles.map((cycle) => ({
       id: String(cycle.id ?? ""),

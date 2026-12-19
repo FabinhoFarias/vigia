@@ -612,9 +612,14 @@ export function PropertyVisitForm({
               />
             </div>
           </Section>
-          <Section title="Observações">
+          <Section title="Observações para o gestor">
             <label className="text-xs font-semibold text-slate-700">
-              <FieldHelp label="Anotações da visita" />
+              <FieldHelp label="Observações para o gestor" />
+              <span className="mt-1 block text-xs font-normal leading-5 text-slate-600">
+                Use para situações que precisam de intervenção ou conferência do
+                gestor, como imóvel fechado recorrente, recusa, conflito
+                territorial, ponto estratégico ou pendência administrativa.
+              </span>
               <textarea
                 name="observacoes"
                 rows={4}

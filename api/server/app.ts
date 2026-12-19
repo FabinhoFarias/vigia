@@ -24,6 +24,7 @@ import {
 } from "../core/domain/module-entitlement";
 import {
   requestContext,
+  tenantRequestScope,
   validateBody,
 } from "../core/adapters/http/request-context";
 import type { RouteUtilities } from "../http-contracts";
@@ -46,6 +47,7 @@ import { registerEstoqueModule } from "../modules/estoque";
 import { registerGestaoModule } from "../modules/gestao";
 import { resolveTrustedProxyHops } from "./trust-proxy";
 import { createCorsPolicy } from "../core/adapters/http/cors-policy";
+import { tenantRouteScope } from "./tenant-route-scope";
 
 export interface ApiHostOptions {
   enabledModules?: readonly PlatformModuleCode[];
@@ -141,26 +143,12 @@ export function createApi(
   registerPublicIdentityModule(app, dependencies, utilities);
   app.use("/v1", authenticate(identity.verifyAccessToken.bind(identity)));
   app.use("/v1", tenantRequestContext);
+  app.use("/v1", tenantRequestScope);
   registerDemoRoleSwitchModule(app, dependencies, utilities);
-  app.use("/v1/:municipalityId", (request, response, next) => {
-    if (
-      request.params.municipalityId !== request.user?.municipalityId ||
-      !request.tenantContext?.plataformaId ||
-      !dependencies.moduleEntitlementGuard
-    )
-      return response.status(404).json({ error: "Rota não encontrada" });
-    void dependencies.moduleEntitlementGuard
-      .platformMatches(
-        request.params.municipalityId,
-        request.tenantContext.plataformaId,
-      )
-      .then((matches) => {
-        if (!matches)
-          return response.status(404).json({ error: "Rota não encontrada" });
-        next();
-      })
-      .catch(next);
-  });
+  app.use(
+    "/v1/:municipalityId",
+    tenantRouteScope(dependencies.moduleEntitlementGuard),
+  );
   registerCacheRoutes(app, dependencies, requirePermission);
   const licensed = (moduleCode: PlatformModuleCode) =>
     requireLicensedModule(

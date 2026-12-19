@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, before, describe, test } from "node:test";
+import jwt from "jsonwebtoken";
 import type { FastifyInstance } from "fastify";
 
 Reflect.set(process.env, "NODE_ENV", "test");
@@ -517,6 +518,41 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
     });
     assert.equal(response.status, 401);
   });
+  test("rejeita JWT assinado sem municipalityId ou platformId", async () => {
+    const baseClaims = {
+      sub: "principal-incompleto",
+      email: "principal@vigia.local",
+      role: "GESTOR",
+      clientType: "WEB",
+      scopes: ["territory:read"],
+      secretariaIds: [],
+      unidadeIds: [],
+      jti: "principal-incompleto-jti",
+    };
+    const secret = process.env.API_JWT_SECRET!;
+    const incompleteTokens = [
+      jwt.sign({ ...baseClaims, platformId: "plataforma-vigia" }, secret, {
+        algorithm: "HS256",
+        issuer: "vigia-plus-api",
+        audience: "vigia-plus-frontends",
+        expiresIn: 600,
+      }),
+      jwt.sign({ ...baseClaims, municipalityId: "lagoa-de-itaenga" }, secret, {
+        algorithm: "HS256",
+        issuer: "vigia-plus-api",
+        audience: "vigia-plus-frontends",
+        expiresIn: 600,
+      }),
+    ];
+
+    for (const token of incompleteTokens) {
+      const response = await requestWithUnscopedPath(
+        "/v1/lagoa-de-itaenga/territorios",
+        token,
+      );
+      assert.equal(response.status, 401);
+    }
+  });
   test("provedor demo mantém login por perfil, senha local e claims esperadas", async () => {
     const { createDemoLogin: createDemoLoginAdapter } = await import(
       "@/api/core/adapters/mock/mock-demo-auth"
@@ -625,11 +661,18 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
   test("aplica a matriz de permissões em rotas representativas de cada domínio", async () => {
     const cases: Array<[string, string[]]> = [
       ["/v1/usuarios", ["ADMIN", "GESTOR"]],
+      [
+        "/v1/usuarios/aces",
+        ["ADMIN", "GESTOR", "AGENTE_CAMPO", "DIGITADOR", "EPIDEMIOLOGISTA"],
+      ],
       ["/v1/imoveis", ["ADMIN", "GESTOR", "AGENTE_CAMPO", "DIGITADOR"]],
       ["/v1/visitas", ["ADMIN", "GESTOR", "AGENTE_CAMPO", "DIGITADOR"]],
       ["/v1/amostras", ["ADMIN", "GESTOR", "LABORATORISTA"]],
       ["/v1/estoque", ["ADMIN", "GESTOR"]],
-      ["/v1/planejamento/ciclos", ["ADMIN", "GESTOR", "AGENTE_CAMPO"]],
+      [
+        "/v1/planejamento/ciclos",
+        ["ADMIN", "GESTOR", "AGENTE_CAMPO", "DIGITADOR"],
+      ],
       ["/v1/mapas", ["ADMIN", "GESTOR", "AGENTE_CAMPO", "EPIDEMIOLOGISTA"]],
       ["/v1/diagnostico", ["ADMIN", "GESTOR", "EPIDEMIOLOGISTA"]],
       [

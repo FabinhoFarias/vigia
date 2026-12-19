@@ -31,13 +31,24 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
 
   app.get(
     "/v1/:municipalityId/usuarios/aces",
-    requirePermission("users:read"),
+    (request, response, next) => {
+      const scopes = request.user?.scopes ?? [];
+      if (
+        scopes.includes("users:read") ||
+        scopes.includes("visits:read") ||
+        scopes.includes("reports:read")
+      )
+        return next();
+      return response.status(403).json({ error: "Permissão insuficiente" });
+    },
     async (request, response) => {
       const users = await organizationDirectory!.listUsers(
         request.user!.municipalityId,
       );
       return response.json({
-        data: users.filter((user) => userInScope(request, user)),
+        data: users.filter(
+          (user) => user.funcao === "CAMPO" && userInScope(request, user),
+        ),
       });
     },
   );

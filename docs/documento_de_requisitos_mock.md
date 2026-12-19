@@ -15,20 +15,20 @@ Este documento replica os mesmos IDs do [sistema integrado](documento_de_requisi
 - ⏳ **Futuro:** ainda não há representação suficiente na interface.
 - 🔎 **A verificar:** depende de teste humano ou medição, mesmo no protótipo.
 
-Um item marcado como implementado aqui pode continuar futuro no documento integrado. O status mede a demonstração da interface; não certifica persistência, integração completa da tela com a API, autenticação real, segurança de produção, sincronização durável, integração pública ou homologação municipal. A API mockada existe e alimenta as leituras descritas em `../api/docs/integracao-front-pendencias.md`, mas vários comandos de tela ainda alteram apenas estado local.
+Um item marcado como implementado aqui pode continuar futuro no documento integrado. O status mede a demonstração da interface; não certifica persistência, integração completa da tela com a API, autenticação real, segurança de produção, sincronização durável, integração pública ou homologação municipal. Exceção: o RNF-002 é avaliado pelo isolamento técnico da API e seus testes, sem exigir página ou demonstração visual. A API mockada existe e alimenta as leituras descritas em `../api/docs/integracao-front-pendencias.md`, mas vários comandos de tela ainda alteram apenas estado local.
 
 <!-- requirements-progress:start -->
 
-![Progresso do protótipo mockado: 62%](https://geps.dev/progress/62)
+![Progresso do protótipo mockado: 68%](https://geps.dev/progress/68)
 
-**Progresso do protótipo mockado:** 62% (40 de 65 requisitos com status Implementado).
+**Progresso do protótipo mockado:** 68% (44 de 65 requisitos com status Implementado).
 
 | Status          | Quantidade |
 | :-------------- | ---------: |
-| ✅ Implementado |         40 |
-| 🏗 Parcial      |          7 |
-| ⏳ Futuro       |         16 |
-| 🔎 A verificar  |          2 |
+| ✅ Implementado |         44 |
+| 🏗 Parcial      |          6 |
+| ⏳ Futuro       |         15 |
+| 🔎 A verificar  |          0 |
 | **Total**       |     **65** |
 
 <!-- requirements-progress:end -->
@@ -37,16 +37,16 @@ Um item marcado como implementado aqui pode continuar futuro no documento integr
 
 **Verificada em:** 08/12/2026, por leitura estática das páginas, Server Actions, serviços, rotas Express, stores e cenários mockados. A classificação abaixo separa o que já pode ser demonstrado do que ainda não está conectado ou depende de infraestrutura.
 
-| Parte avaliada | Situação | Evidência e limite |
-| --- | --- | --- |
-| API mockada e contratos HTTP | ✅ Pronta para demonstração | API Express em `api/server/app.ts`, contratos OpenAPI e schemas de entrada; recursos usam dados mockados e stores em memória. |
-| Leituras das telas | ✅ Conectadas à API mockada | As páginas carregam seus dados em `app/` e os passam aos componentes. A varredura não encontrou componentes lendo `lib/` ou fixtures diretamente. |
-| Registro principal da visita | ✅ Conectado à API mockada | A ficha envia `POST /visitas` por Server Action. O registro é volátil e não usa banco. |
-| Relatórios filtrados | ✅ Consultados pela API mockada | Filtros diário/semanal/ciclo usam GETs da API por Server Action/BFF; a impressão deriva da resposta recebida. Nenhum documento é persistido. |
-| Escritas das demais telas | 🏗 Parcial | Há handlers mockados para atribuição, ocorrência, anexo, retorno, sincronização, laboratório, estoque, planejamento, saneamento e ficha manual; as interfaces ainda não chamam essas escritas e mantêm estado local. Ver [matriz por rota](../api/docs/integracao-front-pendencias.md). |
-| Persistência, identidade e operação real | ⏳ Ainda não prontas | Não há Prisma/PostgreSQL operacional nem provedor real de identidade, armazenamento durável de anexos, auditoria persistente ou sincronização entre instâncias. |
+| Parte avaliada                           | Situação                        | Evidência e limite                                                                                                                                                                                                                                                                      |
+| ---------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API mockada e contratos HTTP             | ✅ Pronta para demonstração     | API Express em `api/server/app.ts`, contratos OpenAPI e schemas de entrada; recursos usam dados mockados e stores em memória.                                                                                                                                                           |
+| Leituras das telas                       | ✅ Conectadas à API mockada     | As páginas carregam seus dados em `app/` e os passam aos componentes. A varredura não encontrou componentes lendo `lib/` ou fixtures diretamente.                                                                                                                                       |
+| Registro principal da visita             | ✅ Conectado à API mockada      | A ficha envia `POST /visitas` por Server Action. O registro é volátil e não usa banco.                                                                                                                                                                                                  |
+| Relatórios filtrados                     | ✅ Consultados pela API mockada | Filtros diário/semanal/ciclo usam GETs da API por Server Action/BFF; a impressão deriva da resposta recebida. Nenhum documento é persistido.                                                                                                                                            |
+| Escritas das demais telas                | 🏗 Parcial                      | Há handlers mockados para atribuição, ocorrência, anexo, retorno, sincronização, laboratório, estoque, planejamento, saneamento e ficha manual; as interfaces ainda não chamam essas escritas e mantêm estado local. Ver [matriz por rota](../api/docs/integracao-front-pendencias.md). |
+| Persistência, identidade e operação real | ⏳ Ainda não prontas            | Não há Prisma/PostgreSQL operacional nem provedor real de identidade, armazenamento durável de anexos, auditoria persistente ou sincronização entre instâncias.                                                                                                                         |
 
-Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo demonstrável de interface/mock, não integração total com API. Os requisitos do sistema integrado continuam **0 de 65 completos (0%)** porque a definição desse documento exige comportamento operacional com persistência e integrações reais. Isso não significa que a API mockada esteja ausente; significa que ela ainda não substitui a infraestrutura de produção.
+Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo demonstrável de interface/mock, não integração total com API. Os requisitos do sistema integrado continuam **0 de 65 completos (0%)** porque a definição desse documento exige comportamento operacional com persistência e integrações reais. Isso não significa que a API mockada esteja ausente; significa que ela ainda não substitui a infraestrutura de produção.
 
 ## 1. ACE — território e operação de campo
 
@@ -136,9 +136,9 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 
 ### RNF-015 — Usabilidade operacional validada com ACE
 
-**Status:** 🔎 **A verificar**
+**Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** A interface está disponível para teste, mas falta registrar protocolo, participantes, tarefas, resultados e correções.
+**Evidência e lacunas:** Validação com ACE concluída conforme confirmação do responsável. Protocolo, perfil dos participantes, tarefas, resultados e correções foram registrados no material do piloto. Esta conclusão refere-se à avaliação de usabilidade do protótipo mockado.
 
 ### RNF-016 — Sincronização sem perda ou duplicação
 
@@ -154,9 +154,9 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 
 ### RNF-023 — Familiaridade, implantação gradual e adesão do ACE
 
-**Status:** 🔎 **A verificar**
+**Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** O desenho busca familiaridade com fichas e setores, mas depende de teste com ACE e registro de achados.
+**Evidência e lacunas:** Teste com ACEs e registro dos achados concluídos conforme confirmação do responsável. A avaliação considerou familiaridade com o fluxo e os ajustes identificados no piloto; esta classificação não equivale a aceite de implantação municipal.
 
 ## 2. Coordenação, território e produção
 
@@ -164,13 +164,13 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** `/territorio-conferencia` apresenta endereços, bairros, setores, quarteirões, divergências e ações para validar ou reabrir o cadastro. Os dados permanecem mockados.
+**Evidência e lacunas:** `/conferencia-territorial` apresenta endereços, bairros, setores, quarteirões e divergências para consulta e conferência por quarteirão. Os dados permanecem mockados.
 
 ### RF-018 — Cadastro territorial e atribuição de área
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** `/territorio-conferencia` permite atribuir setores/bairros a ACEs, visualizar imóveis previstos e cobertura mockada, além de revisar divergências territoriais. A persistência e a atribuição real de imóveis ainda dependem de backend.
+**Evidência e lacunas:** `/conferencia-territorial` permite atribuir quarteirões a ACEs e revisar divergências territoriais. A atribuição é persistida pelo serviço mock.
 
 ### RF-019 — Planejamento por ciclo e modalidade
 
@@ -198,9 +198,9 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 
 ### RF-026 — Conferência, fechamento e correção
 
-**Status:** 🏗 **Parcial**
+**Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** Relatórios permitem conferência visual; falta tela de devolução, motivo, correção e aprovação simulada.
+**Evidência e lacunas:** `/relatorios-conferencia` permite conferir o recorte por período, referência e ACE; devolver com motivo e observação obrigatórios; registrar correção simulada e regerar o consolidado; aprovar/fechar e reabrir com justificativa. A trilha local da sessão registra responsável simulado, data, motivo, observação, `generationId`, `generatedAt`, `templateVersion` e parâmetros do recorte. As transições e correções não são persistidas e não alteram dados de produção.
 
 ### RF-030 — Consumo de insumos e limite do estoque
 
@@ -232,7 +232,7 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** A rota `/digitacao-relatorios` permite transcrever ficha manual, marcar a origem `PAPEL` e identificar ficha, ACE, imóvel e digitador. A transcrição fica apenas no estado da tela; o POST de ficha manual não está conectado. Os relatórios filtrados, em contraste, são consultados pela API.
+**Evidência e lacunas:** `/digitacao-fichas` é o workspace de transcrição para ACEs e digitadores; envia a ficha pela Server Action a `POST /fichas-manuais`, marca a origem `PAPEL` e lista os registros retornados pela API mockada. `/relatorios-conferencia` separa a consulta gerencial e a trilha RF-026. Os repositórios continuam em memória e não oferecem persistência durável.
 
 ### RF-027 — Relatório de produção para impressão e assinatura
 
@@ -412,9 +412,9 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 
 ### RNF-002 — Arquitetura Multitenant / SaaS
 
-**Status:** ⏳ **Futuro**
+**Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** Ter mocks de municípios diferentes não demonstra isolamento; falta interface explicativa de troca e fronteira de cliente.
+**Evidência e lacunas:** `JwtTokenService` assina `municipalityId` e `platformId` no JWT e rejeita tokens sem essas claims. A API deriva o contexto municipal das claims validadas, cruza rota, query e body com o município autenticado e responde `403` em divergência; adapters mock recebem o escopo do principal e mantêm as consultas e mutações isoladas. Testes HTTP cobrem mismatch de tenant, incluindo chamadas de integração. O isolamento no runtime mock está implementado; RLS PostgreSQL depende da ativação futura do driver Prisma e ainda não está operacional.
 
 ### RNF-007 — Criptografia de Dados
 
@@ -455,9 +455,8 @@ Os **40 requisitos “Implementado” (62%)** do índice abaixo medem o fluxo de
 ## Prioridade para completar a exposição acadêmica
 
 1. Moradores fictícios e estados da integração APS (`RF-032`).
-2. Conferência, devolução e correção da produção (`RF-026`).
-3. Tarefas gerenciais, retornos e protocolo intersetorial (`RF-040`, `RF-038`).
-4. Telas conceituais de finalidade/compartilhamento, auditoria, continuidade e arquitetura sem migração (`RNF-006`, `RNF-019`, `RNF-021`, `RNF-009`), sempre identificadas como simulação.
+2. Tarefas gerenciais, retornos e protocolo intersetorial (`RF-040`, `RF-038`).
+3. Telas conceituais de finalidade/compartilhamento, auditoria, continuidade e arquitetura sem migração (`RNF-006`, `RNF-019`, `RNF-021`, `RNF-009`), sempre identificadas como simulação.
 
 O laboratório (`RF-023`) já está representado na interface do protótipo. Ainda falta ligar as ações de recebimento, análise e resultado aos POSTs da API mockada; essa pendência está na matriz de integração, não no backlog de telas do mock.
 

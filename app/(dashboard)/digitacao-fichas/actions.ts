@@ -1,20 +1,8 @@
 "use server";
 
-import { apiServices } from "@/app/api/services";
+import { randomUUID } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
-import { randomUUID } from "node:crypto";
-
-type Period = "SEMANA" | "MES" | "CICLO" | "SEMANA_EPIDEMIOLOGICA";
-
-/** Encaminha os parâmetros para a API; o cálculo e a seleção ficam no servidor da API. */
-export async function generateConsolidatedReport(
-  period: Period,
-  reference: string,
-  aceId = "",
-) {
-  return apiServices.reportForPeriod(period, reference, aceId);
-}
 
 export type ManualEntryResult =
   | { ok: true; data: unknown }
@@ -69,7 +57,8 @@ export async function createManualEntryAction(input: {
       }),
     });
     revalidateTag(`vigia:${identity.municipalityId}`, { expire: 0 });
-    revalidatePath("/digitacao-relatorios");
+    revalidatePath("/digitacao-fichas");
+    revalidatePath("/relatorios-conferencia");
     revalidatePath("/painel");
     return { ok: true, data };
   } catch (error) {

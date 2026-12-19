@@ -22,7 +22,7 @@ export async function saveTerritoryAssignmentAction(input: {
       body: JSON.stringify(input),
     });
     revalidateTag(`vigia:${identity.municipalityId}`, { expire: 0 });
-    for (const path of ["/territorio-conferencia", "/painel", "/visitas"])
+    for (const path of ["/conferencia-territorial", "/painel", "/visitas"])
       revalidatePath(path);
     return { ok: true, data };
   } catch (error) {

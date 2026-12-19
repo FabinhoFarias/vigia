@@ -28,11 +28,10 @@ export async function updateMunicipalWorkSchedule(
       role: Role;
       municipalityId: string;
     }>("/v1/auth/me");
-    if (identity.role !== "ADMIN" && identity.role !== "GESTOR") {
+    if (identity.role !== "ADMIN") {
       return {
         ok: false,
-        message:
-          "Somente administradores e gestores podem alterar o expediente.",
+        message: "Somente o administrador pode alterar o expediente municipal.",
       };
     }
 

@@ -22,11 +22,31 @@ test("cada perfil tem uma página inicial que pode acessar", () => {
 
 test("rota permitida não causa redirecionamento", () => {
   assert.equal(getUnauthorizedRouteRedirect("AGENTE_CAMPO", "/visitas"), null);
+  assert.equal(
+    getUnauthorizedRouteRedirect("AGENTE_CAMPO", "/digitacao-fichas"),
+    null,
+  );
+  assert.equal(
+    getUnauthorizedRouteRedirect("DIGITADOR", "/digitacao-fichas"),
+    null,
+  );
+  assert.equal(
+    getUnauthorizedRouteRedirect("GESTOR", "/relatorios-conferencia"),
+    null,
+  );
+  assert.equal(
+    getUnauthorizedRouteRedirect("EPIDEMIOLOGISTA", "/relatorios-conferencia"),
+    null,
+  );
 });
 
-test("rota não autorizada redireciona para a página inicial do perfil", () => {
+test("relatórios ficam restritos à gestão e à epidemiologia", () => {
   assert.equal(
-    getUnauthorizedRouteRedirect("AGENTE_CAMPO", "/digitacao-relatorios"),
+    getUnauthorizedRouteRedirect("DIGITADOR", "/relatorios-conferencia"),
+    getRoleHomeRoute("DIGITADOR"),
+  );
+  assert.equal(
+    getUnauthorizedRouteRedirect("AGENTE_CAMPO", "/relatorios-conferencia"),
     getRoleHomeRoute("AGENTE_CAMPO"),
   );
 });

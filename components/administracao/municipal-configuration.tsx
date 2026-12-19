@@ -148,7 +148,7 @@ export function MunicipalConfiguration({
   };
 
   return (
-    <div>
+    <div className="space-y-5">
       <PageHeading
         eyebrow="Administração · configuração municipal"
         title="Configuração da prefeitura"
@@ -199,9 +199,31 @@ export function MunicipalConfiguration({
         )}
       </Panel>
 
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          label="Unidades ativas"
+          value={String(activeUnits)}
+          detail={`${configuration.units.length} unidades retornadas pela API`}
+        />
+        <MetricCard
+          label="Serviços habilitados"
+          value={String(enabledModules)}
+          detail={`${configuration.modules.length} serviços disponíveis`}
+        />
+        <MetricCard
+          label="Territórios"
+          value={String(configuration.territoryCount)}
+          detail="Cadastro territorial municipal"
+        />
+        <MetricCard
+          label="Produtos cadastrados"
+          value={String(configuration.productCount)}
+          detail="Itens retornados pelo estoque da API"
+        />
+      </div>
+
       {workSchedule && (
         <Panel
-          className="mt-4"
           title="Expediente de campo por prefeitura"
           description={`Esta configuração vale para ${configuration.municipio} e controla a consulta de dados do morador pelo ACE.`}
           action={
@@ -212,8 +234,8 @@ export function MunicipalConfiguration({
             O expediente controla a exibição de nome e CPF na ficha do imóvel. O
             envio de visitas segue as regras próprias da operação.
           </p>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <div className="grid content-start gap-3 sm:grid-cols-2">
+          <div className="space-y-5">
+            <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-slate-700">
                 Início
                 <input
@@ -229,20 +251,6 @@ export function MunicipalConfiguration({
                 />
               </label>
               <label className="text-xs font-semibold text-slate-700">
-                Fim
-                <input
-                  type="time"
-                  value={workSchedule.horarioFim}
-                  onChange={(event) =>
-                    setWorkSchedule({
-                      ...workSchedule,
-                      horarioFim: event.target.value,
-                    })
-                  }
-                  className={fieldClass}
-                />
-              </label>
-              <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
                 Fuso horário
                 <select
                   value={workSchedule.fusoHorario}
@@ -260,7 +268,21 @@ export function MunicipalConfiguration({
                   <option value="America/Rio_Branco">America/Rio_Branco</option>
                 </select>
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700 sm:col-span-2">
+              <label className="text-xs font-semibold text-slate-700">
+                Fim
+                <input
+                  type="time"
+                  value={workSchedule.horarioFim}
+                  onChange={(event) =>
+                    setWorkSchedule({
+                      ...workSchedule,
+                      horarioFim: event.target.value,
+                    })
+                  }
+                  className={fieldClass}
+                />
+              </label>
+              <label className="flex items-center gap-2 border border-slate-200 px-3 py-2 text-sm text-slate-700">
                 <input
                   type="checkbox"
                   checked={workSchedule.vigenciaAtiva}
@@ -280,11 +302,11 @@ export function MunicipalConfiguration({
               <legend className="text-xs font-semibold text-slate-700">
                 Dias permitidos
               </legend>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
                 {workDays.map(([day, label]) => (
                   <label
                     key={day}
-                    className="flex items-center gap-2 border border-slate-200 px-3 py-2 text-sm text-slate-700"
+                    className="flex min-h-11 items-center justify-center gap-2 border border-slate-200 px-2 py-2 text-sm text-slate-700"
                   >
                     <input
                       type="checkbox"
@@ -338,14 +360,14 @@ export function MunicipalConfiguration({
             </label>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="grid gap-2 border-t border-slate-200 pt-4 sm:grid-cols-2 xl:grid-cols-[auto_1fr_1fr]">
             <button
               type="button"
               disabled={
                 savingSchedule || workSchedule.diasPermitidos.length === 0
               }
               onClick={() => saveWorkSchedule(workSchedule)}
-              className="inline-flex min-h-10 items-center gap-2 bg-blue-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 bg-blue-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               {savingSchedule ? "Salvando..." : "Salvar expediente"}
@@ -354,7 +376,7 @@ export function MunicipalConfiguration({
               type="button"
               disabled={savingSchedule}
               onClick={applyDemoSchedule}
-              className="min-h-10 border border-blue-300 px-4 text-sm font-semibold text-blue-800 disabled:opacity-60"
+              className="min-h-11 border border-blue-300 px-4 text-sm font-semibold text-blue-800 disabled:opacity-60"
             >
               Aplicar expediente de demonstração · 24 horas
             </button>
@@ -362,7 +384,7 @@ export function MunicipalConfiguration({
               type="button"
               disabled={savingSchedule}
               onClick={restoreWeekdaySchedule}
-              className="min-h-10 border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-60"
+              className="min-h-11 border border-slate-300 px-4 text-sm font-semibold text-slate-700 disabled:opacity-60"
             >
               Restaurar 07:00–17:00 · seg–sex
             </button>
@@ -373,30 +395,7 @@ export function MunicipalConfiguration({
         </Panel>
       )}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          label="Unidades ativas"
-          value={String(activeUnits)}
-          detail={`${configuration.units.length} unidades retornadas pela API`}
-        />
-        <MetricCard
-          label="Serviços habilitados"
-          value={String(enabledModules)}
-          detail={`${configuration.modules.length} serviços disponíveis`}
-        />
-        <MetricCard
-          label="Territórios"
-          value={String(configuration.territoryCount)}
-          detail="Cadastro territorial municipal"
-        />
-        <MetricCard
-          label="Produtos cadastrados"
-          value={String(configuration.productCount)}
-          detail="Itens retornados pelo estoque da API"
-        />
-      </div>
-
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <Panel
           title="Unidades organizacionais"
           description="Unidades vinculadas à prefeitura retornadas pela API."
@@ -523,7 +522,7 @@ export function MunicipalConfiguration({
         </Panel>
       </div>
 
-      <div className="mt-4 grid items-start gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <Panel
           title="Identidade visual"
           description="Marca recebida na configuração municipal da API."
@@ -704,7 +703,6 @@ export function MunicipalConfiguration({
       </div>
 
       <Panel
-        className="mt-4"
         title="Catálogos e territórios"
         description="Catálogos e territórios da prefeitura retornados pela API."
       >

@@ -79,8 +79,7 @@ describe("borda HTTP com dependências mockadas isoladas", () => {
       url: "/v1/lagoa-de-itaenga/imoveis",
       headers: { authorization: `Bearer ${token}` },
     });
-    // 404 é intencional: a API não revela se um recurso existe em outro tenant.
-    assert.equal(response.statusCode, 404);
+    assert.equal(response.statusCode, 403);
   });
 
   test("cada prefeitura permanece vinculada à sua plataforma", async () => {

@@ -83,6 +83,7 @@ export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
       "territory:read",
       "visits:read",
       "visits:write",
+      "planning:read",
       "reports:read",
       "reports:export",
     ],

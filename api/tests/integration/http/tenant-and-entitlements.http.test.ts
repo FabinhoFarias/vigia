@@ -278,8 +278,14 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
         Buffer.from(body.access_token.split(".")[1], "base64url").toString(
           "utf8",
         ),
-      ) as { municipalityId: string; scopes: string[]; clientId: string };
+      ) as {
+        municipalityId: string;
+        platformId: string;
+        scopes: string[];
+        clientId: string;
+      };
       assert.equal(tokenClaims.municipalityId, "lagoa-de-itaenga");
+      assert.ok(tokenClaims.platformId);
       assert.deepEqual(tokenClaims.scopes, ["territory:read"]);
       assert.equal(tokenClaims.clientId, "parceiro-teste");
 
@@ -306,7 +312,7 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
           headers: { Authorization: `Bearer ${body.access_token}` },
         },
       );
-      assert.equal(otherMunicipality.status, 404);
+      assert.equal(otherMunicipality.status, 403);
     } finally {
       await app.close();
     }
@@ -320,13 +326,73 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       "/v1/usuarios",
       lagoa,
     );
-    assert.equal(missingMunicipality.status, 404);
+    assert.equal(missingMunicipality.status, 403);
 
     const otherMunicipality = await requestWithUnscopedPath(
       "/v1/recife/usuarios",
       lagoa,
     );
-    assert.equal(otherMunicipality.status, 404);
+    assert.equal(otherMunicipality.status, 403);
+  });
+  test("bloqueia mismatch cross-tenant para leitura e qualquer método de escrita", async () => {
+    const lagoa = tokens.get("GESTOR")!;
+    const crossTenantRequests = [
+      ["GET", "/v1/recife/territorios"],
+      ["POST", "/v1/recife/atribuicoes"],
+      ["PATCH", "/v1/recife/configuracao-municipal"],
+      ["PUT", "/v1/recife/configuracao-municipal"],
+      ["DELETE", "/v1/recife/visitas/visit-cross-tenant"],
+    ] as const;
+    for (const [method, path] of crossTenantRequests) {
+      const response = await requestWithUnscopedPath(path, lagoa, {
+        method,
+        ...(method === "POST" || method === "PATCH" || method === "PUT"
+          ? { body: JSON.stringify({}) }
+          : {}),
+      });
+      assert.equal(response.status, 403, `${method} ${path}`);
+    }
+  });
+  test("rejeita município divergente em query e body antes de executar mutações", async () => {
+    const lagoa = tokens.get("GESTOR")!;
+    const queryMismatch = await requestWithToken(
+      "/v1/territorios?municipalityId=recife",
+      lagoa,
+    );
+    assert.equal(queryMismatch.status, 403);
+    const prefeituraQueryMismatch = await requestWithToken(
+      "/v1/territorios?prefeituraId=recife",
+      lagoa,
+    );
+    assert.equal(prefeituraQueryMismatch.status, 403);
+
+    const bodyMismatch = await requestWithToken("/v1/visitas", lagoa, {
+      method: "POST",
+      body: JSON.stringify({
+        imovelId: "property-1",
+        cicloId: "ciclo-2026-6",
+        municipalityId: "recife",
+      }),
+    });
+    assert.equal(bodyMismatch.status, 403);
+    const nestedBodyMismatch = await requestWithUnscopedPath(
+      "/v1/auth/switch-role",
+      lagoa,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          role: "AGENTE_CAMPO",
+          metadata: { prefeituraId: "recife" },
+        }),
+      },
+    );
+    assert.equal(nestedBodyMismatch.status, 403);
+
+    const matchingQuery = await requestWithToken(
+      "/v1/territorios?prefeituraId=lagoa-de-itaenga",
+      lagoa,
+    );
+    assert.equal(matchingQuery.status, 200);
   });
   test("isola registros de imóveis, usuários e amostras entre Lagoa e Recife", async () => {
     const lagoa = tokens.get("GESTOR")!;

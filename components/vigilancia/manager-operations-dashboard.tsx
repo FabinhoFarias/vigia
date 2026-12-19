@@ -96,6 +96,13 @@ export interface ManagerDashboardData {
     semVisita: number;
     retornos: number;
   };
+  managerObservations?: Array<{
+    id: string;
+    ace: string;
+    propertyId: string;
+    date: string;
+    observation: string;
+  }>;
   cycleId: string;
   cycles: Array<{
     id: string;
@@ -121,6 +128,9 @@ export function ManagerOperationsDashboard({
   const [selectedAceId, setSelectedAceId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
+  const [observationReview, setObservationReview] = useState<
+    Record<string, "EM_ANALISE" | "CONFERIDA">
+  >({});
   const refreshInProgress = useRef(false);
   useEffect(() => {
     let debounceTimer: number | undefined;
@@ -335,6 +345,79 @@ export function ManagerOperationsDashboard({
           </div>
         ))}
       </div>
+      <Panel
+        title="Observações para o gestor"
+        description="Registros sinalizados pelos ACEs para intervenção ou conferência no ciclo selecionado. A situação de revisão fica apenas nesta sessão."
+        className="mb-5"
+      >
+        {(apiData.managerObservations ?? []).length === 0 ? (
+          <p className="text-sm text-slate-600">
+            Não há observações encaminhadas para conferência neste ciclo.
+          </p>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {(apiData.managerObservations ?? []).map((item) => {
+              const status = observationReview[item.id];
+              return (
+                <li
+                  key={item.id}
+                  className="border border-amber-200 bg-amber-50/60 p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                        Observações para o gestor
+                      </p>
+                      <p className="mt-1 text-xs text-slate-600">
+                        {item.ace} · Imóvel {item.propertyId || "não informado"}
+                        {item.date ? ` · ${item.date}` : ""}
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold text-slate-700">
+                      {status === "CONFERIDA"
+                        ? "Conferida"
+                        : status === "EM_ANALISE"
+                          ? "Em análise"
+                          : "Pendente"}
+                    </span>
+                  </div>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-800">
+                    {item.observation}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setObservationReview((current) => ({
+                          ...current,
+                          [item.id]: "EM_ANALISE",
+                        }))
+                      }
+                      aria-pressed={status === "EM_ANALISE"}
+                      className="min-h-9 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700"
+                    >
+                      Marcar em análise
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setObservationReview((current) => ({
+                          ...current,
+                          [item.id]: "CONFERIDA",
+                        }))
+                      }
+                      aria-pressed={status === "CONFERIDA"}
+                      className="min-h-9 border border-emerald-700 bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                      Marcar conferida
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
       <Panel
         title="Acompanhamento dos ACEs"
         description="Usuários de campo vinculados à gestão e cobertura das áreas atribuídas no ciclo selecionado."
@@ -551,11 +634,11 @@ export function ManagerOperationsDashboard({
           </div>
         </div>
         {mode === "QUARTEIROES" ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-10">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filteredBlocks.map((block) => (
               <article
                 key={block.number}
-                className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-center shadow-sm"
+                className="flex flex-col items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 text-center shadow-sm"
               >
                 <div
                   className="grid h-28 w-28 place-items-center rounded-full p-2"
@@ -566,16 +649,21 @@ export function ManagerOperationsDashboard({
                   aria-label={`Quarteirão ${block.number}, ${block.coverage}% de cobertura`}
                 >
                   <div className="grid h-full w-full place-items-center rounded-full bg-white">
-                    <p className="text-3xl font-bold text-slate-950">
-                      {block.number}
-                    </p>
+                    <div>
+                      <p className="text-3xl font-bold leading-none text-slate-950">
+                        {block.number}
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-slate-600">
+                        {block.coverage}%
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div>
+                <div className="space-y-2">
                   <h3 className="text-sm font-bold text-slate-900">
                     Quarteirão {block.number}
                   </h3>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="text-sm text-slate-600">
                     {block.visited}/{block.properties} imóveis visitados
                   </p>
                 </div>
@@ -584,17 +672,22 @@ export function ManagerOperationsDashboard({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[1080px] table-fixed text-sm">
+              <colgroup>
+                {Array.from({ length: 6 }, (_, index) => (
+                  <col key={index} className="w-1/6" />
+                ))}
+              </colgroup>
               <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th className="px-3 py-3">
+                  <th className="px-3 py-4 text-center">
                     {mode === "BAIRROS" ? "Bairro" : "Setor"}
                   </th>
-                  <th className="px-3 py-3">Área</th>
-                  <th className="px-3 py-3 text-right">Setores</th>
-                  <th className="px-3 py-3 text-right">Imóveis</th>
-                  <th className="px-3 py-3">Cobertura</th>
-                  <th className="px-3 py-3 text-right">Pendentes</th>
+                  <th className="px-3 py-4 text-center">Área</th>
+                  <th className="px-3 py-4 text-center">Setores</th>
+                  <th className="px-3 py-4 text-center">Imóveis</th>
+                  <th className="px-3 py-4 text-center">Cobertura</th>
+                  <th className="px-3 py-4 text-center">Pendentes</th>
                 </tr>
               </thead>
               <tbody>
@@ -603,21 +696,21 @@ export function ManagerOperationsDashboard({
                     key={row.id}
                     className="border-b border-slate-100 last:border-0"
                   >
-                    <td className="px-3 py-3 font-semibold text-slate-900">
+                    <td className="break-words px-3 py-4 text-center font-semibold text-slate-900">
                       {mode === "BAIRROS" ? row.name : `Setores de ${row.name}`}
                     </td>
-                    <td className="px-3 py-3 text-slate-600">
+                    <td className="px-3 py-4 text-center text-slate-600">
                       {(row.district ?? "Urbana").replace("Área ", "")}
                     </td>
-                    <td className="px-3 py-3 text-right text-slate-600">
+                    <td className="px-3 py-4 text-center text-slate-600">
                       {row.sectors}
                     </td>
-                    <td className="px-3 py-3 text-right text-slate-600">
+                    <td className="px-3 py-4 text-center text-slate-600">
                       {row.visited}/{row.properties}
                     </td>
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="h-2 min-w-28 overflow-hidden rounded-full bg-slate-200">
+                    <td className="px-3 py-4">
+                      <div className="mx-auto flex max-w-40 items-center justify-center gap-2">
+                        <div className="h-2 w-full max-w-28 overflow-hidden rounded-full bg-slate-200">
                           <div
                             className={`h-full ${row.coverage >= 80 ? "bg-emerald-700" : row.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
                             style={{ width: `${row.coverage}%` }}
@@ -628,7 +721,7 @@ export function ManagerOperationsDashboard({
                         </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-right font-semibold text-slate-700">
+                    <td className="px-3 py-4 text-center font-semibold text-slate-700">
                       {row.pending}
                     </td>
                   </tr>

@@ -1,33 +1,21 @@
-import { DigitizationWorkspace } from "@/components/digitacao/digitization-workspace";
-import { apiServerFetch } from "@/app/api/client";
+import { redirect } from "next/navigation";
 import { apiServices } from "@/app/api/services";
-import { createManualEntryAction, generateConsolidatedReport } from "./actions";
+import { userRoles, type Role } from "@/app/api/contracts";
+import {
+  canAccessPath,
+  getRoleHomeRoute,
+} from "@/app/shared/identidade/permissions";
 
 export const instant = false;
 
-export default async function DigitizationReportsPage() {
-  const [properties, aces, cycles, entries] = await Promise.all([
-    apiServerFetch<unknown[]>("/v1/imoveis?limit=200"),
-    apiServerFetch<unknown[]>("/v1/usuarios/aces"),
-    apiServerFetch<Array<{ id: string; inicio: string; status: string }>>(
-      "/v1/planejamento/ciclos",
-    ),
-    apiServerFetch<unknown[]>("/v1/fichas-manuais").catch(() => []),
-  ]);
-  let weekly: unknown;
-  let reportUnavailable = false;
-  try {
-    weekly = await apiServices.reportForPeriod("SEMANA", "2026-W47");
-  } catch {
-    reportUnavailable = true;
-  }
-  return (
-    <DigitizationWorkspace
-      apiData={{ properties, aces, cycles, entries }}
-      reportAction={generateConsolidatedReport}
-      saveManualEntry={createManualEntryAction}
-      initialReport={weekly}
-      initialReportUnavailable={reportUnavailable}
-    />
-  );
+/** Mantém bookmarks antigos e encaminha cada perfil para seu workspace. */
+export default async function LegacyDigitizationReportsPage() {
+  const identity = await apiServices.currentUser();
+  const role = userRoles.includes(identity.role as Role)
+    ? (identity.role as Role)
+    : "GESTOR";
+  if (canAccessPath(role, "/relatorios-conferencia"))
+    redirect("/relatorios-conferencia");
+  if (canAccessPath(role, "/digitacao-fichas")) redirect("/digitacao-fichas");
+  redirect(getRoleHomeRoute(role));
 }

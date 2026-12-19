@@ -28,5 +28,8 @@ test("papéis conhecidos recebem apenas permissões declaradas", () => {
 test("permissão é decidida pelo papel e integração começa sem permissões", () => {
   assert.equal(hasPermission("GESTOR", "planning:manage"), true);
   assert.equal(hasPermission("AGENTE_CAMPO", "planning:manage"), false);
+  assert.equal(hasPermission("DIGITADOR", "users:read"), false);
+  assert.equal(hasPermission("DIGITADOR", "planning:read"), true);
+  assert.equal(hasPermission("EPIDEMIOLOGISTA", "users:read"), false);
   assert.deepEqual(permissionsForRole("INTEGRATION"), []);
 });

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { z } from "zod";
 import { createTenantContext } from "../../domain/tenant-context";
+import { auditTenantScopeDenied } from "./request-audit";
 export { apiErrorHandler } from "./error-handler";
 
 const codigoPorStatus: Record<number, string> = {
@@ -144,6 +145,73 @@ export const tenantRequestContext: RequestHandler = (
       error: {
         code: "TENANT_CONTEXT_INVALID",
         message: "O escopo da sessão não é válido.",
+      },
+    });
+  }
+  return next();
+};
+
+const tenantClaimNames = new Set([
+  "municipalityId",
+  "prefeituraId",
+  "municipality_id",
+  "prefeitura_id",
+]);
+
+function tenantClaimMatches(value: unknown, municipalityId: string): boolean {
+  if (typeof value === "string") return value === municipalityId;
+  if (Array.isArray(value))
+    return (
+      value.length > 0 &&
+      value.every((candidate) => tenantClaimMatches(candidate, municipalityId))
+    );
+  return false;
+}
+
+function containsTenantClaimMismatch(
+  value: unknown,
+  municipalityId: string,
+): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  if (Array.isArray(value))
+    return value.some((candidate) =>
+      containsTenantClaimMismatch(candidate, municipalityId),
+    );
+  return Object.entries(value).some(([key, candidate]) =>
+    tenantClaimNames.has(key)
+      ? !tenantClaimMatches(candidate, municipalityId)
+      : containsTenantClaimMismatch(candidate, municipalityId),
+  );
+}
+
+/** Rejeita claims de tenant forjadas em query/body antes de executar handlers. */
+export const tenantRequestScope: RequestHandler = (request, response, next) => {
+  const municipalityId = request.user?.municipalityId;
+  const tenantContext = request.tenantContext;
+  if (
+    !municipalityId ||
+    !tenantContext ||
+    tenantContext.prefeituraId !== municipalityId ||
+    tenantContext.plataformaId !== request.user?.platformId
+  ) {
+    auditTenantScopeDenied(request, "tenant_context_mismatch", 401);
+    return response.status(401).json({
+      error: {
+        code: "TENANT_CONTEXT_INVALID",
+        message: "A sessão não possui um escopo municipal válido.",
+      },
+    });
+  }
+
+  if (
+    containsTenantClaimMismatch(request.query, municipalityId) ||
+    containsTenantClaimMismatch(request.body, municipalityId)
+  ) {
+    auditTenantScopeDenied(request, "municipality_mismatch");
+    return response.status(403).json({
+      error: {
+        code: "TENANT_SCOPE_FORBIDDEN",
+        message: "O escopo solicitado não corresponde à sessão autenticada.",
       },
     });
   }

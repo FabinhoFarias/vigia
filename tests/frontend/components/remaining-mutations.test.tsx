@@ -3,7 +3,13 @@ import { describe, test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ManualEntryForm } from "@/components/digitacao/manual-entry-form";
-import { TerritoryReview } from "@/components/gestao/territory-review";
+import { ManualEntryWorkspace } from "@/components/digitacao/manual-entry-workspace";
+import {
+  formatTerritoryZone,
+  persistBlockAssignment,
+  TerritoryReview,
+  toggleBlockConferenceState,
+} from "@/components/gestao/territory-review";
 import { OccurrencePanel } from "@/components/visitas/property-operation/occurrence-panel";
 import { AttachmentPanel } from "@/components/visitas/property-operation/attachment-panel";
 import { SyncPanel } from "@/components/visitas/property-operation/sync-panel";
@@ -23,7 +29,22 @@ describe("telas de mutações operacionais conectadas", () => {
     assert.match(markup, /Salvar transcrição da ficha/);
   });
 
-  test("atribuição recebe action de persistência e identifica o ciclo", () => {
+  test("workspace de digitação lista fichas sem misturar consulta de relatórios", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(ManualEntryWorkspace, {
+        apiData: { properties: [], aces: [], cycles: [], entries: [] },
+        saveManualEntry: async () => ({ ok: true }),
+      }),
+    );
+    assert.match(markup, /Digitação de fichas/);
+    assert.match(markup, /Fichas transcritas/);
+    assert.doesNotMatch(
+      markup,
+      /Consolidados por período|Conferência e fechamento/,
+    );
+  });
+
+  test("atribuição e conferência ficam no quarteirão sem cobertura ou ação por rua", () => {
     const markup = renderToStaticMarkup(
       React.createElement(TerritoryReview, {
         initialItems: [],
@@ -44,7 +65,55 @@ describe("telas de mutações operacionais conectadas", () => {
       }),
     );
     assert.match(markup, /Selecionar ACE do quarteirão 1/);
+    assert.match(markup, /Selecione o ACE responsável por este quarteirão/);
+    assert.match(markup, /Conclua a conferência quando terminar/);
     assert.match(markup, /Sem atribuição/);
+    assert.match(markup, /ACE ainda não sincronizou seu território/);
+    assert.match(markup, /Concluir conferência do quarteirão 1/);
+    assert.match(markup, /class="h-10 w-full/);
+    assert.match(markup, /class="inline-flex h-10 w-full/);
+    assert.match(markup, /Centro · Zona urbana/);
+    assert.match(markup, /grid-cols-1 gap-4 xl:grid-cols-2/);
+    assert.doesNotMatch(
+      markup,
+      /Endereços e situação cadastral|Buscar rua, bairro ou setor/,
+    );
+    assert.doesNotMatch(markup, /Validar cadastro|Reabrir<\/button>/);
+    assert.doesNotMatch(markup, /Cobertura|\d+%/);
+    const closed = toggleBlockConferenceState({}, "quarteirao-1");
+    assert.equal(closed["quarteirao-1"], true);
+    assert.equal(
+      toggleBlockConferenceState(closed, "quarteirao-1")["quarteirao-1"],
+      false,
+    );
+    assert.equal(formatTerritoryZone("RURAL"), "Zona rural");
+  });
+
+  test("persistência de atribuição envia ACE, quarteirão e ciclo via saveAssignment", async () => {
+    let received: unknown;
+    const result = await persistBlockAssignment({
+      saveAssignment: async (input) => {
+        received = input;
+        return { ok: true };
+      },
+      input: {
+        quarteiraoId: "quarteirao-1",
+        aceId: "ace-1",
+        cicloId: "ciclo-2026-6",
+      },
+      previousAceId: "",
+    });
+
+    assert.deepEqual(received, {
+      quarteiraoId: "quarteirao-1",
+      aceId: "ace-1",
+      cicloId: "ciclo-2026-6",
+    });
+    assert.deepEqual(result, {
+      ok: true,
+      aceId: "ace-1",
+      message: "Salvo pela API",
+    });
   });
 
   test("operações da visita deixam de anunciar simulação e explicam requisitos", () => {

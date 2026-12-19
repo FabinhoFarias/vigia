@@ -472,7 +472,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
         imovelId: "property-3001",
         acesso: "REALIZADO",
         cicloId: "recife-ciclo-2026-6",
-        municipalityId: "lagoa-de-itaenga",
+        municipalityId: "recife",
         aceId: "u-4",
       }),
     });
@@ -573,7 +573,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
         {
           method: "POST",
           body: JSON.stringify({
-            municipalityId: "recife",
+            municipalityId: "lagoa-de-itaenga",
             visitId: foreignVisitId,
             ...(suffix === "ocorrencias"
               ? { tipo: "RISCO_AMBIENTAL" }

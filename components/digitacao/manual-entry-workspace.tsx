@@ -1,19 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ConsolidatedReports } from "@/components/digitacao/consolidated-reports";
 import {
   ManualEntryForm,
   type ManualEntry,
 } from "@/components/digitacao/manual-entry-form";
 import { PageHeading, Panel } from "@/components/plataforma/dashboard-ui";
-import { useRouter } from "next/navigation";
 
-export function DigitizationWorkspace({
+export function ManualEntryWorkspace({
   apiData,
-  initialReport,
-  initialReportUnavailable = false,
-  reportAction,
   saveManualEntry,
 }: {
   apiData?: {
@@ -22,13 +17,6 @@ export function DigitizationWorkspace({
     cycles?: unknown;
     entries?: unknown;
   };
-  initialReport?: unknown;
-  initialReportUnavailable?: boolean;
-  reportAction: (
-    period: "SEMANA" | "MES" | "CICLO" | "SEMANA_EPIDEMIOLOGICA",
-    reference: string,
-    aceId: string,
-  ) => Promise<unknown>;
   saveManualEntry: (input: {
     imovelId: string;
     aceId: string;
@@ -91,13 +79,12 @@ export function DigitizationWorkspace({
       };
     }),
   );
-  const router = useRouter();
   return (
     <div className="min-w-0">
       <PageHeading
         eyebrow="Operação assistida"
-        title="Digitação e relatórios"
-        description="Alternativa inclusiva para equipes que continuam trabalhando em papel. A ficha física é transcrita com origem e responsabilidade preservadas."
+        title="Digitação de fichas"
+        description="Transcreva fichas físicas preservando a origem em papel, o ACE responsável e os dados da atividade."
       />
       <div className="space-y-5">
         <ManualEntryForm
@@ -121,15 +108,18 @@ export function DigitizationWorkspace({
             });
             if (!result.ok) return result;
             setEntries((current) => [entry, ...current]);
-            router.refresh();
             return result;
           }}
         />
-        {entries.length > 0 && (
-          <Panel
-            title="Fichas transcritas nesta sessão"
-            description="Fichas recebidas pela API; o repositório demonstrativo é mantido em memória."
-          >
+        <Panel
+          title="Fichas transcritas"
+          description="Registros recebidos pela API mockada; o repositório demonstrativo permanece em memória."
+        >
+          {entries.length === 0 ? (
+            <p className="text-sm text-slate-600">
+              Nenhuma ficha transcrita neste município.
+            </p>
+          ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="bg-slate-100 text-xs uppercase text-slate-600">
@@ -164,14 +154,8 @@ export function DigitizationWorkspace({
                 </tbody>
               </table>
             </div>
-          </Panel>
-        )}
-        <ConsolidatedReports
-          initialReport={initialReport}
-          initialUnavailable={initialReportUnavailable}
-          aces={aces}
-          onGenerate={reportAction}
-        />
+          )}
+        </Panel>
       </div>
     </div>
   );

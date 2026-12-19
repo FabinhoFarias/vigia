@@ -86,11 +86,11 @@ No PEC, UUIDs de fichas representam registros/modelos e podem ter relações de 
 
 ### 2.3 Modos de propriedade territorial por município
 
-| Modo | Fonte dona do endereço | Papel do VIGIA+ | Edição territorial no VIGIA+ |
-|---|---|---|---|
-| **Autônomo** | VIGIA+ ou carga municipal autorizada | Mantém cadastro canônico, histórico e operação | Permitida por perfis e trilha de auditoria |
-| **Híbrido** | Definido por atributo/campo e contrato com cada origem | Mantém projeção canônica e vínculos de uma ou mais fontes | Permitida apenas nos campos sob responsabilidade municipal/VIGIA+ |
-| **Espelho** | PEC (apenas para os atributos acordados) | Mantém cache mínimo de leitura e vínculos canônicos | Bloqueada para campos cujo dono é PEC; alterações são solicitadas à origem |
+| Modo         | Fonte dona do endereço                                 | Papel do VIGIA+                                           | Edição territorial no VIGIA+                                               |
+| ------------ | ------------------------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **Autônomo** | VIGIA+ ou carga municipal autorizada                   | Mantém cadastro canônico, histórico e operação            | Permitida por perfis e trilha de auditoria                                 |
+| **Híbrido**  | Definido por atributo/campo e contrato com cada origem | Mantém projeção canônica e vínculos de uma ou mais fontes | Permitida apenas nos campos sob responsabilidade municipal/VIGIA+          |
+| **Espelho**  | PEC (apenas para os atributos acordados)               | Mantém cache mínimo de leitura e vínculos canônicos       | Bloqueada para campos cujo dono é PEC; alterações são solicitadas à origem |
 
 “Espelho” não significa que o PEC contém os dados específicos de vigilância vetorial, nem que o VIGIA+ substitui a origem cadastral. As responsabilidades por campo e os conflitos de atualização precisam ser configurados e documentados por prefeitura.
 
@@ -161,12 +161,12 @@ No modo Espelho, impedir edição cadastral direta dos campos de propriedade PEC
 
 ## 4. Possibilidade B — município sem PEC (Autônomo/Híbrido)
 
-| Situação municipal | Estratégia inicial | Modo sugerido | Condições |
-|---|---|---|---|
-| Sem cadastro territorial digital | Importar CNEFE compatível e validar em campo; completar lacunas com carga municipal | Autônomo | CNEFE 2022 tem endereços, coordenadas e espécie, mas é referência censitária, não cadastro vivo nem denominador epidemiológico pronto |
-| Planilha/RG, SISPNCD legado ou IPTU | Importação guiada CSV/Excel/GeoJSON com mapeamento, prévia, detecção de duplicatas e relatório de rejeições | Autônomo | Município confirma fonte dona, uso permitido, data, qualidade e responsável pelas correções |
-| Prontuário terceirizado ou CDS | Adaptador de arquivo/API contratada, com mapeamento e vínculo externo versionado | Híbrido | Contrato, documentação, autorização do fornecedor e governança de identidade por campo |
-| PEC implantado | Integração de leitura restrita descrita na seção 3 | Espelho | Validar versão, schema e aprovação institucional antes de conectar |
+| Situação municipal                  | Estratégia inicial                                                                                          | Modo sugerido | Condições                                                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Sem cadastro territorial digital    | Importar CNEFE compatível e validar em campo; completar lacunas com carga municipal                         | Autônomo      | CNEFE 2022 tem endereços, coordenadas e espécie, mas é referência censitária, não cadastro vivo nem denominador epidemiológico pronto |
+| Planilha/RG, SISPNCD legado ou IPTU | Importação guiada CSV/Excel/GeoJSON com mapeamento, prévia, detecção de duplicatas e relatório de rejeições | Autônomo      | Município confirma fonte dona, uso permitido, data, qualidade e responsável pelas correções                                           |
+| Prontuário terceirizado ou CDS      | Adaptador de arquivo/API contratada, com mapeamento e vínculo externo versionado                            | Híbrido       | Contrato, documentação, autorização do fornecedor e governança de identidade por campo                                                |
+| PEC implantado                      | Integração de leitura restrita descrita na seção 3                                                          | Espelho       | Validar versão, schema e aprovação institucional antes de conectar                                                                    |
 
 O CNEFE 2022 foi divulgado pelo IBGE com coordenadas geográficas dos endereços coletados e classificação por espécie. A periodicidade de divulgação é eventual e a base representa a coleta censitária; não se deve prometer atualização frequente, cobertura de endereços surgidos depois do censo nem equivalência automática com imóveis operacionais de vigilância. Em cada município, validar licença/termos de uso, recorte, atualidade e adequação da finalidade.
 
@@ -180,7 +180,7 @@ O adaptador de CNEFE deve mapear o código/identificador do produto IBGE dispon�
 
 1. O ACE registra “Novo imóvel não listado” offline, captura coordenada com precisão/fonte, endereço ou referência, tipo e UUID local; a visita fica associada ao UUID na mesma unidade de sincronização.
 2. O sistema valida o município, deduplica tentativamente por proximidade e endereço, e marca o cadastro `PENDENTE_REVISAO`. A semelhança gera sugestão, nunca mescla automática destrutiva.
-3. O gestor revisa a fila territorial existente em `/territorio-conferencia` (`components/gestao/territory-review.tsx` foi localizado no repositório). Pode aprovar, corrigir ou mesclar, vendo evidência, vínculos e impacto nos denominadores.
+3. O gestor revisa a fila territorial existente em `/conferencia-territorial` (`components/gestao/territory-review.tsx` foi localizado no repositório). Pode aprovar, corrigir ou mesclar, vendo evidência, vínculos e impacto nos denominadores.
 4. A mesclagem mantém um alias do ID absorvido, reatribui referências operacionais por transação e registra ator, motivo e IDs; o histórico de visitas, depósitos e amostras não é apagado nem reescrito sem trilha.
 5. No saneamento do ciclo, imóvel demolido, fundido, fora do território ou terreno baldio recebe estado e validade temporal explícitos. A regra de denominador LIRAa/LIA deve ser especificada pela metodologia vigente; não inferir exclusão apenas pelo status cadastral.
 
@@ -238,25 +238,25 @@ O diagrama mostra arquitetura futura. O repository atual é mockado e `Territory
 
 ### 7.1 Comparativo técnico
 
-| Estratégia | Esforço inicial | Dependência da TI municipal | Risco de atualização | Privacidade/LGPD | Offline | Atualização cadastral |
-|---|---:|---:|---:|---|---|---|
-| CNEFE + conferência de campo | Baixo/médio | Baixa | Baixo no importador; risco de defasagem do dado | Menor se importar só atributos de endereço e localização | Boa após carga local | Campo e novas cargas autorizadas |
-| CSV/Excel/GeoJSON municipal | Médio | Média | Baixo/médio conforme estabilidade da planilha | Controlável por schema mínimo e revisão de arquivo | Boa após carga | Depende do responsável e frequência de exportação |
-| PEC por VIEW/connector | Alto | Alta | Médio/alto: schema e política da instalação podem mudar | Boa somente com projeção mínima e segregação testada | Boa se cache local estiver atualizado | Automática por delta após conectividade |
-| API/arquivo de terceiro | Médio/alto | Média/alta e fornecedor | Médio/alto conforme contrato e versão | Depende do contrato, base legal e minimização | Boa com staging | Conforme SLA do fornecedor |
+| Estratégia                   | Esforço inicial | Dependência da TI municipal |                                    Risco de atualização | Privacidade/LGPD                                         | Offline                               | Atualização cadastral                             |
+| ---------------------------- | --------------: | --------------------------: | ------------------------------------------------------: | -------------------------------------------------------- | ------------------------------------- | ------------------------------------------------- |
+| CNEFE + conferência de campo |     Baixo/médio |                       Baixa |         Baixo no importador; risco de defasagem do dado | Menor se importar só atributos de endereço e localização | Boa após carga local                  | Campo e novas cargas autorizadas                  |
+| CSV/Excel/GeoJSON municipal  |           Médio |                       Média |           Baixo/médio conforme estabilidade da planilha | Controlável por schema mínimo e revisão de arquivo       | Boa após carga                        | Depende do responsável e frequência de exportação |
+| PEC por VIEW/connector       |            Alto |                        Alta | Médio/alto: schema e política da instalação podem mudar | Boa somente com projeção mínima e segregação testada     | Boa se cache local estiver atualizado | Automática por delta após conectividade           |
+| API/arquivo de terceiro      |      Médio/alto |     Média/alta e fornecedor |                   Médio/alto conforme contrato e versão | Depende do contrato, base legal e minimização            | Boa com staging                       | Conforme SLA do fornecedor                        |
 
 ### 7.2 Riscos e mitigação
 
-| Risco | Mitigação operacional/técnica |
-|---|---|
-| Schema do PEC muda após atualização | Versionar mapeamento; validar VIEW em staging a cada atualização; contrato de compatibilidade e alerta quando cursor não avança; rollback do conector |
-| SMS ou UBS fica sem conectividade | Cache local mínimo, fila durável, cursor confirmado após ingestão idempotente, retentativas com backoff e indicador visível de frescor |
-| Cadastro duplicado criado em campo | Sugestão de candidatos e revisão humana; idempotência por UUID local; não fundir automaticamente só por distância ou texto |
-| Denominador de cobertura/LIRAa/LIA diverge | Definir regras com vigilância e metodologia; manter histórico de status por ciclo; relatório de inclusão/exclusão e reconciliação antes de fechar ciclo |
-| Exposição acidental de morador/dados clínicos | VIEW sem tabelas pessoais, lista de colunas permitidas, prova negativa de privilégios, criptografia em trânsito, segredo em vault, logs sem payload e avaliação LGPD |
-| Arquivo municipal contém dados além do necessário | Contrato de schema allowlist, quarentena, minimização antes da persistência, retenção curta do original e controle de acesso |
-| Reenvio duplica cadastro/visita | Idempotency key, lote/cursor transacional, constraint municipal e trilha de eventos |
-| Transição PEC cria divergência de dono | Modo sombra, política por atributo, janela de corte e rollback ensaiado; VIGIA+ mantém IDs e histórico próprios |
+| Risco                                             | Mitigação operacional/técnica                                                                                                                                        |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema do PEC muda após atualização               | Versionar mapeamento; validar VIEW em staging a cada atualização; contrato de compatibilidade e alerta quando cursor não avança; rollback do conector                |
+| SMS ou UBS fica sem conectividade                 | Cache local mínimo, fila durável, cursor confirmado após ingestão idempotente, retentativas com backoff e indicador visível de frescor                               |
+| Cadastro duplicado criado em campo                | Sugestão de candidatos e revisão humana; idempotência por UUID local; não fundir automaticamente só por distância ou texto                                           |
+| Denominador de cobertura/LIRAa/LIA diverge        | Definir regras com vigilância e metodologia; manter histórico de status por ciclo; relatório de inclusão/exclusão e reconciliação antes de fechar ciclo              |
+| Exposição acidental de morador/dados clínicos     | VIEW sem tabelas pessoais, lista de colunas permitidas, prova negativa de privilégios, criptografia em trânsito, segredo em vault, logs sem payload e avaliação LGPD |
+| Arquivo municipal contém dados além do necessário | Contrato de schema allowlist, quarentena, minimização antes da persistência, retenção curta do original e controle de acesso                                         |
+| Reenvio duplica cadastro/visita                   | Idempotency key, lote/cursor transacional, constraint municipal e trilha de eventos                                                                                  |
+| Transição PEC cria divergência de dono            | Modo sombra, política por atributo, janela de corte e rollback ensaiado; VIGIA+ mantém IDs e histórico próprios                                                      |
 
 LGPD: município e fornecedores devem definir controlador/operador, finalidade, base legal, compartilhamento, retenção, atendimento a titulares e resposta a incidentes. Endereços e coordenadas vinculáveis a domicílios podem constituir dado pessoal dependendo do contexto; “não trazer nomes” não elimina análise de risco. Não enviar dados de morador ou clínicos ao VIGIA+ para resolver matching territorial.
 
@@ -296,4 +296,3 @@ Fontes oficiais consultadas em 17/12/2026. A documentação específica da vers�
 - [Ministério da Saúde — Guia de Implementação da RNDS](https://fhir.saude.gov.br/pt-BR/index.html): credenciamento, serviços e modelos usando FHIR R4.
 - [IBGE — Cadastro Nacional de Endereços para Fins Estatísticos](https://www.ibge.gov.br/estatisticas/sociais/populacao/38734-cadastro-nacional-de-enderecos-para-finsestatisticos.html): variáveis, coordenadas do Censo 2022 e notas técnicas.
 - [IBGE — arquivos GeoJSON CNEFE 2022](https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/GeoJSON/): distribuição de arquivos e dicionário.
-

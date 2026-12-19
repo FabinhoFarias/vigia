@@ -4,6 +4,11 @@ import type { NextFunction, Request, Response } from "express";
 type AuditRequest = {
   method: string;
   header?: (name: string) => string | undefined;
+  user?: {
+    id: string;
+    role: string;
+    municipalityId: string;
+  };
 };
 
 function requestHeader(request: AuditRequest, name: string) {
@@ -90,6 +95,31 @@ export function auditIdentityEvent(
             : 401),
       actorRef: actorId ? actorReference(actorId) : undefined,
       ...safeDetails,
+    }),
+  );
+}
+
+/** Registra apenas o escopo autenticado; nunca inclui o tenant solicitado. */
+export function auditTenantScopeDenied(
+  request: AuditRequest,
+  reason:
+    | "municipality_mismatch"
+    | "tenant_context_mismatch"
+    | "platform_mismatch",
+  status: 401 | 403 | 404 = 403,
+) {
+  if (process.env.NODE_ENV === "test") return;
+  const user = request.user;
+  console.info(
+    JSON.stringify({
+      event: "api_tenant_scope_denied",
+      requestId: safeRequestId(request),
+      method: request.method,
+      status,
+      role: user?.role ?? "ANON",
+      municipalityId: user?.municipalityId ?? "unknown",
+      actorRef: user ? actorReference(user.id) : undefined,
+      reason,
     }),
   );
 }

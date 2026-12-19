@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { FieldVisitDTO, SectorPropertyDTO } from "@/app/api/contracts";
 import { ConsolidatedReports } from "@/components/digitacao/consolidated-reports";
+import { FieldHelp } from "@/components/plataforma/field-help";
 import { VisitsWorkspace } from "@/components/visitas/visits-workspace";
 
 function visit(id: string, date: string): FieldVisitDTO {
@@ -94,6 +95,15 @@ function dateInCurrentCycle() {
 }
 
 describe("interface da lista operacional do ACE", () => {
+  test("explica o campo de observações direcionadas ao gestor", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(FieldHelp, { label: "Observações para o gestor" }),
+    );
+
+    assert.match(markup, /Observações para o gestor/);
+    assert.match(markup, /intervenção ou conferência do gestor/);
+  });
+
   test("mostra imóveis visitados e sem visita, filtros acessíveis e links da ficha", () => {
     const markup = renderToStaticMarkup(
       React.createElement(VisitsWorkspace, {
@@ -161,5 +171,33 @@ describe("interface dos relatórios consolidados", () => {
     );
 
     assert.match(markup, /Não encontramos visitas para esse período/);
+  });
+
+  test("apresenta ações de revisão no relatório sem misturar digitação de fichas", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(ConsolidatedReports, {
+        initialReport: {
+          data: {
+            visitas: 2,
+            generationId: "generation-rf026",
+            generatedAt: "2026-12-10T12:00:00.000Z",
+            templateVersion: "resumo-semanal-v1",
+          },
+        },
+        aces: [{ id: "ace-1", nome: "Ana Silva" }],
+        reviewer: "Gestor (simulado)",
+        onGenerate: async () => ({}),
+      }),
+    );
+
+    assert.match(markup, /Conferência e fechamento/);
+    assert.doesNotMatch(markup, /Conferência e fechamento \(RF-026\)/);
+    assert.match(markup, /Ação para este relatório/);
+    assert.match(markup, /Devolver para correção/);
+    assert.match(markup, /Aprovar e fechar relatório/);
+    assert.doesNotMatch(markup, /Motivo da devolução/);
+    assert.doesNotMatch(markup, /Histórico da conferência/);
+    assert.doesNotMatch(markup, /generation-rf026|Rastreabilidade da geração/);
+    assert.doesNotMatch(markup, /Digitar ficha preenchida em papel/);
   });
 });

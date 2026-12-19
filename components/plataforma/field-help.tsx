@@ -5,6 +5,12 @@ const descriptions: Record<string, string> = {
   "Tipo da visita":
     "Normal é a visita de rotina; recuperação é uma nova tentativa após uma pendência.",
   Supervisor: "Profissional responsável pela supervisão do trabalho de campo.",
+  "ACE responsável":
+    "Selecione o ACE responsável por este quarteirão. A atribuição é salva automaticamente.",
+  "Observações para o gestor":
+    "Registre situações da visita que precisam de intervenção ou conferência do gestor.",
+  "Conferência territorial":
+    "Conclua a conferência quando terminar a revisão do quarteirão. Reabra se precisar revisar novamente.",
   "Nº do quarteirão": "Número do quarteirão no cadastro territorial do setor.",
   "Sequência do quarteirão": "Ordem do imóvel no percurso do quarteirão.",
   Lado: "Lado do quarteirão em que o imóvel está cadastrado.",
