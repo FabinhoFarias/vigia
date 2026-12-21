@@ -55,6 +55,25 @@ npm run format:check
 npm test
 ```
 
+Os testes de navegador ficam separados da suíte `quality` e só rodam no job de CI com o Next.js em modo de produção e uma API mock isolada para teste. Os comandos locais falham antes de iniciar browsers ou serviços:
+
+```bash
+npm run test:e2e
+```
+
+O workflow `.github/workflows/e2e-smoke.yml` compila e inicia o ambiente isolado no runner do CI, executa a suíte e encerra os processos ao final. Não aponta para a produção implantada nem altera dados reais.
+
+### Arquivos críticos e testes de regressão
+
+Antes de alterar segurança, privacidade, contratos, navegação ou fronteiras, atualize e execute os testes de contrato e integração correspondentes. Arquivos críticos:
+
+- **Segurança e escopo:** `api/server/tenant-route-scope.ts`, `api/core/adapters/mock/jwt-token-service.ts`, `api/core/adapters/security/field-cipher.ts`.
+- **Privacidade e apresentação:** `api/core/application/resident-privacy-operations.ts`, `api/core/domain/privacy/resident-privacy-policy.ts`, `api/modules/territorios/adapters/http/properties.routes.ts`.
+- **Contratos e fronteiras:** `app/api/contracts.ts`, `api/tests/architecture/boundaries.test.ts`, `app/(dashboard)/configuracao-municipal/actions.ts`.
+- **Rotas e navegação:** `app/shared/identidade/permissions.ts`, `app/shared/plataforma/navigation.ts`, `app/(dashboard)/digitacao-relatorios/page.tsx`, `app/(dashboard)/conferencia-territorial/page.tsx`.
+
+Mudanças devem preservar isolamento por tenant, bloqueios estruturados sem exposição de PII, compatibilidade dos contratos HTTP/BFF e limites de perfil. O protótipo mock não comprova persistência PostgreSQL/RLS nem substitui testes E2E em navegador.
+
 ## Executar a API separadamente
 
 A pasta `api/` possui seu próprio `package.json` e `.env.example`. Copie a pasta para outro repositório, crie `.env` a partir do exemplo e execute:

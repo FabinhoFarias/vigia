@@ -132,58 +132,17 @@ export function registerPropertiesRoutes(
           typeof request.query.now === "string"
             ? new Date(request.query.now)
             : new Date();
-        try {
-          residentPresentation =
-            await residentPrivacyOperations.presentForProperty({
-              propertyId: property.id,
-              municipalityId: request.user!.municipalityId,
-              actorId: request.user!.id,
-              role: request.user!.role,
-              canViewResidentData:
-                request.user!.role === "AGENTE_CAMPO" &&
-                property.assignedAceId === request.user!.id,
-              nowDate: injectedTime,
-            });
-        } catch (error) {
-          if (
-            error instanceof Error &&
-            "code" in error &&
-            error.code === "ACCESS_OUTSIDE_WORK_HOURS"
-          ) {
-            // Local demonstrations may happen outside the configured shift.
-            // Keep resident data hidden while allowing the ACE to open the visit form.
-            if (process.env.NODE_ENV === "development") {
-              residentPresentation = {
-                exibirDadosMoradorParaAce: true,
-                mascararCpfParaAce: true,
-                moradoresResponsaveis: [],
-                fonteDadosMoradores: "Atenção Básica — demonstração mock",
-                fonteAtualizadaEm: null,
-                consultadoEm: Number.isNaN(injectedTime.getTime())
-                  ? new Date().toISOString()
-                  : injectedTime.toISOString(),
-                dadosDemonstrativos: true,
-                atualizacaoFonte: "NAO_INFORMADA",
-                statusConsultaMoradores: "ACESSO_NEGADO",
-                moradorResponsavel: {
-                  statusVinculoAps: "INDISPONIVEL",
-                  visivel: false,
-                  motivoOcultacao: "FORA_DO_EXPEDIENTE",
-                },
-              };
-            } else {
-              return response.status(403).json({
-                error: {
-                  code: "ACCESS_OUTSIDE_WORK_HOURS",
-                  message:
-                    "A consulta de dados pessoais está fora do expediente autorizado.",
-                },
-              });
-            }
-          } else {
-            throw error;
-          }
-        }
+        residentPresentation =
+          await residentPrivacyOperations.presentForProperty({
+            propertyId: property.id,
+            municipalityId: request.user!.municipalityId,
+            actorId: request.user!.id,
+            role: request.user!.role,
+            canViewResidentData:
+              request.user!.role === "AGENTE_CAMPO" &&
+              property.assignedAceId === request.user!.id,
+            nowDate: injectedTime,
+          });
       }
       return response.json({
         data: { ...propertyDto, ...residentPresentation },

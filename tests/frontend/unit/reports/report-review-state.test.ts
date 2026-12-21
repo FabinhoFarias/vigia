@@ -111,9 +111,20 @@ describe("transições simuladas da conferência de relatórios RF-026", () => {
     assert.ok(
       reopened.state.history.every(
         (event) =>
+          event.context.period === context.period &&
           event.context.reference === context.reference &&
-          event.context.aceLabel === context.aceLabel,
+          event.context.aceId === context.aceId &&
+          event.context.aceLabel === context.aceLabel &&
+          event.context.templateVersion === context.templateVersion,
       ),
+    );
+    assert.equal(
+      reopened.state.history[0]?.context.generationId,
+      "generation-1",
+    );
+    assert.equal(
+      reopened.state.history[2]?.context.generationId,
+      "generation-2",
     );
   });
 });

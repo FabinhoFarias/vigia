@@ -6,6 +6,7 @@ import type {
   LaboratorySampleDTO,
   SanitationPointDTO,
   SectorPropertyDTO,
+  VisitOccurrenceDTO,
 } from "../../../app/api/contracts";
 import { createInMemoryDependencies } from "../../hosts/hybrid-composition";
 
@@ -15,12 +16,13 @@ process.env.API_JWT_SECRET = "test-secret-vigia-plus-32-characters-long";
 
 let app: FastifyInstance;
 let token = "";
+let aceToken = "";
 
-async function get(path: string) {
+async function get(path: string, accessToken = token) {
   const response = await app.inject({
     method: "GET",
     url: path,
-    headers: { authorization: `Bearer ${token}` },
+    headers: { authorization: `Bearer ${accessToken}` },
   });
   assert.equal(response.statusCode, 200, `${path}: ${response.body}`);
   return response.json() as { data: unknown };
@@ -51,6 +53,99 @@ before(async () => {
       ?.toString()
       .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
   assert.ok(token);
+  const aceLogin = await app.inject({
+    method: "POST",
+    url: "/v1/auth/login",
+    headers: { "content-type": "application/json" },
+    payload: JSON.stringify({
+      email: "agente_campo@vigia.local",
+      password: "vigia123",
+      role: "AGENTE_CAMPO",
+    }),
+  });
+  assert.equal(aceLogin.statusCode, 200);
+  aceToken =
+    aceLogin.headers["set-cookie"]
+      ?.toString()
+      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  assert.ok(aceToken);
+});
+
+test("ficha do imóvel mantém paridade de privacidade e retorna responsáveis autorizados", async () => {
+  const current = await get("/v1/lagoa-de-itaenga/configuracao-municipal");
+  const configuration = (
+    current.data as {
+      residentPrivacy: Record<string, unknown>;
+    }
+  ).residentPrivacy;
+  const enabled = {
+    ...configuration,
+    exibirDadosMoradorParaAce: true,
+    mascararCpfParaAce: true,
+    horarioInicio: "00:00",
+    horarioFim: "23:59",
+    diasPermitidos: ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"],
+  };
+  const update = await app.inject({
+    method: "PUT",
+    url: "/v1/lagoa-de-itaenga/configuracao-municipal",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    payload: JSON.stringify(enabled),
+  });
+  assert.equal(update.statusCode, 200, update.body);
+
+  const detail = await get(
+    "/v1/lagoa-de-itaenga/imoveis/property-1?now=2026-12-16T12%3A00%3A00.000Z",
+    aceToken,
+  );
+  hasFields(detail.data, [
+    "moradoresResponsaveis",
+    "moradorResponsavel",
+    "statusConsultaMoradores",
+    "exibirDadosMoradorParaAce",
+    "mascararCpfParaAce",
+    "fonteAtualizadaEm",
+    "dadosDemonstrativos",
+  ]);
+  const property = detail.data as SectorPropertyDTO;
+  assert.equal(property.statusConsultaMoradores, "DISPONIVEL");
+  assert.equal(property.moradoresResponsaveis?.length, 2);
+  assert(
+    property.moradoresResponsaveis?.every(
+      (resident) => resident.visivel && resident.nomeCompleto && resident.cpf,
+    ),
+  );
+  assert.equal(property.moradorResponsavel?.visivel, true);
+  assert.equal(property.dadosDemonstrativos, true);
+});
+
+test("ocorrência de visita mantém paridade entre payload e DTO retornado", async () => {
+  const response = await app.inject({
+    method: "POST",
+    url: "/v1/lagoa-de-itaenga/visitas/visita-seed-1/ocorrencias",
+    headers: {
+      authorization: `Bearer ${aceToken}`,
+      "content-type": "application/json",
+    },
+    payload: {
+      tipo: "Água parada",
+      categoria: "Água parada",
+      descricao: "Recipiente com água no quintal.",
+      risco: "MEDIO",
+    },
+  });
+  assert.equal(response.statusCode, 201, response.body);
+  const occurrence = response.json().data as VisitOccurrenceDTO;
+  assert.equal(occurrence.visitId, "visita-seed-1");
+  assert.equal(occurrence.municipalityId, "lagoa-de-itaenga");
+  assert.equal(occurrence.tipo, "Água parada");
+  assert.equal(occurrence.categoria, "Água parada");
+  assert.equal(occurrence.risco, "MEDIO");
+  assert.ok(occurrence.id);
+  assert.ok(occurrence.createdAt);
 });
 
 after(async () => app.close());

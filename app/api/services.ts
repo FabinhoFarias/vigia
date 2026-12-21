@@ -1,5 +1,9 @@
 import { apiServerFetch } from "@/app/api/client";
-import type { SanitationPointDTO } from "@/app/api/contracts";
+import type {
+  CreateVisitOccurrenceDTO,
+  SanitationPointDTO,
+  VisitOccurrenceDTO,
+} from "@/app/api/contracts";
 
 /** Acesso server-side aos recursos da API. Componentes não importam este módulo. */
 export const apiServices = {
@@ -75,8 +79,8 @@ export const apiServices = {
   prioritization: () => apiServerFetch("/v1/priorizacao"),
   diagnosis: () => apiServerFetch("/v1/diagnostico"),
   ingestion: () => apiServerFetch("/v1/ingestao"),
-  createOccurrence: (visitId: string, body: unknown) =>
-    apiServerFetch(
+  createOccurrence: (visitId: string, body: CreateVisitOccurrenceDTO) =>
+    apiServerFetch<VisitOccurrenceDTO>(
       `/v1/visitas/${visitId}/ocorrencias`,
       {
         method: "POST",

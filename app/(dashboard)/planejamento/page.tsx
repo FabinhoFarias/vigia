@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { CyclePlanning } from "@/components/planejamento/cycle-planning";
 import { apiServices } from "@/app/api/services";
 import {
@@ -16,6 +17,7 @@ export default async function PlanejamentoPage({
 }: {
   searchParams: PlanningSearchParams;
 }) {
+  await connection();
   const params = await searchParams;
   const requestedYear = Number(params.ano ?? new Date().getFullYear());
   const year = Number.isInteger(requestedYear)

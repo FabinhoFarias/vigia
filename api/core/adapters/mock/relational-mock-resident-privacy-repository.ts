@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
 import type { ResidentPrivacyRepository } from "../../application/ports/resident-privacy-repository";
+import type { ResidentPrivacyAuditPort } from "../../application/ports/resident-privacy-audit-port";
 import type {
   EncryptedResidentRecord,
   MunicipalResidentPrivacyConfiguration,
@@ -12,7 +13,7 @@ type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
 /** Adaptador de privacidade sobre as tabelas relacionais mockadas. */
 export class RelationalMockResidentPrivacyRepository
-  implements ResidentPrivacyRepository
+  implements ResidentPrivacyRepository, ResidentPrivacyAuditPort
 {
   constructor(private readonly database: InMemoryMockDatabase) {}
 
@@ -75,7 +76,7 @@ export class RelationalMockResidentPrivacyRepository
     );
   }
 
-  async recordAccess(event: ResidentAccessAuditEvent): Promise<void> {
+  async record(event: ResidentAccessAuditEvent): Promise<void> {
     this.database.relational.insert(
       "auditoria_privacidade",
       event.municipalityId,

@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../../../", import.meta.url));
+const sourceRoots = ["app", "components", "api", "tests", "scripts", ".github"];
+const legacyPath = ["/territorio", "conferencia"].join("-");
+
+async function filesUnder(directory) {
+  const entries = await readdir(directory, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      if (entry.name === "node_modules" || entry.name === ".next") return [];
+      const filename = path.join(directory, entry.name);
+      if (entry.isDirectory()) return filesUnder(filename);
+      return /\.(?:ts|tsx|js|mjs|yml|yaml)$/.test(entry.name) ? [filename] : [];
+    }),
+  );
+  return nested.flat();
+}
+
+test("código e workflows não voltam a usar a rota legada de conferência", async () => {
+  const files = (
+    await Promise.all(
+      sourceRoots.map((directory) => filesUnder(path.join(root, directory))),
+    )
+  ).flat();
+  const matches = [];
+  for (const filename of files) {
+    const contents = await readFile(filename, "utf8");
+    if (contents.includes(legacyPath))
+      matches.push(path.relative(root, filename));
+  }
+  assert.deepEqual(matches, []);
+});
+
+test("a atualização da política municipal invalida os dados da ficha do ACE", async () => {
+  const action = await readFile(
+    path.join(root, "app/(dashboard)/configuracao-municipal/actions.ts"),
+    "utf8",
+  );
+  assert.match(action, /updateTag\(`vigia:\$\{identity\.municipalityId\}`\)/);
+  assert.match(action, /revalidatePath\("\/visitas"\)/);
+  assert.match(action, /revalidatePath\("\/visitas\/\[idImovel\]", "page"\)/);
+});
+
+test("o modal de moradores declara controles de foco, teclado e rolagem", async () => {
+  const component = await readFile(
+    path.join(root, "components/visitas/property-visit-form.tsx"),
+    "utf8",
+  );
+  assert.match(component, /aria-modal="true"/);
+  assert.match(component, /aria-describedby="resident-dialog-description"/);
+  assert.match(component, /residentsDialogRef\.current\?\.focus\(\)/);
+  assert.match(component, /event\.key === "Escape"/);
+  assert.match(component, /document\.body\.style\.overflow = "hidden"/);
+  assert.match(component, /const trigger = residentsTriggerRef\.current/);
+  assert.match(component, /trigger\?\.focus\(\)/);
+  assert.match(component, /statusVinculoAps === "AMBIGUO"/);
+});
+
+test("workspace legado delega ao redirecionamento por perfil e rotas atuais têm gate", async () => {
+  const [legacyPage, reportsPage, territoryPage] = await Promise.all([
+    readFile(
+      path.join(root, "app/(dashboard)/digitacao-relatorios/page.tsx"),
+      "utf8",
+    ),
+    readFile(
+      path.join(root, "app/(dashboard)/relatorios-conferencia/page.tsx"),
+      "utf8",
+    ),
+    readFile(
+      path.join(root, "app/(dashboard)/conferencia-territorial/page.tsx"),
+      "utf8",
+    ),
+  ]);
+  assert.match(legacyPage, /redirect\(getLegacyDigitizationRedirect\(role\)\)/);
+  assert.match(
+    reportsPage,
+    /canAccessPath\(role, "\/relatorios-conferencia"\)/,
+  );
+  assert.match(
+    territoryPage,
+    /canAccessPath\(role, "\/conferencia-territorial"\)/,
+  );
+});
+
+test("observações da ficha chegam ao painel com autoria e referência do imóvel", async () => {
+  const [page, dashboard] = await Promise.all([
+    readFile(path.join(root, "app/(dashboard)/painel/page.tsx"), "utf8"),
+    readFile(
+      path.join(root, "components/vigilancia/manager-operations-dashboard.tsx"),
+      "utf8",
+    ),
+  ]);
+  assert.match(page, /formulario\?\.observacoes/);
+  assert.match(page, /managerObservations:/);
+  assert.match(dashboard, /title="Observações para o gestor"/);
+  assert.match(dashboard, /item\.ace/);
+  assert.match(dashboard, /item\.propertyId/);
+  assert.match(dashboard, /item\.observation/);
+});
+
+test("o comando E2E recusa execução local antes de iniciar Playwright", () => {
+  const runner = path.join(root, "scripts/run-e2e-production.mjs");
+  const result = spawnSync(process.execPath, [runner], {
+    cwd: root,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH ?? "" },
+  });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /só pode rodar no job CI/);
+});

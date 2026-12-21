@@ -1,7 +1,6 @@
 import type {
   EncryptedResidentRecord,
   MunicipalResidentPrivacyConfiguration,
-  ResidentAccessAuditEvent,
 } from "../../domain/privacy/resident-privacy-policy";
 
 export interface ResidentPrivacyRepository {
@@ -16,5 +15,4 @@ export interface ResidentPrivacyRepository {
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,
   ): Promise<MunicipalResidentPrivacyConfiguration | null>;
-  recordAccess(event: ResidentAccessAuditEvent): Promise<void>;
 }

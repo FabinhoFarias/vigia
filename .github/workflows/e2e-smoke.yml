@@ -1,0 +1,92 @@
+name: E2E Playwright smoke
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-smoke:
+    name: E2E navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_PORT: "4000"
+      API_BASE_URL: http://127.0.0.1:4000
+      API_JWT_SECRET: e2e-vigia-secret-with-at-least-32-characters
+      VIGIA_RESIDENT_DATA_PROTECTION_KEY: e2e-resident-data-protection-key-32-bytes
+      SENHA_DEMO: vigia123
+      API_DEMO_MODE: "true"
+      MODULE_MODE_CAMPO: mock
+      MODULE_MODE_GESTAO: mock
+      MODULE_MODE_TERRITORIOS: mock
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependências bloqueadas
+        run: npm ci
+
+      - name: Instalar dependências da API
+        run: npm ci --prefix api
+
+      - name: Restaurar cache do Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('package-lock.json') }}
+
+      - name: Instalar Chromium e dependências do sistema
+        run: npx playwright install --with-deps chromium
+
+      - name: Build e E2E no runtime de produção isolado
+        env:
+          NODE_ENV: production
+          E2E_PRODUCTION: "true"
+          E2E_BASE_URL: http://localhost:3000
+          DATABASE_URL: postgresql://vigia_app:vigia_app@localhost:5432/vigia?schema=public
+          MIGRATION_DATABASE_URL: postgresql://vigia_owner:vigia_owner@localhost:5432/vigia?schema=public
+          NODE_OPTIONS: --max-old-space-size=2048
+        shell: bash
+        run: |
+          npm --prefix api run prisma:generate
+          npm --prefix api run build
+          NODE_ENV=test node api/dist/server/main.js &
+          API_PID=$!
+          WEB_PID=""
+          cleanup() {
+            if [[ -n "$WEB_PID" ]]; then kill "$WEB_PID" 2>/dev/null || true; fi
+            kill "$API_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for attempt in {1..30}; do
+            if curl --silent --fail http://127.0.0.1:4000/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --show-error --fail http://127.0.0.1:4000/health >/dev/null
+
+          npm run build
+          NODE_ENV=production PORT=3000 node node_modules/next/dist/bin/next start &
+          WEB_PID=$!
+          for attempt in {1..30}; do
+            if curl --silent --fail http://localhost:3000/login >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --show-error --fail http://localhost:3000/login >/dev/null
+          npm run test:e2e

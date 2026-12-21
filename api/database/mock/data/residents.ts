@@ -208,7 +208,10 @@ export function createMockResidentRows(
           property.municipalityId,
         ),
         cpf_blind_index: computeBlindIndex(cpf, property.municipalityId),
-        status_vinculo_aps: linkStatuses[propertyIndex % linkStatuses.length],
+        status_vinculo_aps:
+          linkStatuses[
+            (propertyIndex + responsibleIndex) % linkStatuses.length
+          ],
       };
     }),
   );

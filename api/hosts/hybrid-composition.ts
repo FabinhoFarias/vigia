@@ -303,6 +303,9 @@ export function createInMemoryDependencies(
   const sanitationOperations = new SanitationOperationsUseCases(
     sanitationRepository,
   );
+  const residentPrivacyRepository = new RelationalMockResidentPrivacyRepository(
+    database,
+  );
   const organizationalUnits = database.organizations.flatMap(
     (organization) =>
       organization.unidades as readonly { id: string; secretariaId: string }[],
@@ -343,8 +346,9 @@ export function createInMemoryDependencies(
     inventoryOperations,
     sanitationOperations,
     residentPrivacyOperations: new ResidentPrivacyOperations(
-      new RelationalMockResidentPrivacyRepository(database),
+      residentPrivacyRepository,
       decryptSensitiveField,
+      residentPrivacyRepository,
     ),
   };
 }

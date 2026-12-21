@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { apiServerFetch } from "@/app/api/client";
 import type { Role } from "@/app/api/contracts";
 
@@ -44,7 +44,7 @@ export async function updateMunicipalWorkSchedule(
       },
     );
 
-    revalidateTag(`vigia:${identity.municipalityId}`, "max");
+    updateTag(`vigia:${identity.municipalityId}`);
     revalidatePath("/configuracao-municipal");
     revalidatePath("/visitas");
     revalidatePath("/visitas/[idImovel]", "page");

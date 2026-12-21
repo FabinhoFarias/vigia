@@ -24,6 +24,14 @@ export function getUnauthorizedRouteRedirect(role: Role, pathname: string) {
   return canAccessPath(role, pathname) ? null : getRoleHomeRoute(role);
 }
 
+/** Resolve o destino dos bookmarks antigos sem expor áreas fora do perfil. */
+export function getLegacyDigitizationRedirect(role: Role) {
+  if (canAccessPath(role, "/relatorios-conferencia"))
+    return "/relatorios-conferencia";
+  if (canAccessPath(role, "/digitacao-fichas")) return "/digitacao-fichas";
+  return getRoleHomeRoute(role);
+}
+
 export const roleLabels: Record<Role, string> = {
   ADMIN: "Administrador do Sistema",
   GESTOR: "Gestor de Saúde Municipal",
@@ -95,7 +103,7 @@ export function canAccessPath(role: Role, pathname: string) {
     "/digitacao-fichas": "records:transcribe",
     "/relatorios-conferencia": "reports:review",
     "/digitacao-relatorios": "dashboard:view",
-    "/conferencia-territorial": "dashboard:view",
+    "/conferencia-territorial": "territory:manage",
     "/estoque": "dashboard:view",
     "/saneamento": "dashboard:view",
     "/mapas": "dashboard:view",

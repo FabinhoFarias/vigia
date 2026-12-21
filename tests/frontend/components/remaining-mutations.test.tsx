@@ -127,6 +127,9 @@ describe("telas de mutações operacionais conectadas", () => {
       React.createElement(SyncPanel, { status: "PENDENTE" }),
     );
     assert.match(occurrence, /Adicionar ocorrência/);
+    assert.match(occurrence, /Categoria\(s\) observada\(s\)/);
+    assert.equal((occurrence.match(/type="checkbox"/g) ?? []).length, 5);
+    assert.doesNotMatch(occurrence, /name="occurrenceCategory"[^>]*<select/);
     assert.doesNotMatch(occurrence, /fictícia adicionada/);
     assert.match(attachment, /type="file"/);
     assert.match(attachment, /conteúdo da imagem não é enviado/);

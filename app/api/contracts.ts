@@ -200,6 +200,30 @@ export interface FieldVisitDTO {
   };
 }
 
+export type VisitOccurrenceRiskDTO = "BAIXO" | "MEDIO" | "ALTO";
+
+export interface CreateVisitOccurrenceDTO {
+  tipo: string;
+  municipalityId?: string;
+  visitId?: string;
+  descricao?: string;
+  categoria?: string;
+  local?: string;
+  risco?: VisitOccurrenceRiskDTO;
+}
+
+export interface VisitOccurrenceDTO {
+  id: string;
+  visitId?: string;
+  municipalityId?: string;
+  tipo?: string;
+  descricao?: string;
+  categoria?: string;
+  local?: string;
+  risco?: VisitOccurrenceRiskDTO;
+  createdAt?: string;
+}
+
 export interface SectorPropertyDTO {
   id: string;
   imovelVersaoId: string;
@@ -257,11 +281,14 @@ export interface SectorPropertyDTO {
   fonteAtualizadaEm?: string | null;
   consultadoEm?: string;
   dadosDemonstrativos?: boolean;
-  atualizacaoFonte?: "NAO_INFORMADA";
+  atualizacaoFonte?: "SIMULADA" | "NAO_INFORMADA";
   statusConsultaMoradores?:
     | "DISPONIVEL"
     | "SEM_REGISTRO_MOCK"
-    | "ACESSO_NEGADO";
+    | "ACESSO_NEGADO"
+    | "FORA_DO_EXPEDIENTE";
+  codigoBloqueio?: "ACCESS_OUTSIDE_WORK_HOURS";
+  motivoBloqueio?: string;
 }
 
 export type LaboratorySampleStatus =

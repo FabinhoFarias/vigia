@@ -20,11 +20,23 @@ export function OccurrencePanel({
 }) {
   const [occurrences, setOccurrences] = useState<OccurrenceItem[]>([]);
   const [notice, setNotice] = useState("");
+  const categories = [
+    "Água parada",
+    "Acúmulo de lixo",
+    "Terreno sem manutenção",
+    "Problema de saneamento",
+    "Outro risco ambiental",
+  ];
   async function addOccurrence(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const description = String(data.get("occurrenceDescription") ?? "").trim();
+    const selectedCategories = data.getAll("occurrenceCategory").map(String);
+    if (selectedCategories.length === 0) {
+      setNotice("Selecione pelo menos uma categoria observada.");
+      return;
+    }
     if (!description) {
       setNotice("Descreva o risco observado.");
       return;
@@ -33,34 +45,42 @@ export function OccurrencePanel({
       setNotice("Registre uma visita antes de adicionar uma ocorrência.");
       return;
     }
-    const result = await createOccurrence(visitId, {
-      tipo: String(data.get("occurrenceCategory")),
-      categoria: String(data.get("occurrenceCategory")),
-      risco:
-        (
-          { Rotina: "BAIXO", Atenção: "MEDIO", Urgente: "ALTO" } as Record<
-            string,
-            "BAIXO" | "MEDIO" | "ALTO"
-          >
-        )[String(data.get("occurrenceSeverity"))] ?? "BAIXO",
-      descricao: description,
-    });
-    if (!result.ok) {
-      setNotice(result.message ?? "Não foi possível registrar a ocorrência.");
-      return;
-    }
-    setOccurrences((current) => [
-      ...current,
-      {
-        id: `occurrence-${Date.now()}`,
-        category: String(data.get("occurrenceCategory")),
-        severity: String(data.get("occurrenceSeverity")),
+    const severity = String(data.get("occurrenceSeverity"));
+    const risk =
+      (
+        { Rotina: "BAIXO", Atenção: "MEDIO", Urgente: "ALTO" } as Record<
+          string,
+          "BAIXO" | "MEDIO" | "ALTO"
+        >
+      )[severity] ?? "BAIXO";
+    const saved: OccurrenceItem[] = [];
+    for (const category of selectedCategories) {
+      const result = await createOccurrence(visitId, {
+        tipo: category,
+        categoria: category,
+        risco: risk,
+        descricao: description,
+      });
+      if (!result.ok) {
+        setOccurrences((current) => [...current, ...saved]);
+        setNotice(
+          saved.length > 0
+            ? `${saved.length} ocorrência(s) registrada(s); falha ao salvar ${category}: ${result.message ?? "tente novamente"}`
+            : (result.message ?? "Não foi possível registrar a ocorrência."),
+        );
+        return;
+      }
+      saved.push({
+        id: `occurrence-${Date.now()}-${saved.length}`,
+        category,
+        severity,
         description,
         status: "REGISTRADA",
-      },
-    ]);
+      });
+    }
+    setOccurrences((current) => [...current, ...saved]);
     form.reset();
-    setNotice("Ocorrência registrada pela API.");
+    setNotice(`${saved.length} ocorrência(s) registrada(s) pela API.`);
   }
   return (
     <OperationalSection
@@ -68,19 +88,25 @@ export function OccurrencePanel({
       description="Registre problemas que precisam de acompanhamento além da inspeção do imóvel."
     >
       <form onSubmit={addOccurrence} className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs font-semibold text-slate-700">
-          Categoria
-          <select
-            name="occurrenceCategory"
-            className="mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-700"
-          >
-            <option>Água parada</option>
-            <option>Acúmulo de lixo</option>
-            <option>Terreno sem manutenção</option>
-            <option>Problema de saneamento</option>
-            <option>Outro risco ambiental</option>
-          </select>
-        </label>
+        <fieldset className="text-xs font-semibold text-slate-700">
+          <legend>Categoria(s) observada(s)</legend>
+          <div className="mt-2 grid gap-2">
+            {categories.map((category) => (
+              <label
+                key={category}
+                className="flex items-center gap-2 font-normal"
+              >
+                <input
+                  type="checkbox"
+                  name="occurrenceCategory"
+                  value={category}
+                  className="h-4 w-4 accent-emerald-800"
+                />
+                {category}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label className="text-xs font-semibold text-slate-700">
           Prioridade observada
           <select

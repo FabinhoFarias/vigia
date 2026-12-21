@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { userRoles } from "@/app/api/contracts";
+import { navigationItems } from "@/app/shared/plataforma/navigation";
 import {
   canAccessPath,
+  getLegacyDigitizationRedirect,
   getRoleHomeRoute,
   getUnauthorizedRouteRedirect,
 } from "@/app/shared/identidade/permissions";
@@ -48,5 +50,44 @@ test("relatórios ficam restritos à gestão e à epidemiologia", () => {
   assert.equal(
     getUnauthorizedRouteRedirect("AGENTE_CAMPO", "/relatorios-conferencia"),
     getRoleHomeRoute("AGENTE_CAMPO"),
+  );
+});
+
+test("rotas separadas preservam a matriz de acesso e os bookmarks antigos", () => {
+  const visibleRoutes = new Set(navigationItems.map(({ href }) => href));
+  for (const route of [
+    "/digitacao-fichas",
+    "/relatorios-conferencia",
+    "/conferencia-territorial",
+  ])
+    assert.equal(visibleRoutes.has(route), true, `navegação ausente: ${route}`);
+
+  for (const role of ["ADMIN", "GESTOR"] as const)
+    assert.equal(canAccessPath(role, "/conferencia-territorial"), true);
+  for (const role of [
+    "AGENTE_CAMPO",
+    "LABORATORISTA",
+    "DIGITADOR",
+    "PROFISSIONAL_APS",
+    "EPIDEMIOLOGISTA",
+  ] as const)
+    assert.equal(canAccessPath(role, "/conferencia-territorial"), false);
+
+  assert.equal(
+    getLegacyDigitizationRedirect("GESTOR"),
+    "/relatorios-conferencia",
+  );
+  assert.equal(
+    getLegacyDigitizationRedirect("EPIDEMIOLOGISTA"),
+    "/relatorios-conferencia",
+  );
+  assert.equal(getLegacyDigitizationRedirect("DIGITADOR"), "/digitacao-fichas");
+  assert.equal(
+    getLegacyDigitizationRedirect("AGENTE_CAMPO"),
+    "/digitacao-fichas",
+  );
+  assert.equal(
+    getLegacyDigitizationRedirect("LABORATORISTA"),
+    getRoleHomeRoute("LABORATORISTA"),
   );
 });

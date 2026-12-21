@@ -1,3 +1,11 @@
+import { redirect } from "next/navigation";
+import {
+  canAccessPath,
+  getRoleHomeRoute,
+} from "@/app/shared/identidade/permissions";
+import { userRoles, type Role } from "@/app/api/contracts";
+import { apiServices } from "@/app/api/services";
+
 import {
   TerritoryReview,
   type TerritoryReviewAce,
@@ -32,6 +40,13 @@ interface ApiAssignment {
 }
 
 export default async function TerritoryReviewPage() {
+  const identity = await apiServices.currentUser();
+  const role = userRoles.includes(identity.role as Role)
+    ? (identity.role as Role)
+    : "GESTOR";
+  if (!canAccessPath(role, "/conferencia-territorial"))
+    redirect(getRoleHomeRoute(role));
+
   const apiAces = await apiServerFetch<ApiAce[]>("/v1/usuarios/aces");
   const territories = await apiServerFetch<ApiTerritory[]>("/v1/territorios");
   const apiBlocks = await apiServerFetch<ApiBlock[]>("/v1/quarteiroes");

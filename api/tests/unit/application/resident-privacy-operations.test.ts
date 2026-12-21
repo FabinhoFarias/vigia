@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { RelationalMockResidentPrivacyRepository } from "../../../core/adapters/mock/relational-mock-resident-privacy-repository";
 import { ResidentPrivacyOperations } from "../../../core/application/resident-privacy-operations";
 import type { ResidentPrivacyRepository } from "../../../core/application/ports/resident-privacy-repository";
+import type { ResidentPrivacyAuditPort } from "../../../core/application/ports/resident-privacy-audit-port";
 import type {
   EncryptedResidentRecord,
   MunicipalResidentPrivacyConfiguration,
@@ -52,12 +53,15 @@ function repository(
     async updateConfiguration(_municipalityId, nextConfiguration) {
       return nextConfiguration;
     },
-    async recordAccess(event) {
+  };
+  const audit: ResidentPrivacyAuditPort = {
+    async record(event) {
       events.push(event);
     },
   };
   return {
     implementation,
+    audit,
     events,
     get residentReads() {
       return residentReads;
@@ -66,10 +70,13 @@ function repository(
 }
 
 function operationsFor(target: ReturnType<typeof repository>) {
-  return new ResidentPrivacyOperations(target.implementation, (ciphertext) =>
-    ciphertext.startsWith("resident-name")
-      ? `Pessoa ${ciphertext.slice(-1)}`
-      : `1234567890${ciphertext.slice(-1)}`,
+  return new ResidentPrivacyOperations(
+    target.implementation,
+    (ciphertext) =>
+      ciphertext.startsWith("resident-name")
+        ? `Pessoa ${ciphertext.slice(-1)}`
+        : `1234567890${ciphertext.slice(-1)}`,
+    target.audit,
   );
 }
 
@@ -89,6 +96,9 @@ test("consulta permitida devolve todos os moradores e grava auditoria mock", asy
   assert.equal(result.moradoresResponsaveis.length, 2);
   assert.equal(result.moradoresResponsaveis[0]?.nomeCompleto, "Pessoa 1");
   assert.equal(result.moradoresResponsaveis[0]?.cpf, "***.456.789-**");
+  assert.equal(result.fonteAtualizadaEm, "2026-01-01T12:00:00.000Z");
+  assert.equal(result.atualizacaoFonte, "SIMULADA");
+  assert.equal(result.dadosDemonstrativos, true);
   assert.deepEqual(
     target.events.map(({ outcome }) => outcome),
     ["PERMITIDA"],
@@ -106,7 +116,7 @@ test("política desabilitada registra negação sem consultar nem expor moradore
   const result = await operationsFor(target).presentForProperty(allowedRequest);
 
   assert.deepEqual(result.moradoresResponsaveis, []);
-  assert.equal(result.moradorResponsavel.nomeCompleto, undefined);
+  assert.equal("nomeCompleto" in result.moradorResponsavel, false);
   assert.equal(target.residentReads, 0);
   assert.deepEqual(
     target.events.map(({ outcome, reason }) => [outcome, reason]),
@@ -118,13 +128,13 @@ test("fora do expediente grava negação antes de bloquear a consulta", async ()
   const target = repository();
   const operations = operationsFor(target);
 
-  await assert.rejects(
-    operations.presentForProperty({
-      ...allowedRequest,
-      nowDate: new Date("2026-12-16T02:00:00.000Z"),
-    }),
-    { code: "ACCESS_OUTSIDE_WORK_HOURS" },
-  );
+  const result = await operations.presentForProperty({
+    ...allowedRequest,
+    nowDate: new Date("2026-12-16T02:00:00.000Z"),
+  });
+  assert.equal(result.statusConsultaMoradores, "FORA_DO_EXPEDIENTE");
+  assert.equal(result.codigoBloqueio, "ACCESS_OUTSIDE_WORK_HOURS");
+  assert.deepEqual(result.moradoresResponsaveis, []);
   assert.equal(target.residentReads, 0);
   assert.deepEqual(
     target.events.map(({ outcome, reason }) => [outcome, reason]),
@@ -138,13 +148,11 @@ test("exceção individual e vigência desativada não liberam dados fora do hor
     { ...configuration, vigenciaAtiva: false },
   ]) {
     const target = repository(policy);
-    await assert.rejects(
-      operationsFor(target).presentForProperty({
-        ...allowedRequest,
-        nowDate: new Date("2026-12-16T02:00:00.000Z"),
-      }),
-      { code: "ACCESS_OUTSIDE_WORK_HOURS" },
-    );
+    const result = await operationsFor(target).presentForProperty({
+      ...allowedRequest,
+      nowDate: new Date("2026-12-16T02:00:00.000Z"),
+    });
+    assert.equal(result.statusConsultaMoradores, "FORA_DO_EXPEDIENTE");
     assert.deepEqual(
       target.events.map(({ outcome, reason }) => [outcome, reason]),
       [["NEGADA", "FORA_DO_EXPEDIENTE"]],
@@ -170,7 +178,7 @@ test("adapter grava resultado e motivo na tabela auditoria_privacidade", async (
     typeof RelationalMockResidentPrivacyRepository
   >[0];
   const adapter = new RelationalMockResidentPrivacyRepository(database);
-  await adapter.recordAccess({
+  await adapter.record({
     actorId: "ace-1",
     role: "AGENTE_CAMPO",
     municipalityId: "lagoa-de-itaenga",

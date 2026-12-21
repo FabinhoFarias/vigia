@@ -33,9 +33,10 @@ async function request(path: string, token: string, options: RequestInit = {}) {
   });
 }
 
-async function login(role: "GESTOR" | "AGENTE_CAMPO") {
-  const email =
-    role === "GESTOR" ? "gestor@vigia.local" : "agente_campo@vigia.local";
+async function login(
+  role: "GESTOR" | "AGENTE_CAMPO",
+  email = role === "GESTOR" ? "gestor@vigia.local" : "agente_campo@vigia.local",
+) {
   const reply = await api.inject({
     method: "POST",
     url: "/v1/auth/login",
@@ -69,7 +70,17 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
       "/v1/imoveis/property-377?now=2026-12-16T02%3A00%3A00.000Z",
       aceToken,
     );
-    assert.equal(denied.status, 403);
+    assert.equal(denied.status, 200);
+    const deniedBody = (await denied.json()) as {
+      data: {
+        statusConsultaMoradores: string;
+        codigoBloqueio: string;
+        moradoresResponsaveis: unknown[];
+      };
+    };
+    assert.equal(deniedBody.data.statusConsultaMoradores, "FORA_DO_EXPEDIENTE");
+    assert.equal(deniedBody.data.codigoBloqueio, "ACCESS_OUTSIDE_WORK_HOURS");
+    assert.deepEqual(deniedBody.data.moradoresResponsaveis, []);
 
     Reflect.set(process.env, "NODE_ENV", "development");
     const localDemo = await request(
@@ -90,7 +101,7 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
       };
     };
     assert.equal(body.data.exibirDadosMoradorParaAce, true);
-    assert.equal(body.data.statusConsultaMoradores, "ACESSO_NEGADO");
+    assert.equal(body.data.statusConsultaMoradores, "FORA_DO_EXPEDIENTE");
     assert.equal(body.data.moradorResponsavel.visivel, false);
     assert.equal(
       body.data.moradorResponsavel.motivoOcultacao,
@@ -133,7 +144,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     assert.equal(enableResponse.status, 200);
 
     const maskedResponse = await request(
-      `/v1/imoveis/property-377${queryTime}`,
+      `/v1/imoveis/property-1${queryTime}`,
       aceToken,
     );
     assert.equal(maskedResponse.status, 200);
@@ -142,7 +153,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
         exibirDadosMoradorParaAce: boolean;
         mascararCpfParaAce: boolean;
         fonteDadosMoradores: string;
-        fonteAtualizadaEm: string | null;
+        fonteAtualizadaEm: string;
         consultadoEm: string;
         dadosDemonstrativos: boolean;
         atualizacaoFonte: string;
@@ -160,9 +171,9 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
       maskedBody.data.fonteDadosMoradores,
       "Atenção Básica — demonstração mock",
     );
-    assert.equal(maskedBody.data.fonteAtualizadaEm, null);
+    assert.equal(maskedBody.data.fonteAtualizadaEm, "2026-01-01T12:00:00.000Z");
     assert.equal(maskedBody.data.dadosDemonstrativos, true);
-    assert.equal(maskedBody.data.atualizacaoFonte, "NAO_INFORMADA");
+    assert.equal(maskedBody.data.atualizacaoFonte, "SIMULADA");
     assert.equal(maskedBody.data.statusConsultaMoradores, "DISPONIVEL");
     assert.equal(typeof maskedBody.data.consultadoEm, "string");
     assert.equal(maskedBody.data.moradoresResponsaveis.length, 2);
@@ -182,6 +193,27 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
       ),
     );
 
+    const secondBlockResponse = await request(
+      `/v1/imoveis/property-100${queryTime}`,
+      aceToken,
+    );
+    assert.equal(secondBlockResponse.status, 200);
+    const secondBlockBody = (await secondBlockResponse.json()) as {
+      data: {
+        moradoresResponsaveis: Array<{
+          visivel: boolean;
+          nomeCompleto?: string;
+          cpf?: string;
+        }>;
+      };
+    };
+    assert.equal(secondBlockBody.data.moradoresResponsaveis.length, 2);
+    assert(
+      secondBlockBody.data.moradoresResponsaveis.every(
+        (resident) => resident.visivel && resident.nomeCompleto && resident.cpf,
+      ),
+    );
+
     const unmaskedPolicy = { ...allowedPolicy, mascararCpfParaAce: false };
     const unmaskResponse = await request(
       "/v1/configuracao-municipal",
@@ -190,7 +222,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     );
     assert.equal(unmaskResponse.status, 200);
     const unmaskedResponse = await request(
-      `/v1/imoveis/property-377${queryTime}`,
+      `/v1/imoveis/property-1${queryTime}`,
       aceToken,
     );
     const unmaskedBody = (await unmaskedResponse.json()) as {
@@ -213,7 +245,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     );
     assert.equal(disableResponse.status, 200);
     const hiddenResponse = await request(
-      `/v1/imoveis/property-377${queryTime}`,
+      `/v1/imoveis/property-1${queryTime}`,
       aceToken,
     );
     const hiddenText = await hiddenResponse.text();
@@ -286,6 +318,7 @@ test("visita do ACE persiste estado, invalida cache e atualiza cobertura do gest
       acesso: "REALIZADO",
       dataAtividade: "2026-12-15",
       horaEntrada: "10:00",
+      observacoes: "Solicito conferência do gestor sobre este imóvel.",
       imovelInspecionado: "S",
       deposito_A1: "1",
       operationUuid: `ace-panel-worked-${Date.now()}`,
@@ -302,6 +335,9 @@ test("visita do ACE persiste estado, invalida cache e atualiza cobertura do gest
   const workedProperty = JSON.parse(workedPropertyText) as {
     data: {
       situacao?: string;
+      ultimaVisita?: {
+        formulario?: { observacoes?: string };
+      };
       visitasPorCiclo?: Record<string, { situacao?: string } | null>;
     };
   };
@@ -309,6 +345,10 @@ test("visita do ACE persiste estado, invalida cache e atualiza cobertura do gest
     workedProperty.data.visitasPorCiclo?.[cycleKey]?.situacao,
     "TRABALHADO",
     JSON.stringify(workedProperty.data),
+  );
+  assert.equal(
+    workedProperty.data.ultimaVisita?.formulario?.observacoes,
+    "Solicito conferência do gestor sobre este imóvel.",
   );
 
   const coverageAfterResponse = await request(

@@ -5,7 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { FieldVisitDTO, SectorPropertyDTO } from "@/app/api/contracts";
 import { ConsolidatedReports } from "@/components/digitacao/consolidated-reports";
 import { FieldHelp } from "@/components/plataforma/field-help";
-import { PropertyVisitForm } from "@/components/visitas/property-visit-form";
+import {
+  PropertyVisitForm,
+  ResidentPrivacyDialog,
+} from "@/components/visitas/property-visit-form";
 import { VisitsWorkspace } from "@/components/visitas/visits-workspace";
 
 function visit(id: string, date: string): FieldVisitDTO {
@@ -147,6 +150,87 @@ describe("interface da lista operacional do ACE", () => {
 });
 
 describe("consulta de moradores na ficha de visita", () => {
+  test("modal mostra moradores e CPFs e cobre o shell com fundo branco", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(ResidentPrivacyDialog, {
+        property: {
+          ...property("property-1", null),
+          exibirDadosMoradorParaAce: true,
+          mascararCpfParaAce: true,
+          moradoresResponsaveis: [
+            {
+              statusVinculoAps: "CONFIRMADO",
+              visivel: true,
+              nomeCompleto: "Ana Beatriz Silva",
+              cpf: "***.123.456-**",
+            },
+            {
+              statusVinculoAps: "AMBIGUO",
+              visivel: true,
+              nomeCompleto: "João Miguel Santos",
+              cpf: "***.654.321-**",
+            },
+          ],
+        },
+        onClose: () => undefined,
+      }),
+    );
+
+    assert.match(markup, /bg-white\/95/);
+    assert.match(markup, /z-\[9990\]/);
+    assert.match(markup, /aria-modal="true"/);
+    assert.match(markup, /Ana Beatriz Silva/);
+    assert.match(markup, /\*\*\*\.123\.456-\*\*/);
+    assert.match(markup, /Vínculo ambíguo/);
+  });
+
+  test("imóvel de outro quarteirão mostra CPF completo quando a política permite", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(ResidentPrivacyDialog, {
+        property: {
+          ...property("property-100", null),
+          exibirDadosMoradorParaAce: true,
+          mascararCpfParaAce: false,
+          moradoresResponsaveis: [
+            {
+              statusVinculoAps: "CONFIRMADO",
+              visivel: true,
+              nomeCompleto: "Carlos Eduardo Lima",
+              cpf: "12345678909",
+            },
+          ],
+        },
+        onClose: () => undefined,
+      }),
+    );
+
+    assert.match(markup, /Carlos Eduardo Lima/);
+    assert.match(markup, /CPF: 12345678909/);
+    assert.doesNotMatch(markup, /CPFs são exibidos parcialmente/);
+  });
+
+  test("modal diferencia bloqueio de política, expediente e ausência de registro", () => {
+    const states = [
+      ["ACESSO_NEGADO", "não está autorizada"],
+      ["FORA_DO_EXPEDIENTE", "A consulta está fora do expediente autorizado."],
+      ["SEM_REGISTRO_MOCK", "Não há registros demonstrativos"],
+    ] as const;
+
+    for (const [statusConsultaMoradores, expectedMessage] of states) {
+      const markup = renderToStaticMarkup(
+        React.createElement(ResidentPrivacyDialog, {
+          property: {
+            ...property("property-state", null),
+            statusConsultaMoradores,
+            moradoresResponsaveis: [],
+          },
+          onClose: () => undefined,
+        }),
+      );
+      assert.ok(markup.includes(expectedMessage));
+    }
+  });
+
   test("mostra a ação quando a política municipal habilita a consulta", () => {
     const markup = renderToStaticMarkup(
       React.createElement(PropertyVisitForm, {
@@ -176,6 +260,8 @@ describe("consulta de moradores na ficha de visita", () => {
 
     assert.match(markup, /Ver moradores/);
     assert.match(markup, /aria-haspopup="dialog"/);
+    assert.match(markup, /Observações para o gestor/);
+    assert.match(markup, /name="observacoes"/);
     assert.doesNotMatch(markup, /Ana Beatriz Silva|João Miguel Santos/);
   });
 

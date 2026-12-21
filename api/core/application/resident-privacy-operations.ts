@@ -1,6 +1,6 @@
 import type { ResidentPrivacyRepository } from "./ports/resident-privacy-repository";
+import type { ResidentPrivacyAuditPort } from "./ports/resident-privacy-audit-port";
 import {
-  AccessOutsideWorkHoursError,
   isWithinConfiguredWorkSchedule,
   resolveResidentPresentation,
   type MunicipalResidentPrivacyConfiguration,
@@ -10,6 +10,7 @@ export class ResidentPrivacyOperations {
   constructor(
     private readonly repository: ResidentPrivacyRepository,
     private readonly decrypt: (ciphertext: string, tenantId: string) => string,
+    private readonly audit: ResidentPrivacyAuditPort,
   ) {}
 
   configuration(municipalityId: string) {
@@ -34,15 +35,16 @@ export class ResidentPrivacyOperations {
     const fetchedAt = Number.isNaN(input.nowDate.getTime())
       ? new Date().toISOString()
       : input.nowDate.toISOString();
+    const sourceUpdatedAt = new Date("2026-01-01T12:00:00.000Z").toISOString();
     const sourceMetadata = {
       fonteDadosMoradores: "Atenção Básica — demonstração mock",
-      fonteAtualizadaEm: null,
+      fonteAtualizadaEm: sourceUpdatedAt,
       consultadoEm: fetchedAt,
       dadosDemonstrativos: true,
-      atualizacaoFonte: "NAO_INFORMADA" as const,
+      atualizacaoFonte: "SIMULADA" as const,
     };
     const auditAttempt = (outcome: "PERMITIDA" | "NEGADA", reason?: string) =>
-      this.repository.recordAccess({
+      this.audit.record({
         actorId: input.actorId,
         role: input.role,
         municipalityId: input.municipalityId,
@@ -101,7 +103,19 @@ export class ResidentPrivacyOperations {
     }
     if (!isWithinConfiguredWorkSchedule(configuration, input.nowDate)) {
       await auditAttempt("NEGADA", "FORA_DO_EXPEDIENTE");
-      throw new AccessOutsideWorkHoursError();
+      return {
+        ...privacyPolicy,
+        ...sourceMetadata,
+        statusConsultaMoradores: "FORA_DO_EXPEDIENTE" as const,
+        codigoBloqueio: "ACCESS_OUTSIDE_WORK_HOURS" as const,
+        motivoBloqueio:
+          "A consulta está fora do expediente autorizado." as const,
+        moradoresResponsaveis: [],
+        moradorResponsavel: {
+          ...hiddenResident,
+          motivoOcultacao: "FORA_DO_EXPEDIENTE" as const,
+        },
+      };
     }
 
     const residents = await this.repository.residents(

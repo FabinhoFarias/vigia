@@ -4,6 +4,10 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
+import type {
+  CreateVisitOccurrenceDTO,
+  VisitOccurrenceDTO,
+} from "@/app/api/contracts";
 
 export type VisitActionResult<T = unknown> =
   | { ok: true; data: T }
@@ -35,20 +39,18 @@ async function mutateVisit<T>(
 
 export async function createVisitOccurrenceAction(
   visitId: string,
-  input: {
-    tipo: string;
-    descricao: string;
-    categoria: string;
-    risco: "BAIXO" | "MEDIO" | "ALTO";
-  },
+  input: CreateVisitOccurrenceDTO,
 ) {
   return mutateVisit(
     () =>
-      apiServerFetch(`/v1/visitas/${encodeURIComponent(visitId)}/ocorrencias`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      }),
+      apiServerFetch<VisitOccurrenceDTO>(
+        `/v1/visitas/${encodeURIComponent(visitId)}/ocorrencias`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        },
+      ),
     `/visitas`,
   );
 }

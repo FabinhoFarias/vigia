@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { FieldHelp } from "@/components/plataforma/field-help";
 import type { SectorPropertyDTO } from "@/app/api/contracts";
@@ -178,6 +179,130 @@ function Section({
   );
 }
 
+export function ResidentPrivacyDialog({
+  property,
+  onClose,
+  dialogRef,
+}: {
+  property: SectorPropertyDTO;
+  onClose: () => void;
+  dialogRef?: Ref<HTMLElement>;
+}) {
+  const residents = (property.moradoresResponsaveis ?? []).filter(
+    (resident) => resident.visivel,
+  );
+
+  return (
+    <div
+      className="fixed inset-0 z-[9990] flex items-center justify-center bg-white/95 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resident-dialog-title"
+        aria-describedby="resident-dialog-description"
+        tabIndex={-1}
+        className="max-h-[85vh] w-full max-w-xl overflow-y-auto border border-slate-200 bg-white shadow-xl"
+      >
+        <header className="flex items-start justify-between gap-4 border-b border-slate-200 p-4 sm:p-5">
+          <div>
+            <h2
+              id="resident-dialog-title"
+              className="text-lg font-bold text-slate-950"
+            >
+              Moradores responsáveis
+            </h2>
+            <p
+              id="resident-dialog-description"
+              className="mt-1 text-xs text-slate-600"
+            >
+              Dados demonstrativos do imóvel. Use somente para confirmar a
+              identificação durante o atendimento.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-9 border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Fechar
+          </button>
+        </header>
+        <div className="grid gap-3 p-4 sm:p-5">
+          {residents.length ? (
+            residents.map((resident, index) => (
+              <article
+                key={`${property.id}-resident-${index}`}
+                className="border border-slate-200 bg-slate-50 p-3"
+              >
+                <h3 className="font-semibold text-slate-900">
+                  {resident.nomeCompleto || "Nome indisponível"}
+                </h3>
+                <p className="mt-1 text-sm text-slate-700">
+                  CPF: {resident.cpf || "Não disponível"}
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Vínculo APS: {resident.statusVinculoAps}
+                </p>
+                {(resident.statusVinculoAps === "AMBIGUO" ||
+                  !resident.nomeCompleto ||
+                  !resident.cpf) && (
+                  <p className="mt-2 text-xs font-medium text-amber-800">
+                    {resident.statusVinculoAps === "AMBIGUO"
+                      ? "Vínculo ambíguo: confirme a identificação com o gestor."
+                      : "Cadastro incompleto: alguns dados não estão disponíveis."}
+                  </p>
+                )}
+              </article>
+            ))
+          ) : (
+            <p className="text-sm text-slate-600">
+              {property.statusConsultaMoradores === "FORA_DO_EXPEDIENTE"
+                ? (property.motivoBloqueio ??
+                  "A consulta está fora do expediente autorizado.")
+                : property.statusConsultaMoradores === "ACESSO_NEGADO"
+                  ? "A consulta dos dados de moradores não está autorizada para esta sessão."
+                  : property.statusConsultaMoradores === "SEM_REGISTRO_MOCK"
+                    ? "Não há registros demonstrativos de moradores para este imóvel."
+                    : "Nenhum responsável está disponível para consulta neste imóvel."}
+            </p>
+          )}
+          <dl className="grid gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600 sm:grid-cols-2">
+            <div>
+              <dt className="font-semibold">Fonte</dt>
+              <dd>{property.fonteDadosMoradores ?? "Origem mock"}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold">Atualização da fonte</dt>
+              <dd>
+                {property.fonteAtualizadaEm
+                  ? formatDateTimeBr(property.fonteAtualizadaEm)
+                  : "Não informada pela origem demonstrativa"}
+                {property.atualizacaoFonte === "SIMULADA" && " (data fictícia)"}
+              </dd>
+            </div>
+            {property.consultadoEm && (
+              <div>
+                <dt className="font-semibold">Consultado em</dt>
+                <dd>{formatDateTimeBr(property.consultadoEm)}</dd>
+              </div>
+            )}
+          </dl>
+          {property.mascararCpfParaAce && (
+            <p className="text-xs text-slate-500">
+              Os CPFs são exibidos parcialmente conforme a política municipal.
+            </p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function PropertyVisitForm({
   property,
   cycle,
@@ -241,13 +366,12 @@ export function PropertyVisitForm({
       : null;
   const existingForm = existingVisit?.formulario;
   const residentAccessEnabled = property.exibirDadosMoradorParaAce === true;
-  const visibleResidents = (property.moradoresResponsaveis ?? []).filter(
-    (resident) => resident.visivel && resident.nomeCompleto && resident.cpf,
-  );
   const isCurrentCycle = cycle === currentCycleKey();
   const [message, setMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [showResidents, setShowResidents] = useState(false);
+  const residentsTriggerRef = useRef<HTMLButtonElement>(null);
+  const residentsDialogRef = useRef<HTMLElement>(null);
   const savingRef = useRef(false);
   const [horaEntrada] = useState(
     existingForm?.horaEntrada ?? currentTimeInRecife(),
@@ -263,6 +387,45 @@ export function PropertyVisitForm({
     existingForm?.imovelInspecionado ?? true,
   );
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (!showResidents) return;
+    const previousOverflow = document.body.style.overflow;
+    const trigger = residentsTriggerRef.current;
+    document.body.style.overflow = "hidden";
+    residentsDialogRef.current?.focus();
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setShowResidents(false);
+        return;
+      }
+      if (event.key !== "Tab" || !residentsDialogRef.current) return;
+      const focusable =
+        residentsDialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+      const first = focusable.item(0);
+      const last = focusable.item(focusable.length - 1);
+      if (!first || !last) {
+        event.preventDefault();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      trigger?.focus();
+    };
+  }, [showResidents]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -345,6 +508,7 @@ export function PropertyVisitForm({
         <div className="flex flex-col items-start gap-1 sm:items-end">
           <button
             type="button"
+            ref={residentsTriggerRef}
             disabled={!residentAccessEnabled}
             aria-haspopup="dialog"
             aria-expanded={showResidents}
@@ -361,97 +525,16 @@ export function PropertyVisitForm({
           )}
         </div>
       </div>
-      {showResidents && residentAccessEnabled && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowResidents(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="resident-dialog-title"
-            className="max-h-[85vh] w-full max-w-xl overflow-y-auto border border-slate-200 bg-white shadow-xl"
-          >
-            <header className="flex items-start justify-between gap-4 border-b border-slate-200 p-4 sm:p-5">
-              <div>
-                <h2
-                  id="resident-dialog-title"
-                  className="text-lg font-bold text-slate-950"
-                >
-                  Moradores responsáveis
-                </h2>
-                <p className="mt-1 text-xs text-slate-600">
-                  Dados demonstrativos do imóvel. Use somente para confirmar a
-                  identificação durante o atendimento.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowResidents(false)}
-                className="min-h-9 border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Fechar
-              </button>
-            </header>
-            <div className="grid gap-3 p-4 sm:p-5">
-              {visibleResidents.length ? (
-                visibleResidents.map((resident, index) => (
-                  <article
-                    key={`${property.id}-resident-${index}`}
-                    className="border border-slate-200 bg-slate-50 p-3"
-                  >
-                    <h3 className="font-semibold text-slate-900">
-                      {resident.nomeCompleto}
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-700">
-                      CPF: {resident.cpf}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-600">
-                      Vínculo APS: {resident.statusVinculoAps}
-                    </p>
-                  </article>
-                ))
-              ) : (
-                <p className="text-sm text-slate-600">
-                  {property.statusConsultaMoradores === "ACESSO_NEGADO"
-                    ? "A consulta dos dados de moradores não está autorizada para esta sessão."
-                    : property.statusConsultaMoradores === "SEM_REGISTRO_MOCK"
-                      ? "Não há registros demonstrativos de moradores para este imóvel."
-                      : "Nenhum responsável está disponível para consulta neste imóvel."}
-                </p>
-              )}
-              <dl className="grid gap-2 border-t border-slate-200 pt-3 text-xs text-slate-600 sm:grid-cols-2">
-                <div>
-                  <dt className="font-semibold">Fonte</dt>
-                  <dd>{property.fonteDadosMoradores ?? "Origem mock"}</dd>
-                </div>
-                <div>
-                  <dt className="font-semibold">Atualização da fonte</dt>
-                  <dd>
-                    {property.fonteAtualizadaEm
-                      ? formatDateTimeBr(property.fonteAtualizadaEm)
-                      : "Não informada pela origem demonstrativa"}
-                  </dd>
-                </div>
-                {property.consultadoEm && (
-                  <div>
-                    <dt className="font-semibold">Consultado em</dt>
-                    <dd>{formatDateTimeBr(property.consultadoEm)}</dd>
-                  </div>
-                )}
-              </dl>
-              {property.mascararCpfParaAce && (
-                <p className="text-xs text-slate-500">
-                  Os CPFs são exibidos parcialmente conforme a política
-                  municipal.
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
+      {showResidents && residentAccessEnabled && typeof document !== "undefined"
+        ? createPortal(
+            <ResidentPrivacyDialog
+              property={property}
+              dialogRef={residentsDialogRef}
+              onClose={() => setShowResidents(false)}
+            />,
+            document.body,
+          )
+        : null}
       <form id="property-visit-form" ref={formRef} onSubmit={save}>
         <fieldset
           disabled={!isCurrentCycle}

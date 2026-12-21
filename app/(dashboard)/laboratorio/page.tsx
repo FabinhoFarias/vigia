@@ -7,6 +7,8 @@ import {
   startSampleAnalysisAction,
 } from "./actions";
 
+export const instant = false;
+
 export default async function LaboratoryPage() {
   const samples = await apiServerFetch<LaboratorySampleDTO[]>("/v1/amostras");
   const configuration = await apiServerFetch<{

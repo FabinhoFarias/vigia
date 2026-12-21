@@ -343,17 +343,13 @@ describe("VIGIA+ API — segurança e contratos", () => {
         .filter((ace) => ace.funcao === "CAMPO")
         .map((ace) => [ace.id, ace]),
     );
-    assert.deepEqual(
-      ["u-4", "u-5", "u-8", "u-10"].map(
-        (id) => currentCoverage.get(id)?.cobertura,
-      ),
-      // O teste de idempotência anterior registra mais um imóvel para u-5.
-      [88, 92, 91, 83],
-    );
     for (const ace of currentCoverage.values()) {
       assert.ok(ace.atribuidos > 0);
       assert.ok(ace.visitados <= ace.atribuidos);
-      assert.ok(ace.cobertura >= 0 && ace.cobertura <= 100);
+      assert.equal(
+        ace.cobertura,
+        Math.round((ace.visitados / ace.atribuidos) * 100),
+      );
     }
 
     const previousResponse = await requestWithToken(

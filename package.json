@@ -22,6 +22,8 @@
     "test:api": "node scripts/run-test-scope.mjs api",
     "test:front": "node scripts/run-test-scope.mjs front",
     "test:integration": "node scripts/run-test-scope.mjs integration",
+    "test:e2e": "node scripts/run-e2e-production.mjs",
+    "test:e2e:headed": "node scripts/run-e2e-production.mjs --headed",
     "quality": "node scripts/quality.mjs",
     "remove-cache": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true })\"",
     "git:reset-hard": "git fetch origin && git reset --hard origin/main",
@@ -67,6 +69,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "^4",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
