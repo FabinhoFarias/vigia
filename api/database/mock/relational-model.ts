@@ -436,11 +436,15 @@ export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
     table: "tarefa",
     field: "atribuicao_id",
     target: "atribuicao",
-    optional: true,
   },
   { table: "evento_tarefa", field: "tarefa_id", target: "tarefa" },
   { table: "evento_tarefa", field: "autor_id", target: "vinculo_usuario" },
-  { table: "evento_tarefa", field: "visita_executada_id", target: "visita" },
+  {
+    table: "evento_tarefa",
+    field: "visita_executada_id",
+    target: "visita",
+    optional: true,
+  },
   {
     table: "encaminhamento_ocorrencia",
     field: "unidade_destino_id",

@@ -61,6 +61,10 @@ export const permissions = [
   "records:transcribe",
   "ai:manage",
   "aps:alerts",
+  "tasks:view",
+  "tasks:manage",
+  "tasks:execute",
+  "tasks:review",
 ] as const;
 
 export type Permission = (typeof permissions)[number];
@@ -76,17 +80,42 @@ const rolePermissions: Record<Role, readonly Permission[]> = {
     "reports:review",
     "records:transcribe",
     "aps:alerts",
+    "tasks:view",
+    "tasks:manage",
+    "tasks:review",
   ],
   EPIDEMIOLOGISTA: [
     "dashboard:view",
     "data:download",
     "reports:review",
     "aps:alerts",
+    "tasks:view",
   ],
-  AGENTE_CAMPO: ["dashboard:view", "field:routes", "records:transcribe"],
-  LABORATORISTA: ["dashboard:view", "laboratory:manage", "reports:export"],
-  DIGITADOR: ["dashboard:view", "records:transcribe", "reports:export"],
-  PROFISSIONAL_APS: ["dashboard:view", "diagnosis:view", "aps:alerts"],
+  AGENTE_CAMPO: [
+    "dashboard:view",
+    "field:routes",
+    "records:transcribe",
+    "tasks:view",
+    "tasks:execute",
+  ],
+  LABORATORISTA: [
+    "dashboard:view",
+    "laboratory:manage",
+    "reports:export",
+    "tasks:view",
+  ],
+  DIGITADOR: [
+    "dashboard:view",
+    "records:transcribe",
+    "reports:export",
+    "tasks:view",
+  ],
+  PROFISSIONAL_APS: [
+    "dashboard:view",
+    "diagnosis:view",
+    "aps:alerts",
+    "tasks:view",
+  ],
 };
 
 export function hasPermission(role: Role, permission: Permission) {
@@ -112,6 +141,7 @@ export function canAccessPath(role: Role, pathname: string) {
     "/diagnostico": "ai:manage",
     "/ingestao": "ingestion:manage",
     "/simulacao": "ai:manage",
+    "/atividades-do-ciclo": "dashboard:view",
     "/planejamento": "dashboard:view",
     "/configuracao-municipal": "municipality:configure",
     "/usuarios/ace": "dashboard:view",

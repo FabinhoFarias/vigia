@@ -1,6 +1,7 @@
 import type { AceOperationsRepository } from "./ace-operations-repository";
 import type { FieldVisitRecord, NormalizedFieldVisitRecord } from "./contracts";
 import type { PropertyProjection } from "../../../core/domain/property-projection";
+import { brazilDateIso } from "../../../core/domain/brazil-date-time";
 
 export interface FieldActor {
   municipalityId: string;
@@ -32,12 +33,8 @@ export interface FieldCycleWindow {
   status?: string;
 }
 
-const recifeDateFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Recife",
-});
-
 export function localReferenceDate(now = new Date()) {
-  return recifeDateFormatter.format(now);
+  return brazilDateIso(now);
 }
 
 export function isVisitWithinCycleWindow(
@@ -57,7 +54,7 @@ export function isVisitWithinCycleWindow(
     timestamp.length === 10
       ? timestamp
       : timestamp
-        ? recifeDateFormatter.format(new Date(timestamp))
+        ? brazilDateIso(new Date(timestamp))
         : String(visit.dataAtividade ?? visit.createdAt ?? "").slice(0, 10);
   return Boolean(visitDate && visitDate >= cycle.inicio && visitDate <= limit);
 }

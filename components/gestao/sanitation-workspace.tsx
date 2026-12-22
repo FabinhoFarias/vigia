@@ -96,7 +96,7 @@ export function SanitationWorkspace({
         title="Depósitos públicos e saneamento"
         description="Registre riscos ambientais, responsáveis e prazos para acompanhar a resolução junto aos setores municipais."
       />
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="mb-5 grid gap-4 sm:grid-cols-3">
         <MetricCard
           label="Ocorrências"
           value={String(points.length)}
@@ -120,10 +120,11 @@ export function SanitationWorkspace({
       <Panel
         title="Nova ocorrência ambiental"
         description="Informe o local e o território municipal responsável pelo acompanhamento."
+        className="mb-5"
       >
         <form
           onSubmit={submit}
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           <label className="text-sm font-medium">
             Tipo
@@ -131,7 +132,7 @@ export function SanitationWorkspace({
               name="tipo"
               required
               maxLength={120}
-              className="mt-1 min-h-10 w-full border border-slate-300 px-3"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
           <label className="text-sm font-medium">
@@ -140,7 +141,7 @@ export function SanitationWorkspace({
               name="endereco"
               required
               maxLength={500}
-              className="mt-1 min-h-10 w-full border border-slate-300 px-3"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
           <label className="text-sm font-medium">
@@ -149,7 +150,7 @@ export function SanitationWorkspace({
               name="territorioId"
               required
               defaultValue=""
-              className="mt-1 min-h-10 w-full border border-slate-300 bg-white px-3"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3"
             >
               <option value="" disabled>
                 Selecione
@@ -167,7 +168,7 @@ export function SanitationWorkspace({
               name="responsavel"
               required
               maxLength={160}
-              className="mt-1 min-h-10 w-full border border-slate-300 px-3"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
           <label className="text-sm font-medium">
@@ -176,14 +177,14 @@ export function SanitationWorkspace({
               name="prazo"
               type="date"
               required
-              className="mt-1 min-h-10 w-full border border-slate-300 px-3"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
           <label className="text-sm font-medium">
             Risco
             <select
               name="risco"
-              className="mt-1 min-h-10 w-full border border-slate-300 bg-white px-3"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3"
             >
               <option value="BAIXO">Baixo</option>
               <option value="MEDIO">Médio</option>
@@ -196,12 +197,12 @@ export function SanitationWorkspace({
               name="observacoes"
               maxLength={2000}
               rows={2}
-              className="mt-1 w-full border border-slate-300 p-3"
+              className="mt-1 w-full rounded-[var(--radius-default)] border border-slate-300 p-3"
             />
           </label>
           <button
             disabled={pending || territories.length === 0}
-            className="min-h-10 bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
+            className="min-h-10 rounded-[var(--radius-default)] bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
           >
             {pending ? "Salvando..." : "Registrar ocorrência"}
           </button>
@@ -218,13 +219,14 @@ export function SanitationWorkspace({
       <Panel
         title="Pontos e problemas ambientais"
         description="Selecione um ponto estratégico para abrir sua ficha de agravos ambientais."
+        className="mb-5"
       >
         {points.length === 0 ? (
           <p className="text-sm text-slate-600">
             Nenhum ponto ambiental foi localizado para esta prefeitura.
           </p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {points.map((point) => (
               <Link
                 key={point.id}
@@ -249,7 +251,7 @@ export function SanitationWorkspace({
                     {labels[point.status]}
                   </span>
                 </div>
-                <div className="mt-4 flex flex-wrap gap-1.5">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {point.agravos.slice(0, 3).map((agravo) => (
                     <span
                       key={agravo}

@@ -65,7 +65,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
           name="cicloId"
           defaultValue={data?.cicloId ?? ""}
           onChange={(event) => event.currentTarget.form?.requestSubmit()}
-          className="min-h-10 border border-slate-300 bg-white px-3 text-sm"
+          className="min-h-10 rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm"
         >
           <option value="">Todos os ciclos</option>
           {cycles.map((cycle) => (
@@ -85,7 +85,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
           role="tab"
           aria-selected={layer === "imoveis"}
           onClick={() => setLayer("imoveis")}
-          className={`min-h-10 min-w-0 px-3 text-sm font-semibold sm:px-4 ${layer === "imoveis" ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
+          className={`min-h-10 min-w-0 rounded-[var(--radius-default)] px-3 text-sm font-semibold sm:px-4 ${layer === "imoveis" ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
         >
           Imóveis do setor
         </button>
@@ -94,7 +94,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
           role="tab"
           aria-selected={layer === "hotspots"}
           onClick={() => setLayer("hotspots")}
-          className={`min-h-10 min-w-0 px-3 text-sm font-semibold sm:px-4 ${layer === "hotspots" ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
+          className={`min-h-10 min-w-0 rounded-[var(--radius-default)] px-3 text-sm font-semibold sm:px-4 ${layer === "hotspots" ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
         >
           Hotspots
         </button>
@@ -102,7 +102,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
       {layer === "hotspots" ? (
         <HotspotWorkspace apiData={apiHotspots} />
       ) : (
-        <section className="min-w-0 overflow-hidden border border-slate-200 bg-white p-2 sm:p-4">
+        <section className="min-w-0 overflow-hidden rounded-[var(--radius-default)] border border-slate-200 bg-white p-2 sm:p-4">
           <MapViewport
             label="Mapa integrado dos imóveis e bairros"
             className="bg-[#e8f0eb] sm:aspect-[16/9]"

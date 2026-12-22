@@ -1,4 +1,5 @@
 import type { ReportProperty } from "../domain/operational-report-snapshot";
+import { brazilDateIso } from "../../../core/domain/brazil-date-time";
 import { aggregateVisitData } from "./aggregate-report-data";
 import type {
   ReportReturnRecord,
@@ -68,13 +69,7 @@ export function generateDailyOperationalReport(input: DailyReportInput) {
     .filter(Boolean)
     .sort()
     .at(-1);
-  const todayInRecife = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Recife",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  const date = input.requestedDate ?? latestAvailableDate ?? todayInRecife;
+  const date = input.requestedDate ?? latestAvailableDate ?? brazilDateIso();
   const visits = input.visits.filter((visit) =>
     String(visit.dataAtividade ?? visit.createdAt ?? "").startsWith(date),
   );

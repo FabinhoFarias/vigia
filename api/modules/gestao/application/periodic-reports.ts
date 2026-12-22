@@ -2,6 +2,7 @@ import type { ReportProperty } from "../domain/operational-report-snapshot";
 import { aggregateVisitData } from "./aggregate-report-data";
 import { coveragePercentage } from "../domain/territorial-coverage";
 import type { ReportReturnRecord, ReportVisitRecord } from "./report-records";
+import { brazilDateIso } from "../../../core/domain/brazil-date-time";
 
 export interface PeriodicReportInput {
   municipalityId: string;
@@ -42,9 +43,7 @@ function weekBounds(week: string) {
 
 function currentWeekBounds(visits: readonly ReportVisitRecord[]) {
   const latest = visits.map(dateOf).filter(Boolean).sort().at(-1);
-  const monday = new Date(
-    `${latest ?? new Date().toISOString().slice(0, 10)}T12:00:00Z`,
-  );
+  const monday = new Date(`${latest ?? brazilDateIso()}T12:00:00Z`);
   const weekday = monday.getUTCDay() || 7;
   monday.setUTCDate(monday.getUTCDate() - weekday + 1);
   const sunday = new Date(monday);

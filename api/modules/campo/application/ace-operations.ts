@@ -3,6 +3,7 @@ import { DomainError } from "../../../core/domain/domain-error";
 import { isIsoDate } from "../../../core/domain/iso-date";
 import type { AceOperationsRepository } from "./ace-operations-repository";
 import type { CreateVisitInput } from "./contracts";
+import { brazilDateIso } from "../../../core/domain/brazil-date-time";
 
 export type AceOperations = AceOperationsRepository;
 
@@ -20,9 +21,7 @@ export class AceOperationUseCases implements AceOperations {
     const dataAtividade =
       typeof payload.dataAtividade === "string"
         ? payload.dataAtividade
-        : new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "America/Recife",
-          }).format(new Date());
+        : brazilDateIso();
     const outcome = String(payload.acesso ?? "REALIZADO");
     if (
       !municipalityId.trim() ||

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { formatMunicipalDateTime } from "@/app/shared/date-time";
 
 type Visit = {
   id: string;
@@ -12,13 +13,17 @@ type Visit = {
 export function AceVisitHistory({
   visits,
   cycles,
+  selectedWeek,
+  selectedCycleId,
 }: {
   visits: Visit[];
   cycles: Array<{ id: string; nome: string }>;
+  selectedWeek: string;
+  selectedCycleId: string;
 }) {
   const params = useSearchParams();
   return (
-    <section className="border border-slate-200 bg-white p-5">
+    <section className="rounded-lg border border-slate-200 bg-white p-5">
       <h2 className="text-lg font-bold text-slate-950">
         Meu histórico de visitas
       </h2>
@@ -36,24 +41,24 @@ export function AceVisitHistory({
             type="date"
             defaultValue={params.get("data") ?? ""}
             name="data"
-            className="mt-1 block w-full border border-slate-300 px-3 py-2"
+            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
           />
         </label>
         <label className="text-sm font-semibold text-slate-700">
           Semana
           <input
             type="week"
-            defaultValue={params.get("semana") ?? ""}
+            defaultValue={params.get("semana") ?? selectedWeek}
             name="semana"
-            className="mt-1 block w-full border border-slate-300 px-3 py-2"
+            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
           />
         </label>
         <label className="text-sm font-semibold text-slate-700">
           Ciclo
           <select
-            defaultValue={params.get("cicloId") ?? ""}
+            defaultValue={params.get("cicloId") ?? selectedCycleId}
             name="cicloId"
-            className="mt-1 block w-full border border-slate-300 px-3 py-2"
+            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2"
           >
             <option value="">Todos os ciclos</option>
             {cycles.map((cycle) => (
@@ -83,7 +88,9 @@ export function AceVisitHistory({
             {visits.map((visit) => (
               <tr key={visit.id} className="border-b border-slate-100">
                 <td className="px-3 py-3">
-                  {String(visit.createdAt ?? "").slice(0, 10)}
+                  {visit.createdAt
+                    ? formatMunicipalDateTime(visit.createdAt)
+                    : "Data não informada"}
                 </td>
                 <td className="px-3 py-3">{visit.imovelId ?? "—"}</td>
                 <td className="px-3 py-3">{visit.acesso ?? "REALIZADO"}</td>

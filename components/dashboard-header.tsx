@@ -107,7 +107,7 @@ function ProfileActions({
           <section
             role="menu"
             aria-label="Opções do perfil"
-            className="fixed right-3 top-18 z-310 w-[min(19rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:absolute sm:right-0 sm:top-12 sm:z-210 sm:shadow-xl"
+            className="fixed right-3 top-18 z-310 w-[min(19rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl sm:absolute sm:right-0 sm:top-12 sm:z-210 sm:shadow-xl"
           >
             <div className="border-b border-slate-200 p-4">
               <p className="font-semibold text-slate-950">Mariana Santos</p>
@@ -237,7 +237,7 @@ export function DashboardHeader({
             />
           </button>
           {showNotifications && (
-            <section className="fixed left-3 right-3 top-18 z-200 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-88 sm:max-h-none sm:overflow-visible">
+            <section className="fixed left-3 right-3 top-18 z-200 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-88 sm:max-h-none sm:overflow-visible">
               <h2 className="text-sm font-semibold text-slate-950">
                 {role === "AGENTE_CAMPO"
                   ? "Alerta da microárea"

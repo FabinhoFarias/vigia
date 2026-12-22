@@ -80,7 +80,7 @@ export function FieldHelp({ label }: { label: string }) {
       <span className="sr-only">. {explanation(label)}</span>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 hidden w-60 max-w-[75vw] rounded-md bg-slate-900 p-3 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block group-focus:block"
+        className="pointer-events-none absolute bottom-full left-0 z-50 mb-2 hidden w-60 max-w-[75vw] rounded-lg bg-slate-900 p-3 text-left text-xs font-normal leading-5 text-white shadow-lg group-hover:block group-focus:block"
       >
         {explanation(label)}
       </span>

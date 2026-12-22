@@ -47,6 +47,39 @@ test("a atualização da política municipal invalida os dados da ficha do ACE",
   assert.match(action, /revalidatePath\("\/visitas\/\[idImovel\]", "page"\)/);
 });
 
+test("atividades do ciclo revalida o ciclo e mantém a API de tarefas isolada", async () => {
+  const [actions, services] = await Promise.all([
+    readFile(
+      path.join(root, "app/(dashboard)/atividades-do-ciclo/actions.ts"),
+      "utf8",
+    ),
+    readFile(path.join(root, "app/api/services.ts"), "utf8"),
+  ]);
+  assert.match(actions, /\/v1\/auth\/me/);
+  assert.match(actions, /vigia:\$\{identity\.municipalityId\}/);
+  assert.match(actions, /revalidatePath\("\/atividades-do-ciclo"\)/);
+  assert.match(actions, /revalidatePath\("\/painel"\)/);
+  assert.match(services, /\/v1\/tarefas/);
+  assert.match(services, /cycleId \? \{ cycleId \}/);
+  assert.match(services, /\/\$\{encodeURIComponent\(taskId\)\}\/submit/);
+  assert.match(services, /\/\$\{encodeURIComponent\(taskId\)\}\/review/);
+});
+
+test("rotas antigas não mantêm workspaces duplicados", async () => {
+  const [activities, oldPlanning] = await Promise.all([
+    readFile(
+      path.join(root, "app/(dashboard)/atividades-do-ciclo/page.tsx"),
+      "utf8",
+    ),
+    readFile(path.join(root, "app/(dashboard)/planejamento/page.tsx"), "utf8"),
+  ]);
+  assert.match(activities, /apiServices\.tasks\("", "", selectedCycle\.id\)/);
+  assert.match(oldPlanning, /redirect\([\s\S]*\/atividades-do-ciclo/);
+  await assert.rejects(
+    readFile(path.join(root, "app/(dashboard)/tarefas/page.tsx"), "utf8"),
+  );
+});
+
 test("o modal de moradores declara controles de foco, teclado e rolagem", async () => {
   const component = await readFile(
     path.join(root, "components/visitas/property-visit-form.tsx"),

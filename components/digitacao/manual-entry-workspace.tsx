@@ -6,6 +6,11 @@ import {
   type ManualEntry,
 } from "@/components/digitacao/manual-entry-form";
 import { PageHeading, Panel } from "@/components/plataforma/dashboard-ui";
+import {
+  formatMunicipalDateTime,
+  municipalDateIso,
+  municipalDateValue,
+} from "@/app/shared/date-time";
 
 export function ManualEntryWorkspace({
   apiData,
@@ -60,9 +65,7 @@ export function ManualEntryWorkspace({
         paperFormNumber: notes.split(" · ")[0] || "Ficha transcrita",
         propertyId: String(row.imovelId ?? ""),
         agent: String(ACE?.nome ?? ACE?.name ?? row.aceId ?? "ACE"),
-        activityDate: String(
-          row.dataAtividade ?? new Date().toISOString().slice(0, 10),
-        ),
+        activityDate: String(row.dataAtividade ?? municipalDateIso()),
         access,
         deposits: 0,
         depositCounts: {},
@@ -139,9 +142,10 @@ export function ManualEntryWorkspace({
                       </td>
                       <td className="p-3">{entry.agent}</td>
                       <td className="p-3">
-                        {new Date(
-                          `${entry.activityDate}T12:00:00`,
-                        ).toLocaleDateString("pt-BR")}
+                        {formatMunicipalDateTime(
+                          municipalDateValue(entry.activityDate),
+                          { dateStyle: "short" },
+                        )}
                       </td>
                       <td className="p-3">
                         <span className="bg-amber-100 px-2 py-1 text-xs font-bold text-amber-900">

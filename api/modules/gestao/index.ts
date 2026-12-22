@@ -3,6 +3,7 @@ import type { ModuleHttpRegistrationContext } from "../../core/adapters/http/mod
 import { registerRoutes as registerPlanningRoutes } from "./adapters/http/planning.routes";
 import { registerRoutes as registerOccurrenceRoutes } from "./adapters/http/occurrences.routes";
 import { registerRoutes as registerReportRoutes } from "./adapters/http/reports.routes";
+import { registerTaskRoutes } from "./adapters/http/tasks.routes";
 
 export const gestaoModule = {
   codigo: "GESTAO",
@@ -12,6 +13,7 @@ export const gestaoModule = {
     "/relatorios",
     "/priorizacao",
     "/diagnostico",
+    "/tarefas",
   ],
 } as const;
 
@@ -29,6 +31,7 @@ export function registerGestaoModule(
   if (enabled) {
     registerPlanningRoutes(context.app, services);
     registerReportRoutes(context.app, services);
+    registerTaskRoutes(context.app, services);
   }
   if (occurrencesEnabled) registerOccurrenceRoutes(context.app, services);
 }
@@ -38,6 +41,15 @@ export type { PlanningCycleRepository } from "./application/planning-cycle-repos
 export type { SanitationRepository } from "./application/sanitation-repository";
 export { PlanningCycleUseCases } from "./application/planning-cycle-use-cases";
 export { SanitationOperationsUseCases } from "./application/sanitation-operations";
+export { TaskOperations } from "./application/task-operations";
+export type { TaskRepository } from "./application/task-repository";
+export type {
+  CreateTaskInput,
+  TaskOriginType,
+  TaskPriority,
+  TaskRecord,
+  TaskStatus,
+} from "./domain/task";
 export { RelationalMockPlanningCycleRepository } from "./adapters/mock/relational-mock-planning-cycle-repository";
 export { RelationalMockPlanningCycleWrites } from "./adapters/mock/relational-mock-planning-cycle-writes";
 export { RelationalMockSanitationRepository } from "./adapters/mock/relational-mock-sanitation-repository";

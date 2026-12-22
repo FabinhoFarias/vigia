@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { PropertyVisitForm } from "@/components/visitas/property-visit-form";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 import type { SectorPropertyDTO } from "@/app/api/contracts";
+import { cycleKey } from "@/app/shared/visitas/visit-presentation";
+import { municipalDateValue } from "@/app/shared/date-time";
 import { saveVisitThroughApi } from "../actions";
 import {
   createVisitAttachmentAction,
@@ -45,18 +47,14 @@ export default async function PropertyVisitPage({
     throw error;
   }
   const activeCycle = cycles.find((item) => item.status === "ATIVO");
-  const activeStart = activeCycle?.inicio
-    ? new Date(`${activeCycle.inicio}T12:00:00`)
-    : new Date();
-  const currentCycleKey = `${activeStart.getFullYear()}-${Math.floor(activeStart.getMonth() / 2) + 1}`;
+  const currentCycleKey = activeCycle?.inicio
+    ? cycleKey(municipalDateValue(activeCycle.inicio))
+    : cycleKey(new Date());
   const cycle = query.ciclo ?? currentCycleKey;
   const [cycleYear, cycleNumber] = cycle.split("-").map(Number);
   const cycleRecord = cycles.find((item) => {
-    const start = new Date(`${item.inicio}T12:00:00`);
-    return (
-      start.getFullYear() === cycleYear &&
-      Math.floor(start.getMonth() / 2) + 1 === cycleNumber
-    );
+    const key = cycleKey(municipalDateValue(item.inicio));
+    return key === `${cycleYear}-${cycleNumber}`;
   });
   if (!cycleRecord) notFound();
   const synchronization = await apiServerFetch<

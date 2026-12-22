@@ -1,6 +1,8 @@
 import { VisitsWorkspace } from "@/components/visitas/visits-workspace";
 import { apiServerFetch } from "@/app/api/client";
 import type { SectorPropertyDTO } from "@/app/api/contracts";
+import { cycleKey } from "@/app/shared/visitas/visit-presentation";
+import { municipalDateValue } from "@/app/shared/date-time";
 
 export const instant = false;
 
@@ -17,10 +19,9 @@ export default async function VisitsPage({
     ),
   ]);
   const activeCycle = cycles.find((item) => item.status === "ATIVO");
-  const activeStart = activeCycle?.inicio
-    ? new Date(`${activeCycle.inicio}T12:00:00`)
-    : new Date();
-  const activeCycleKey = `${activeStart.getFullYear()}-${Math.floor(activeStart.getMonth() / 2) + 1}`;
+  const activeCycleKey = activeCycle?.inicio
+    ? cycleKey(municipalDateValue(activeCycle.inicio))
+    : cycleKey(new Date());
   return (
     <VisitsWorkspace
       properties={properties}

@@ -2,6 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
+import type { CreateTaskDTO, TaskDTO } from "@/app/api/contracts";
 
 export type PlanningResult<T> =
   | { ok: true; data: T }
@@ -16,7 +17,7 @@ async function withPlanning<T>(
     );
     const data = await operation();
     revalidateTag(`vigia:${identity.municipalityId}`, { expire: 0 });
-    revalidatePath("/planejamento");
+    revalidatePath("/atividades-do-ciclo");
     revalidatePath("/painel");
     return { ok: true, data };
   } catch (error) {
@@ -80,6 +81,7 @@ export async function addCycleAction(
     descricao?: string;
     tipo: string;
     territorioId?: string;
+    aceId?: string;
   },
 ): Promise<PlanningResult<unknown>> {
   return withPlanning(() =>
@@ -88,5 +90,45 @@ export async function addCycleAction(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
     }),
+  );
+}
+
+export async function createCycleTaskAction(
+  input: CreateTaskDTO,
+): Promise<PlanningResult<TaskDTO>> {
+  return withPlanning(() =>
+    apiServerFetch<TaskDTO>("/v1/tarefas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    }),
+  );
+}
+
+export async function submitCycleTaskAction(
+  taskId: string,
+): Promise<PlanningResult<TaskDTO>> {
+  return withPlanning(() =>
+    apiServerFetch<TaskDTO>(
+      `/v1/tarefas/${encodeURIComponent(taskId)}/submit`,
+      { method: "PATCH" },
+    ),
+  );
+}
+
+export async function reviewCycleTaskAction(
+  taskId: string,
+  decision: "APPROVE" | "RETURN",
+  note?: string,
+): Promise<PlanningResult<TaskDTO>> {
+  return withPlanning(() =>
+    apiServerFetch<TaskDTO>(
+      `/v1/tarefas/${encodeURIComponent(taskId)}/review`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, note }),
+      },
+    ),
   );
 }

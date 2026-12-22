@@ -88,7 +88,14 @@ export const mockCycles = [
     nome: "novembro–dezembro / 2026",
     inicio: "2026-11-01",
     fim: "2026-12-31",
-    atividades: ["Levantamento de índice", "Tratamento", "Recuperação"],
+    atividades: [
+      "Levantamento de índice",
+      "Tratamento",
+      "Recuperação",
+      "Ponto estratégico",
+      "Delimitação de foco",
+      "Pesquisa vetorial especial",
+    ],
     status: "ATIVO",
   },
   {
@@ -106,7 +113,14 @@ export const mockCycles = [
     nome: "novembro–dezembro / 2026",
     inicio: "2026-11-01",
     fim: "2026-12-31",
-    atividades: ["Levantamento de índice", "Tratamento"],
+    atividades: [
+      "Levantamento de índice",
+      "Tratamento",
+      "Recuperação",
+      "Ponto estratégico",
+      "Delimitação de foco",
+      "Pesquisa vetorial especial",
+    ],
     status: "ATIVO",
   },
 ];

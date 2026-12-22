@@ -26,7 +26,7 @@ export interface ManualEntry {
 }
 
 const fieldClass =
-  "mt-1 min-h-11 w-full border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600";
+  "mt-1 min-h-11 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600";
 
 export function ManualEntryForm({
   onSave,
@@ -192,7 +192,7 @@ export function ManualEntryForm({
             className={`${fieldClass} bg-slate-100 font-semibold`}
           />
         </Field>
-        <fieldset className="border border-slate-200 p-4 sm:col-span-2 lg:col-span-3">
+        <fieldset className="rounded-lg border border-slate-200 p-4 sm:col-span-2 lg:col-span-3">
           <legend className="px-2 text-sm font-bold text-slate-900">
             Depósitos inspecionados
           </legend>
@@ -210,7 +210,7 @@ export function ManualEntryForm({
             ))}
           </div>
         </fieldset>
-        <fieldset className="grid gap-4 border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-4">
+        <fieldset className="grid gap-4 rounded-lg border border-slate-200 p-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-4">
           <legend className="px-2 text-sm font-bold text-slate-900">
             Amostra e tratamento
           </legend>
@@ -252,7 +252,7 @@ export function ManualEntryForm({
           <FieldHelp label="Observações transcritas da ficha" />
           <textarea name="notes" rows={3} className={`${fieldClass} py-2`} />
         </label>
-        <label className="flex items-start gap-3 border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950 sm:col-span-2 lg:col-span-3">
+        <label className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950 sm:col-span-2 lg:col-span-3">
           <input required type="checkbox" className="mt-1" />
           <span>
             Confirmo que conferi a ficha física e que os dados correspondem ao
@@ -263,7 +263,7 @@ export function ManualEntryForm({
           <button
             type="submit"
             disabled={pending}
-            className="min-h-11 bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90"
+            className="min-h-11 rounded-lg bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90"
           >
             {pending ? "Salvando ficha…" : "Salvar transcrição da ficha"}
           </button>

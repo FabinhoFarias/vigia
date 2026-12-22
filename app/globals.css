@@ -7,6 +7,7 @@
   --verde-claro: #cbf0de;
   --black: #000000;
   --color-border: #d1d5db;
+  --radius-default: 12px;
 }
 
 .dashboard-layout {
@@ -15,6 +16,13 @@
 }
 
 @theme inline {
+  --radius-xs: var(--radius-default);
+  --radius-sm: var(--radius-default);
+  --radius-md: var(--radius-default);
+  --radius-lg: var(--radius-default);
+  --radius-xl: var(--radius-default);
+  --radius-2xl: var(--radius-default);
+  --radius-3xl: var(--radius-default);
   --color-background: var(--background-color);
   --color-foreground: var(--foreground);
   --color-verde-escuro: var(--verde-escuro);

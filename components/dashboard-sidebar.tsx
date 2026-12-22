@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Database,
   FilePenLine,
+  FileText,
   FlaskConical,
   LayoutDashboard,
   ListChecks,
@@ -24,6 +25,7 @@ const navigationIcons = {
   visitas: ClipboardCheck,
   laboratorio: FlaskConical,
   digitacao: FilePenLine,
+  relatorios: FileText,
   territorio: LocateFixed,
   estoque: Package,
   saneamento: Waves,
@@ -106,7 +108,7 @@ export function DashboardSidebar({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 title={item.label}
-                className={`flex h-12 shrink-0 items-center gap-3 rounded-xl border px-3 text-sm transition-colors ${expanded ? "" : "w-12 justify-center"} ${active ? "border-verde-escuro bg-verde-escuro font-semibold text-white" : "border-color-border bg-white text-slate-600 hover:border-verde-escuro hover:bg-verde-claro hover:text-verde-escuro"}`}
+                className={`flex h-12 shrink-0 items-center gap-3 rounded-lg border px-3 text-sm transition-colors ${expanded ? "" : "w-12 justify-center"} ${active ? "border-verde-escuro bg-verde-escuro font-semibold text-white" : "border-color-border bg-white text-slate-600 hover:border-verde-escuro hover:bg-verde-claro hover:text-verde-escuro"}`}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {expanded ? (
@@ -122,7 +124,7 @@ export function DashboardSidebar({
 
       <nav
         aria-label="Navegação rápida móvel"
-        className="fixed inset-x-3 bottom-3 z-[120] flex max-w-[calc(100vw-1.5rem)] items-center justify-around gap-1 overflow-x-auto rounded-[1.35rem] border border-slate-200 bg-white/95 p-2 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur md:hidden"
+        className="fixed inset-x-3 bottom-3 z-[120] flex max-w-[calc(100vw-1.5rem)] items-center justify-around gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white/95 p-2 shadow-[0_12px_35px_rgba(15,23,42,0.18)] backdrop-blur md:hidden"
       >
         {mobileItems.map((item) => {
           const active =
@@ -136,7 +138,7 @@ export function DashboardSidebar({
               href={item.href}
               aria-current={active ? "page" : undefined}
               aria-label={item.label}
-              className={`grid h-11 min-w-[2.75rem] flex-1 shrink-0 place-items-center rounded-xl transition-colors ${active ? "bg-verde-escuro text-white shadow-sm" : "text-slate-500 hover:bg-verde-claro hover:text-verde-escuro"}`}
+              className={`grid h-11 min-w-[2.75rem] flex-1 shrink-0 place-items-center rounded-lg transition-colors ${active ? "bg-verde-escuro text-white shadow-sm" : "text-slate-500 hover:bg-verde-claro hover:text-verde-escuro"}`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               <span className="sr-only">{item.label}</span>

@@ -11,9 +11,9 @@ import {
 } from "@/components/visitas/property-operation-support";
 
 const fieldClass =
-  "mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
+  "mt-1 h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
 const smallFieldClass =
-  "mt-1 block h-10 w-full border border-slate-300 bg-white px-2 text-center text-sm outline-none focus:border-emerald-700";
+  "mt-1 block h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-2 text-center text-sm outline-none focus:border-emerald-700";
 const propertyTypeLabels: Record<SectorPropertyDTO["tipo"], string> = {
   RESIDENCIAL: "Residência",
   PREDIO: "Prédio",
@@ -167,7 +167,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border border-slate-200 bg-white shadow-sm">
+    <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       <header className="border-b border-slate-200 px-4 py-3 sm:px-5">
         <h2 className="text-base font-bold text-slate-950">{title}</h2>
         {description && (
@@ -206,7 +206,7 @@ export function ResidentPrivacyDialog({
         aria-labelledby="resident-dialog-title"
         aria-describedby="resident-dialog-description"
         tabIndex={-1}
-        className="max-h-[85vh] w-full max-w-xl overflow-y-auto border border-slate-200 bg-white shadow-xl"
+        className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl"
       >
         <header className="flex items-start justify-between gap-4 border-b border-slate-200 p-4 sm:p-5">
           <div>
@@ -227,7 +227,7 @@ export function ResidentPrivacyDialog({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-9 border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             Fechar
           </button>
@@ -237,7 +237,7 @@ export function ResidentPrivacyDialog({
             residents.map((resident, index) => (
               <article
                 key={`${property.id}-resident-${index}`}
-                className="border border-slate-200 bg-slate-50 p-3"
+                className="rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
                 <h3 className="font-semibold text-slate-900">
                   {resident.nomeCompleto || "Nome indisponível"}
@@ -513,7 +513,7 @@ export function PropertyVisitForm({
             aria-haspopup="dialog"
             aria-expanded={showResidents}
             onClick={() => setShowResidents(true)}
-            className="min-h-8 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700 hover:text-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+            className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700 hover:text-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
           >
             Ver moradores
           </button>
@@ -692,12 +692,12 @@ export function PropertyVisitForm({
                   name="imovelInspecionado"
                   value={liInspected ? "S" : "N"}
                 />
-                <div className="mt-1 flex h-10 border border-slate-300 bg-white p-1">
+                <div className="mt-1 flex h-10 rounded-[var(--radius-default)] border border-slate-300 bg-white p-1">
                   <button
                     type="button"
                     aria-pressed={liInspected}
                     onClick={() => setLiInspected(true)}
-                    className={`flex-1 px-2 text-sm font-semibold ${liInspected ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                    className={`flex-1 rounded-[var(--radius-default)] px-2 text-sm font-semibold ${liInspected ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
                   >
                     Sim
                   </button>
@@ -705,7 +705,7 @@ export function PropertyVisitForm({
                     type="button"
                     aria-pressed={!liInspected}
                     onClick={() => setLiInspected(false)}
-                    className={`flex-1 px-2 text-sm font-semibold ${!liInspected ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                    className={`flex-1 rounded-[var(--radius-default)] px-2 text-sm font-semibold ${!liInspected ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
                   >
                     Não
                   </button>
@@ -831,7 +831,7 @@ export function PropertyVisitForm({
                 name="observacoes"
                 rows={4}
                 defaultValue={existingForm?.observacoes}
-                className="mt-1 w-full border border-slate-300 bg-white p-3 text-sm outline-none focus:border-emerald-700"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm outline-none focus:border-emerald-700"
               />
             </label>
           </Section>
@@ -859,7 +859,7 @@ export function PropertyVisitForm({
           readOnly={!isCurrentCycle}
         />
       </section>
-      <div className="flex flex-col items-center justify-center gap-3 border border-slate-200 bg-white p-4 text-center shadow-sm">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white p-4 text-center shadow-sm">
         <p
           role={message.startsWith("Visita registrada") ? "status" : "alert"}
           aria-live="polite"
@@ -871,7 +871,7 @@ export function PropertyVisitForm({
           type="submit"
           form="property-visit-form"
           disabled={!isCurrentCycle || isSaving}
-          className="min-h-11 bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-11 rounded-[var(--radius-default)] bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-wait disabled:opacity-60"
         >
           {!isCurrentCycle
             ? "Ciclo encerrado — somente leitura"

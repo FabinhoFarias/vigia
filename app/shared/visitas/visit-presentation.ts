@@ -1,4 +1,5 @@
 import type { SectorPropertyDTO } from "@/app/api/contracts";
+import { municipalDateIso, municipalDateValue } from "@/app/shared/date-time";
 
 export type VisitOutcome =
   | "VISITADO"
@@ -18,16 +19,19 @@ const outcomePriority: Record<VisitOutcome, number> = {
 };
 
 export function cycleKey(date: Date) {
-  return `${date.getFullYear()}-${Math.floor(date.getMonth() / 2) + 1}`;
+  const [year, month] = municipalDateIso(date).split("-").map(Number);
+  return `${year}-${Math.floor((month - 1) / 2) + 1}`;
 }
 
 export function isLastWeekOfCycle(cycle: string, now = new Date()) {
   const [year, cycleNumber] = cycle.split("-").map(Number);
   if (!year || !cycleNumber || cycleNumber < 1 || cycleNumber > 6) return false;
-  const end = new Date(year, cycleNumber * 2, 0, 23, 59, 59, 999);
-  return (
-    cycleKey(now) === cycle && end.getTime() - now.getTime() <= 7 * 86400000
+  const end = new Date(Date.UTC(year, cycleNumber * 2, 0));
+  const today = municipalDateValue(municipalDateIso(now));
+  const daysRemaining = Math.floor(
+    (end.getTime() - today.getTime()) / 86400000,
   );
+  return cycleKey(now) === cycle && daysRemaining >= 0 && daysRemaining <= 7;
 }
 
 export function visitInCycle(property: SectorPropertyDTO, cycle: string) {
@@ -35,10 +39,7 @@ export function visitInCycle(property: SectorPropertyDTO, cycle: string) {
   const visit = cycleVisits
     ? (cycleVisits[cycle] ?? null)
     : property.ultimaVisita;
-  if (
-    !visit ||
-    cycleKey(new Date(`${visit.dataAtividade}T12:00:00`)) !== cycle
-  ) {
+  if (!visit || cycleKey(municipalDateValue(visit.dataAtividade)) !== cycle) {
     return null;
   }
   return visit;

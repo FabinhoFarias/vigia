@@ -67,7 +67,7 @@ const monthOptions = [
 ];
 
 const fieldClass =
-  "mt-1 min-h-11 w-full border border-slate-300 bg-white px-3 text-sm text-slate-900";
+  "mt-1 min-h-11 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm text-slate-900";
 
 export function ConsolidatedReports({
   initialReport,
@@ -368,7 +368,7 @@ export function ConsolidatedReports({
             type="button"
             disabled={loading}
             onClick={generate}
-            className="min-h-11 w-full bg-vigia-green px-4 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-60"
+            className="min-h-11 w-full rounded-lg bg-vigia-green px-4 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-60"
             style={{ backgroundColor: primaryColor }}
           >
             {loading ? "Consultando API…" : "Gerar consolidado"}
@@ -378,7 +378,7 @@ export function ConsolidatedReports({
       {error && (
         <p
           role="alert"
-          className="mt-3 border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+          className="mt-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800"
         >
           {error}
         </p>
@@ -415,13 +415,13 @@ export function ConsolidatedReports({
         />
       </div>
       {report.visitas === 0 && (
-        <p className="mt-4 border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+        <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
           Não encontramos visitas para esse período. Escolha outra data ou
           referência e consulte novamente.
         </p>
       )}
       {report.dias && report.dias.length > 0 && (
-        <div className="mt-5 overflow-x-auto border border-slate-200">
+        <div className="mt-5 overflow-x-auto rounded-lg border border-slate-200">
           <table className="w-full min-w-[520px] text-left text-sm">
             <thead className="bg-slate-100 text-xs uppercase text-slate-600">
               <tr>
@@ -566,7 +566,7 @@ function ReportReviewPanel({
       review.status === "CORRIGIDO_SIMULADO");
 
   return (
-    <section className="mt-6 space-y-5 border border-slate-200 bg-white p-4 sm:p-5">
+    <section className="mt-6 space-y-5 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div className="min-w-0">
           <h3 className="text-base font-bold text-slate-950">
@@ -579,14 +579,14 @@ function ReportReviewPanel({
         </div>
         <span
           aria-live="polite"
-          className="shrink-0 border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900"
+          className="shrink-0 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-900"
         >
           {reviewStatusLabels[review.status]}
         </span>
       </header>
 
       {review.context.generationId === "Não informado" && (
-        <p className="border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           Gere um consolidado com identificador para habilitar a conferência
           deste recorte.
         </p>
@@ -611,7 +611,7 @@ function ReportReviewPanel({
                 onClick={() =>
                   onActionChange(selectedAction === "APROVAR" ? "" : "APROVAR")
                 }
-                className={`min-h-11 border px-4 text-sm font-semibold ${
+                className={`rounded-lg min-h-11 border px-4 text-sm font-semibold ${
                   selectedAction === "APROVAR"
                     ? "border-emerald-800 bg-emerald-800 text-white"
                     : "border-emerald-800 bg-white text-emerald-900 hover:bg-emerald-50"
@@ -629,7 +629,7 @@ function ReportReviewPanel({
                     selectedAction === "DEVOLVER" ? "" : "DEVOLVER",
                   )
                 }
-                className={`min-h-11 border px-4 text-sm font-semibold ${
+                className={`rounded-lg min-h-11 border px-4 text-sm font-semibold ${
                   selectedAction === "DEVOLVER"
                     ? "border-amber-800 bg-amber-700 text-white"
                     : "border-amber-700 bg-white text-amber-900 hover:bg-amber-50"
@@ -641,7 +641,7 @@ function ReportReviewPanel({
           </div>
 
           {selectedAction === "DEVOLVER" && canReturn && (
-            <div className="space-y-3 border border-amber-200 bg-amber-50/40 p-4">
+            <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4">
               <label className="block text-xs font-semibold text-slate-700">
                 Motivo da devolução
                 <select
@@ -686,7 +686,7 @@ function ReportReviewPanel({
           )}
 
           {selectedAction === "APROVAR" && canApprove && (
-            <div className="space-y-3 border border-emerald-200 bg-emerald-50/40 p-4">
+            <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
               <label className="block text-xs font-semibold text-slate-700">
                 Justificativa da aprovação
                 <textarea
@@ -714,7 +714,7 @@ function ReportReviewPanel({
 
       {review.context.generationId !== "Não informado" &&
         review.status === "DEVOLVIDO" && (
-          <article className="flex flex-col gap-3 border border-blue-200 bg-blue-50/40 p-4 sm:flex-row sm:items-end">
+          <article className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50/40 p-4 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
               Nota da correção simulada
               <textarea
@@ -740,7 +740,7 @@ function ReportReviewPanel({
 
       {review.context.generationId !== "Não informado" &&
         review.status === "APROVADO_FECHADO" && (
-          <article className="border border-emerald-300 bg-emerald-50 p-4">
+          <article className="rounded-lg border border-emerald-300 bg-emerald-50 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h4 className="font-semibold text-emerald-950">
@@ -750,7 +750,7 @@ function ReportReviewPanel({
                   Fechamento simulado por {review.context.responsible}.
                 </p>
               </div>
-              <span className="border border-emerald-300 bg-white px-2 py-1 text-xs font-bold text-emerald-900">
+              <span className="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-xs font-bold text-emerald-900">
                 APROVADO_FECHADO
               </span>
             </div>
@@ -771,7 +771,7 @@ function ReportReviewPanel({
                 type="button"
                 disabled={loading}
                 onClick={onReopen}
-                className="min-h-11 shrink-0 border border-emerald-800 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+                className="min-h-11 shrink-0 rounded-lg border border-emerald-800 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
               >
                 Reabrir conferência
               </button>

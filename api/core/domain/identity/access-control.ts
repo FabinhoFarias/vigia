@@ -26,7 +26,11 @@ export type ApiPermission =
   | "planning:manage"
   | "maps:read"
   | "prioritization:read"
-  | "diagnosis:read";
+  | "diagnosis:read"
+  | "tasks:read"
+  | "tasks:manage"
+  | "tasks:execute"
+  | "tasks:review";
 
 export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
   {
@@ -48,6 +52,10 @@ export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
       "maps:read",
       "prioritization:read",
       "diagnosis:read",
+      "tasks:read",
+      "tasks:manage",
+      "tasks:execute",
+      "tasks:review",
     ],
     GESTOR: [
       "users:read",
@@ -64,6 +72,9 @@ export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
       "maps:read",
       "prioritization:read",
       "diagnosis:read",
+      "tasks:read",
+      "tasks:manage",
+      "tasks:review",
     ],
     AGENTE_CAMPO: [
       "territory:read",
@@ -72,12 +83,15 @@ export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
       "reports:read",
       "planning:read",
       "maps:read",
+      "tasks:read",
+      "tasks:execute",
     ],
     LABORATORISTA: [
       "territory:read",
       "laboratory:read",
       "laboratory:write",
       "reports:export",
+      "tasks:read",
     ],
     DIGITADOR: [
       "territory:read",
@@ -86,6 +100,7 @@ export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
       "planning:read",
       "reports:read",
       "reports:export",
+      "tasks:read",
     ],
     EPIDEMIOLOGISTA: [
       "territory:read",
@@ -94,12 +109,14 @@ export const permissions: Readonly<Record<ApiRole, readonly ApiPermission[]>> =
       "maps:read",
       "prioritization:read",
       "diagnosis:read",
+      "tasks:read",
     ],
     PROFISSIONAL_APS: [
       "territory:read",
       "visits:read",
       "reports:read",
       "diagnosis:read",
+      "tasks:read",
     ],
     INTEGRATION: [],
   };

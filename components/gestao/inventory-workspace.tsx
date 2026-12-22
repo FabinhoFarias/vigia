@@ -127,17 +127,18 @@ export function InventoryWorkspace({
       <Panel
         title="Registrar movimentação"
         description="Entradas, saídas e ajustes são gravados no estoque municipal."
+        className="mb-5"
       >
         <form
           onSubmit={submitMovement}
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
         >
           <label className="text-sm font-medium">
             Produto
             <select
               name="productId"
               required
-              className="mt-1 min-h-10 w-full border border-slate-300 bg-white px-2"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3"
             >
               <option value="">Selecione</option>
               {items.map((item) => (
@@ -151,7 +152,7 @@ export function InventoryWorkspace({
             Tipo
             <select
               name="kind"
-              className="mt-1 min-h-10 w-full border border-slate-300 bg-white px-2"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3"
             >
               <option value="ENTRADA">Entrada</option>
               <option value="SAIDA">Saída</option>
@@ -166,7 +167,7 @@ export function InventoryWorkspace({
               min="0.01"
               step="any"
               required
-              className="mt-1 min-h-10 w-full border border-slate-300 px-2"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
           <label className="text-sm font-medium">
@@ -174,13 +175,13 @@ export function InventoryWorkspace({
             <input
               name="date"
               type="date"
-              className="mt-1 min-h-10 w-full border border-slate-300 px-2"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
           <button
             type="submit"
             disabled={pending || items.length === 0}
-            className="self-end min-h-10 bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
+            className="self-end min-h-10 rounded-[var(--radius-default)] bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
           >
             {pending ? "Salvando..." : "Registrar"}
           </button>
@@ -189,7 +190,7 @@ export function InventoryWorkspace({
             <input
               name="observation"
               maxLength={1000}
-              className="mt-1 min-h-10 w-full border border-slate-300 px-2"
+              className="mt-1 min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 px-3"
             />
           </label>
         </form>
@@ -205,6 +206,7 @@ export function InventoryWorkspace({
       <Panel
         title="Saldo e consumo"
         description="Saldos exibidos refletem as movimentações confirmadas pela API."
+        className="mb-5"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left text-sm">
@@ -230,7 +232,7 @@ export function InventoryWorkspace({
                   <td className="p-3 text-right">{item.consumed}</td>
                   <td className="p-3">
                     <span
-                      className={`px-2 py-1 text-xs font-bold ${item.balance < item.minimum ? "bg-red-100 text-red-900" : "bg-emerald-100 text-emerald-900"}`}
+                      className={`rounded-lg px-2 py-1 text-xs font-bold ${item.balance < item.minimum ? "bg-red-100 text-red-900" : "bg-emerald-100 text-emerald-900"}`}
                     >
                       {item.balance < item.minimum ? "Repor" : "Regular"}
                     </span>
@@ -244,6 +246,7 @@ export function InventoryWorkspace({
       <Panel
         title="Histórico de movimentações"
         description="Registros retornados pela API após cada movimentação."
+        className="mb-5"
       >
         {movements.length === 0 ? (
           <p className="text-sm text-slate-600">

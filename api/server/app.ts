@@ -180,6 +180,7 @@ export function createApi(
     ["/v1/:municipalityId/relatorios", "GESTAO"],
     ["/v1/:municipalityId/priorizacao", "GESTAO"],
     ["/v1/:municipalityId/diagnostico", "GESTAO"],
+    ["/v1/:municipalityId/tarefas", "GESTAO"],
   ] as const) {
     app.use(path, licensed(moduleCode));
   }

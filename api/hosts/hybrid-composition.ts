@@ -16,6 +16,8 @@ import { RelationalMockOrganizationDirectory } from "../core/adapters/mock/relat
 import { RelationalMockTerritoryReader } from "../modules/territorios/adapters/mock/relational-territory-reader";
 import { PlanningCycleUseCases } from "../modules/gestao/application/planning-cycle-use-cases";
 import { SanitationOperationsUseCases } from "../modules/gestao/application/sanitation-operations";
+import { TaskOperations } from "../modules/gestao/application/task-operations";
+import { RelationalMockTaskRepository } from "../modules/gestao/adapters/mock/relational-mock-task-repository";
 import { StockOperationsUseCases } from "../modules/estoque/application/stock-operations";
 import { LaboratoryOperationsUseCases } from "../modules/laboratorio/application/laboratory-operations";
 import {
@@ -303,6 +305,9 @@ export function createInMemoryDependencies(
   const sanitationOperations = new SanitationOperationsUseCases(
     sanitationRepository,
   );
+  const taskOperations = new TaskOperations(
+    new RelationalMockTaskRepository(database),
+  );
   const residentPrivacyRepository = new RelationalMockResidentPrivacyRepository(
     database,
   );
@@ -345,6 +350,7 @@ export function createInMemoryDependencies(
     laboratoryOperations,
     inventoryOperations,
     sanitationOperations,
+    taskOperations,
     residentPrivacyOperations: new ResidentPrivacyOperations(
       residentPrivacyRepository,
       decryptSensitiveField,

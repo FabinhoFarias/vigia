@@ -6,6 +6,7 @@ import type {
   LaboratorySampleDTO,
   SanitationPointDTO,
   SectorPropertyDTO,
+  TaskDTO,
   VisitOccurrenceDTO,
 } from "../../../app/api/contracts";
 import { createInMemoryDependencies } from "../../hosts/hybrid-composition";
@@ -146,6 +147,49 @@ test("ocorrência de visita mantém paridade entre payload e DTO retornado", asy
   assert.equal(occurrence.risco, "MEDIO");
   assert.ok(occurrence.id);
   assert.ok(occurrence.createdAt);
+});
+
+test("tarefas mantém paridade do DTO entre API e BFF, inclusive origem", async () => {
+  const identity = await get("/v1/lagoa-de-itaenga/auth/me", aceToken);
+  const assigneeId = (identity.data as { id: string }).id;
+  const response = await app.inject({
+    method: "POST",
+    url: "/v1/lagoa-de-itaenga/tarefas",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    payload: {
+      cycleId: "ciclo-2026-6",
+      title: "Conferir divergência territorial",
+      description: "Registrar a conferência do quarteirão.",
+      assigneeId,
+      dueDate: "2026-12-30",
+      priority: "HIGH",
+      originType: "TERRITORY_DIVERGENCE",
+      originId: "quarteirao-contrato-1",
+    },
+  });
+  assert.equal(response.statusCode, 201, response.body);
+  const task = response.json().data as TaskDTO;
+  hasFields(task, [
+    "id",
+    "municipalityId",
+    "title",
+    "description",
+    "assigneeId",
+    "createdById",
+    "dueDate",
+    "priority",
+    "originType",
+    "originId",
+    "status",
+    "createdAt",
+    "updatedAt",
+  ]);
+  assert.equal(task.originType, "TERRITORY_DIVERGENCE");
+  assert.equal(task.originId, "quarteirao-contrato-1");
+  assert.equal(task.status, "OPEN");
 });
 
 after(async () => app.close());

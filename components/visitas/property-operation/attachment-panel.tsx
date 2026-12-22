@@ -41,7 +41,7 @@ export function AttachmentPanel({
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
         <div>
-          <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-emerald-600 hover:bg-emerald-50/40">
+          <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-emerald-600 hover:bg-emerald-50/40">
             <Camera className="h-6 w-6 text-emerald-800" aria-hidden="true" />
             <span className="mt-2 text-sm font-semibold text-slate-800">
               Tirar foto do imóvel
@@ -121,7 +121,7 @@ export function AttachmentPanel({
               <button
                 type="button"
                 onClick={() => setFile(null)}
-                className="min-h-10 border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Remover
               </button>
@@ -133,7 +133,7 @@ export function AttachmentPanel({
             </p>
           )}
         </div>
-        <div className="relative min-h-40 overflow-hidden border border-slate-200 bg-slate-100">
+        <div className="relative min-h-40 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
           {preview ? (
             <Image
               src={preview}

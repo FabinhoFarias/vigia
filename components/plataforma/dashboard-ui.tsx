@@ -43,7 +43,9 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`border border-slate-200 bg-white ${className}`}>
+    <section
+      className={`rounded-lg border border-slate-200 bg-white ${className}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div>
           <h2 className="font-semibold text-slate-950">{title}</h2>
@@ -72,7 +74,7 @@ export function MetricCard({
   trend?: string;
 }) {
   return (
-    <article className="border border-slate-200 bg-white p-5">
+    <article className="rounded-lg border border-slate-200 bg-white p-5">
       <p className="text-sm font-medium text-slate-600">{label}</p>
       <div className="mt-3 flex items-baseline justify-between gap-2">
         <p className="text-3xl font-bold tracking-tight text-slate-950">

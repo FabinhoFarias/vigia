@@ -76,6 +76,15 @@ export function requirePermission(permission: ApiPermission) {
       "maps:read": ["gestao:read"],
       "prioritization:read": ["gestao:read"],
       "diagnosis:read": ["gestao:read"],
+      "tasks:read": [
+        "gestao:read",
+        "gestao:write",
+        "campo:read",
+        "campo:write",
+      ],
+      "tasks:manage": ["gestao:write"],
+      "tasks:execute": ["campo:write"],
+      "tasks:review": ["gestao:write"],
     };
     const granted =
       request.user?.scopes.includes(permission) ||

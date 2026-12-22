@@ -2,7 +2,7 @@
 
 **Versão:** 1.0 — cobertura acadêmica em nível de interface
 
-**Data:** 08 de dezembro de 2026
+**Data:** 21 de dezembro de 2026
 
 **Estado:** roteiro de implementação do MVP demonstrativo com dados exclusivamente fictícios.
 
@@ -19,14 +19,14 @@ Um item marcado como implementado aqui pode continuar futuro no documento integr
 
 <!-- requirements-progress:start -->
 
-![Progresso do protótipo mockado: 69%](https://geps.dev/progress/69)
+![Progresso do protótipo mockado: 71%](https://geps.dev/progress/71)
 
-**Progresso do protótipo mockado:** 69% (45 de 65 requisitos com status Implementado).
+**Progresso do protótipo mockado:** 71% (46 de 65 requisitos com status Implementado).
 
 | Status          | Quantidade |
 | :-------------- | ---------: |
-| ✅ Implementado |         45 |
-| 🏗 Parcial      |          6 |
+| ✅ Implementado |         46 |
+| 🏗 Parcial      |          5 |
 | ⏳ Futuro       |         14 |
 | 🔎 A verificar  |          0 |
 | **Total**       |     **65** |
@@ -35,18 +35,26 @@ Um item marcado como implementado aqui pode continuar futuro no documento integr
 
 ## Revisão da API e dos itens prontos
 
-**Verificada em:** 08/12/2026, por leitura estática das páginas, Server Actions, serviços, rotas Express, stores e cenários mockados. A classificação abaixo separa o que já pode ser demonstrado do que ainda não está conectado ou depende de infraestrutura.
+**Verificada em:** 21/12/2026, por leitura de páginas, Server Actions, serviços, rotas, adapters e pelos testes/guardrails listados nesta seção. A classificação separa o fluxo demonstrável e testado no runtime mock do que depende de infraestrutura real.
 
-| Parte avaliada                           | Situação                        | Evidência e limite                                                                                                                                                                                                                                                                      |
-| ---------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API mockada e contratos HTTP             | ✅ Pronta para demonstração     | API Express em `api/server/app.ts`, contratos OpenAPI e schemas de entrada; recursos usam dados mockados e stores em memória.                                                                                                                                                           |
-| Leituras das telas                       | ✅ Conectadas à API mockada     | As páginas carregam seus dados em `app/` e os passam aos componentes. A varredura não encontrou componentes lendo `lib/` ou fixtures diretamente.                                                                                                                                       |
-| Registro principal da visita             | ✅ Conectado à API mockada      | A ficha envia `POST /visitas` por Server Action. O registro é volátil e não usa banco.                                                                                                                                                                                                  |
-| Relatórios filtrados                     | ✅ Consultados pela API mockada | Filtros diário/semanal/ciclo usam GETs da API por Server Action/BFF; a impressão deriva da resposta recebida. Nenhum documento é persistido.                                                                                                                                            |
-| Escritas das demais telas                | 🏗 Parcial                      | Há handlers mockados para atribuição, ocorrência, anexo, retorno, sincronização, laboratório, estoque, planejamento, saneamento e ficha manual; as interfaces ainda não chamam essas escritas e mantêm estado local. Ver [matriz por rota](../api/docs/integracao-front-pendencias.md). |
-| Persistência, identidade e operação real | ⏳ Ainda não prontas            | Não há Prisma/PostgreSQL operacional nem provedor real de identidade, armazenamento durável de anexos, auditoria persistente ou sincronização entre instâncias.                                                                                                                         |
+| Parte avaliada                           | Situação                        | Evidência e limite                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API mockada e contratos HTTP             | ✅ Pronta para demonstração     | Contratos de DTO/BFF, portas mock, integridade relacional e rotas HTTP têm testes em `api/tests/contract/` e `api/tests/integration/http/`; a execução padrão usa `RelationalMemoryDatabase`.                                                                                                                             |
+| Leituras das telas                       | ✅ Conectadas à API mockada     | Páginas e Server Actions consultam a API e passam DTOs aos componentes. `api/tests/architecture/boundaries.test.ts` protege a fronteira de imports; paridade é verificada em `api/tests/contract/bff-api-parity.test.ts`.                                                                                                 |
+| Registro principal da visita             | ✅ Conectado à API mockada      | A ficha envia `POST /visitas` por Server Action. `api/tests/integration/http/ace-visit-to-manager-panel.http.test.ts` cobre a leitura subsequente no imóvel e no painel; a gravação permanece volátil no runtime mock.                                                                                                    |
+| Relatórios e revisão RF-026              | ✅ Consultados pela API mockada | O consolidado é consultado via API; testes de estado e Playwright cobrem devolução, correção, aprovação e reabertura simuladas. As decisões/histórico RF-026 ficam na sessão e não são persistidos pela API.                                                                                                              |
+| Escritas das telas                       | 🏗 Parcial                      | Visita, configuração municipal, atribuição, laboratório, estoque, planejamento, saneamento e ficha manual têm fluxos conectados/validados no escopo mock. Anexos guardam metadados, enquanto usuário, ingestão e decisões RF-026 ainda têm lacunas; veja a [matriz por rota](../api/docs/integracao-front-pendencias.md). |
+| Persistência, identidade e operação real | ⏳ Ainda não prontas            | O runtime padrão não usa PostgreSQL/PostGIS como store da aplicação; não há provedor real de identidade, armazenamento durável de anexos, auditoria persistente nem sincronização entre instâncias. O contrato de RLS é executado separadamente no CI.                                                                    |
 
-Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo demonstrável de interface/mock, não integração total com API. Os requisitos do sistema integrado continuam **0 de 65 completos (0%)** porque a definição desse documento exige comportamento operacional com persistência e integrações reais. Isso não significa que a API mockada esteja ausente; significa que ela ainda não substitui a infraestrutura de produção.
+Os **46 requisitos “Implementado” (71%)** do índice abaixo medem o fluxo demonstrável, não integração total com API nem prontidão de produção. Os requisitos do sistema integrado continuam **0 de 65 completos (0%)** porque a definição desse documento exige comportamento operacional com persistência e integrações reais. Isso não significa que a API mockada esteja ausente; significa que ela ainda não substitui a infraestrutura de produção.
+
+### Evidências de testes e limites
+
+- **Contratos e API mockada:** `api/tests/contract/bff-api-parity.test.ts` verifica campos consumidos pelo BFF; `resident-seed-invariants.test.ts` valida quantidade de responsáveis, CPFs e índices; `api/tests/contract/relational-*` cobre invariantes dos stores mockados.
+- **Privacidade e isolamento mock:** `api/tests/unit/application/resident-privacy-operations.test.ts`, `api/tests/integration/http/roles-platforms-and-lgpd.http.test.ts`, `tenant-and-entitlements.http.test.ts` e `auth-and-rbac.http.test.ts` cobrem política, bloqueios sem PII, auditoria em memória, JWT, papéis e mismatch de tenant nas rotas/query/body.
+- **UI e guardrails:** `tests/frontend/components/visits-workspace.test.tsx`, `municipal-configuration.test.tsx` e `tests/frontend/unit/reports/report-review-state.test.ts` verificam apresentação e transições. `tests/frontend/unit/quality/no-legacy-territory-route.test.mjs` protege a remoção da rota antiga e alguns vínculos críticos; `api/tests/architecture/boundaries.test.ts` protege a fronteira de imports.
+- **E2E navegador:** cinco cenários em `tests/e2e/smoke.spec.ts` e `privacy-and-review.spec.ts` rodam via `.github/workflows/e2e-smoke.yml` em pull requests para `main` ou manualmente. O workflow sobe Next.js em modo de produção com API mockada isolada; não acessa o deploy real. O comando E2E bloqueia execução local.
+- **Banco real:** `api/database/prisma/prisma-database.contract.ts` verifica RLS com PostgreSQL; `.github/workflows/ci-cd.yml` provisiona PostGIS, aplica migrations/seed e executa `test:contract:prisma`. Esse contrato cobre a camada Prisma/RLS, não prova que os fluxos da aplicação estejam operando sobre esse banco. Persistência dos fluxos, consistência multi-réplica e operação de produção ainda dependem da integração do driver real.
 
 ## 1. ACE — território e operação de campo
 
@@ -66,7 +74,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** `/visitas/[idImovel]` consulta múltiplos responsáveis em modal, com nome, vínculo APS e CPF conforme a política municipal. `GET /v1/:municipalityId/imoveis/:id` prioriza `exibirDadosMoradorParaAce`, verifica perfil/território e exige dia e horário configurados para revelar os dados; a restrição de expediente vale para a consulta mesmo quando há exceção individual ou a vigência está desativada. O modal identifica a fonte mock, diferencia timestamp de atualização fictício do instante da consulta e avisa sobre vínculos ambíguos/cadastros incompletos. A API retorna bloqueio estruturado fora do expediente e distingue dados disponíveis, ausência de registro mock e acesso negado. Acesso autorizado e negado é auditado por porta própria, gravada em memória na tabela mock `auditoria_privacidade`. Os testes em `api/tests/integration/http/ace-visit-to-manager-panel.http.test.ts`, `api/tests/unit/application/resident-privacy-operations.test.ts` e `api/tests/contract/mock-resident-data.contract.test.ts` cobrem consulta múltipla, máscara, política, expediente, exceções, auditoria e integridade dos CPFs. O escopo implementado é demonstrativo: não há conexão com a APS, data real de atualização da origem, simulação de fonte externa indisponível ou persistência durável.
+**Evidência e lacunas:** `/visitas/[idImovel]` consulta múltiplos responsáveis em modal, com nome, vínculo APS e CPF conforme a política municipal. `GET /v1/:municipalityId/imoveis/:id` verifica `exibirDadosMoradorParaAce`, perfil/território e expediente; a política desativada bloqueia também exceções individuais, e autorização exige dia e horário válidos. A API retorna bloqueios estruturados sem PII e distingue dados disponíveis, ausência de registro mock e acesso negado. Acesso autorizado e negado é auditado em memória na tabela mock `auditoria_privacidade`. `api/tests/contract/bff-api-parity.test.ts`, `api/tests/contract/resident-seed-invariants.test.ts`, `api/tests/unit/application/resident-privacy-operations.test.ts`, `api/tests/integration/http/roles-platforms-and-lgpd.http.test.ts` e os testes de UI/E2E cobrem os contratos e estados descritos; o E2E roda isolado no CI. O escopo é demonstrativo: não há conexão com a APS, dado real de atualização da origem nem persistência durável.
 
 ### RF-014 — Alertas de Campo
 
@@ -78,7 +86,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** A ficha envia o registro principal para `POST /visitas` por Server Action; o Express o mantém em memória. Ocorrências, anexos e retornos ainda não são enviados pela interface. Dados de demonstração são usados para imóveis previamente visitados.
+**Evidência e lacunas:** A ficha envia o registro principal para `POST /visitas` por Server Action. `api/tests/integration/http/ace-visit-to-manager-panel.http.test.ts` valida atualização do imóvel e leitura dos indicadores no mock. Ocorrências e retornos também têm fluxos da interface/API; anexos enviam metadados, sem binário. A gravação do runtime mock é volátil.
 
 ### RF-020 — Ficha diária digital do ACE
 
@@ -176,7 +184,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** `/planejamento` apresenta edição/publicação de ciclo, várias modalidades e ações direcionadas a territórios. Os comandos mudam o estado local; os endpoints mockados de planejamento ainda não são chamados pela interface.
+**Evidência e lacunas:** `/atividades-do-ciclo` apresenta edição/publicação de ciclo, modalidades, ações territoriais planejadas e tarefas executáveis vinculadas ao ciclo selecionado. As mutações são feitas por Server Actions sobre a API mockada. `/planejamento` redireciona para o nome atual da área.
 
 ### RF-025 — Produção diária, semanal e por ciclo
 
@@ -200,7 +208,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** `/relatorios-conferencia` permite conferir o recorte por período, referência e ACE; devolver com motivo e observação obrigatórios; registrar correção simulada e regerar o consolidado; aprovar/fechar e reabrir com justificativa. A trilha local da sessão registra responsável simulado, data, motivo, observação, `generationId`, `generatedAt`, `templateVersion` e parâmetros do recorte. As transições e correções não são persistidas e não alteram dados de produção.
+**Evidência e lacunas:** `/relatorios-conferencia` permite conferir o recorte por período, referência e ACE; devolver com motivo e observação obrigatórios; registrar correção simulada; aprovar/fechar e reabrir com justificativa. `tests/frontend/unit/reports/report-review-state.test.ts` cobre transições e validações; `tests/e2e/privacy-and-review.spec.ts` cobre o fluxo no navegador no CI. As decisões/histórico são locais à sessão; não há trilha persistida nem alteração dos dados de produção.
 
 ### RF-030 — Consumo de insumos e limite do estoque
 
@@ -214,11 +222,11 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Evidência e lacunas:** `/saneamento` lista ocorrências ambientais com endereço, bairro, responsável, prazo, histórico e estados aberto, em tratativa e resolvido. O cadastro e as atualizações são mockados.
 
-### RF-040 — Tarefas, preparação de retornos e acompanhamento da ação
+### RF-040 — Atividades do ciclo, execução e aprovação
 
-**Status:** 🏗 **Parcial**
+**Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** Existem decisões e pendências fictícias, mas falta uma caixa de tarefas com responsável, prazo e conclusão.
+**Evidência e lacunas:** `/atividades-do-ciclo` reúne ações planejadas e tarefas executáveis dentro do ciclo selecionado. Gestor/Admin cadastram tarefa com ciclo, prazo, prioridade, ACE e origem opcional; ACE vê apenas tarefas atribuídas a si naquele ciclo e envia a conclusão para aprovação; Gestor/Admin aprovam ou devolvem para ajuste com motivo. `cycleId` é obrigatório nos contratos e armazenado no campo JSON `recursos` do mock relacional; as transições são auditadas em `evento_tarefa`. Testes cobrem RBAC, tenant, isolamento entre ciclos, origem, auditoria, DTO BFF/API, revalidação e transições inválidas/repetidas. O E2E Playwright está configurado no CI para criação, execução, aprovação e leitura após recarga, sem execução local. O runtime continua volátil em memória; persistência PostgreSQL/RLS dos fluxos de tarefa ainda depende de adapter e integração próprios.
 
 ### RNF-022 — Transparência da qualidade
 
@@ -414,7 +422,7 @@ Os **44 requisitos “Implementado” (68%)** do índice abaixo medem o fluxo de
 
 **Status:** ✅ **Implementado**
 
-**Evidência e lacunas:** `JwtTokenService` assina `municipalityId` e `platformId` no JWT e rejeita tokens sem essas claims. A API deriva o contexto municipal das claims validadas, cruza rota, query e body com o município autenticado e responde `403` em divergência; adapters mock recebem o escopo do principal e mantêm as consultas e mutações isoladas. Testes HTTP cobrem mismatch de tenant, incluindo chamadas de integração. O isolamento no runtime mock está implementado; RLS PostgreSQL depende da ativação futura do driver Prisma e ainda não está operacional.
+**Evidência e lacunas:** `JwtTokenService` assina `municipalityId` e `platformId` e rejeita tokens sem essas claims. A API cruza claims com rota, query e body e responde `403` em divergência; adapters mock recebem o escopo do principal. `api/tests/integration/http/tenant-and-entitlements.http.test.ts` e `auth-and-rbac.http.test.ts` cobrem autenticação, papéis e isolamento no runtime mock. `api/database/prisma/prisma-database.contract.ts`, executado no job `prisma-contract` com PostgreSQL/PostGIS em `.github/workflows/ci-cd.yml`, cobre RLS para leitura sem tenant, leitura cruzada e escrita fora do escopo. Isso valida o contrato do adapter Prisma no CI, mas o runtime padrão da aplicação continua mock; não certifica a operação completa sobre banco real.
 
 ### RNF-007 — Criptografia de Dados
 

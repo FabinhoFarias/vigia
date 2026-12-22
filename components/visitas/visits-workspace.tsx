@@ -18,9 +18,9 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { PageHeading } from "@/components/plataforma/dashboard-ui";
 import type { SectorPropertyDTO } from "@/app/api/contracts";
+import { formatMunicipalMonth, municipalDateIso } from "@/app/shared/date-time";
 import {
   countUnvisitedProperties,
-  cycleKey,
   filterProperties,
   groupProperties,
   outcomeForProperty,
@@ -32,20 +32,18 @@ import {
 } from "@/app/shared/visitas/visit-presentation";
 
 function cycleOptions(requiredCycle?: string) {
-  const now = new Date();
+  const [year, month] = municipalDateIso().split("-").map(Number);
   const options = Array.from({ length: 6 }, (_, offset) => {
-    const firstMonth = Math.floor(now.getMonth() / 2) * 2 - offset * 2;
-    const firstDay = new Date(now.getFullYear(), firstMonth, 1);
-    const secondMonth = new Date(
-      firstDay.getFullYear(),
-      firstDay.getMonth() + 1,
-      1,
-    );
-    const month = (date: Date) =>
-      date.toLocaleDateString("pt-BR", { month: "long" });
+    const firstMonth = Math.floor((month - 1) / 2) * 2 + 1 - offset * 2;
+    const firstDate = new Date(Date.UTC(year, firstMonth - 1, 15));
+    const firstYear = firstDate.getUTCFullYear();
+    const firstMonthNumber = firstDate.getUTCMonth() + 1;
+    const secondMonthNumber = firstMonthNumber + 1;
+    const secondYear = secondMonthNumber > 12 ? firstYear + 1 : firstYear;
+    const normalizedSecondMonth = ((secondMonthNumber - 1) % 12) + 1;
     return {
-      key: cycleKey(firstDay),
-      label: `${month(firstDay)}–${month(secondMonth)} / ${firstDay.getFullYear()}`,
+      key: `${firstYear}-${Math.floor((firstMonthNumber - 1) / 2) + 1}`,
+      label: `${formatMunicipalMonth(`${firstYear}-${String(firstMonthNumber).padStart(2, "0")}-15`)}–${formatMunicipalMonth(`${secondYear}-${String(normalizedSecondMonth).padStart(2, "0")}-15`)} / ${firstYear}`,
     };
   });
   if (
@@ -54,13 +52,11 @@ function cycleOptions(requiredCycle?: string) {
   ) {
     const [year, period] = requiredCycle.split("-").map(Number);
     if (Number.isInteger(year) && period >= 1 && period <= 6) {
-      const firstDay = new Date(year, (period - 1) * 2, 1);
-      const secondMonth = new Date(year, (period - 1) * 2 + 1, 1);
-      const month = (date: Date) =>
-        date.toLocaleDateString("pt-BR", { month: "long" });
+      const firstMonth = (period - 1) * 2 + 1;
+      const secondMonth = firstMonth + 1;
       options.unshift({
         key: requiredCycle,
-        label: `${month(firstDay)}–${month(secondMonth)} / ${year}`,
+        label: `${formatMunicipalMonth(`${year}-${String(firstMonth).padStart(2, "0")}-15`)}–${formatMunicipalMonth(`${year}-${String(secondMonth).padStart(2, "0")}-15`)} / ${year}`,
       });
     }
   }
@@ -164,12 +160,12 @@ export function VisitsWorkspace({
         />
         <Link
           href="/visitas/historico"
-          className="border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
         >
           Meu histórico
         </Link>
       </div>
-      <section className="border border-slate-200 bg-white p-4 sm:p-5">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
         <label className="w-full text-sm font-semibold text-slate-800">
           <span className="mb-1 block">Buscar imóvel</span>
           <span className="relative block">
@@ -182,7 +178,8 @@ export function VisitsWorkspace({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar rua, número ou quarteirão"
-              className="h-11 w-full border border-slate-300 bg-white pl-10 pr-3 text-sm font-normal"
+              style={{ borderRadius: "var(--radius-default)" }}
+              className="h-11 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white pl-10 pr-3 text-sm font-normal"
             />
           </span>
         </label>
@@ -195,7 +192,7 @@ export function VisitsWorkspace({
                 const nextCycle = event.target.value;
                 setCycle(nextCycle);
               }}
-              className="mt-1 h-11 w-full border border-slate-300 bg-white px-3 text-sm font-normal"
+              className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
             >
               {cycles.map((option) => (
                 <option key={option.key} value={option.key}>
@@ -206,12 +203,13 @@ export function VisitsWorkspace({
           </label>
           <fieldset className="w-full min-w-0 text-left text-xs font-semibold text-slate-700">
             <legend className="mb-1">Organizar por</legend>
-            <div className="flex w-full border border-slate-300 p-1">
+            <div className="flex w-full rounded-lg border border-slate-300 p-1">
               <button
                 type="button"
                 aria-pressed={grouping === "quarteirao"}
                 onClick={() => setGrouping("quarteirao")}
-                className={`min-h-9 flex-1 px-3 text-sm ${grouping === "quarteirao" ? "bg-emerald-800 text-white" : "text-slate-700"}`}
+                style={{ borderRadius: "var(--radius-default)" }}
+                className={`min-h-9 flex-1 rounded-[var(--radius-default)] px-3 text-sm ${grouping === "quarteirao" ? "bg-emerald-800 text-white" : "text-slate-700"}`}
               >
                 Quarteirão
               </button>
@@ -219,7 +217,8 @@ export function VisitsWorkspace({
                 type="button"
                 aria-pressed={grouping === "rua"}
                 onClick={() => setGrouping("rua")}
-                className={`min-h-9 flex-1 px-3 text-sm ${grouping === "rua" ? "bg-emerald-800 text-white" : "text-slate-700"}`}
+                style={{ borderRadius: "var(--radius-default)" }}
+                className={`min-h-9 flex-1 rounded-[var(--radius-default)] px-3 text-sm ${grouping === "rua" ? "bg-emerald-800 text-white" : "text-slate-700"}`}
               >
                 Rua
               </button>
@@ -227,7 +226,7 @@ export function VisitsWorkspace({
           </fieldset>
           <fieldset className="w-full min-w-0 text-xs font-semibold text-slate-700">
             <legend className="mb-1 text-left">Filtros</legend>
-            <div className="flex w-full flex-col border border-slate-300 p-1 sm:flex-row">
+            <div className="flex w-full flex-col rounded-lg border border-slate-300 p-1 sm:flex-row">
               {(["TODOS", "NAO_VISITADOS", "PENDENCIAS"] as VisitFilter[]).map(
                 (filter) => (
                   <button
@@ -235,7 +234,8 @@ export function VisitsWorkspace({
                     type="button"
                     aria-pressed={visitFilter === filter}
                     onClick={() => setVisitFilter(filter)}
-                    className={`min-h-9 min-w-32 flex-1 px-4 text-sm font-semibold ${visitFilter === filter ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
+                    style={{ borderRadius: "var(--radius-default)" }}
+                    className={`min-h-9 min-w-32 flex-1 rounded-[var(--radius-default)] px-4 text-sm font-semibold ${visitFilter === filter ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
                   >
                     {filter === "TODOS"
                       ? "Todos"
@@ -257,7 +257,7 @@ export function VisitsWorkspace({
         {groups.map(([key, items]) => (
           <section
             key={key}
-            className="border border-slate-200 bg-white p-3 sm:p-5"
+            className="rounded-lg border border-slate-200 bg-white p-3 sm:p-5"
           >
             <h2 className="text-base font-bold text-slate-950">
               {grouping === "quarteirao" ? `Quarteirão ${key}` : key}
@@ -332,7 +332,7 @@ export function VisitsWorkspace({
           </section>
         ))}
         {groups.length === 0 && (
-          <p className="border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+          <p className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
             Nenhum imóvel encontrado.
           </p>
         )}

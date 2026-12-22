@@ -66,7 +66,7 @@ test("navega pelos módulos gerenciais integrados", async ({ page }) => {
     "/estoque",
     "/laboratorio",
     "/saneamento",
-    "/planejamento",
+    "/atividades-do-ciclo",
   ]) {
     await page.goto(route);
     await expect(page.locator("main")).toBeVisible();

@@ -20,10 +20,10 @@ export const navigationItems: NavigationItem[] = [
     display: "todos",
   },
   {
-    href: "/planejamento",
-    label: "Planejamento por ciclo",
+    href: "/atividades-do-ciclo",
+    label: "Atividades do ciclo",
     icon: "planejamento",
-    display: "pc",
+    display: "todos",
   },
   {
     href: "/laboratorio",
@@ -40,7 +40,7 @@ export const navigationItems: NavigationItem[] = [
   {
     href: "/relatorios-conferencia",
     label: "Relatórios",
-    icon: "digitacao",
+    icon: "relatorios",
     display: "pc",
   },
   {

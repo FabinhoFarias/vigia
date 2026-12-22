@@ -15,7 +15,7 @@ export function StrategicPointPanel({
       description="Inspeção e tratamento possuem controles separados."
     >
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="border border-slate-200 bg-slate-50 p-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Última inspeção
           </p>
@@ -24,7 +24,7 @@ export function StrategicPointPanel({
           </p>
           <p className="mt-1 text-xs text-slate-600">Vistoria quinzenal</p>
         </div>
-        <div className="border border-slate-200 bg-slate-50 p-3">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Próxima inspeção
           </p>
@@ -33,7 +33,7 @@ export function StrategicPointPanel({
           </p>
           <p className="mt-1 text-xs text-slate-600">Agenda demonstrativa</p>
         </div>
-        <div className="border border-amber-300 bg-amber-50 p-3">
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
             Tratamento
           </p>

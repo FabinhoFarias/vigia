@@ -42,6 +42,17 @@ test("rota permitida não causa redirecionamento", () => {
   );
 });
 
+test("atividades do ciclo reúne planejamento e tarefas para todos os perfis", () => {
+  assert.equal(
+    navigationItems.some((item) => item.href === "/atividades-do-ciclo"),
+    true,
+  );
+  for (const role of userRoles)
+    assert.equal(canAccessPath(role, "/atividades-do-ciclo"), true, role);
+  assert.equal(canAccessPath("GESTOR", "/tarefas"), false);
+  assert.equal(canAccessPath("AGENTE_CAMPO", "/tarefas"), false);
+});
+
 test("relatórios ficam restritos à gestão e à epidemiologia", () => {
   assert.equal(
     getUnauthorizedRouteRedirect("DIGITADOR", "/relatorios-conferencia"),

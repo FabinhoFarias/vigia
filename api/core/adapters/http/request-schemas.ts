@@ -266,6 +266,41 @@ export const sanitationStatusBodySchema = z
   })
   .strict();
 
+export const createTaskBodySchema = z
+  .object({
+    cycleId: z.string().trim().min(1).max(120),
+    title: z.string().trim().min(3).max(160),
+    description: z.string().trim().min(1).max(2000),
+    assigneeId: z.string().trim().min(1).max(120),
+    dueDate: z.string().date(),
+    priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]),
+    originType: z
+      .enum([
+        "CYCLE_ACTION",
+        "VISIT_RETURN",
+        "REPORT_REVIEW",
+        "TERRITORY_DIVERGENCE",
+      ])
+      .optional(),
+    originId: z.string().trim().min(1).max(160).optional(),
+  })
+  .strict();
+
+export const taskReviewBodySchema = z
+  .object({
+    decision: z.enum(["APPROVE", "RETURN"]),
+    note: z.string().trim().max(1000).optional(),
+  })
+  .strict()
+  .superRefine((input, context) => {
+    if (input.decision === "RETURN" && !input.note?.trim())
+      context.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "Informe o motivo da devolução para ajuste.",
+      });
+  });
+
 export const residentPrivacyPolicyBodySchema = z
   .object({
     exibirDadosMoradorParaAce: z.boolean(),

@@ -111,7 +111,7 @@ export function OccurrencePanel({
           Prioridade observada
           <select
             name="occurrenceSeverity"
-            className="mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-700"
+            className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-700"
           >
             <option>Rotina</option>
             <option>Atenção</option>
@@ -123,7 +123,7 @@ export function OccurrencePanel({
           <textarea
             name="occurrenceDescription"
             rows={3}
-            className="mt-1 w-full border border-slate-300 bg-white p-3 text-sm font-normal outline-none focus:border-emerald-700"
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm font-normal outline-none focus:border-emerald-700"
             placeholder="Descreva o que foi observado sem incluir dados pessoais desnecessários."
           />
         </label>
@@ -144,7 +144,7 @@ export function OccurrencePanel({
           {occurrences.map((item) => (
             <li
               key={item.id}
-              className="flex flex-col gap-2 border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-start sm:justify-between"
+              className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-start sm:justify-between"
             >
               <div>
                 <p className="flex items-center gap-2 text-sm font-bold text-slate-900">

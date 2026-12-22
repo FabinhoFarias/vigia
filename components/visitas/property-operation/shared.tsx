@@ -75,7 +75,7 @@ export function OperationalSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border border-slate-200 bg-white shadow-sm">
+    <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
       <header className="border-b border-slate-200 px-4 py-3 sm:px-5">
         <h2 className="text-base font-bold text-slate-950">{title}</h2>
         {description && (

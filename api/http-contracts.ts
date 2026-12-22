@@ -10,6 +10,7 @@ import type {
   NormalizedFieldVisitRecord,
   SyncOperationRecord,
 } from "./modules/campo/application/contracts";
+import type { TaskOperations } from "./modules/gestao/application/task-operations";
 import type {
   ReportVisitRecord,
   ReportReturnRecord,
@@ -46,6 +47,7 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   laboratoryOperations: NonNullable<ApiUseCases["laboratoryOperations"]>;
   inventoryOperations: NonNullable<ApiUseCases["inventoryOperations"]>;
   sanitationOperations: NonNullable<ApiUseCases["sanitationOperations"]>;
+  taskOperations: TaskOperations;
   propertyQueries: ApiUseCases["properties"];
   dailyReport(request: Request): Promise<{ status: number; body: unknown }>;
   resolvePeriod(request: Request): Promise<ReportPeriodResolution>;

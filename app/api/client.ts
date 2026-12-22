@@ -16,7 +16,9 @@ export class ApiServerFetchError extends Error {
 
 async function token() {
   const cookieToken = (await cookies()).get("vigia_access_token")?.value;
-  if (!cookieToken) throw new Error("Sessão ausente ou expirada");
+  if (!cookieToken) {
+    throw new ApiServerFetchError("Sessão ausente ou expirada", 401);
+  }
   return cookieToken;
 }
 

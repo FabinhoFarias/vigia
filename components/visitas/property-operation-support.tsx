@@ -113,7 +113,7 @@ export function PropertyOperationSupport({
           visitId={visitId}
           createAttachment={createAttachment}
         />
-        <section className="border border-slate-200 bg-white p-4">
+        <section className="rounded-lg border border-slate-200 bg-white p-4">
           <h2 className="text-base font-bold text-slate-950">
             Agendar retorno
           </h2>
@@ -127,7 +127,7 @@ export function PropertyOperationSupport({
             <select
               name="motivo"
               required
-              className="h-10 border border-slate-300 px-2 text-sm"
+              className="h-10 rounded-lg border border-slate-300 px-2 text-sm"
             >
               <option value="RETORNO">Retorno programado</option>
               <option value="RECUSA">Recusa</option>
@@ -137,13 +137,13 @@ export function PropertyOperationSupport({
             <input
               name="dataPrevista"
               type="date"
-              className="h-10 border border-slate-300 px-2 text-sm"
+              className="h-10 rounded-lg border border-slate-300 px-2 text-sm"
             />
             <input
               name="observacao"
               maxLength={2000}
               placeholder="Observação opcional"
-              className="h-10 border border-slate-300 px-2 text-sm"
+              className="h-10 rounded-lg border border-slate-300 px-2 text-sm"
             />
             <button
               disabled={returnPending || !createReturn}

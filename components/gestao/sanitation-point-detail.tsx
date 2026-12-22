@@ -7,6 +7,10 @@ import type { SanitationPointDTO } from "@/app/api/contracts";
 import { PageHeading, Panel } from "@/components/plataforma/dashboard-ui";
 import { useRouter } from "next/navigation";
 import type { SanitationResult } from "@/app/(dashboard)/saneamento/actions";
+import {
+  formatMunicipalDateTime,
+  municipalDateValue,
+} from "@/app/shared/date-time";
 
 const possibleAggravations = [
   "Água parada",
@@ -27,10 +31,10 @@ const statusLabel: Record<string, string> = {
 
 function formatDate(value?: string) {
   if (!value) return "Não informado";
-  const date = new Date(`${value.slice(0, 10)}T12:00:00`);
+  const date = municipalDateValue(value);
   return Number.isNaN(date.getTime())
     ? value
-    : date.toLocaleDateString("pt-BR");
+    : formatMunicipalDateTime(date, { dateStyle: "short" });
 }
 
 export function SanitationPointDetail({
@@ -102,13 +106,13 @@ export function SanitationPointDetail({
           title="Agravos identificados"
           description="Registro demonstrativo da vistoria deste ponto."
         >
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {possibleAggravations.map((aggravation) => {
               const checked = selectedAggravations.has(aggravation);
               return (
                 <div
                   key={aggravation}
-                  className={`flex min-h-12 items-center gap-3 rounded-md border px-3 text-sm ${checked ? "border-amber-300 bg-amber-50 text-amber-950" : "border-slate-200 bg-white text-slate-500"}`}
+                  className={`flex min-h-12 items-center gap-3 rounded-lg border px-3 text-sm ${checked ? "border-amber-300 bg-amber-50 text-amber-950" : "border-slate-200 bg-white text-slate-500"}`}
                 >
                   <span
                     aria-hidden="true"
@@ -124,7 +128,7 @@ export function SanitationPointDetail({
           <p className="mt-3 text-xs text-slate-500">
             Os itens destacados são os agravos registrados para este ponto.
           </p>
-          <div className="mt-5 rounded-md border border-slate-200 bg-slate-50 p-4">
+          <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
             <h2 className="text-sm font-semibold text-slate-800">
               Observações da vistoria
             </h2>
@@ -245,7 +249,7 @@ export function SanitationPointDetail({
               {history.map((item, index) => (
                 <li
                   key={`${item.em ?? "evento"}-${index}`}
-                  className="rounded-md border border-slate-200 bg-white p-3"
+                  className="rounded-lg border border-slate-200 bg-white p-3"
                 >
                   <p className="text-sm font-semibold text-slate-900">
                     {statusLabel[item.status ?? ""] ??
@@ -254,7 +258,7 @@ export function SanitationPointDetail({
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
                     {item.em
-                      ? new Date(item.em).toLocaleString("pt-BR")
+                      ? formatMunicipalDateTime(item.em)
                       : "Data não informada"}
                     {item.por ? ` · ${item.por}` : ""}
                   </p>

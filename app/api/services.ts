@@ -1,9 +1,12 @@
 import { apiServerFetch } from "@/app/api/client";
 import type {
+  CreateTaskDTO,
   CreateVisitOccurrenceDTO,
   SanitationPointDTO,
+  TaskDTO,
   VisitOccurrenceDTO,
 } from "@/app/api/contracts";
+import { municipalYear } from "@/app/shared/date-time";
 
 /** Acesso server-side aos recursos da API. Componentes não importam este módulo. */
 export const apiServices = {
@@ -18,7 +21,10 @@ export const apiServices = {
   permissions: () => apiServerFetch("/v1/permissoes"),
   municipalConfiguration: () => apiServerFetch("/v1/configuracao-municipal"),
   territories: () => apiServerFetch("/v1/territorios"),
-  blocks: () => apiServerFetch("/v1/quarteiroes"),
+  blocks: (cycleId = "") =>
+    apiServerFetch(
+      `/v1/quarteiroes${cycleId ? `?cicloId=${encodeURIComponent(cycleId)}` : ""}`,
+    ),
   assignments: () => apiServerFetch("/v1/atribuicoes"),
   createAssignment: (body: unknown) =>
     apiServerFetch(
@@ -65,7 +71,7 @@ export const apiServices = {
   },
   dailyReport: (query = "") =>
     apiServerFetch(`/v1/relatorios/diario${query ? `?${query}` : ""}`),
-  cycles: (year = new Date().getFullYear()) =>
+  cycles: (year = municipalYear()) =>
     apiServerFetch(`/v1/planejamento/ciclos?ano=${year}`),
   cycleActions: (id: string) =>
     apiServerFetch(`/v1/planejamento/ciclos/${id}/acoes`),
@@ -76,6 +82,18 @@ export const apiServices = {
       `/v1/hotspots${cycleId ? `?cicloId=${encodeURIComponent(cycleId)}` : ""}`,
     ),
   sanitation: () => apiServerFetch<SanitationPointDTO[]>("/v1/saneamento"),
+  tasks: (assigneeId = "", status = "", cycleId = "") =>
+    apiServerFetch<TaskDTO[]>(
+      `/v1/tarefas${
+        assigneeId || status || cycleId
+          ? `?${new URLSearchParams({
+              ...(assigneeId ? { assigneeId } : {}),
+              ...(status ? { status } : {}),
+              ...(cycleId ? { cycleId } : {}),
+            }).toString()}`
+          : ""
+      }`,
+    ),
   prioritization: () => apiServerFetch("/v1/priorizacao"),
   diagnosis: () => apiServerFetch("/v1/diagnostico"),
   ingestion: () => apiServerFetch("/v1/ingestao"),
@@ -88,6 +106,32 @@ export const apiServices = {
         body: JSON.stringify(body),
       },
       "AGENTE_CAMPO",
+    ),
+  createTask: (body: CreateTaskDTO) =>
+    apiServerFetch<TaskDTO>(
+      "/v1/tarefas",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      "GESTOR",
+    ),
+  submitTask: (taskId: string) =>
+    apiServerFetch<TaskDTO>(
+      `/v1/tarefas/${encodeURIComponent(taskId)}/submit`,
+      { method: "PATCH" },
+      "AGENTE_CAMPO",
+    ),
+  reviewTask: (taskId: string, decision: "APPROVE" | "RETURN", note?: string) =>
+    apiServerFetch<TaskDTO>(
+      `/v1/tarefas/${encodeURIComponent(taskId)}/review`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, note }),
+      },
+      "GESTOR",
     ),
   createAttachment: (visitId: string, body: unknown) =>
     apiServerFetch(
