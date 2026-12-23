@@ -14,18 +14,28 @@ export default async function VisitsPage({
   const [{ ciclo }, properties, cycles] = await Promise.all([
     searchParams,
     apiServerFetch<SectorPropertyDTO[]>("/v1/imoveis"),
-    apiServerFetch<Array<{ id: string; inicio: string; status: string }>>(
-      "/v1/planejamento/ciclos",
-    ),
+    apiServerFetch<
+      Array<{ id: string; inicio: string; fim: string; status: string }>
+    >("/v1/planejamento/ciclos"),
   ]);
-  const activeCycle = cycles.find((item) => item.status === "ATIVO");
-  const activeCycleKey = activeCycle?.inicio
-    ? cycleKey(municipalDateValue(activeCycle.inicio))
-    : cycleKey(new Date());
+  const requestedCycle = ciclo
+    ? cycles.find(
+        (item) =>
+          item.id === ciclo ||
+          (item.inicio && cycleKey(municipalDateValue(item.inicio)) === ciclo),
+      )
+    : undefined;
   return (
     <VisitsWorkspace
       properties={properties}
-      initialCycle={ciclo ?? activeCycleKey}
+      initialCycle={
+        requestedCycle?.inicio
+          ? cycleKey(municipalDateValue(requestedCycle.inicio))
+          : ""
+      }
+      availableCycles={cycles
+        .filter((item) => item.inicio && item.fim)
+        .map(({ inicio, fim }) => ({ inicio, fim }))}
     />
   );
 }

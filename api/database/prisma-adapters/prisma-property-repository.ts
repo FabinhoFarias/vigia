@@ -8,8 +8,21 @@ import {
   withPrismaTenant,
   type PrismaExecutor,
 } from "../prisma/prisma-client";
+import { PrismaPersistenceError } from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
+const propertyTypes = new Set([
+  "RESIDENCIAL",
+  "PREDIO",
+  "COMERCIAL",
+  "TERRENO",
+  "ESCOLA",
+  "UBS",
+  "IGREJA",
+  "INDUSTRIAL",
+  "PONTO_ESTRATEGICO",
+  "OUTRO",
+]);
 type Delegate = {
   findMany(args: Record<string, unknown>): Promise<Row[]>;
   findFirst(args: Record<string, unknown>): Promise<Row | null>;
@@ -26,16 +39,13 @@ function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
-function number(value: unknown, fallback = 0): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
 async function queryProperties(
   client: PrismaExecutor,
   prefeituraId: string,
   publicMunicipalityId: string,
 ): Promise<PropertyRecord[]> {
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
   const [
     properties,
     neighborhoods,
@@ -69,12 +79,21 @@ async function queryProperties(
       where: { prefeitura_id: prefeituraId },
     }),
     model(client, "ciclo").findMany({
-      where: { prefeitura_id: prefeituraId },
-      orderBy: { periodo_inicio: "desc" },
-      take: 1,
+      where: {
+        prefeitura_id: prefeituraId,
+        periodo_inicio: { lte: today },
+        periodo_fim: { gte: today },
+      },
+      take: 2,
     }),
   ]);
 
+  if (cycles.length > 1)
+    throw new PrismaPersistenceError(
+      "Há mais de um ciclo vigente para a prefeitura na data atual.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
   const currentCycleId = cycles[0]?.id;
   const planning = currentCycleId
     ? await model(client, "planejamento").findMany({
@@ -160,6 +179,21 @@ async function queryProperties(
     const version = versionByPropertyId.get(String(property.id));
     const neighborhood = neighborhoodById.get(String(property.bairro_id));
     const block = blockById.get(String(property.quarteirao_id));
+    if (
+      !neighborhood ||
+      !block ||
+      typeof block.codigo_numero !== "number" ||
+      !Number.isInteger(block.codigo_numero) ||
+      block.codigo_numero < 1 ||
+      !version ||
+      typeof version.tipo !== "string" ||
+      !propertyTypes.has(version.tipo)
+    )
+      throw new PrismaPersistenceError(
+        "O cadastro do imóvel está incompleto ou contém referência territorial inválida.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
     const planId = planningByProperty.get(String(property.id));
     const plan = planId ? planningById.get(planId) : undefined;
     const unit = plan
@@ -172,13 +206,12 @@ async function queryProperties(
       unidadeId: text(plan?.unidade_responsavel_id, ""),
       number: text(version?.numero),
       street: text(version?.logradouro),
-      neighborhood: text(neighborhood?.nome),
+      neighborhood: text(neighborhood.nome),
       sector: version
-        ? (sectorByPropertyVersion.get(String(version.id)) ??
-          "Setor não informado")
-        : "Setor não informado",
-      block: number(block?.codigo_numero),
-      type: text(version?.tipo, "OUTRO") as PropertyRecord["type"],
+        ? (sectorByPropertyVersion.get(String(version.id)) ?? "")
+        : "",
+      block: block.codigo_numero,
+      type: text(version.tipo) as PropertyRecord["type"],
       assignedAceId: plan ? (aceByPlanning.get(String(plan.id)) ?? null) : null,
     };
   });

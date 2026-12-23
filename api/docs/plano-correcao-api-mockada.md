@@ -12,11 +12,11 @@ O front consulta a API para as leituras mapeadas e grava a ficha principal de vi
 
 ### 1. Contexto municipal obrigatório — implementado nos mocks
 
-**Estado:** rotas protegidas recebem `/v1/:municipalityId`; o valor precisa corresponder ao município assinado no JWT. Repositórios e handlers usam o município autenticado, e IDs de outra prefeitura não retornam os dados do recurso. Lagoa de Itaenga, Recife e um terceiro tenant vazio são exercitados na suíte.
+**Estado:** rotas protegidas recebem `/v1/:municipalityId`; o valor precisa corresponder ao município assinado no JWT. `RelationalMemoryDatabase` exige tenant em operações, verifica o tenant ao buscar/alterar/excluir IDs existentes, e checa tenant nas FKs. Uma referência explícita a ID de outro tenant falha com `PERSISTENCE_TENANT_MISMATCH`; referência ausente falha com `PERSISTENCE_FK_CONFLICT`. A borda HTTP ainda mascara recursos fora do escopo intencionalmente conforme a política da rota, enquanto erros de persistência são mapeados sem detalhes internos. Lagoa de Itaenga, Recife e um terceiro tenant vazio são exercitados na suíte.
 
-**Limite:** a prova usa armazenamento em memória. Ao migrar para PostgreSQL, as FKs compostas, os filtros obrigatórios dos repositórios e uma política RLS precisam preservar o mesmo contrato.
+**Limite:** a prova usa armazenamento em memória e chaves primárias por tabela, com filtros e verificação de tenant no acesso. Ao migrar para PostgreSQL, constraints/FKs compostas e uma política RLS forçada precisam preservar o mesmo contrato.
 
-**Critério validado:** GETs, consultas por ID e mutações não atravessam prefeituras nos cenários cobertos pelos testes.
+**Critério validado:** leitura/escrita sem tenant é rejeitada, acesso explícito a ID existente de outro município retorna erro tipado, e referências ausentes/duplicadas têm códigos distintos nos contratos e nos testes HTTP de tarefas.
 
 ### 2. Autorização por registro e atribuição
 
@@ -38,7 +38,7 @@ O front consulta a API para as leituras mapeadas e grava a ficha principal de vi
 
 ### 4. Validação, erros e request ID — implementado no Express mockado
 
-**Estado:** schemas Zod cobrem login, token de integração, atribuição, visita, ocorrência, anexo, retorno, sincronização e resultado de amostra. Campos de município/autoria eventualmente recebidos de clientes antigos são descartados; o handler usa a identidade autenticada. A API atribui ou valida `X-Request-Id` e padroniza erros com `code`, `message` e `request_id`; falhas de validação também apontam os caminhos dos campos sem ecoar valores do payload.
+**Estado:** schemas Zod cobrem login, token de integração, atribuição, visita, ocorrência, anexo, retorno, sincronização e resultado de amostra. Campos de município/autoria eventualmente recebidos de clientes antigos são descartados; o handler usa a identidade autenticada. A API atribui ou valida `X-Request-Id` e padroniza erros com `code`, `message` e `request_id`; erros de persistência usam códigos estáveis para tenant obrigatório/divergente, FK, unicidade, regra de integridade e not found, com mensagens HTTP sem nomes internos de tabela/constraint.
 
 **Limites restantes:** os handlers BFF do Next não propagam ainda o mesmo contrato de erro/request ID. Auditoria durável continua pendente; logs atuais são do processo.
 

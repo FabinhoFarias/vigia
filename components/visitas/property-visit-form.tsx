@@ -246,14 +246,14 @@ export function ResidentPrivacyDialog({
                   CPF: {resident.cpf || "Não disponível"}
                 </p>
                 <p className="mt-1 text-xs text-slate-600">
-                  Vínculo APS: {resident.statusVinculoAps}
+                  Vínculo com a Atenção Básica: {resident.statusVinculoAps}
                 </p>
                 {(resident.statusVinculoAps === "AMBIGUO" ||
                   !resident.nomeCompleto ||
                   !resident.cpf) && (
                   <p className="mt-2 text-xs font-medium text-amber-800">
                     {resident.statusVinculoAps === "AMBIGUO"
-                      ? "Vínculo ambíguo: confirme a identificação com o gestor."
+                      ? "Este cadastro não confirma com segurança o vínculo com a Atenção Básica. Peça ao gestor para verificar essa informação."
                       : "Cadastro incompleto: alguns dados não estão disponíveis."}
                   </p>
                 )}

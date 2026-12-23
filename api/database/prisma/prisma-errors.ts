@@ -12,7 +12,7 @@ export class PrismaPersistenceError extends Error {
   constructor(
     message: string,
     readonly code: PersistenceErrorCode,
-    readonly statusCode: 404 | 409 | 503,
+    readonly statusCode: 400 | 404 | 409 | 503,
     options?: ErrorOptions,
   ) {
     super(message, options);

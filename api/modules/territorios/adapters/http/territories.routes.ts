@@ -17,7 +17,6 @@ export function registerTerritoriesRoutes(
     getScopedProperties,
     scopedTerritories,
     municipalityName,
-    defaultCycleId,
     territoryBlocks,
     territoryCoverage,
     territoryPrioritization,
@@ -182,27 +181,35 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura",
     requirePermission("reports:read"),
     async (request, response) => {
+      const requestedCycleId = normalizeCycleId(
+        request.query.cicloId ? String(request.query.cicloId) : undefined,
+      );
+      if (!requestedCycleId)
+        return response.status(400).json({
+          error: {
+            code: "CYCLE_ID_REQUIRED",
+            message: "Informe um ciclo cadastrado para consultar a cobertura.",
+          },
+        });
       const cicloId = await resolveCycleId(
-        normalizeCycleId(
-          request.query.cicloId ? String(request.query.cicloId) : undefined,
-        ),
+        requestedCycleId,
         request.user!.municipalityId,
       );
+      if (!cicloId)
+        return response.status(404).json({ error: "Ciclo não encontrado" });
       if (
-        cicloId &&
         !(await cycleBelongsToMunicipality(
           cicloId,
           request.user!.municipalityId,
         ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
-      const cicloPadrao = await defaultCycleId(request.user!.municipalityId);
       return cachedJson({
         context,
         request,
         response,
         resource: "cobertura",
-        cycleId: cicloId ?? cicloPadrao,
+        cycleId: cicloId,
         load: async () => {
           const snapshot = await operationalSnapshot(
             request.user!.municipalityId,
@@ -214,7 +221,7 @@ export function registerTerritoriesRoutes(
           );
           const coverage = territoryCoverage({
             municipalityId: request.user!.municipalityId,
-            cycleId: cicloId ?? cicloPadrao,
+            cycleId: cicloId,
             properties: snapshot.properties,
             assignedProperties: snapshot.assignedProperties,
             visitedPropertyIds: snapshot.visitedPropertyIds,
@@ -243,27 +250,35 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura/aces",
     requirePermission("reports:read"),
     async (request, response) => {
+      const requestedCycleId = normalizeCycleId(
+        request.query.cicloId ? String(request.query.cicloId) : undefined,
+      );
+      if (!requestedCycleId)
+        return response.status(400).json({
+          error: {
+            code: "CYCLE_ID_REQUIRED",
+            message: "Informe um ciclo cadastrado para consultar a cobertura.",
+          },
+        });
       const cicloId = await resolveCycleId(
-        normalizeCycleId(
-          request.query.cicloId ? String(request.query.cicloId) : undefined,
-        ),
+        requestedCycleId,
         request.user!.municipalityId,
       );
+      if (!cicloId)
+        return response.status(404).json({ error: "Ciclo não encontrado" });
       if (
-        cicloId &&
         !(await cycleBelongsToMunicipality(
           cicloId,
           request.user!.municipalityId,
         ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
-      const cicloPadrao = await defaultCycleId(request.user!.municipalityId);
       return cachedJson({
         context,
         request,
         response,
         resource: "cobertura-aces",
-        cycleId: cicloId ?? cicloPadrao,
+        cycleId: cicloId!,
         load: async () => {
           const snapshot = await operationalSnapshot(
             request.user!.municipalityId,
@@ -361,27 +376,35 @@ export function registerTerritoriesRoutes(
     "/v1/:municipalityId/cobertura/territorios",
     requirePermission("reports:read"),
     async (request, response) => {
+      const requestedCycleId = normalizeCycleId(
+        request.query.cicloId ? String(request.query.cicloId) : undefined,
+      );
+      if (!requestedCycleId)
+        return response.status(400).json({
+          error: {
+            code: "CYCLE_ID_REQUIRED",
+            message: "Informe um ciclo cadastrado para consultar a cobertura.",
+          },
+        });
       const cicloId = await resolveCycleId(
-        normalizeCycleId(
-          request.query.cicloId ? String(request.query.cicloId) : undefined,
-        ),
+        requestedCycleId,
         request.user!.municipalityId,
       );
+      if (!cicloId)
+        return response.status(404).json({ error: "Ciclo não encontrado" });
       if (
-        cicloId &&
         !(await cycleBelongsToMunicipality(
           cicloId,
           request.user!.municipalityId,
         ))
       )
         return response.status(404).json({ error: "Ciclo não encontrado" });
-      const cicloPadrao = await defaultCycleId(request.user!.municipalityId);
       return cachedJson({
         context,
         request,
         response,
         resource: "cobertura-territorios",
-        cycleId: cicloId ?? cicloPadrao,
+        cycleId: cicloId!,
         load: async () => {
           const snapshot = await operationalSnapshot(
             request.user!.municipalityId,

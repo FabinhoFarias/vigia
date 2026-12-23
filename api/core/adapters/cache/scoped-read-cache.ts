@@ -36,6 +36,9 @@ type Entry = {
   expiresAt: number;
   tenantId: string;
   cycleId?: string;
+  role?: string;
+  visibilityScope?: string;
+  policyVersion?: string;
 };
 
 export class ScopedReadCache implements ReadCachePort {
@@ -71,6 +74,9 @@ export class ScopedReadCache implements ReadCachePort {
       expiresAt: this.now() + Math.max(0, ttlMs),
       tenantId: scope.tenantId,
       cycleId: scope.cycleId,
+      role: scope.role,
+      visibilityScope: scope.visibilityScope,
+      policyVersion: scope.policyVersion,
     });
   }
 

@@ -1,6 +1,7 @@
 import type { ModuleEntitlementReader } from "../../application/module-entitlement-guard";
 import type { PlatformModuleCode } from "../../domain/module-entitlement";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
+import { PersistenceConstraintError } from "../../../database/mock/relational-memory-database";
 
 type EntitlementRow = Record<string, unknown> & {
   id: string;
@@ -17,11 +18,18 @@ export class RelationalMockModuleEntitlementReader
     municipalityId: string,
     moduleCode: PlatformModuleCode,
   ): Promise<boolean> {
-    const row = this.database.relational.findMany<EntitlementRow>(
+    const rows = this.database.relational.findMany<EntitlementRow>(
       "prefeitura_modulo",
       municipalityId,
       { modulo_codigo: moduleCode },
-    )[0];
+    );
+    if (rows.length > 1)
+      throw new PersistenceConstraintError(
+        "Há mais de uma licença para o módulo nesta prefeitura.",
+        "PERSISTENCE_UNIQUE_CONFLICT",
+        409,
+      );
+    const row = rows[0];
     return row?.ativo === true && row.modo_integracao !== "DESABILITADO";
   }
 

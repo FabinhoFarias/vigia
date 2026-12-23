@@ -240,28 +240,39 @@ export class TerritoryReadModels {
     assignments: readonly TerritoryAssignmentRecord[];
     visits: readonly TerritoryVisitRecord[];
   }): TerritoryBlockRecord[] {
-    return [
-      ...new Set(input.properties.map((property) => Number(property.block))),
-    ]
-      .filter(Number.isFinite)
-      .sort((left, right) => left - right)
-      .map((number) => {
+    const blockGroups = new Map<string, TerritoryProperty[]>();
+    for (const property of input.properties) {
+      const number = Number(property.block);
+      if (!Number.isInteger(number) || number < 1) continue;
+      const key = `${property.neighborhood}\u0000${number}`;
+      const group = blockGroups.get(key) ?? [];
+      group.push(property);
+      blockGroups.set(key, group);
+    }
+    return [...blockGroups.entries()]
+      .sort(([left], [right]) => left.localeCompare(right, "pt-BR"))
+      .map(([groupKey, properties]) => {
+        const [neighborhood, rawNumber] = groupKey.split("\u0000");
+        const number = Number(rawNumber);
         const assignment = input.assignments.find(
           (item) =>
-            String(item.quarteiraoId).endsWith(`-${number}`) &&
+            String(item.quarteiraoId).endsWith(`${neighborhood}:${number}`) &&
             (input.role !== "AGENTE_CAMPO" || item.aceId === input.userId),
         );
-        const property = input.properties.find(
-          (item) => Number(item.block) === number,
-        );
         const territory = input.territories.find(
-          (item) => item.nome === property?.neighborhood,
+          (item) => item.nome === neighborhood,
         );
-        const assignedProperties = input.properties.filter(
-          (item) =>
-            Number(item.block) === number &&
-            item.assignedAceId === assignment?.aceId,
+        const assignedProperties = properties.filter(
+          (item) => item.assignedAceId === assignment?.aceId,
         );
+        const oneValue = (values: readonly (string | undefined)[]) => {
+          const distinct = [
+            ...new Set(
+              values.filter((value): value is string => Boolean(value)),
+            ),
+          ];
+          return distinct.length === 1 ? distinct[0]! : null;
+        };
         const coverage = calculateCoverage(
           assignedProperties.map((item) => item.id),
           input.visits
@@ -273,19 +284,16 @@ export class TerritoryReadModels {
             .map((visit) => String(visit.imovelId ?? "")),
         );
         return {
-          id: String(
+          id:
             assignment?.quarteiraoId ??
-              (input.municipalityId === "lagoa-de-itaenga"
-                ? `quarteirao-${number}`
-                : `${input.municipalityId}-quarteirao-${number}`),
-          ),
+            `quarteirao-${input.municipalityId}:territorio:quarteirao:${neighborhood}:${number}`,
           numero: number,
-          bairro: territory?.nome ?? String(property?.neighborhood ?? ""),
+          bairro: territory?.nome ?? neighborhood,
           aceId: assignment?.aceId ?? null,
           cicloId: assignment?.cicloId ?? null,
           municipalityId: input.municipalityId,
-          secretariaId: property?.secretariaId ?? null,
-          unidadeId: property?.unidadeId ?? null,
+          secretariaId: oneValue(properties.map((item) => item.secretariaId)),
+          unidadeId: oneValue(properties.map((item) => item.unidadeId)),
           imoveisTotal: coverage.total,
           visitados: coverage.visited,
           pendentes: coverage.pending,

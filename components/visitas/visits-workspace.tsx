@@ -18,7 +18,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { PageHeading } from "@/components/plataforma/dashboard-ui";
 import type { SectorPropertyDTO } from "@/app/api/contracts";
-import { formatMunicipalMonth, municipalDateIso } from "@/app/shared/date-time";
+import { formatMunicipalMonth } from "@/app/shared/date-time";
 import {
   countUnvisitedProperties,
   filterProperties,
@@ -31,36 +31,14 @@ import {
   type VisitOutcome,
 } from "@/app/shared/visitas/visit-presentation";
 
-function cycleOptions(requiredCycle?: string) {
-  const [year, month] = municipalDateIso().split("-").map(Number);
-  const options = Array.from({ length: 6 }, (_, offset) => {
-    const firstMonth = Math.floor((month - 1) / 2) * 2 + 1 - offset * 2;
-    const firstDate = new Date(Date.UTC(year, firstMonth - 1, 15));
-    const firstYear = firstDate.getUTCFullYear();
-    const firstMonthNumber = firstDate.getUTCMonth() + 1;
-    const secondMonthNumber = firstMonthNumber + 1;
-    const secondYear = secondMonthNumber > 12 ? firstYear + 1 : firstYear;
-    const normalizedSecondMonth = ((secondMonthNumber - 1) % 12) + 1;
+function cycleOptions(cycles: Array<{ inicio: string; fim: string }>) {
+  return cycles.map((cycle) => {
+    const [year, month] = cycle.inicio.split("-").map(Number);
     return {
-      key: `${firstYear}-${Math.floor((firstMonthNumber - 1) / 2) + 1}`,
-      label: `${formatMunicipalMonth(`${firstYear}-${String(firstMonthNumber).padStart(2, "0")}-15`)}–${formatMunicipalMonth(`${secondYear}-${String(normalizedSecondMonth).padStart(2, "0")}-15`)} / ${firstYear}`,
+      key: `${year}-${Math.floor((month - 1) / 2) + 1}`,
+      label: `${formatMunicipalMonth(cycle.inicio)}–${formatMunicipalMonth(cycle.fim)} / ${year}`,
     };
   });
-  if (
-    requiredCycle &&
-    !options.some((option) => option.key === requiredCycle)
-  ) {
-    const [year, period] = requiredCycle.split("-").map(Number);
-    if (Number.isInteger(year) && period >= 1 && period <= 6) {
-      const firstMonth = (period - 1) * 2 + 1;
-      const secondMonth = firstMonth + 1;
-      options.unshift({
-        key: requiredCycle,
-        label: `${formatMunicipalMonth(`${year}-${String(firstMonth).padStart(2, "0")}-15`)}–${formatMunicipalMonth(`${year}-${String(secondMonth).padStart(2, "0")}-15`)} / ${year}`,
-      });
-    }
-  }
-  return options;
 }
 
 const outcomeLabels: Record<VisitOutcome, string> = {
@@ -119,19 +97,22 @@ export function VisitsWorkspace({
   eyebrow = "Operação de campo · ACE",
   properties: initialProperties = [],
   initialCycle,
+  availableCycles = [],
 }: {
   title?: string;
   description?: string;
   eyebrow?: string;
   properties?: SectorPropertyDTO[];
   initialCycle?: string;
+  availableCycles?: Array<{ inicio: string; fim: string }>;
 } = {}) {
-  const cycles = useMemo(() => cycleOptions(initialCycle), [initialCycle]);
+  const cycles = useMemo(
+    () => cycleOptions(availableCycles),
+    [availableCycles],
+  );
   const properties = initialProperties;
   const [cycle, setCycle] = useState(() =>
-    cycles.some((item) => item.key === initialCycle)
-      ? initialCycle!
-      : cycles[0].key,
+    cycles.some((item) => item.key === initialCycle) ? initialCycle! : "",
   );
   const [grouping, setGrouping] = useState<PropertyGrouping>("quarteirao");
   const [search, setSearch] = useState("");
@@ -194,6 +175,7 @@ export function VisitsWorkspace({
               }}
               className="mt-1 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal"
             >
+              <option value="">Selecione um ciclo</option>
               {cycles.map((option) => (
                 <option key={option.key} value={option.key}>
                   {option.label}
@@ -253,90 +235,96 @@ export function VisitsWorkspace({
         {properties.length} imóveis atribuídos · {unvisitedCount} sem visita
         neste ciclo.
       </p>
-      <div className="mt-4 space-y-4">
-        {groups.map(([key, items]) => (
-          <section
-            key={key}
-            className="rounded-lg border border-slate-200 bg-white p-3 sm:p-5"
-          >
-            <h2 className="text-base font-bold text-slate-950">
-              {grouping === "quarteirao" ? `Quarteirão ${key}` : key}
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
-              {items.length} imóveis ·{" "}
-              {grouping === "quarteirao"
-                ? [
-                    ...new Set(items.map((property) => property.logradouro)),
-                  ].join(" · ")
-                : [
-                    ...new Set(items.map((property) => property.quarteirao)),
-                  ].join(" · ")}
-            </p>
-            <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-10">
-              {items.map((property) => {
-                const state = outcomeForProperty(property, cycle);
-                const visit = visitInCycle(property, cycle);
-                const showAlert = propertyNeedsAlert(property, cycle);
-                const deposits = visit?.formulario?.depositos
-                  ? Object.values(visit.formulario.depositos).reduce(
-                      (total, value) => total + Number(value ?? 0),
-                      0,
-                    )
-                  : 0;
-                const PropertyIcon = propertyTypeIcon(property.tipo);
-                return (
-                  <Link
-                    key={property.id}
-                    href={`/visitas/${property.id}?ciclo=${cycle}`}
-                    aria-label={`${propertyType(property.tipo)}, número ${property.numero}, ${outcomeLabels[state]}`}
-                    className={`relative flex aspect-square min-w-0 flex-col rounded-lg border-2 p-1.5 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 md:p-2 ${outcomeStyles[state]}`}
-                  >
-                    <span className="flex min-w-0 items-start justify-between gap-1">
-                      <span className="flex min-w-0 items-center gap-1 truncate text-[clamp(0.55rem,2.6vw,0.75rem)] font-medium leading-tight md:text-xs">
-                        <PropertyIcon
-                          className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4"
-                          strokeWidth={2}
-                          aria-hidden="true"
-                        />
-                        <span className="truncate">
-                          {propertyType(property.tipo)}
+      {!cycle ? (
+        <p className="mt-4 rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+          Selecione um ciclo cadastrado para consultar os imóveis.
+        </p>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {groups.map(([key, items]) => (
+            <section
+              key={key}
+              className="rounded-lg border border-slate-200 bg-white p-3 sm:p-5"
+            >
+              <h2 className="text-base font-bold text-slate-950">
+                {grouping === "quarteirao" ? `Quarteirão ${key}` : key}
+              </h2>
+              <p className="mt-1 text-xs text-slate-600">
+                {items.length} imóveis ·{" "}
+                {grouping === "quarteirao"
+                  ? [
+                      ...new Set(items.map((property) => property.logradouro)),
+                    ].join(" · ")
+                  : [
+                      ...new Set(items.map((property) => property.quarteirao)),
+                    ].join(" · ")}
+              </p>
+              <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-10">
+                {items.map((property) => {
+                  const state = outcomeForProperty(property, cycle);
+                  const visit = visitInCycle(property, cycle);
+                  const showAlert = propertyNeedsAlert(property, cycle);
+                  const deposits = visit?.formulario?.depositos
+                    ? Object.values(visit.formulario.depositos).reduce(
+                        (total, value) => total + Number(value ?? 0),
+                        0,
+                      )
+                    : 0;
+                  const PropertyIcon = propertyTypeIcon(property.tipo);
+                  return (
+                    <Link
+                      key={property.id}
+                      href={`/visitas/${property.id}?ciclo=${cycle}`}
+                      aria-label={`${propertyType(property.tipo)}, número ${property.numero}, ${outcomeLabels[state]}`}
+                      className={`relative flex aspect-square min-w-0 flex-col rounded-lg border-2 p-1.5 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 md:p-2 ${outcomeStyles[state]}`}
+                    >
+                      <span className="flex min-w-0 items-start justify-between gap-1">
+                        <span className="flex min-w-0 items-center gap-1 truncate text-[clamp(0.55rem,2.6vw,0.75rem)] font-medium leading-tight md:text-xs">
+                          <PropertyIcon
+                            className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {propertyType(property.tipo)}
+                          </span>
                         </span>
+                        {showAlert ? (
+                          <span
+                            className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 shadow-sm ring-1 ring-white md:ring-2"
+                            aria-hidden="true"
+                          />
+                        ) : visit ? (
+                          <span className="shrink-0 whitespace-nowrap text-[8px] font-bold md:text-[9px]">
+                            {deposits} dep.
+                          </span>
+                        ) : (
+                          <span className="shrink-0 whitespace-nowrap text-[7px] font-semibold md:text-[9px]">
+                            Sem visita
+                          </span>
+                        )}
                       </span>
-                      {showAlert ? (
-                        <span
-                          className="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-red-500 shadow-sm ring-1 ring-white md:ring-2"
-                          aria-hidden="true"
-                        />
-                      ) : visit ? (
-                        <span className="shrink-0 whitespace-nowrap text-[8px] font-bold md:text-[9px]">
-                          {deposits} dep.
-                        </span>
-                      ) : (
-                        <span className="shrink-0 whitespace-nowrap text-[7px] font-semibold md:text-[9px]">
-                          Sem visita
-                        </span>
-                      )}
-                    </span>
-                    <strong className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 text-xl leading-none md:text-2xl">
-                      {property.numero}
-                    </strong>
-                    <span className="mt-auto block w-full truncate text-[8px] leading-tight sm:text-[9px] md:text-[10px]">
-                      {grouping === "quarteirao"
-                        ? property.logradouro
-                        : property.quarteirao}
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-        {groups.length === 0 && (
-          <p className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
-            Nenhum imóvel encontrado.
-          </p>
-        )}
-      </div>
+                      <strong className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 text-xl leading-none md:text-2xl">
+                        {property.numero}
+                      </strong>
+                      <span className="mt-auto block w-full truncate text-[8px] leading-tight sm:text-[9px] md:text-[10px]">
+                        {grouping === "quarteirao"
+                          ? property.logradouro
+                          : property.quarteirao}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          {groups.length === 0 && (
+            <p className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
+              Nenhum imóvel encontrado.
+            </p>
+          )}
+        </div>
+      )}
       <p className="mt-4 text-xs text-slate-600">
         Dados fictícios fornecidos pela API. O histórico disponível contém a
         última visita de cada imóvel.

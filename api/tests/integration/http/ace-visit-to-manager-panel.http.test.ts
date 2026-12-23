@@ -274,6 +274,36 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     assert.equal(hiddenBody.data.moradorResponsavel.nomeCompleto, undefined);
     assert.equal(hiddenBody.data.moradorResponsavel.cpf, undefined);
     assert.doesNotMatch(hiddenText, /nomeCompleto|cpfCifrado/);
+
+    await request("/v1/configuracao-municipal", managerToken, {
+      method: "PUT",
+      body: JSON.stringify({
+        ...disabledPolicy,
+        horarioInicio: "09:00",
+        horarioFim: "17:00",
+      }),
+    });
+    const managerResponse = await request(
+      "/v1/imoveis/property-1?now=2026-12-16T02%3A00%3A00.000Z",
+      managerToken,
+    );
+    assert.equal(managerResponse.status, 200);
+    const managerBody = (await managerResponse.json()) as {
+      data: {
+        statusConsultaMoradores: string;
+        moradoresResponsaveis: Array<{
+          visivel: boolean;
+          nomeCompleto?: string;
+        }>;
+      };
+    };
+    assert.equal(managerBody.data.statusConsultaMoradores, "DISPONIVEL");
+    assert.equal(managerBody.data.moradoresResponsaveis.length, 2);
+    assert(
+      managerBody.data.moradoresResponsaveis.every(
+        (resident) => resident.visivel && resident.nomeCompleto,
+      ),
+    );
   } finally {
     const restoreResponse = await request(
       "/v1/configuracao-municipal",

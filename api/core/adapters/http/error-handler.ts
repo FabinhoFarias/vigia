@@ -68,11 +68,22 @@ function codeOf(error: unknown, status: number) {
 }
 
 function messageOf(error: unknown, status: number) {
-  if (
-    (error instanceof DomainError || isPersistenceError(error)) &&
-    error.message
-  )
-    return error.message;
+  if (error instanceof DomainError && error.message) return error.message;
+  if (isPersistenceError(error)) {
+    if (error.code === "PERSISTENCE_TENANT_REQUIRED")
+      return "O escopo da prefeitura é obrigatório para esta operação.";
+    if (error.code === "PERSISTENCE_TENANT_MISMATCH")
+      return "A operação não pode acessar dados fora do escopo da prefeitura.";
+    if (error.code === "PERSISTENCE_FK_CONFLICT")
+      return "Uma referência informada não existe ou não está disponível neste escopo.";
+    if (error.code === "PERSISTENCE_UNIQUE_CONFLICT")
+      return "Já existe um registro com esses identificadores.";
+    if (error.code === "PERSISTENCE_CHECK_CONFLICT")
+      return "Os dados não atendem às regras de integridade da operação.";
+    if (error.code === "PERSISTENCE_NOT_FOUND")
+      return "O registro solicitado não foi encontrado.";
+    return "A operação conflita com registros vinculados.";
+  }
   if (status === 400)
     return "O corpo da solicitação está inválido. Confira os dados enviados e tente novamente.";
   if (status === 401) return "Autenticação necessária para esta operação.";

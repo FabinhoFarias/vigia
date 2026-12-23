@@ -161,7 +161,6 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
     visit: FieldVisitRecord | null,
   ): NormalizedFieldVisitRecord | null;
   municipalityName(municipalityId: string): string;
-  defaultCycleId(municipalityId: string): Promise<string>;
   cycleKeyForId(
     cycleId: string,
     municipalityId: string,

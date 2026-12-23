@@ -342,6 +342,7 @@ export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
     optional: true,
   },
   { table: "amostra", field: "coletor_id", target: "vinculo_usuario" },
+  { table: "amostra", field: "imovel_id", target: "imovel", optional: true },
   { table: "movimento_amostra", field: "amostra_id", target: "amostra" },
   {
     table: "movimento_amostra",

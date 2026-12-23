@@ -6,6 +6,7 @@ import {
   type UserRole,
 } from "../../domain/identity/user-account";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
+import { requireMunicipalityScope } from "../../../database/mock/relational-memory-database";
 
 export class RelationalMockOrganizationDirectory
   implements OrganizationDirectoryPort
@@ -13,6 +14,7 @@ export class RelationalMockOrganizationDirectory
   constructor(private readonly database: InMemoryMockDatabase) {}
 
   async listUsers(municipalityId: string): Promise<MunicipalUserRecord[]> {
+    requireMunicipalityScope(municipalityId);
     return this.database.api.usuarios
       .filter((user) => user.municipalityId === municipalityId)
       .map((user) => {
@@ -53,6 +55,7 @@ export class RelationalMockOrganizationDirectory
   }
 
   async getOrganization(municipalityId: string) {
+    requireMunicipalityScope(municipalityId);
     return (
       this.database.organizations.find(
         (organization) => organization.municipalityId === municipalityId,

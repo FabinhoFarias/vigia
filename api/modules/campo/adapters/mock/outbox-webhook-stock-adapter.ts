@@ -3,6 +3,7 @@ import type {
   DoseMinistrada,
   StockDeductionPort,
 } from "../../application/stock-deduction-port";
+import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
 
 /** Guarda uma mensagem idempotente para entrega assíncrona ao ERP parceiro. */
 export class OutboxWebhookStockAdapter implements StockDeductionPort {
@@ -14,8 +15,14 @@ export class OutboxWebhookStockAdapter implements StockDeductionPort {
       "outbox_integracao",
       dose.prefeituraId,
       { operation_uuid: operationUuid },
-    )[0];
-    if (existing) return;
+    );
+    if (existing.length > 1)
+      throw new PersistenceConstraintError(
+        "A chave de idempotência da integração está duplicada.",
+        "PERSISTENCE_UNIQUE_CONFLICT",
+        409,
+      );
+    if (existing.length === 1) return;
     this.database.relational.insert("outbox_integracao", dose.prefeituraId, {
       id: `outbox:${dose.prefeituraId}:${operationUuid}`,
       prefeitura_id: dose.prefeituraId,

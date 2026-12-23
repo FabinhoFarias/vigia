@@ -93,11 +93,6 @@ function property(
   };
 }
 
-function dateInCurrentCycle() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-}
-
 describe("interface da lista operacional do ACE", () => {
   test("explica o campo de observações direcionadas ao gestor", () => {
     const markup = renderToStaticMarkup(
@@ -113,8 +108,10 @@ describe("interface da lista operacional do ACE", () => {
       React.createElement(VisitsWorkspace, {
         properties: [
           property("property-unvisited", null),
-          property("property-visited", visit("visit-ui", dateInCurrentCycle())),
+          property("property-visited", visit("visit-ui", "2027-01-15")),
         ],
+        availableCycles: [{ inicio: "2027-01-01", fim: "2027-02-28" }],
+        initialCycle: "2027-1",
       }),
     );
 
@@ -130,7 +127,11 @@ describe("interface da lista operacional do ACE", () => {
 
   test("mostra o estado vazio quando a API retorna lista sem imóveis", () => {
     const markup = renderToStaticMarkup(
-      React.createElement(VisitsWorkspace, { properties: [] }),
+      React.createElement(VisitsWorkspace, {
+        properties: [],
+        availableCycles: [{ inicio: "2026-11-01", fim: "2026-12-31" }],
+        initialCycle: "2026-6",
+      }),
     );
     assert.match(markup, /0 imóveis atribuídos · 0 sem visita neste ciclo/);
     assert.match(markup, /Nenhum imóvel encontrado\./);
@@ -141,6 +142,7 @@ describe("interface da lista operacional do ACE", () => {
       React.createElement(VisitsWorkspace, {
         properties: [],
         initialCycle: "2025-6",
+        availableCycles: [{ inicio: "2025-11-01", fim: "2025-12-31" }],
       }),
     );
 
@@ -181,7 +183,10 @@ describe("consulta de moradores na ficha de visita", () => {
     assert.match(markup, /aria-modal="true"/);
     assert.match(markup, /Ana Beatriz Silva/);
     assert.match(markup, /\*\*\*\.123\.456-\*\*/);
-    assert.match(markup, /Vínculo ambíguo/);
+    assert.match(
+      markup,
+      /não confirma com segurança o vínculo com a Atenção Básica/,
+    );
   });
 
   test("imóvel de outro quarteirão mostra CPF completo quando a política permite", () => {

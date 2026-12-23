@@ -19,7 +19,6 @@ export function createFieldRouteHelpers(
     | "planningCycleReader"
     | "propertyQueries"
     | "resourceInScope"
-    | "defaultCycleId"
     | "cycleKeyForId"
     | "domainEventBus"
     | "normalizeCycleId"
@@ -32,10 +31,6 @@ export function createFieldRouteHelpers(
     propertyQueries: services.propertyQueries,
     cycles: (municipalityId) =>
       services.planningCycleReader!.listCycles(municipalityId),
-    defaultCycleId: async (municipalityId) =>
-      (await services.planningCycleReader!.listCycles(municipalityId)).find(
-        (cycle) => cycle.status === "ATIVO",
-      )?.id ?? "",
     cycleKeyForId: async (cycleId, municipalityId) => {
       const cycle = (
         await services.planningCycleReader!.listCycles(municipalityId)

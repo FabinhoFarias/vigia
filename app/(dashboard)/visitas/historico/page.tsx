@@ -16,23 +16,6 @@ function currentIsoWeek(today = municipalDateIso()) {
   return `${value.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
 }
 
-function activeCycleForToday(
-  cycles: Array<{ id: string; status?: string; inicio?: string; fim?: string }>,
-) {
-  const today = municipalDateIso();
-  return (
-    cycles.find((cycle) => cycle.status === "ATIVO") ??
-    cycles.find(
-      (cycle) =>
-        cycle.inicio &&
-        cycle.fim &&
-        cycle.inicio <= today &&
-        cycle.fim >= today,
-    ) ??
-    cycles.find((cycle) => cycle.id === `ciclo-${today.slice(0, 4)}-6`)
-  );
-}
-
 export default async function VisitHistoryPage({
   searchParams,
 }: {
@@ -50,8 +33,7 @@ export default async function VisitHistoryPage({
     }>
   >("/v1/planejamento/ciclos", {}, "AGENTE_CAMPO");
   const selectedWeek = query.semana ?? currentIsoWeek();
-  const selectedCycleId =
-    query.cicloId ?? activeCycleForToday(cycles)?.id ?? "";
+  const selectedCycleId = query.cicloId ?? "";
   for (const [key, value] of [
     ["data", query.data],
     ["semana", selectedWeek],

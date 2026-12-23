@@ -4,8 +4,13 @@ import { apiServices } from "@/app/api/services";
 export const instant = false;
 
 export default async function SimulationPage() {
-  const territories = await apiServices.territories();
-  const coverage = await apiServices.dashboard();
+  const [territories, cycles] = await Promise.all([
+    apiServices.territories(),
+    apiServices.cycles(),
+  ]);
+  const activeCycle = cycles.find((cycle) => cycle.status === "ATIVO");
+  if (!activeCycle) throw new Error("Não há ciclo ativo cadastrado.");
+  const coverage = await apiServices.dashboard(activeCycle.id);
   const users = await apiServices.users();
   const stock = await apiServices.stock();
   const municipality = (await apiServices.municipalConfiguration()) as {

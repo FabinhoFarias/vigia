@@ -12,7 +12,13 @@ export function laboratorySampleRepositoryContract(
     assert.ok(
       samples.every((sample) => sample.municipalityId === "lagoa-de-itaenga"),
     );
-    assert.equal(await repository.get("recife", samples[0]!.id), null);
+    await assert.rejects(
+      repository.get("recife", samples[0]!.id),
+      (error) =>
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "PERSISTENCE_TENANT_MISMATCH",
+    );
     const values = {
       codigo: "CONTRACT-SAMPLE-1",
       imovelId: "property-1",

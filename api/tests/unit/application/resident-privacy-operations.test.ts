@@ -124,6 +124,30 @@ test("política desabilitada registra negação sem consultar nem expor moradore
   );
 });
 
+test("gestor consulta moradores em qualquer imóvel mesmo com política ACE desligada e fora do expediente", async () => {
+  const target = repository({
+    ...configuration,
+    exibirDadosMoradorParaAce: false,
+    horarioInicio: "09:00",
+    horarioFim: "17:00",
+  });
+  const result = await operationsFor(target).presentForProperty({
+    ...allowedRequest,
+    actorId: "gestor-1",
+    role: "GESTOR",
+    canViewResidentData: false,
+    nowDate: new Date("2026-12-16T02:00:00.000Z"),
+  });
+
+  assert.equal(result.statusConsultaMoradores, "DISPONIVEL");
+  assert.equal(result.moradoresResponsaveis.length, 2);
+  assert.equal(result.moradoresResponsaveis[0]?.nomeCompleto, "Pessoa 1");
+  assert.deepEqual(
+    target.events.map(({ outcome }) => outcome),
+    ["PERMITIDA"],
+  );
+});
+
 test("fora do expediente grava negação antes de bloquear a consulta", async () => {
   const target = repository();
   const operations = operationsFor(target);

@@ -47,7 +47,7 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
     base,
     requirePermission("tasks:manage"),
     validateBody(createTaskBodySchema, "Dados da atividade inválidos."),
-    async (request: Request, response: Response) => {
+    async (request: Request, response: Response, next) => {
       try {
         const task = await taskOperations.create(
           request.user!.municipalityId,
@@ -57,6 +57,11 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
         await readCache?.invalidateTenant(request.user!.municipalityId);
         return response.status(201).json({ data: task });
       } catch (error) {
+        if (
+          error instanceof Error &&
+          error.name === "PersistenceConstraintError"
+        )
+          return next(error);
         return response.status(400).json({
           error:
             error instanceof Error

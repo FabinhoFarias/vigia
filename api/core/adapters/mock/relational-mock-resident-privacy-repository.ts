@@ -26,19 +26,26 @@ export class RelationalMockResidentPrivacyRepository
       municipalityId,
     );
     if (!row) return null;
+    if (
+      typeof row.exibirDadosMoradorParaAce !== "boolean" ||
+      typeof row.mascararCpfParaAce !== "boolean" ||
+      typeof row.horarioInicio !== "string" ||
+      typeof row.horarioFim !== "string" ||
+      !Array.isArray(row.diasPermitidos) ||
+      typeof row.fusoHorario !== "string" ||
+      typeof row.vigenciaAtiva !== "boolean" ||
+      !Array.isArray(row.excecoesAceIds)
+    )
+      return null;
     return {
-      exibirDadosMoradorParaAce: row.exibirDadosMoradorParaAce === true,
-      mascararCpfParaAce: row.mascararCpfParaAce !== false,
-      horarioInicio: String(row.horarioInicio ?? "07:00"),
-      horarioFim: String(row.horarioFim ?? "17:00"),
-      diasPermitidos: (Array.isArray(row.diasPermitidos)
-        ? row.diasPermitidos
-        : ["SEG", "TER", "QUA", "QUI", "SEX"]) as WorkWeekDay[],
-      fusoHorario: String(row.fusoHorario ?? "America/Recife"),
-      vigenciaAtiva: row.vigenciaAtiva === true,
-      excecoesAceIds: Array.isArray(row.excecoesAceIds)
-        ? row.excecoesAceIds.map(String)
-        : [],
+      exibirDadosMoradorParaAce: row.exibirDadosMoradorParaAce,
+      mascararCpfParaAce: row.mascararCpfParaAce,
+      horarioInicio: row.horarioInicio,
+      horarioFim: row.horarioFim,
+      diasPermitidos: row.diasPermitidos as WorkWeekDay[],
+      fusoHorario: row.fusoHorario,
+      vigenciaAtiva: row.vigenciaAtiva,
+      excecoesAceIds: row.excecoesAceIds.map(String),
     };
   }
 
@@ -64,16 +71,13 @@ export class RelationalMockResidentPrivacyRepository
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,
   ): Promise<MunicipalResidentPrivacyConfiguration | null> {
-    const row = this.database.relational.update(
+    this.database.relational.update(
       "prefeitura",
       municipalityId,
       municipalityId,
       configuration as unknown as Record<string, unknown>,
     );
-    return (
-      (await this.configuration(municipalityId)) ??
-      (row as unknown as MunicipalResidentPrivacyConfiguration)
-    );
+    return (await this.configuration(municipalityId)) ?? null;
   }
 
   async record(event: ResidentAccessAuditEvent): Promise<void> {

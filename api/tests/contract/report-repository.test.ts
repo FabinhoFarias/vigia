@@ -14,7 +14,7 @@ describe("caso de uso de snapshot de relatórios", () => {
     const database = createMockDatabase();
     const mockRepository = new MockOperationalReportRepository(
       new MockPropertyRepository(database),
-      new InMemoryAceOperationsRepository(),
+      new InMemoryAceOperationsRepository(database),
     );
     const fixture = await mockRepository.snapshot({ municipalityId });
     const inMemoryRepository = new InMemoryOperationalReportRepository(fixture);

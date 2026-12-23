@@ -83,7 +83,6 @@ test("índices de visitas são compartilhados e invalidados após gravação", a
       get: { execute: async () => null },
     },
     cycles: async () => [cycle],
-    defaultCycleId: async () => cycle.id,
     cycleKeyForId: async () => "2026-6",
   });
 
@@ -122,4 +121,50 @@ test("índices de visitas são compartilhados e invalidados após gravação", a
     "new",
   );
   assert.equal(reads, 2);
+});
+
+test("não atribui visita sem ciclo ao ciclo ativo por fallback", async () => {
+  const cycle: FieldCycleWindow = {
+    id: "active",
+    municipalityId: "m1",
+    inicio: "2026-11-01",
+    fim: "2026-12-31",
+    status: "ATIVO",
+  };
+  const visits = [
+    { id: "without-cycle", imovelId: "property-1", visitadoEm: "2026-12-10" },
+    {
+      id: "in-cycle",
+      imovelId: "property-1",
+      cicloId: cycle.id,
+      visitadoEm: "2026-12-11",
+    },
+  ] as OperationalRecord[];
+  const readModels = new FieldReadModels({
+    aceOperations: {
+      visits: async () => visits,
+      visit: async () => null,
+    },
+    propertyQueries: {
+      list: { execute: async () => [] },
+      get: { execute: async () => null },
+    },
+    cycles: async () => [cycle],
+    cycleKeyForId: async () => "2026-6",
+  });
+
+  const selectedCycleVisits = await readModels.visitsInCycle(
+    visits,
+    "m1",
+    cycle.id,
+  );
+  assert.deepEqual(
+    selectedCycleVisits.map((visit) => visit.id),
+    ["in-cycle"],
+  );
+  const allCycleVisits = await readModels.visitsInCycle(visits, "m1");
+  assert.deepEqual(
+    allCycleVisits.map((visit) => visit.id),
+    ["in-cycle"],
+  );
 });

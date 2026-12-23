@@ -59,12 +59,31 @@ function assertCode(
 }
 
 function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
-  test("filtra toda leitura pela prefeitura", () => {
+  test("exige prefeitura em leitura e rejeita acesso explícito cross-tenant", () => {
     const database = factory();
-    assert.equal(database.findById("bairro", "neighborhood-a", "pref-b"), null);
+    assertCode(
+      () => database.findById("bairro", "neighborhood-a", "pref-b"),
+      "PERSISTENCE_TENANT_MISMATCH",
+    );
+    assert.throws(
+      () => database.findById("bairro", "neighborhood-a", ""),
+      (error) =>
+        error instanceof PersistenceConstraintError &&
+        error.code === "PERSISTENCE_TENANT_REQUIRED" &&
+        error.statusCode === 400,
+    );
+    assert.equal(database.findById("bairro", "missing", "pref-b"), null);
     assert.deepEqual(
       database.findMany("bairro", "pref-b").map((row) => row.id),
       ["neighborhood-b"],
+    );
+    assertCode(
+      () => database.update("bairro", "neighborhood-a", "pref-b", {}),
+      "PERSISTENCE_TENANT_MISMATCH",
+    );
+    assertCode(
+      () => database.delete("bairro", "neighborhood-a", "pref-b"),
+      "PERSISTENCE_TENANT_MISMATCH",
     );
   });
 
@@ -94,9 +113,18 @@ function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
         database.insert("bairro", "pref-a", {
           id: "bad-fk",
           prefeitura_id: "pref-a",
-          municipio_id: "city-b",
+          municipio_id: "missing-city",
         }),
       "PERSISTENCE_FK_CONFLICT",
+    );
+    assertCode(
+      () =>
+        database.insert("bairro", "pref-a", {
+          id: "cross-fk",
+          prefeitura_id: "pref-a",
+          municipio_id: "city-b",
+        }),
+      "PERSISTENCE_TENANT_MISMATCH",
     );
     assertCode(
       () =>

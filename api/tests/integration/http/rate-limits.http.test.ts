@@ -8,10 +8,12 @@ process.env.API_JWT_SECRET = "test-secret-vigia-plus-32-characters-long";
 process.env.SENHA_DEMO = "vigia123";
 process.env.API_GLOBAL_RATE_LIMIT_PER_MINUTE = "2";
 process.env.API_MUTATION_RATE_LIMIT_PER_MINUTE = "1";
+process.env.TRUST_PROXY = "false";
 
 let globalApp: FastifyInstance;
 let mutationApp: FastifyInstance;
 let managerToken = "";
+let recifeManagerToken = "";
 
 before(async () => {
   const { buildApp } = await import("../../../server/fastify-app");
@@ -39,16 +41,36 @@ before(async () => {
       ?.toString()
       .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
   assert.ok(managerToken);
+  const recifeLogin = await mutationApp.inject({
+    method: "POST",
+    url: "/v1/auth/login",
+    payload: {
+      email: "gestor@recife.vigia.local",
+      password: "vigia123",
+      role: "GESTOR",
+    },
+  });
+  assert.equal(recifeLogin.statusCode, 200, recifeLogin.body);
+  recifeManagerToken =
+    recifeLogin.headers["set-cookie"]
+      ?.toString()
+      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  assert.ok(recifeManagerToken);
 });
 
 after(async () => {
   await Promise.all([globalApp?.close(), mutationApp?.close()]);
   delete process.env.API_GLOBAL_RATE_LIMIT_PER_MINUTE;
   delete process.env.API_MUTATION_RATE_LIMIT_PER_MINUTE;
+  delete process.env.TRUST_PROXY;
 });
 
 test("rajada global recebe 429 com Retry-After", async () => {
-  const limited = await globalApp.inject({ method: "GET", url: "/health" });
+  const limited = await globalApp.inject({
+    method: "GET",
+    url: "/health",
+    headers: { "x-forwarded-for": "198.51.100.20" },
+  });
   assert.equal(limited.statusCode, 429);
   assert.equal(limited.headers["retry-after"], "60");
   assert.equal(limited.json().error.code, "RATE_LIMITED");
@@ -73,6 +95,20 @@ test("mutação autenticada recebe 429 com resposta consistente", async () => {
   assert.equal(limited.statusCode, 429);
   assert.equal(limited.headers["retry-after"], "60");
   assert.equal(limited.json().error.code, "RATE_LIMITED");
+  const otherTenant = await mutationApp.inject({
+    method: "POST",
+    url: "/v1/recife/tarefas",
+    headers: {
+      authorization: `Bearer ${recifeManagerToken}`,
+      "x-forwarded-for": "203.0.113.55",
+    },
+    payload: {},
+  });
+  assert.equal(
+    otherTenant.statusCode,
+    400,
+    "limite por ator/tenant não deve contaminar outro município nem aceitar XFF forjado como identidade",
+  );
 });
 
 test("falhas repetidas de autenticação recebem 429 e Retry-After", async () => {

@@ -112,8 +112,7 @@ function relationalSeed(
     const cycles = database.api.ciclos.filter(
       (cycle) => cycle.municipalityId === municipalityId,
     );
-    const currentCycle =
-      cycles.find((cycle) => cycle.id.endsWith("-6")) ?? cycles.at(-1);
+    const currentCycle = cycles.find((cycle) => cycle.status === "ATIVO");
     if (currentCycle)
       currentCycleByMunicipality.set(municipalityId, currentCycle.id);
   }

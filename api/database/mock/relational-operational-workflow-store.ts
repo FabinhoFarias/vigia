@@ -158,7 +158,18 @@ export class RelationalOperationalWorkflowStore {
     municipalityId: string,
   ) {
     const current = this.row("ciclo", cycleId, municipalityId);
-    if (!current || current.status === "ENCERRADO") return null;
+    if (!current)
+      throw new PersistenceConstraintError(
+        "O ciclo não foi encontrado nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (current.status === "ENCERRADO")
+      throw new PersistenceConstraintError(
+        "Ciclos encerrados não podem ser alterados.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     const row = this.db().update("ciclo", cycleId, municipalityId, {
       ...(values.inicio ? { periodo_inicio: values.inicio } : {}),
       ...(values.fim ? { periodo_fim: values.fim } : {}),
@@ -175,7 +186,18 @@ export class RelationalOperationalWorkflowStore {
   }
   publishCycle(cycleId: string, municipalityId: string) {
     const current = this.row("ciclo", cycleId, municipalityId);
-    if (!current || current.status === "ENCERRADO") return null;
+    if (!current)
+      throw new PersistenceConstraintError(
+        "O ciclo não foi encontrado nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (current.status === "ENCERRADO")
+      throw new PersistenceConstraintError(
+        "Ciclos encerrados não podem ser publicados.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     const row = this.db().update("ciclo", cycleId, municipalityId, {
       status: "ATIVO",
       publicadoEm: now(),
@@ -249,7 +271,7 @@ export class RelationalOperationalWorkflowStore {
       : null;
     if (visitId && !visit) {
       throw new PersistenceConstraintError(
-        "A visita de origem não pertence à prefeitura informada.",
+        "A visita de origem não está disponível nesta prefeitura.",
         "PERSISTENCE_FK_CONFLICT",
         409,
       );
@@ -260,7 +282,7 @@ export class RelationalOperationalWorkflowStore {
       : null;
     if (propertyId && !property) {
       throw new PersistenceConstraintError(
-        "O imóvel informado não pertence à prefeitura da amostra.",
+        "O imóvel informado não está disponível nesta prefeitura.",
         "PERSISTENCE_FK_CONFLICT",
         409,
       );
@@ -339,14 +361,25 @@ export class RelationalOperationalWorkflowStore {
     values: Record<string, unknown>,
   ) {
     const sample = this.row("amostra", sampleId, municipalityId);
-    if (
-      !sample ||
-      sample.status === "ANALISADA" ||
-      sample.estado === "ANALISADA"
-    )
-      return null;
+    if (!sample)
+      throw new PersistenceConstraintError(
+        "A amostra não foi encontrada nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (sample.status === "ANALISADA" || sample.estado === "ANALISADA")
+      throw new PersistenceConstraintError(
+        "A amostra analisada não pode ser recebida novamente.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     const actor = this.actorLink(actorId, municipalityId);
-    if (!actor) return null;
+    if (!actor)
+      throw new PersistenceConstraintError(
+        "O usuário não está vinculado a esta prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     return this.db().executeSync(() => {
       const receivedAt = String(values.recebidaEm ?? now());
       const updated = this.db().update("amostra", sampleId, municipalityId, {
@@ -376,9 +409,25 @@ export class RelationalOperationalWorkflowStore {
     actorId: string,
   ) {
     const sample = this.row("amostra", sampleId, municipalityId);
-    if (!sample || (sample.status ?? sample.estado) !== "RECEBIDA") return null;
+    if (!sample)
+      throw new PersistenceConstraintError(
+        "A amostra não foi encontrada nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if ((sample.status ?? sample.estado) !== "RECEBIDA")
+      throw new PersistenceConstraintError(
+        "Somente amostras recebidas podem iniciar análise.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     const actor = this.actorLink(actorId, municipalityId);
-    if (!actor) return null;
+    if (!actor)
+      throw new PersistenceConstraintError(
+        "O usuário não está vinculado a esta prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     return this.db().executeSync(() => {
       const at = now();
       const updated = this.db().update("amostra", sampleId, municipalityId, {
@@ -407,15 +456,29 @@ export class RelationalOperationalWorkflowStore {
     values: Record<string, unknown>,
   ) {
     const sample = this.row("amostra", sampleId, municipalityId);
+    if (!sample)
+      throw new PersistenceConstraintError(
+        "A amostra não foi encontrada nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
     if (
-      !sample ||
       !["RECEBIDA", "EM_ANALISE", "ANALISADA"].includes(
         String(sample.status ?? sample.estado),
       )
     )
-      return null;
+      throw new PersistenceConstraintError(
+        "A amostra não está em um estado que permita registrar análise.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     const actor = this.actorLink(actorId, municipalityId);
-    if (!actor) return null;
+    if (!actor)
+      throw new PersistenceConstraintError(
+        "O usuário não está vinculado a esta prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     return this.db().executeSync(() => {
       const previous = this.db()
         .findMany<Row>("resultado_analise", municipalityId, {
@@ -504,9 +567,25 @@ export class RelationalOperationalWorkflowStore {
       municipalityId,
     );
     const actor = this.actorLink(actorId, municipalityId);
-    if (!stored || !actor) return null;
+    if (!stored)
+      throw new PersistenceConstraintError(
+        "O produto não foi encontrado nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (!actor)
+      throw new PersistenceConstraintError(
+        "O usuário não está vinculado a esta prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     const quantity = Number(input.quantidade);
-    if (!Number.isFinite(quantity) || quantity < 0) return null;
+    if (!Number.isFinite(quantity) || quantity < 0)
+      throw new PersistenceConstraintError(
+        "A quantidade da movimentação deve ser válida e não negativa.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     const prior = Number(stored.saldo ?? 0);
     const next =
       input.tipo === "ENTRADA"
@@ -514,7 +593,12 @@ export class RelationalOperationalWorkflowStore {
         : input.tipo === "SAIDA"
           ? prior - quantity
           : quantity;
-    if (next < 0) return null;
+    if (next < 0)
+      throw new PersistenceConstraintError(
+        "O saldo do produto não pode ficar negativo.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     return this.db().executeSync(() => {
       const movementId = `mov-estoque-${crypto.randomUUID()}`;
       const row = this.db().insert("movimentacao_estoque", municipalityId, {
@@ -628,8 +712,24 @@ export class RelationalOperationalWorkflowStore {
       municipalityId,
     );
     const actor = this.actorLink(actorId, municipalityId);
-    if (!current || current.origem_registro !== "SANEAMENTO" || !actor)
-      return null;
+    if (!current)
+      throw new PersistenceConstraintError(
+        "A ocorrência não foi encontrada nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (current.origem_registro !== "SANEAMENTO")
+      throw new PersistenceConstraintError(
+        "A ocorrência não pertence ao fluxo de saneamento.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
+    if (!actor)
+      throw new PersistenceConstraintError(
+        "O usuário não está vinculado a esta prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     return this.db().executeSync(() => {
       const at = now();
       const historic = Array.isArray(current.historico)

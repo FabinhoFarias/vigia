@@ -63,6 +63,17 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
   assert.equal(cacheHit.headers["x-cache"], "HIT");
   const aceIdentity = await request("GET", "/v1/lagoa-de-itaenga/auth/me", ace);
   const actorId = aceIdentity.json().data.id as string;
+  const visitRows = await request(
+    "GET",
+    "/v1/lagoa-de-itaenga/visitas",
+    manager,
+  );
+  const visitOriginId = visitRows
+    .json()
+    .data.find((visit: { aceId?: string }) => visit.aceId === actorId)?.id as
+    | string
+    | undefined;
+  assert.ok(visitOriginId, "fixture deve conter visita registrada pelo ACE");
   const created = await request(
     "POST",
     "/v1/lagoa-de-itaenga/tarefas",
@@ -75,7 +86,7 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
       dueDate: "2026-12-28",
       priority: "HIGH",
       originType: "VISIT_RETURN",
-      originId: "retorno-demo-1",
+      originId: visitOriginId,
     },
   );
   assert.equal(created.statusCode, 201, created.body);
@@ -89,7 +100,7 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
   assert.equal(task.assigneeId, actorId);
   assert.equal(task.cycleId, "ciclo-2026-6");
   assert.equal(task.originType, "VISIT_RETURN");
-  assert.equal(task.originId, "retorno-demo-1");
+  assert.equal(task.originId, visitOriginId);
   const crossMunicipalityCycle = await request(
     "POST",
     "/v1/lagoa-de-itaenga/tarefas",
@@ -103,7 +114,49 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
       priority: "NORMAL",
     },
   );
-  assert.equal(crossMunicipalityCycle.statusCode, 400);
+  assert.equal(crossMunicipalityCycle.statusCode, 409);
+  assert.equal(
+    crossMunicipalityCycle.json().error.code,
+    "PERSISTENCE_TENANT_MISMATCH",
+  );
+  const crossMunicipalityAssignee = await request(
+    "POST",
+    "/v1/lagoa-de-itaenga/tarefas",
+    manager,
+    {
+      cycleId: "ciclo-2026-6",
+      title: "ACE de outro município",
+      description: "A referência de responsável deve respeitar o tenant.",
+      assigneeId: "recife-u-4",
+      dueDate: "2026-12-29",
+      priority: "NORMAL",
+    },
+  );
+  assert.equal(crossMunicipalityAssignee.statusCode, 409);
+  assert.equal(
+    crossMunicipalityAssignee.json().error.code,
+    "PERSISTENCE_TENANT_MISMATCH",
+  );
+  const crossMunicipalityOrigin = await request(
+    "POST",
+    "/v1/lagoa-de-itaenga/tarefas",
+    manager,
+    {
+      cycleId: "ciclo-2026-6",
+      title: "Origem territorial de outro município",
+      description: "A origem não pode atravessar o tenant.",
+      assigneeId: actorId,
+      dueDate: "2026-12-29",
+      priority: "NORMAL",
+      originType: "TERRITORY_DIVERGENCE",
+      originId: "recife-quarteirao-1",
+    },
+  );
+  assert.equal(crossMunicipalityOrigin.statusCode, 409);
+  assert.equal(
+    crossMunicipalityOrigin.json().error.code,
+    "PERSISTENCE_TENANT_MISMATCH",
+  );
   assert.equal(
     task.createdById,
     (await request("GET", "/v1/lagoa-de-itaenga/auth/me", manager)).json().data
@@ -206,6 +259,15 @@ test("ACE não cadastra, não aprova e só executa tarefas atribuídas a si", as
   ]);
   const ownId = aceIdentity.json().data.id as string;
   const otherId = anotherIdentity.json().data.id as string;
+  const blocks = await request(
+    "GET",
+    "/v1/lagoa-de-itaenga/quarteiroes",
+    manager,
+  );
+  const assignedBlock = blocks
+    .json()
+    .data.find((block: { aceId?: string }) => block.aceId === otherId);
+  assert.ok(assignedBlock, "fixture deve atribuir bloco ao ACE da tarefa");
   const created = await request(
     "POST",
     "/v1/lagoa-de-itaenga/tarefas",
@@ -217,6 +279,8 @@ test("ACE não cadastra, não aprova e só executa tarefas atribuídas a si", as
       assigneeId: otherId,
       dueDate: "2026-12-29",
       priority: "NORMAL",
+      originType: "TERRITORY_DIVERGENCE",
+      originId: assignedBlock.id,
     },
   );
   assert.equal(created.statusCode, 201, created.body);
@@ -310,6 +374,14 @@ test("devolução pelo gestor exige motivo e retorna a atividade para ajuste", a
   const actorId = (
     await request("GET", "/v1/lagoa-de-itaenga/auth/me", ace)
   ).json().data.id as string;
+  const visitOriginId = (
+    await request("GET", "/v1/lagoa-de-itaenga/visitas", manager)
+  )
+    .json()
+    .data.find((visit: { aceId?: string }) => visit.aceId === actorId)?.id as
+    | string
+    | undefined;
+  assert.ok(visitOriginId, "fixture deve conter visita atribuída ao ACE");
   const created = await request(
     "POST",
     "/v1/lagoa-de-itaenga/tarefas",
@@ -321,6 +393,8 @@ test("devolução pelo gestor exige motivo e retorna a atividade para ajuste", a
       assigneeId: actorId,
       dueDate: "2026-12-30",
       priority: "NORMAL",
+      originType: "VISIT_RETURN",
+      originId: visitOriginId,
     },
   );
   const taskId = created.json().data.id as string;
@@ -371,6 +445,17 @@ test("ADMIN consulta e aprova a fila do município", async () => {
   const assigneeId = (
     await request("GET", "/v1/lagoa-de-itaenga/auth/me", ace)
   ).json().data.id as string;
+  const blockRows = await request(
+    "GET",
+    "/v1/lagoa-de-itaenga/quarteiroes",
+    admin,
+  );
+  const territoryOriginId = blockRows
+    .json()
+    .data.find(
+      (block: { id: string; aceId?: string }) => block.aceId === assigneeId,
+    )?.id as string | undefined;
+  assert.ok(territoryOriginId, "fixture deve atribuir um bloco ao ACE");
   const created = await request("POST", "/v1/lagoa-de-itaenga/tarefas", admin, {
     title: "Atividade criada pelo admin",
     description: "Conferir escopo e permissão administrativa.",
@@ -379,11 +464,11 @@ test("ADMIN consulta e aprova a fila do município", async () => {
     dueDate: "2026-12-30",
     priority: "NORMAL",
     originType: "TERRITORY_DIVERGENCE",
-    originId: "quarteirao-1",
+    originId: territoryOriginId,
   });
   assert.equal(created.statusCode, 201, created.body);
   assert.equal(created.json().data.originType, "TERRITORY_DIVERGENCE");
-  assert.equal(created.json().data.originId, "quarteirao-1");
+  assert.equal(created.json().data.originId, territoryOriginId);
   const queue = await request(
     "GET",
     "/v1/lagoa-de-itaenga/tarefas?cycleId=ciclo-2026-6",

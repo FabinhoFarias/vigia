@@ -46,11 +46,8 @@ export default async function PropertyVisitPage({
       notFound();
     throw error;
   }
-  const activeCycle = cycles.find((item) => item.status === "ATIVO");
-  const currentCycleKey = activeCycle?.inicio
-    ? cycleKey(municipalDateValue(activeCycle.inicio))
-    : cycleKey(new Date());
-  const cycle = query.ciclo ?? currentCycleKey;
+  if (!query.ciclo) notFound();
+  const cycle = query.ciclo;
   const [cycleYear, cycleNumber] = cycle.split("-").map(Number);
   const cycleRecord = cycles.find((item) => {
     const key = cycleKey(municipalDateValue(item.inicio));

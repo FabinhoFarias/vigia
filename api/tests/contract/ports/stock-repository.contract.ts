@@ -9,7 +9,13 @@ export function stockRepositoryContract(factory: () => StockRepository) {
     assert.ok(products.length > 0);
     for (const product of products)
       assert.equal(product.municipalityId, "lagoa-de-itaenga");
-    assert.equal(await repository.getProduct("recife", products[0]!.id), null);
+    await assert.rejects(
+      repository.getProduct("recife", products[0]!.id),
+      (error) =>
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "PERSISTENCE_TENANT_MISMATCH",
+    );
     const product = products[0]!;
     for (const tipo of ["ENTRADA", "SAIDA", "AJUSTE"] as const) {
       const quantity = tipo === "AJUSTE" ? product.saldo : 1;
@@ -21,13 +27,16 @@ export function stockRepositoryContract(factory: () => StockRepository) {
         }),
       );
     }
-    assert.equal(
-      await repository.recordMovement("lagoa-de-itaenga", "u-4", product, {
+    await assert.rejects(
+      repository.recordMovement("lagoa-de-itaenga", "u-4", product, {
         produtoId: product.id,
         tipo: "SAIDA",
         quantidade: 1_000_000,
       }),
-      null,
+      (error) =>
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "PERSISTENCE_CHECK_CONFLICT",
     );
     assert.equal(
       (await repository.listMovements("recife")).some(

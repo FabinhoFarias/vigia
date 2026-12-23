@@ -424,7 +424,11 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       "/v1/imoveis/property-3001",
       lagoa,
     );
-    assert.equal(crossProperty.status, 404);
+    assert.equal(crossProperty.status, 409);
+    assert.equal(
+      ((await crossProperty.json()) as { error: { code: string } }).error.code,
+      "PERSISTENCE_TENANT_MISMATCH",
+    );
     const lagoaUsers = await requestWithToken("/v1/usuarios", lagoa);
     const users = (await lagoaUsers.json()) as {
       data: Array<{ municipalityId: string }>;
@@ -442,6 +446,25 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       ),
     );
   });
+  test("cobertura e relatório de ciclo rejeitam consultas sem cycleId", async () => {
+    for (const path of [
+      "/v1/cobertura",
+      "/v1/cobertura/aces",
+      "/v1/cobertura/territorios",
+      "/v1/relatorios/ciclo",
+    ]) {
+      const response = await request(path);
+      assert.equal(response.status, 400, path);
+      assert.equal(
+        ((await response.json()) as { error: { code: string } }).error.code,
+        "CYCLE_ID_REQUIRED",
+        path,
+      );
+    }
+    const missingCycle = await request("/v1/cobertura?cicloId=ciclo-2099-1");
+    assert.equal(missingCycle.status, 404);
+  });
+
   test("cada GET municipal apresenta apenas dados do tenant autenticado", async () => {
     const endpoints = [
       ["/v1/usuarios", "array"],
@@ -452,8 +475,8 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       ["/v1/atribuicoes", "array"],
       ["/v1/ciclos", "array"],
       ["/v1/planejamento/ciclos", "array"],
-      ["/v1/cobertura/aces", "array"],
-      ["/v1/cobertura/territorios", "array"],
+      ["/v1/cobertura/aces?cicloId=ciclo-2026-6", "array"],
+      ["/v1/cobertura/territorios?cicloId=ciclo-2026-6", "array"],
       ["/v1/amostras", "array"],
       ["/v1/estoque", "array"],
       ["/v1/saneamento", "array"],
@@ -471,10 +494,10 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       "/v1/auth/me",
       "/v1/permissoes",
       "/v1/configuracao-municipal",
-      "/v1/cobertura",
+      "/v1/cobertura?cicloId=ciclo-2026-6",
       "/v1/relatorios/diario",
       "/v1/relatorios/semanal",
-      "/v1/relatorios/ciclo",
+      "/v1/relatorios/ciclo?cicloId=ciclo-2026-6",
       "/v1/mapas",
       "/v1/ingestao",
       "/v1/diagnostico",
@@ -876,7 +899,7 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       "/v1/cobertura",
       "/v1/relatorios/diario",
       "/v1/relatorios/semanal",
-      "/v1/relatorios/ciclo",
+      "/v1/relatorios/ciclo?cicloId=ciclo-2026-6",
       "/v1/mapas",
       "/v1/ingestao",
     ];
@@ -1072,16 +1095,16 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       "/v1/atribuicoes",
       "/v1/imoveis?page=1&limit=10",
       "/v1/visitas",
-      "/v1/cobertura",
-      "/v1/cobertura/aces",
-      "/v1/cobertura/territorios",
+      "/v1/cobertura?cicloId=ciclo-2026-6",
+      "/v1/cobertura/aces?cicloId=ciclo-2026-6",
+      "/v1/cobertura/territorios?cicloId=ciclo-2026-6",
       "/v1/amostras",
       "/v1/estoque",
       "/v1/estoque/movimentacoes",
       "/v1/estoque/consumo",
       "/v1/relatorios/diario",
       "/v1/relatorios/semanal",
-      "/v1/relatorios/ciclo",
+      "/v1/relatorios/ciclo?cicloId=ciclo-2026-6",
       "/v1/planejamento/ciclos",
       "/v1/mapas",
       "/v1/mapas/aces",
@@ -1100,5 +1123,85 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       const body = (await response.json()) as { data: unknown };
       assert.ok("data" in body, path);
     }
+  });
+
+  test("alterar política invalida cache só do tenant e XFF não cruza escopos", async () => {
+    const coveragePath =
+      "/v1/cobertura?cicloId=ciclo-2026-6&cacheProbe=tenant-cache-security";
+    const tenantACache = await requestWithToken(
+      coveragePath,
+      tokens.get("GESTOR")!,
+    );
+    assert.equal(tenantACache.headers.get("x-cache"), "MISS");
+    assert.equal(
+      (await requestWithToken(coveragePath, tokens.get("GESTOR")!)).headers.get(
+        "x-cache",
+      ),
+      "HIT",
+    );
+
+    const tenantBCache = await requestWithToken(coveragePath, recifeAuthToken);
+    assert.equal(tenantBCache.headers.get("x-cache"), "MISS");
+    assert.equal(
+      (await requestWithToken(coveragePath, recifeAuthToken)).headers.get(
+        "x-cache",
+      ),
+      "HIT",
+    );
+
+    const configResponse = await requestWithToken(
+      "/v1/configuracao-municipal",
+      tokens.get("GESTOR")!,
+    );
+    assert.equal(configResponse.status, 200);
+    const configBody = (await configResponse.json()) as {
+      data: { residentPrivacy: Record<string, unknown> };
+    };
+    const originalPolicy = configBody.data.residentPrivacy;
+    try {
+      const update = await requestWithToken(
+        "/v1/configuracao-municipal",
+        tokens.get("GESTOR")!,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            ...originalPolicy,
+            exibirDadosMoradorParaAce:
+              originalPolicy.exibirDadosMoradorParaAce !== true,
+          }),
+        },
+      );
+      assert.equal(update.status, 200);
+      assert.equal(
+        (
+          await requestWithToken(coveragePath, tokens.get("GESTOR")!)
+        ).headers.get("x-cache"),
+        "MISS",
+        "mutação de política remove a leitura cacheada do tenant A",
+      );
+      assert.equal(
+        (await requestWithToken(coveragePath, recifeAuthToken)).headers.get(
+          "x-cache",
+        ),
+        "HIT",
+        "a política do tenant A não invalida a leitura cacheada do tenant B",
+      );
+    } finally {
+      await requestWithToken(
+        "/v1/configuracao-municipal",
+        tokens.get("GESTOR")!,
+        {
+          method: "PUT",
+          body: JSON.stringify(originalPolicy),
+        },
+      );
+    }
+
+    const forgedCrossTenant = await requestWithUnscopedPath(
+      "/v1/recife/cobertura?cicloId=ciclo-2026-6",
+      tokens.get("GESTOR")!,
+      { headers: { "x-forwarded-for": "203.0.113.80" } },
+    );
+    assert.equal(forgedCrossTenant.status, 403);
   });
 });

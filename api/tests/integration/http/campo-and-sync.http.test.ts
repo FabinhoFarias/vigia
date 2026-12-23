@@ -517,10 +517,15 @@ describe("VIGIA+ API — segurança e contratos", () => {
         .status,
       200,
     );
+    const crossTenantProperty = await requestWithToken(
+      "/v1/imoveis/property-3001",
+      lagoaManager,
+    );
+    assert.equal(crossTenantProperty.status, 409);
     assert.equal(
-      (await requestWithToken("/v1/imoveis/property-3001", lagoaManager))
-        .status,
-      404,
+      ((await crossTenantProperty.json()) as { error: { code: string } }).error
+        .code,
+      "PERSISTENCE_TENANT_MISMATCH",
     );
 
     const recifeVisitsResponse = await requestWithToken(
@@ -532,10 +537,15 @@ describe("VIGIA+ API — segurança e contratos", () => {
     };
     const foreignVisitId = recifeVisitsBody.data[0]?.id;
     assert.ok(foreignVisitId);
+    const crossTenantVisit = await requestWithToken(
+      `/v1/visitas/${foreignVisitId}`,
+      lagoaManager,
+    );
+    assert.equal(crossTenantVisit.status, 409);
     assert.equal(
-      (await requestWithToken(`/v1/visitas/${foreignVisitId}`, lagoaManager))
-        .status,
-      404,
+      ((await crossTenantVisit.json()) as { error: { code: string } }).error
+        .code,
+      "PERSISTENCE_TENANT_MISMATCH",
     );
 
     const lagoaVisitsResponse = await requestWithToken(
@@ -581,7 +591,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
           }),
         },
       );
-      assert.equal(response.status, 404, suffix);
+      assert.equal(response.status, 409, suffix);
     }
     assert.equal(
       (
@@ -593,7 +603,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
           }),
         })
       ).status,
-      404,
+      409,
     );
     assert.equal(
       (
@@ -606,7 +616,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
           }),
         })
       ).status,
-      404,
+      409,
     );
     assert.equal(
       (await requestWithToken("/v1/usuarios/aces/u-4/imoveis", recifeAuthToken))

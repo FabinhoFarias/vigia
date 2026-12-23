@@ -7,6 +7,7 @@ import {
   ScopedReadCache,
   resolveReadCacheTtlMs,
 } from "@/api/core/adapters/cache/scoped-read-cache";
+import { buildReadCacheKey } from "@/api/core/adapters/http/scoped-read-response";
 
 describe("ScopedReadCache", () => {
   test("respects TTL and isolates tenants and cycles", async () => {
@@ -29,6 +30,29 @@ describe("ScopedReadCache", () => {
     now += ACTIVE_READ_CACHE_TTL_MS + 1;
     assert.equal(await cache.get("itaenga"), undefined);
     assert.equal((await cache.get<{ total: number }>("recife"))?.total, 9);
+  });
+
+  test("chave separa tenant, ciclo, papel, recorte e assinatura da política", () => {
+    const base = {
+      scope: {
+        tenantId: "tenant-a",
+        cycleId: "cycle-1",
+        role: "AGENTE_CAMPO",
+        visibilityScope: "ace-1",
+        policyVersion: "privacy-v1",
+      },
+      resource: "property-detail",
+      query: { include: "residents" },
+    };
+    const variants = [
+      { ...base, scope: { ...base.scope, tenantId: "tenant-b" } },
+      { ...base, scope: { ...base.scope, cycleId: "cycle-2" } },
+      { ...base, scope: { ...base.scope, role: "GESTOR" } },
+      { ...base, scope: { ...base.scope, visibilityScope: "ace-2" } },
+      { ...base, scope: { ...base.scope, policyVersion: "privacy-v2" } },
+    ];
+    const keys = [base, ...variants].map(buildReadCacheKey);
+    assert.equal(new Set(keys).size, keys.length);
   });
 
   test("invalida o ciclo da prefeitura ao receber VisitRecorded", async () => {

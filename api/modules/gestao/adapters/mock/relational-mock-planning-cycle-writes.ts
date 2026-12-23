@@ -69,7 +69,7 @@ export class RelationalMockPlanningCycleWrites
       cycleId,
       { ...values },
       municipalityId,
-    )) as CycleRecord | null;
+    )) as unknown as CycleRecord;
   }
   async publishCycle(
     municipalityId: string,
@@ -78,7 +78,7 @@ export class RelationalMockPlanningCycleWrites
     return (await this.operations.publishCycle(
       cycleId,
       municipalityId,
-    )) as CycleRecord | null;
+    )) as unknown as CycleRecord;
   }
   async addCycleAction(
     municipalityId: string,

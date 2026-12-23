@@ -28,12 +28,23 @@ export class PersistenceConstraintError extends Error {
       | "PERSISTENCE_FK_CONFLICT"
       | "PERSISTENCE_UNIQUE_CONFLICT"
       | "PERSISTENCE_NOT_FOUND"
+      | "PERSISTENCE_CHECK_CONFLICT"
       | "PERSISTENCE_DELETE_RESTRICTED",
-    readonly statusCode: 404 | 409,
+    readonly statusCode: 400 | 404 | 409,
   ) {
     super(message);
     this.name = "PersistenceConstraintError";
   }
+}
+
+export function requireMunicipalityScope(municipalityId: string): string {
+  if (typeof municipalityId !== "string" || !municipalityId.trim())
+    throw new PersistenceConstraintError(
+      "Toda operação de persistência exige o identificador da prefeitura.",
+      "PERSISTENCE_TENANT_REQUIRED",
+      400,
+    );
+  return municipalityId;
 }
 
 function emptyCollections(): Record<
@@ -145,12 +156,7 @@ export class RelationalMemoryDatabase implements TransactionPort {
   }
 
   private requireTenant(prefeituraId: string) {
-    if (typeof prefeituraId !== "string" || prefeituraId.trim() === "")
-      throw new PersistenceConstraintError(
-        "Toda operação de persistência exige o identificador da prefeitura.",
-        "PERSISTENCE_TENANT_REQUIRED",
-        409,
-      );
+    requireMunicipalityScope(prefeituraId);
   }
 
   private scopedRow(
@@ -160,7 +166,41 @@ export class RelationalMemoryDatabase implements TransactionPort {
   ) {
     this.requireTenant(prefeituraId);
     const row = this.tables[table].get(id);
+    if (row && row.prefeitura_id !== prefeituraId)
+      throw new PersistenceConstraintError(
+        "A operação tentou acessar um registro fora do escopo da prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     return row?.prefeitura_id === prefeituraId ? row : undefined;
+  }
+
+  private validateForeignKey(
+    row: RelationalRow,
+    foreignKey: (typeof relationalForeignKeys)[number],
+  ) {
+    const targetId = row[foreignKey.field];
+    if (targetId === null || targetId === undefined || targetId === "") {
+      if (foreignKey.optional) return;
+      throw new PersistenceConstraintError(
+        "Uma referência obrigatória não foi informada.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    }
+    const target = this.tables[foreignKey.target].get(String(targetId));
+    if (!target)
+      throw new PersistenceConstraintError(
+        "Uma referência informada não existe.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    if (target.prefeitura_id !== row.prefeitura_id)
+      throw new PersistenceConstraintError(
+        "Uma referência informada pertence a outra prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
   }
 
   findById<T extends RelationalRow = RelationalRow>(
@@ -398,14 +438,11 @@ export class RelationalMemoryDatabase implements TransactionPort {
     municipalityId: string,
     operation: () => T | Promise<T>,
   ): Promise<T> {
-    if (!municipalityId.trim())
-      return Promise.reject(
-        new PersistenceConstraintError(
-          "Prefeitura obrigatória para abrir uma transação.",
-          "PERSISTENCE_TENANT_REQUIRED",
-          409,
-        ),
-      );
+    try {
+      requireMunicipalityScope(municipalityId);
+    } catch (error) {
+      return Promise.reject(error);
+    }
     return this.execute(operation);
   }
 
@@ -445,22 +482,7 @@ export class RelationalMemoryDatabase implements TransactionPort {
         this.requireTenant(row.prefeitura_id);
         for (const foreignKey of relationalForeignKeys) {
           if (foreignKey.table !== table) continue;
-          const targetId = row[foreignKey.field];
-          if (targetId === null || targetId === undefined || targetId === "") {
-            if (foreignKey.optional) continue;
-            throw new PersistenceConstraintError(
-              `A referência ${table}.${foreignKey.field} é obrigatória.`,
-              "PERSISTENCE_FK_CONFLICT",
-              409,
-            );
-          }
-          const target = this.tables[foreignKey.target].get(String(targetId));
-          if (!target || target.prefeitura_id !== row.prefeitura_id)
-            throw new PersistenceConstraintError(
-              `A referência ${table}.${foreignKey.field} não existe na mesma prefeitura.`,
-              "PERSISTENCE_FK_CONFLICT",
-              409,
-            );
+          this.validateForeignKey(row, foreignKey);
         }
         for (const fields of relationalUniqueKeys[table] ?? []) {
           const values = fields.map((field) => row[field]);
@@ -489,22 +511,7 @@ export class RelationalMemoryDatabase implements TransactionPort {
     this.requireTenant(row.prefeitura_id);
     for (const foreignKey of relationalForeignKeys) {
       if (foreignKey.table !== table) continue;
-      const targetId = row[foreignKey.field];
-      if (targetId === null || targetId === undefined || targetId === "") {
-        if (foreignKey.optional) continue;
-        throw new PersistenceConstraintError(
-          `A referência ${table}.${foreignKey.field} é obrigatória.`,
-          "PERSISTENCE_FK_CONFLICT",
-          409,
-        );
-      }
-      const target = this.tables[foreignKey.target].get(String(targetId));
-      if (!target || target.prefeitura_id !== row.prefeitura_id)
-        throw new PersistenceConstraintError(
-          `A referência ${table}.${foreignKey.field} não existe na mesma prefeitura.`,
-          "PERSISTENCE_FK_CONFLICT",
-          409,
-        );
+      this.validateForeignKey(row, foreignKey);
     }
     for (const fields of relationalUniqueKeys[table] ?? []) {
       const values = fields.map((field) => row[field]);

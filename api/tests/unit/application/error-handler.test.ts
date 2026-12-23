@@ -51,7 +51,7 @@ describe("mapeamento global de erros HTTP", () => {
     assert.deepEqual(result.body, {
       error: {
         code: "PERSISTENCE_UNIQUE_CONFLICT",
-        message: "Unique conflict",
+        message: "Já existe um registro com esses identificadores.",
       },
     });
   });

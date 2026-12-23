@@ -104,15 +104,6 @@ export class ReportQueryService {
       new Date(timestamp).toISOString().slice(0, 10) === value
     );
   }
-  async defaultCycleId(municipalityId: string) {
-    const cycles = await this.ports.cycles(municipalityId);
-    return (
-      cycles.find(
-        (cycle) =>
-          cycle.municipalityId === municipalityId && cycle.status === "ATIVO",
-      )?.id ?? ""
-    );
-  }
   async cycleBelongsToMunicipality(cycleId: string, municipalityId: string) {
     return (await this.ports.cycles(municipalityId)).some(
       (cycle) =>
@@ -175,8 +166,7 @@ export class ReportQueryService {
     const ace = await this.requestedAce(actor, input.aceId);
     if ("error" in ace)
       return { status: ace.status!, body: { error: ace.error } };
-    const cycleId =
-      input.cycleId ?? (await this.defaultCycleId(actor.municipalityId));
+    const cycleId = input.cycleId;
     const cycles = await this.ports.cycles(actor.municipalityId);
     const cycle = cycles.find(
       (item) =>
@@ -224,7 +214,7 @@ export class ReportQueryService {
         data: generateDailyOperationalReport({
           municipalityId: actor.municipalityId,
           municipalityName: this.municipalityName(actor.municipalityId),
-          cycleId,
+          cycleId: cycleId ?? "",
           requestedDate: input.date,
           aceId,
           aceName: aceUser?.nome ?? aceId,
@@ -253,7 +243,6 @@ export class ReportQueryService {
     const ace = await this.requestedAce(actor, aceId);
     if ("error" in ace)
       return { status: ace.status!, body: { error: ace.error } };
-    const defaultCycleId = await this.defaultCycleId(actor.municipalityId);
     const visits = (
       await this.ports.visits.visits({
         aceId,
@@ -261,7 +250,8 @@ export class ReportQueryService {
       })
     ).filter(
       (visit) =>
-        !cycleId || String(visit.cicloId ?? defaultCycleId) === cycleId,
+        Boolean(visit.cicloId) &&
+        (!cycleId || String(visit.cicloId) === cycleId),
     );
     const properties = (
       await this.ports.properties.list.execute({
@@ -273,8 +263,7 @@ export class ReportQueryService {
         property.municipalityId === actor.municipalityId &&
         this.ports.isResourceInScope(actor, property),
     );
-    const coverageCycleId =
-      cycleId ?? (await this.defaultCycleId(actor.municipalityId));
+    const coverageCycleId = cycleId ?? "";
     return {
       status: 200,
       body: {
@@ -419,8 +408,7 @@ export class ReportQueryService {
     endDate?: string;
   }): Promise<ReportQueryResult> {
     const { actor } = input;
-    const cycleId =
-      input.cycleId ?? (await this.defaultCycleId(actor.municipalityId));
+    const cycleId = input.cycleId;
     if (
       input.cycleId &&
       !(await this.cycleBelongsToMunicipality(
@@ -488,7 +476,7 @@ export class ReportQueryService {
       body: {
         data: generateWeeklyOperationalReport({
           municipalityId: actor.municipalityId,
-          cycleId,
+          cycleId: cycleId ?? "",
           aceId: ace.aceId,
           visits,
           assignedProperties,
@@ -509,6 +497,16 @@ export class ReportQueryService {
     aceId?: string;
   }): Promise<ReportQueryResult> {
     const { actor } = input;
+    if (!input.cycleId)
+      return {
+        status: 400,
+        body: {
+          error: {
+            code: "CYCLE_ID_REQUIRED",
+            message: "Informe um ciclo cadastrado para consultar o relatório.",
+          },
+        },
+      };
     if (
       input.cycleId &&
       !(await this.cycleBelongsToMunicipality(
@@ -517,8 +515,7 @@ export class ReportQueryService {
       ))
     )
       return { status: 404, body: { error: "Ciclo não encontrado" } };
-    const cycleId =
-      input.cycleId ?? (await this.defaultCycleId(actor.municipalityId));
+    const cycleId = input.cycleId;
     const ace = await this.requestedAce(actor, input.aceId);
     if ("error" in ace)
       return { status: ace.status!, body: { error: ace.error } };

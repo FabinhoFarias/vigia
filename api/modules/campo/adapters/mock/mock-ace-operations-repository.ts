@@ -1,9 +1,6 @@
 import crypto from "node:crypto";
 import type { AceOperationsRepository } from "../../application/ace-operations-repository";
-import {
-  createMockDatabase,
-  type InMemoryMockDatabase,
-} from "../../../../database/mock/create-mock-database";
+import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 import type { AceOperationsSeed } from "../../../../database/mock/data/ace-operations";
 import type {
   AssignmentRecord,
@@ -107,21 +104,23 @@ export class InMemoryAceOperationsRepository
     stockDeduction?: StockDeductionPort,
   );
   constructor(
-    seed?: AceOperationsSeed,
-    database?: InMemoryMockDatabase,
+    seed: AceOperationsSeed | undefined,
+    database: InMemoryMockDatabase,
     stockDeduction?: StockDeductionPort,
   );
   constructor(
-    first: InMemoryMockDatabase | AceOperationsSeed = {},
+    first: InMemoryMockDatabase | AceOperationsSeed | undefined,
     second?: InMemoryMockDatabase | AceOperationsSeed,
     private readonly stockDeduction?: StockDeductionPort,
   ) {
-    if ("relational" in first) {
+    if (first && "relational" in first) {
       this.database = first;
     } else if (second && "relational" in second) {
       this.database = second;
     } else {
-      this.database = createMockDatabase();
+      throw new TypeError(
+        "InMemoryAceOperationsRepository exige uma instância explícita do banco relacional.",
+      );
     }
   }
 
@@ -783,9 +782,7 @@ export class InMemoryAceOperationsRepository
         return {
           ...row,
           municipalityId,
-          quarteiraoId: `quarteirao-${String(territory?.codigo_local ?? "")
-            .split(":")
-            .at(-1)}`,
+          quarteiraoId: `quarteirao-${String(territory?.id ?? "")}`,
           aceId: typeof user?.usuario_id === "string" ? user.usuario_id : null,
           cicloId:
             typeof plan?.ciclo_id === "string" ? plan.ciclo_id : undefined,

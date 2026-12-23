@@ -14,6 +14,33 @@ function stable(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+export function buildReadCacheKey(input: {
+  scope: {
+    tenantId: string;
+    cycleId?: string;
+    role: string;
+    visibilityScope: string;
+    policyVersion: string;
+  };
+  resource: string;
+  query: unknown;
+}) {
+  const queryHash = createHash("sha256")
+    .update(stable(input.query))
+    .digest("hex");
+  return [
+    input.scope.tenantId,
+    input.scope.cycleId ?? "sem-ciclo",
+    input.scope.role,
+    input.scope.visibilityScope,
+    input.scope.policyVersion,
+    input.resource,
+    queryHash,
+  ]
+    .map((part) => encodeURIComponent(part))
+    .join(":");
+}
+
 export async function cachedJson<T>(input: {
   context: Pick<ApiRouteServices, "readCache" | "planningCycleReader">;
   request: Request;
@@ -33,14 +60,16 @@ export async function cachedJson<T>(input: {
     load,
   } = input;
   const actor = request.user!;
-  const scope = `${actor.role}:${actor.id}:${stable(actor.secretariaIds)}:${stable(actor.unidadeIds)}`;
-  const queryHash = createHash("sha256")
-    .update(stable(request.query))
-    .digest("hex");
-  const policy = policySignature
-    ? createHash("sha256").update(policySignature).digest("hex")
-    : "sem-politica";
-  const key = `${actor.municipalityId}:${cycleId ?? "sem-ciclo"}:${resource}:${scope}:${policy}:${queryHash}`;
+  const scope = {
+    tenantId: actor.municipalityId,
+    cycleId,
+    role: actor.role,
+    visibilityScope: `${actor.id}:${stable(actor.secretariaIds)}:${stable(actor.unidadeIds)}`,
+    policyVersion: policySignature
+      ? createHash("sha256").update(policySignature).digest("hex")
+      : "sem-politica",
+  };
+  const key = buildReadCacheKey({ scope, resource, query: request.query });
   const cache = context.readCache;
   const hit = await cache?.get<T>(key);
   if (hit !== undefined) {
@@ -53,12 +82,7 @@ export async function cachedJson<T>(input: {
     : undefined;
   const cycle = cycles?.find((item) => item.id === cycleId);
   const ttl = resolveReadCacheTtlMs(cycle?.status === "ENCERRADO");
-  await cache?.set(
-    key,
-    value,
-    { tenantId: actor.municipalityId, cycleId },
-    ttl,
-  );
+  await cache?.set(key, value, scope, ttl);
   response.setHeader("X-Cache", "MISS");
   return response.json({ data: value });
 }

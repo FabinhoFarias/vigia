@@ -38,7 +38,13 @@ test("visitas, anexos, pendências e sincronização persistem nas tabelas relac
   assert.equal(first.outcome, "created");
   assert.equal(replay.outcome, "replayed");
   assert.equal(conflict.outcome, "conflict");
-  assert.equal(await ace.visit(first.record.id, "recife"), null);
+  await assert.rejects(
+    ace.visit(first.record.id, "recife"),
+    (error) =>
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "PERSISTENCE_TENANT_MISMATCH",
+  );
   assert.equal(
     database.relational.findMany("visita", "lagoa-de-itaenga", {
       operation_uuid: "teste-visita-01",
@@ -143,9 +149,13 @@ test("laboratório normaliza recipiente, cadeia de custódia, resultado e retifi
     }).length,
     1,
   );
-  assert.equal(
-    database.relational.findById("amostra", "amostra-001", "recife"),
-    null,
+  assert.throws(
+    () => database.relational.findById("amostra", "amostra-001", "recife"),
+    (error) =>
+      error instanceof Error &&
+      error.name === "PersistenceConstraintError" &&
+      "code" in error &&
+      error.code === "PERSISTENCE_TENANT_MISMATCH",
   );
   assert.equal(
     database.relational.findMany("movimento_amostra", "lagoa-de-itaenga", {
@@ -213,14 +223,18 @@ test("workflow de ocorrência e movimento de estoque usa relações e mantém te
     }).length,
     1,
   );
-  assert.equal(
-    workflow.updateSanitationStatus(
-      occurrence.id,
-      "recife",
-      "ABERTO",
-      "recife-admin",
-    ),
-    null,
+  assert.throws(
+    () =>
+      workflow.updateSanitationStatus(
+        occurrence.id,
+        "recife",
+        "ABERTO",
+        "recife-admin",
+      ),
+    (error) =>
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "PERSISTENCE_TENANT_MISMATCH",
   );
 });
 

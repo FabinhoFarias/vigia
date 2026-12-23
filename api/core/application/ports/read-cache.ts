@@ -1,6 +1,9 @@
 export interface ReadCacheScope {
   tenantId: string;
   cycleId?: string;
+  role?: string;
+  visibilityScope?: string;
+  policyVersion?: string;
 }
 
 export interface ReadCachePort {

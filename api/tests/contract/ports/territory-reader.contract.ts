@@ -12,9 +12,15 @@ export function territoryReaderContract(factory: () => TerritoryReader) {
         (territory) => territory.municipalityId === "lagoa-de-itaenga",
       ),
     );
-    assert.equal(await reader.get("recife", territories[0]!.id), null);
     const publicTerritories = await reader.list("lagoa-de-itaenga");
     assert.ok(publicTerritories.length > 0);
+    await assert.rejects(
+      reader.get("recife", publicTerritories[0]!.id),
+      (error) =>
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "PERSISTENCE_TENANT_MISMATCH",
+    );
     assert.ok(
       publicTerritories.every(
         (territory) => territory.municipalityId === "lagoa-de-itaenga",

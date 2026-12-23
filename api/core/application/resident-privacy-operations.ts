@@ -79,7 +79,8 @@ export class ResidentPrivacyOperations {
     };
     // A política municipal é a autorização principal: uma exceção de horário
     // nunca habilita dados pessoais quando esta opção estiver desativada.
-    if (!configuration.exibirDadosMoradorParaAce) {
+    const isManager = input.role === "GESTOR" || input.role === "ADMIN";
+    if (!configuration.exibirDadosMoradorParaAce && !isManager) {
       await auditAttempt("NEGADA", "POLITICA_MUNICIPAL");
       return {
         ...privacyPolicy,
@@ -91,7 +92,7 @@ export class ResidentPrivacyOperations {
     }
     const isAuthorizedAce =
       input.role === "AGENTE_CAMPO" && input.canViewResidentData;
-    if (!isAuthorizedAce) {
+    if (!isManager && !isAuthorizedAce) {
       await auditAttempt("NEGADA", "PERMISSAO_INSUFICIENTE");
       return {
         ...privacyPolicy,
@@ -101,7 +102,10 @@ export class ResidentPrivacyOperations {
         moradorResponsavel: hiddenResident,
       };
     }
-    if (!isWithinConfiguredWorkSchedule(configuration, input.nowDate)) {
+    if (
+      !isManager &&
+      !isWithinConfiguredWorkSchedule(configuration, input.nowDate)
+    ) {
       await auditAttempt("NEGADA", "FORA_DO_EXPEDIENTE");
       return {
         ...privacyPolicy,

@@ -126,7 +126,6 @@ export function createReportRouteHelpers(
         actorFor(request),
       ),
     municipalityName: application.municipalityName.bind(application),
-    defaultCycleId: application.defaultCycleId.bind(application),
     cycleKeyForId: async (cycleId: string, municipalityId: string) => {
       const cycle = (
         await services.planningCycleReader!.listCycles(municipalityId)

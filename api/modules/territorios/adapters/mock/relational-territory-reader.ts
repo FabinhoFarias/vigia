@@ -2,6 +2,7 @@ import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock
 import type { Territory, TerritoryKind } from "../../domain/territory";
 import type { TerritoryReader } from "../../application/territory-reader";
 import type { TerritoryRecord } from "../../domain/operational-territory";
+import { requireMunicipalityScope } from "../../../../database/mock/relational-memory-database";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
@@ -45,12 +46,14 @@ export class RelationalMockTerritoryReader implements TerritoryReader {
   }
 
   async listTerritories(municipalityId: string): Promise<TerritoryRecord[]> {
+    requireMunicipalityScope(municipalityId);
     return this.database.api.territorios
       .filter((territory) => territory.municipalityId === municipalityId)
       .map((territory) => ({ ...territory }));
   }
 
   async mapBounds(municipalityId: string) {
+    requireMunicipalityScope(municipalityId);
     return (
       this.database.mapBounds[
         municipalityId as keyof typeof this.database.mapBounds
@@ -62,6 +65,7 @@ export class RelationalMockTerritoryReader implements TerritoryReader {
     municipalityId: string,
     filters: { agentIds?: readonly string[] } = {},
   ) {
+    requireMunicipalityScope(municipalityId);
     const allowedAgents = filters.agentIds
       ? new Set(filters.agentIds)
       : undefined;

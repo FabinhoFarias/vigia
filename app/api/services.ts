@@ -12,7 +12,8 @@ import { municipalYear } from "@/app/shared/date-time";
 export const apiServices = {
   currentUser: () =>
     apiServerFetch<{ id: string; email: string; role: string }>("/v1/auth/me"),
-  dashboard: () => apiServerFetch("/v1/cobertura"),
+  dashboard: (cycleId: string) =>
+    apiServerFetch(`/v1/cobertura?cicloId=${encodeURIComponent(cycleId)}`),
   coverageByAce: () => apiServerFetch("/v1/cobertura/aces"),
   coverageByTerritory: () => apiServerFetch("/v1/cobertura/territorios"),
   users: () => apiServerFetch("/v1/usuarios"),
@@ -72,7 +73,9 @@ export const apiServices = {
   dailyReport: (query = "") =>
     apiServerFetch(`/v1/relatorios/diario${query ? `?${query}` : ""}`),
   cycles: (year = municipalYear()) =>
-    apiServerFetch(`/v1/planejamento/ciclos?ano=${year}`),
+    apiServerFetch<Array<{ id: string; status: string }>>(
+      `/v1/planejamento/ciclos?ano=${year}`,
+    ),
   cycleActions: (id: string) =>
     apiServerFetch(`/v1/planejamento/ciclos/${id}/acoes`),
   maps: () => apiServerFetch("/v1/mapas"),

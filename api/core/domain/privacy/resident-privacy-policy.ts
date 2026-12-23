@@ -137,11 +137,13 @@ export async function resolveResidentPresentation(
 ) {
   const statusVinculoAps =
     encryptedResident?.statusVinculoAps ?? "INDISPONIVEL";
+  const isManager =
+    actorContext.role === "GESTOR" || actorContext.role === "ADMIN";
   const authorizedAce =
     actorContext.role === "AGENTE_CAMPO" && actorContext.canViewResidentData;
   if (
-    !privacyPolicy.exibirDadosMoradorParaAce ||
-    !authorizedAce ||
+    (!privacyPolicy.exibirDadosMoradorParaAce && !isManager) ||
+    (!isManager && !authorizedAce) ||
     !encryptedResident
   ) {
     return {
@@ -150,7 +152,10 @@ export async function resolveResidentPresentation(
       motivoOcultacao: "POLITICA_MUNICIPAL" as const,
     };
   }
-  if (!isWithinConfiguredWorkSchedule(workSchedulePolicy, nowDate))
+  if (
+    !isManager &&
+    !isWithinConfiguredWorkSchedule(workSchedulePolicy, nowDate)
+  )
     throw new AccessOutsideWorkHoursError();
 
   const nomeCompleto = decryptSensitiveField(

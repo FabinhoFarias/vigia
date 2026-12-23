@@ -36,10 +36,9 @@ export default async function CycleActivitiesPage({
     id: string;
     status: string;
   }>;
-  const selectedCycle =
-    cycles.find((cycle) => cycle.id === params.ciclo) ??
-    cycles.find((cycle) => cycle.status === "ATIVO") ??
-    cycles[0];
+  const selectedCycle = params.ciclo
+    ? cycles.find((cycle) => cycle.id === params.ciclo)
+    : undefined;
   const territories = await apiServices.territories();
   const configuration = (await apiServices.municipalConfiguration()) as {
     municipio: string;

@@ -58,8 +58,7 @@ export default async function TerritoryReviewPage() {
   const cycles = await apiServerFetch<Array<{ id: string; status: string }>>(
     "/v1/planejamento/ciclos",
   );
-  const cycleId =
-    cycles.find((item) => item.status === "ATIVO")?.id ?? cycles[0]?.id ?? "";
+  const cycleId = cycles.find((item) => item.status === "ATIVO")?.id ?? "";
 
   const aces: TerritoryReviewAce[] = apiAces.map((ace) => ({
     id: ace.id,

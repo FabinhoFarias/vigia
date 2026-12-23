@@ -22,12 +22,18 @@ if (process.env.NODE_ENV !== "production")
 export type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
 
 function configuredTenantId(municipalityId: string): string {
-  if (
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      municipalityId,
-    )
-  )
-    return municipalityId;
+  if (typeof municipalityId !== "string" || !municipalityId.trim()) {
+    const error = new Error(
+      "A consulta ao Prisma exige o município autenticado.",
+    ) as Error & { code: string; statusCode: number };
+    error.name = "PersistenceConstraintError";
+    error.code = "PERSISTENCE_TENANT_REQUIRED";
+    error.statusCode = 400;
+    throw error;
+  }
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (uuidPattern.test(municipalityId)) return municipalityId;
 
   let tenantMap: Record<string, string>;
   try {
@@ -40,7 +46,7 @@ function configuredTenantId(municipalityId: string): string {
     );
   }
   const prefeituraId = tenantMap[municipalityId];
-  if (!prefeituraId || !/^[0-9a-f-]{36}$/i.test(prefeituraId)) {
+  if (!prefeituraId || !uuidPattern.test(prefeituraId)) {
     const error = new Error(
       `A prefeitura '${municipalityId}' não possui UUID configurado para o banco Prisma.`,
     ) as Error & { code: string; statusCode: number };

@@ -97,7 +97,6 @@ export interface FieldReadModelPorts {
     };
   };
   cycles(municipalityId: string): Promise<readonly FieldCycleWindow[]>;
-  defaultCycleId(municipalityId: string): Promise<string>;
   cycleKeyForId(
     cycleId: string,
     municipalityId: string,
@@ -123,8 +122,7 @@ export class FieldReadModels {
     actor?: FieldActor,
     isInScope?: (property: FieldProperty) => boolean,
   ) {
-    const activeCycleId =
-      cycleId ?? (await this.ports.defaultCycleId(municipalityId));
+    const activeCycleId = cycleId;
     const cycles = await this.ports.cycles(municipalityId);
     const municipalityProperties =
       await this.ports.propertyQueries.list.execute({
@@ -146,14 +144,14 @@ export class FieldReadModels {
         item.id === activeCycleId && item.municipalityId === municipalityId,
     );
     const propertyIds = new Set(properties.map((property) => property.id));
-    const defaultCycleId = await this.ports.defaultCycleId(municipalityId);
     const visits = (
       await this.ports.aceOperations.visits({ municipalityId })
     ).filter(
       (visit) =>
         propertyIds.has(String(visit.imovelId ?? "")) &&
         (actor?.role !== "AGENTE_CAMPO" || visit.aceId === actor.userId) &&
-        String(visit.cicloId ?? defaultCycleId) === activeCycleId &&
+        (!activeCycleId || String(visit.cicloId ?? "") === activeCycleId) &&
+        Boolean(visit.cicloId) &&
         isVisitWithinCycleWindow(visit, cycle),
     );
     return {
@@ -165,7 +163,7 @@ export class FieldReadModels {
           .filter((visit) => visit.acesso === "REALIZADO")
           .map((visit) => String(visit.imovelId ?? "")),
       ),
-      cicloId: activeCycleId,
+      cicloId: activeCycleId ?? "",
     };
   }
 
@@ -174,8 +172,7 @@ export class FieldReadModels {
     municipalityId: string,
     cycleId?: string,
   ) {
-    const selectedCycleId =
-      cycleId ?? (await this.ports.defaultCycleId(municipalityId));
+    const selectedCycleId = cycleId;
     const cycles = await this.ports.cycles(municipalityId);
     const cycle = cycles.find(
       (item) =>
@@ -183,27 +180,24 @@ export class FieldReadModels {
     );
     return visits.filter(
       (visit) =>
-        String(visit.cicloId ?? selectedCycleId) === selectedCycleId &&
+        Boolean(visit.cicloId) &&
+        (!selectedCycleId || String(visit.cicloId) === selectedCycleId) &&
         isVisitWithinCycleWindow(visit, cycle),
     );
   }
 
   normalizeVisit(visit: FieldVisitRecord | null) {
     if (!visit) return null;
-    const createdAt = String(visit.createdAt ?? new Date().toISOString());
     const sync = visit.operacaoSync;
     return {
       ...visit,
-      dataAtividade: String(visit.dataAtividade ?? createdAt.slice(0, 10)),
       formulario: (visit.formulario ?? {}) as Record<string, unknown>,
       operacaoSync: {
         operationUuid: String(sync?.operationUuid ?? visit.id),
         status:
           sync?.status ??
-          (visit.status === "SINCRONIZADO" ? "RECEBIDA" : "PENDENTE"),
-        recebidaEm:
-          sync?.recebidaEm ??
-          (visit.status === "SINCRONIZADO" ? createdAt : null),
+          (visit.status === "SINCRONIZADO" ? "RECEBIDA" : (visit.status ?? "")),
+        recebidaEm: sync?.recebidaEm ?? null,
       },
     } satisfies NormalizedFieldVisitRecord;
   }

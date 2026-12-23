@@ -12,7 +12,13 @@ export function planningCycleRepositoryContract(
     assert.ok(
       cycles.every((cycle) => cycle.municipalityId === "lagoa-de-itaenga"),
     );
-    assert.equal(await repository.findCycle("recife", cycles[0]!.id), null);
+    await assert.rejects(
+      repository.findCycle("recife", cycles[0]!.id),
+      (error) =>
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "PERSISTENCE_TENANT_MISMATCH",
+    );
     const created = await repository.createCycle("lagoa-de-itaenga", "u-4", {
       nome: "Contrato 2035",
       inicio: "2035-01-01",
@@ -20,7 +26,13 @@ export function planningCycleRepositoryContract(
       modalidades: ["LI"],
     });
     assert.ok(await repository.findCycle("lagoa-de-itaenga", created.id));
-    assert.equal(await repository.findCycle("recife", created.id), null);
+    await assert.rejects(
+      repository.findCycle("recife", created.id),
+      (error) =>
+        error instanceof Error &&
+        "code" in error &&
+        error.code === "PERSISTENCE_TENANT_MISMATCH",
+    );
     assert.ok(
       await repository.updateCycle("lagoa-de-itaenga", created.id, {
         nome: "Contrato 2035 atualizado",

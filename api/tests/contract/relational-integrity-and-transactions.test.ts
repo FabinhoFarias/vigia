@@ -5,6 +5,8 @@ import { PersistenceConstraintError } from "../../database/mock/relational-memor
 import { InMemoryAceOperationsRepository } from "../../modules/campo/adapters/mock/mock-ace-operations-repository";
 import { InternalStockDeductionAdapter } from "../../modules/campo/adapters/mock/internal-stock-deduction-adapter";
 import { AceOperationUseCases } from "../../modules/campo/application/ace-operations";
+import { RelationalMockTerritoryReader } from "../../modules/territorios/adapters/mock/relational-territory-reader";
+import { RelationalMockOrganizationDirectory } from "../../core/adapters/mock/relational-organization-directory";
 
 test("mock relacional rejeita chaves estrangeiras ausentes ou de outro município", () => {
   const db = createMockDatabase().relational;
@@ -22,7 +24,31 @@ test("mock relacional rejeita chaves estrangeiras ausentes ou de outro municípi
       error instanceof PersistenceConstraintError &&
       error.code === "PERSISTENCE_FK_CONFLICT",
   );
-  assert.equal(db.findById("imovel", "property-1", "recife"), null);
+  assert.throws(
+    () => db.findById("imovel", "property-1", "recife"),
+    (error) =>
+      error instanceof PersistenceConstraintError &&
+      error.code === "PERSISTENCE_TENANT_MISMATCH",
+  );
+});
+
+test("leitores mockados fora das tabelas relacionais também exigem tenant", async () => {
+  const database = createMockDatabase();
+  const territories = new RelationalMockTerritoryReader(database);
+  const organization = new RelationalMockOrganizationDirectory(database);
+  for (const operation of [
+    territories.listTerritories(""),
+    territories.mapBounds(""),
+    territories.listLocationEvents(""),
+    organization.listUsers(""),
+    organization.getOrganization(""),
+  ])
+    await assert.rejects(
+      operation,
+      (error) =>
+        error instanceof PersistenceConstraintError &&
+        error.code === "PERSISTENCE_TENANT_REQUIRED",
+    );
 });
 
 test("replay concorrente de operação grava visita e baixa de estoque uma única vez", async () => {

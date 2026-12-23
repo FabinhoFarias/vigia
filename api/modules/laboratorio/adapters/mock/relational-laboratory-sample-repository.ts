@@ -10,6 +10,7 @@ import type {
 } from "../../application/laboratory-contracts";
 import type { IdempotentResult } from "../../../../core/application/ports/idempotency";
 import { RelationalOperationalWorkflowStore } from "../../../../database/mock/relational-operational-workflow-store";
+import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
@@ -37,7 +38,19 @@ export class RelationalMockLaboratorySampleRepository
     const existing = db.findMany<Row>("amostra", sample.municipalityId, {
       operation_uuid: operationUuid,
     })[0];
-    if (existing) return;
+    if (existing) {
+      const sameOperation =
+        existing.id === sample.id &&
+        existing.coletada_em === sample.collectedAt &&
+        existing.visita_id === (sample.visitId ?? null) &&
+        existing.coletor_id === actorLinkId;
+      if (sameOperation) return;
+      throw new PersistenceConstraintError(
+        "A chave de operação já foi usada por outra gravação de amostra.",
+        "PERSISTENCE_UNIQUE_CONFLICT",
+        409,
+      );
+    }
     await db.execute(() => {
       db.insert("amostra", sample.municipalityId, {
         id: sample.id,
@@ -81,7 +94,18 @@ export class RelationalMockLaboratorySampleRepository
     const actor = db.findMany<Row>("vinculo_usuario", municipalityId, {
       usuario_id: actorId,
     })[0];
-    if (!sample || !actor) return null;
+    if (!sample)
+      throw new PersistenceConstraintError(
+        "A amostra não foi encontrada nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (!actor)
+      throw new PersistenceConstraintError(
+        "O usuário não está vinculado a esta prefeitura.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     return db.execute(() => {
       const changed = db.update("amostra", sampleId, municipalityId, {
         estado: state,

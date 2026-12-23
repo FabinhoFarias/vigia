@@ -152,6 +152,11 @@ test("ocorrência de visita mantém paridade entre payload e DTO retornado", asy
 test("tarefas mantém paridade do DTO entre API e BFF, inclusive origem", async () => {
   const identity = await get("/v1/lagoa-de-itaenga/auth/me", aceToken);
   const assigneeId = (identity.data as { id: string }).id;
+  const blocks = await get("/v1/lagoa-de-itaenga/quarteiroes", token);
+  const territoryOriginId = (
+    blocks.data as Array<{ id: string; aceId?: string }>
+  ).find((block) => block.aceId === assigneeId)?.id;
+  assert.ok(territoryOriginId, "fixture deve atribuir um bloco ao ACE");
   const response = await app.inject({
     method: "POST",
     url: "/v1/lagoa-de-itaenga/tarefas",
@@ -167,7 +172,7 @@ test("tarefas mantém paridade do DTO entre API e BFF, inclusive origem", async 
       dueDate: "2026-12-30",
       priority: "HIGH",
       originType: "TERRITORY_DIVERGENCE",
-      originId: "quarteirao-contrato-1",
+      originId: territoryOriginId,
     },
   });
   assert.equal(response.statusCode, 201, response.body);
@@ -189,7 +194,7 @@ test("tarefas mantém paridade do DTO entre API e BFF, inclusive origem", async 
     "updatedAt",
   ]);
   assert.equal(task.originType, "TERRITORY_DIVERGENCE");
-  assert.equal(task.originId, "quarteirao-contrato-1");
+  assert.equal(task.originId, territoryOriginId);
   assert.equal(task.status, "OPEN");
 });
 
