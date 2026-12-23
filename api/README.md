@@ -29,7 +29,7 @@ api/
 └── package.json                   # dependências e comandos independentes
 ```
 
-Os casos de uso dependem de contratos definidos por contexto em `modules/<contexto>/application/`. Implementações mock ficam em `modules/<contexto>/adapters/mock/`; rotas HTTP e mapeamentos ficam em `modules/<contexto>/adapters/http/`. `hosts/` compõe as dependências. A seleção de driver por módulo é controlada por variáveis `MODULE_MODE_*`; o runtime padrão permanece em modo `mock`.
+Os casos de uso dependem de contratos definidos por contexto em `modules/<contexto>/application/`. Implementações mock ficam em `modules/<contexto>/adapters/mock/`; rotas HTTP e mapeamentos ficam em `modules/<contexto>/adapters/http/`. `hosts/` compõe as dependências. `API_DEMO_MODE=true` seleciona o modo mock para os módulos sem exigir configuração individual. Variáveis `MODULE_MODE_*` ficam disponíveis apenas como overrides quando um driver modular real estiver ligado.
 
 O servidor usa Fastify como borda HTTP e `@fastify/express` como ponte temporária para as rotas Express em migração. Consulte [`docs/arquitetura-clean.md`](docs/arquitetura-clean.md) para limites e composição das camadas.
 
@@ -64,7 +64,9 @@ npm run build
 npm start
 ```
 
-Configure `API_JWT_SECRET` com pelo menos 32 caracteres e `VIGIA_RESIDENT_DATA_PROTECTION_KEY` com uma chave aleatória gerada por `openssl rand -base64 32`. Essa chave protege os campos pessoais cifrados dos moradores demonstrativos e também é usada para derivar o índice de busca de CPF. Mantenha-a fora do Git, defina-a no ambiente de execução da API e use valores diferentes por ambiente. A troca da chave exige recifrar os dados existentes. `API_DEMO_MODE=true` e `SENHA_DEMO` servem somente para demonstração; não use os mocks com dados reais. Consulte [`docs/README.md`](docs/README.md) para rotas, escopos e decisões de segurança.
+Configure `API_JWT_SECRET` e `VIGIA_RESIDENT_DATA_PROTECTION_KEY` com segredos próprios de pelo menos 32 bytes; gere uma chave aleatória com `openssl rand -base64 32`. A chave de proteção cifra campos pessoais e deriva o índice de busca de CPF. Mantenha os segredos fora do Git, use valores distintos por ambiente e planeje recifrar os dados antes de rotacionar a chave. Sem segredos configurados, somente `NODE_ENV=test` permite chaves JWT efêmeras e de demonstração; em desenvolvimento, fallback exige `API_DEMO_MODE=true`, e a chave de proteção aleatória local não é adequada à persistência. Produção sempre exige segredos configurados e não aceita módulos `mock`. Não use adapters mock com dados reais.
+
+`API_DEMO_MODE=true` seleciona os adapters mock sem exigir variáveis `MODULE_MODE_*`; use essa configuração apenas para demonstração com dados fictícios e segredos próprios. Para selecionar drivers individualmente, as variáveis opcionais `MODULE_MODE_*` aceitam `real` ou `mock`. Limites HTTP padrão são 120 solicitações e 30 mutações por IP a cada 60 segundos, configuráveis por `API_GLOBAL_RATE_LIMIT_PER_MINUTE` e `API_MUTATION_RATE_LIMIT_PER_MINUTE`. Respostas limitadas incluem `429` e `Retry-After: 60`. O cache de leitura usa `API_READ_CACHE_ACTIVE_TTL_SECONDS` (1800) e `API_READ_CACHE_CLOSED_TTL_SECONDS` (86400), e invalida após visitas, tarefas e alteração da política municipal. Cache e rate limit permanecem em memória por processo; uma implantação com várias réplicas precisa de armazenamento compartilhado para manter a consistência. Consulte [`docs/README.md`](docs/README.md) para rotas, escopos e decisões de segurança.
 
 ## Integração com o front VIGIA+
 

@@ -1,10 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Request, Response } from "express";
 import type { ApiRouteServices } from "../../../http-contracts";
-import {
-  ACTIVE_READ_CACHE_TTL_MS,
-  CLOSED_READ_CACHE_TTL_MS,
-} from "../cache/scoped-read-cache";
+import { resolveReadCacheTtlMs } from "../cache/scoped-read-cache";
 
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -23,15 +20,27 @@ export async function cachedJson<T>(input: {
   response: Response;
   resource: string;
   cycleId?: string;
+  policySignature?: string;
   load: () => Promise<T> | T;
 }): Promise<Response> {
-  const { context, request, response, resource, cycleId, load } = input;
+  const {
+    context,
+    request,
+    response,
+    resource,
+    cycleId,
+    policySignature,
+    load,
+  } = input;
   const actor = request.user!;
   const scope = `${actor.role}:${actor.id}:${stable(actor.secretariaIds)}:${stable(actor.unidadeIds)}`;
   const queryHash = createHash("sha256")
     .update(stable(request.query))
     .digest("hex");
-  const key = `${actor.municipalityId}:${cycleId ?? "sem-ciclo"}:${resource}:${scope}:${queryHash}`;
+  const policy = policySignature
+    ? createHash("sha256").update(policySignature).digest("hex")
+    : "sem-politica";
+  const key = `${actor.municipalityId}:${cycleId ?? "sem-ciclo"}:${resource}:${scope}:${policy}:${queryHash}`;
   const cache = context.readCache;
   const hit = await cache?.get<T>(key);
   if (hit !== undefined) {
@@ -43,10 +52,7 @@ export async function cachedJson<T>(input: {
     ? await context.planningCycleReader?.listCycles(actor.municipalityId)
     : undefined;
   const cycle = cycles?.find((item) => item.id === cycleId);
-  const ttl =
-    cycle?.status === "ENCERRADO"
-      ? CLOSED_READ_CACHE_TTL_MS
-      : ACTIVE_READ_CACHE_TTL_MS;
+  const ttl = resolveReadCacheTtlMs(cycle?.status === "ENCERRADO");
   await cache?.set(
     key,
     value,

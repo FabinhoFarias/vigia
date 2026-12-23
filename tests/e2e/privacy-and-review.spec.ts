@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { loginAs, savePrivacySettings } from "./helpers/auth";
 
-test("policy changes revalidate ACE property detail and restore demo settings", async ({
+test("mudanças na política atualizam a ficha do ACE e restauram as configurações demonstrativas", async ({
   browser,
 }) => {
   const adminContext = await browser.newContext();

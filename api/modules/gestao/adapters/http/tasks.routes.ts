@@ -9,6 +9,8 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
     createTaskBodySchema,
     taskReviewBodySchema,
     taskOperations,
+    cycleBelongsToMunicipality,
+    readCache,
   } = services;
   const base = "/v1/:municipalityId/tarefas";
 
@@ -20,6 +22,8 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
       return response
         .status(400)
         .json({ error: "Informe o ciclo das atividades." });
+    if (!(await cycleBelongsToMunicipality(cycleId, actor.municipalityId)))
+      return response.status(404).json({ error: "Ciclo não encontrado." });
     const canSeeMunicipalQueue =
       actor.role === "ADMIN" || actor.role === "GESTOR";
     const requestedAssignee = String(request.query.assigneeId ?? "").trim();
@@ -50,6 +54,7 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
           request.user!.id,
           request.body,
         );
+        await readCache?.invalidateTenant(request.user!.municipalityId);
         return response.status(201).json({ data: task });
       } catch (error) {
         return response.status(400).json({
@@ -86,6 +91,7 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
           actorId: actor.id,
           status: "AWAITING_APPROVAL",
         });
+        if (updated) await readCache?.invalidateTenant(actor.municipalityId);
         return updated
           ? response.json({ data: updated })
           : response.status(404).json({ error: "Atividade não encontrada." });
@@ -127,6 +133,7 @@ export function registerTaskRoutes(app: Express, services: ApiRouteServices) {
           status: decision === "APPROVE" ? "APPROVED" : "IN_PROGRESS",
           note,
         });
+        if (updated) await readCache?.invalidateTenant(actor.municipalityId);
         return updated
           ? response.json({ data: updated })
           : response.status(404).json({ error: "Atividade não encontrada." });

@@ -55,13 +55,17 @@ npm run format:check
 npm test
 ```
 
-Os testes de navegador ficam separados da suíte `quality` e só rodam no job de CI com o Next.js em modo de produção e uma API mock isolada para teste. Os comandos locais falham antes de iniciar browsers ou serviços:
+Os testes de navegador ficam separados da suíte `quality`. Para executá-los localmente, inicie a API com o limite de requisições de teste habilitado e o front-end em terminais separados:
 
 ```bash
-npm run test:e2e
+API_DEMO_MODE=true E2E_LOCAL_TESTS=true npm run api:dev
+npm run web:dev
+RUN_E2E=true npm test
 ```
 
-O workflow `.github/workflows/e2e-smoke.yml` compila e inicia o ambiente isolado no runner do CI, executa a suíte e encerra os processos ao final. Não aponta para a produção implantada nem altera dados reais.
+O Playwright usa um worker e `http://localhost:3000` por padrão. `RUN_E2E=true npm test` inclui os cenários de navegador depois das suítes API, frontend e integração; sem a variável, `npm test` local não inicia browsers nem depende dos servidores. `npm run test:e2e` continua disponível para executar somente Playwright. `API_DEMO_MODE=true` habilita explicitamente os adapters e credenciais demonstrativos locais; configure também `API_JWT_SECRET` e `VIGIA_RESIDENT_DATA_PROTECTION_KEY` para evitar segredos aleatórios no processo. `E2E_LOCAL_TESTS` só amplia o limite global e de mutações e ignora a limitação de tentativas de login fora de produção; os valores de produção não são alterados. No job E2E de produção do CI, `npm test` inclui o Playwright automaticamente.
+
+A API aplica limites por IP em janelas de 60 segundos (`API_GLOBAL_RATE_LIMIT_PER_MINUTE`, padrão 120; `API_MUTATION_RATE_LIMIT_PER_MINUTE`, padrão 30) e responde `429` com `Retry-After: 60`. Leituras em cache são particionadas por município, ciclo, recurso, perfil/usuário, escopos organizacionais, consulta e assinatura de política quando fornecida. Os TTLs podem ser definidos em `API_READ_CACHE_ACTIVE_TTL_SECONDS` (1800) e `API_READ_CACHE_CLOSED_TTL_SECONDS` (86400). O cache e os contadores de rate limit são locais ao processo; com múltiplas réplicas, será necessário um backend compartilhado.
 
 ### Arquivos críticos e testes de regressão
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { loginAs } from "./helpers/auth";
 
-test("isolates admin and ACE sessions and enforces role-specific routes", async ({
+test("isola as sessões de ADMIN e ACE e protege as rotas por perfil", async ({
   browser,
 }) => {
   const adminContext = await browser.newContext();
@@ -42,7 +42,7 @@ test("isolates admin and ACE sessions and enforces role-specific routes", async 
   await aceContext.close();
 });
 
-test("redireciona bookmarks de digitação conforme o perfil", async ({
+test("redireciona links salvos da digitação conforme o perfil", async ({
   browser,
 }) => {
   const managerContext = await browser.newContext();

@@ -1,7 +1,6 @@
 import { createApiRouteServices } from "../hosts/http-services";
 import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
-import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import type { ApiUseCases } from "../hosts/api-use-cases";
@@ -48,6 +47,8 @@ import { registerGestaoModule } from "../modules/gestao";
 import { resolveTrustedProxyHops } from "./trust-proxy";
 import { createCorsPolicy } from "../core/adapters/http/cors-policy";
 import { tenantRouteScope } from "./tenant-route-scope";
+import { shouldSkipLoginRateLimit } from "./rate-limit-policy";
+import { createRateLimitMiddleware } from "./rate-limit-middleware";
 
 export interface ApiHostOptions {
   enabledModules?: readonly PlatformModuleCode[];
@@ -60,6 +61,7 @@ export function createApi(
   options: ApiHostOptions = {},
 ): Express {
   const { identity, loginAttempts } = dependencies;
+  const testRuntime = shouldSkipLoginRateLimit(process.env);
   const app = express();
   const trustedProxyHops = resolveTrustedProxyHops();
   app.set("trust proxy", trustedProxyHops > 0 ? trustedProxyHops : false);
@@ -68,22 +70,8 @@ export function createApi(
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(createCorsPolicy());
-  app.use(
-    rateLimit({
-      windowMs: 60_000,
-      limit: process.env.NODE_ENV === "test" ? 10_000 : 120,
-      standardHeaders: "draft-8",
-      legacyHeaders: false,
-      handler: (_request, response) =>
-        response.status(429).json({
-          error: {
-            code: "RATE_LIMITED",
-            message:
-              "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente.",
-          },
-        }),
-    }),
-  );
+  const rateLimits = createRateLimitMiddleware();
+  app.use(rateLimits.global);
   app.use((request, response, next) => {
     if (
       process.env.NODE_ENV === "production" &&
@@ -100,7 +88,7 @@ export function createApi(
     response: Response,
     next: (error?: unknown) => void,
   ) => {
-    if (process.env.NODE_ENV === "test") return next();
+    if (testRuntime) return next();
     const key = loginClientKeyFromAddress(request.ip);
     void Promise.resolve(loginAttempts.status(key))
       .then((result) => {
@@ -149,6 +137,7 @@ export function createApi(
     "/v1/:municipalityId",
     tenantRouteScope(dependencies.moduleEntitlementGuard),
   );
+  app.use("/v1/:municipalityId", rateLimits.mutations);
   registerCacheRoutes(app, dependencies, requirePermission);
   const licensed = (moduleCode: PlatformModuleCode) =>
     requireLicensedModule(

@@ -5,8 +5,8 @@ import {
   hkdfSync,
   randomBytes,
 } from "node:crypto";
+import { allowsDemoFallbacks } from "../../domain/runtime-mode";
 
-const MOCK_RESIDENT_DATA_KEY = "vigia-plus-deterministic-mock-key-v1";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const MAX_DERIVED_KEYS = 512;
@@ -16,25 +16,24 @@ let cachedRootKey: Buffer | undefined;
 function residentDataProtectionKey() {
   const configured = process.env.VIGIA_RESIDENT_DATA_PROTECTION_KEY;
   if (configured) {
-    if (
-      process.env.NODE_ENV === "production" &&
-      Buffer.byteLength(configured, "utf8") < 32
-    )
+    if (Buffer.byteLength(configured, "utf8") < 32)
       throw new Error(
-        "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve ter ao menos 32 bytes em produção.",
+        "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve ter ao menos 32 bytes.",
       );
     return Buffer.from(configured, "utf8");
   }
-  if (process.env.NODE_ENV !== "production")
-    return Buffer.from(MOCK_RESIDENT_DATA_KEY, "utf8");
+  if (allowsDemoFallbacks()) {
+    if (!cachedRootKey) cachedRootKey = randomBytes(32);
+    return cachedRootKey;
+  }
   throw new Error(
-    "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve estar configurada no ambiente de produção.",
+    "VIGIA_RESIDENT_DATA_PROTECTION_KEY deve estar configurada; fallback aleatório só é permitido em teste ou demo local explícita.",
   );
 }
 
 /** Valida no startup o segredo usado para cifrar dados sensíveis. */
 export function assertResidentDataProtectionKeyConfigured() {
-  if (process.env.NODE_ENV === "production") residentDataProtectionKey();
+  residentDataProtectionKey();
 }
 
 function deriveKey(tenantId: string, purpose: "encryption" | "blind-index") {

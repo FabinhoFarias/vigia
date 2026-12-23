@@ -12,6 +12,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     municipalityName,
     requirePermission,
     residentPrivacyOperations,
+    readCache,
     validateBody,
     residentPrivacyPolicyBodySchema,
   } = context;
@@ -269,6 +270,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
         return response
           .status(404)
           .json({ error: "Prefeitura não encontrada." });
+      await readCache?.invalidateTenant(request.user!.municipalityId);
       return response.json({ data: updated });
     },
   );

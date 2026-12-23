@@ -41,14 +41,12 @@ export function createDemoLogin(
     userId: string,
   ) => { secretariaIds: string[]; unidadeIds: string[] },
 ): DemoLoginResult {
-  if (
-    process.env.NODE_ENV === "production" &&
-    process.env.API_DEMO_MODE !== "true"
-  ) {
+  if (process.env.NODE_ENV !== "test" && process.env.API_DEMO_MODE !== "true") {
     return {
       ok: false,
       status: 503,
-      message: "Login mockado desabilitado em produção",
+      message:
+        "Login mockado desabilitado; habilite API_DEMO_MODE explicitamente para demonstração.",
     };
   }
 

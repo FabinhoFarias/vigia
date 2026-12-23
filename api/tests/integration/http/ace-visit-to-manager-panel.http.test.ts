@@ -136,12 +136,24 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
   const queryTime = "?now=2026-12-16T12%3A00%3A00.000Z";
 
   try {
+    const coveragePath = "/v1/cobertura?cicloId=ciclo-2026-6";
+    const coverageMiss = await request(coveragePath, managerToken);
+    assert.equal(coverageMiss.headers.get("x-cache"), "MISS");
+    const coverageHit = await request(coveragePath, managerToken);
+    assert.equal(coverageHit.headers.get("x-cache"), "HIT");
+
     const enableResponse = await request(
       "/v1/configuracao-municipal",
       managerToken,
       { method: "PUT", body: JSON.stringify(allowedPolicy) },
     );
     assert.equal(enableResponse.status, 200);
+    const freshCoverage = await request(coveragePath, managerToken);
+    assert.equal(
+      freshCoverage.headers.get("x-cache"),
+      "MISS",
+      "a alteração da política municipal invalida leituras armazenadas",
+    );
 
     const maskedResponse = await request(
       `/v1/imoveis/property-1${queryTime}`,

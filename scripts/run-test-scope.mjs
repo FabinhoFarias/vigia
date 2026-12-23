@@ -46,7 +46,11 @@ const concurrency = Math.min(2, requestedConcurrency);
 const result = spawnSync(
   process.execPath,
   ["--import", "tsx", "--test", `--test-concurrency=${concurrency}`, ...files],
-  { cwd: root, stdio: "inherit", env: process.env },
+  {
+    cwd: root,
+    stdio: "inherit",
+    env: { ...process.env, NODE_ENV: "test" },
+  },
 );
 if (result.error) throw result.error;
 process.exit(result.status ?? 1);

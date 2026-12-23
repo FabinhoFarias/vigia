@@ -35,6 +35,10 @@ jobs:
             cd /opt/vigia
             git -C app fetch origin main
             git -C app reset --hard origin/main
+            if [[ "$API_DEMO_MODE" != "true" ]]; then
+              echo "API_DEMO_MODE=true é obrigatório para o runtime demonstrativo atual"
+              exit 1
+            fi
             cat <<EOF > /opt/vigia/app/api/.env
             NODE_ENV=production
             PORT=${API_PORT:-4000}

@@ -137,7 +137,7 @@ test("observações da ficha chegam ao painel com autoria e referência do imóv
   assert.match(dashboard, /item\.observation/);
 });
 
-test("o comando E2E recusa execução local antes de iniciar Playwright", () => {
+test("o runner de produção recusa execução local e existe um comando E2E local", async () => {
   const runner = path.join(root, "scripts/run-e2e-production.mjs");
   const result = spawnSync(process.execPath, [runner], {
     cwd: root,
@@ -146,4 +146,24 @@ test("o comando E2E recusa execução local antes de iniciar Playwright", () => 
   });
   assert.equal(result.status, 2);
   assert.match(result.stderr, /só pode rodar no job CI/);
+  const packageJson = JSON.parse(
+    await readFile(path.join(root, "package.json"), "utf8"),
+  );
+  assert.equal(packageJson.scripts["test:e2e"], "node scripts/run-e2e.mjs");
+  assert.equal(
+    packageJson.scripts["test:e2e:local"],
+    "node scripts/run-e2e.mjs",
+  );
+});
+
+test("npm test inclui E2E sob solicitação local ou no job de produção", async () => {
+  const runAll = await readFile(path.join(root, "tests/run-all.mjs"), "utf8");
+  const workflow = await readFile(
+    path.join(root, ".github/workflows/e2e-smoke.yml"),
+    "utf8",
+  );
+  assert.match(runAll, /RUN_E2E === "true"/);
+  assert.match(runAll, /E2E_PRODUCTION === "true"/);
+  assert.match(runAll, /scopes\.push\(\["E2E Playwright", "test:e2e"\]\)/);
+  assert.match(workflow, /npm test/);
 });

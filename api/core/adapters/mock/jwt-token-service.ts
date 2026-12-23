@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
+import { allowsDemoFallbacks } from "../../domain/runtime-mode";
 import type { IdentityPrincipal } from "../../application/ports/identity-provider";
 import {
   allApiPermissions,
@@ -24,15 +25,14 @@ export class JwtTokenService {
   constructor(secret = process.env.API_JWT_SECRET) {
     const isNextProductionBuild =
       process.env.NEXT_PHASE === "phase-production-build";
-    if (
-      process.env.NODE_ENV === "production" &&
-      !isNextProductionBuild &&
-      (!secret || secret.length < 32)
-    ) {
-      throw new Error(
-        "API_JWT_SECRET deve ter pelo menos 32 caracteres em produção",
-      );
+    if (secret && Buffer.byteLength(secret, "utf8") < 32) {
+      throw new Error("API_JWT_SECRET deve ter pelo menos 32 bytes.");
     }
+    const fallbackAllowed = allowsDemoFallbacks() || isNextProductionBuild;
+    if (!secret && !fallbackAllowed)
+      throw new Error(
+        "API_JWT_SECRET deve estar configurada; fallback aleatório só é permitido em teste ou demo local explícita.",
+      );
     this.secret = secret ?? crypto.randomBytes(32).toString("hex");
   }
 

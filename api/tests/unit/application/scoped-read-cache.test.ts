@@ -5,6 +5,7 @@ import {
   ACTIVE_READ_CACHE_TTL_MS,
   CLOSED_READ_CACHE_TTL_MS,
   ScopedReadCache,
+  resolveReadCacheTtlMs,
 } from "@/api/core/adapters/cache/scoped-read-cache";
 
 describe("ScopedReadCache", () => {
@@ -61,5 +62,36 @@ describe("ScopedReadCache", () => {
     assert.equal(await cache.get("target"), undefined);
     assert.equal(await cache.get("other-cycle"), 2);
     assert.equal(await cache.get("other-tenant"), 3);
+  });
+
+  test("permite TTL explícito por tipo de ciclo e invalida todas as leituras do tenant", async () => {
+    assert.equal(
+      resolveReadCacheTtlMs(false, {
+        API_READ_CACHE_ACTIVE_TTL_SECONDS: "45",
+      }),
+      45_000,
+    );
+    assert.equal(
+      resolveReadCacheTtlMs(true, {
+        API_READ_CACHE_CLOSED_TTL_SECONDS: "120",
+      }),
+      120_000,
+    );
+    assert.throws(
+      () =>
+        resolveReadCacheTtlMs(false, {
+          API_READ_CACHE_ACTIVE_TTL_SECONDS: "0",
+        }),
+      /inteiro de segundos positivo/,
+    );
+
+    const cache = new ScopedReadCache();
+    await cache.set("tenant-a-role-1", 1, { tenantId: "tenant-a" });
+    await cache.set("tenant-a-role-2", 2, { tenantId: "tenant-a" });
+    await cache.set("tenant-b-role-1", 3, { tenantId: "tenant-b" });
+    await cache.invalidateTenant("tenant-a");
+    assert.equal(await cache.get("tenant-a-role-1"), undefined);
+    assert.equal(await cache.get("tenant-a-role-2"), undefined);
+    assert.equal(await cache.get("tenant-b-role-1"), 3);
   });
 });

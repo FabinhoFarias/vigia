@@ -36,23 +36,71 @@ const emptyUseCases = {
 } as unknown as ApiUseCases;
 const emptyAceOperations = {} as unknown as ApiUseCases["aceOperations"];
 
-test("cada módulo fica em modo mock por padrão e aceita modo explícito", () => {
-  assert.deepEqual(readModuleDriverModes({}), {
+test("modo mock implícito exige teste/demo explícito e aceita modo explícito", () => {
+  assert.deepEqual(readModuleDriverModes({ NODE_ENV: "test" }), {
     territorios: "mock",
     campo: "mock",
     estoque: "mock",
     laboratorio: "mock",
     gestao: "mock",
   });
+  assert.throws(
+    () => readModuleDriverModes({ NODE_ENV: "development" }),
+    /API_DEMO_MODE=true deve habilitar explicitamente o runtime mock/,
+  );
+  assert.deepEqual(
+    readModuleDriverModes({ NODE_ENV: "development", API_DEMO_MODE: "true" }),
+    {
+      territorios: "mock",
+      campo: "mock",
+      estoque: "mock",
+      laboratorio: "mock",
+      gestao: "mock",
+    },
+  );
+  assert.throws(
+    () =>
+      readModuleDriverModes({
+        NODE_ENV: "production",
+        MODULE_MODE_TERRITORIOS: "real",
+        MODULE_MODE_CAMPO: "mock",
+        MODULE_MODE_ESTOQUE: "real",
+        MODULE_MODE_LABORATORIO: "real",
+        MODULE_MODE_GESTAO: "real",
+      }),
+    /MODULE_MODE_CAMPO=mock exige API_DEMO_MODE=true em produção/,
+  );
+  assert.deepEqual(
+    readModuleDriverModes({
+      NODE_ENV: "production",
+      API_DEMO_MODE: "true",
+    }),
+    {
+      territorios: "mock",
+      campo: "mock",
+      estoque: "mock",
+      laboratorio: "mock",
+      gestao: "mock",
+    },
+  );
+  assert.throws(
+    () => readModuleDriverModes({ NODE_ENV: "production" }),
+    /API_DEMO_MODE=true deve habilitar explicitamente o runtime mock/,
+  );
   assert.equal(
-    readModuleDriverModes({ MODULE_MODE_CAMPO: "REAL" }).campo,
+    readModuleDriverModes({ NODE_ENV: "test", MODULE_MODE_CAMPO: "REAL" })
+      .campo,
     "real",
   );
 });
 
 test("configuração de modo inválida falha sem selecionar adapter silenciosamente", () => {
   assert.throws(
-    () => readModuleDriverModes({ MODULE_MODE_ESTOQUE: "postgres" }),
+    () =>
+      readModuleDriverModes({
+        NODE_ENV: "test",
+        MODULE_MODE_ESTOQUE: "postgres",
+      }),
     /MODULE_MODE_ESTOQUE deve ser mock ou real/,
   );
 });
@@ -342,7 +390,7 @@ test("Campo real preserva as portas mockadas dos outros módulos", () => {
         createDependencies: () => ({ aceOperations: campoReal }),
       },
     ],
-    readModuleDriverModes({ MODULE_MODE_CAMPO: "real" }),
+    readModuleDriverModes({ NODE_ENV: "test", MODULE_MODE_CAMPO: "real" }),
   );
 
   assert.equal(dependencies.aceOperations, campoReal);

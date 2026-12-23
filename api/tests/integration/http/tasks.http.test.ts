@@ -56,6 +56,11 @@ after(async () => app.close());
 test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitura", async () => {
   const manager = tokens.get("GESTORgestor@vigia.local")!;
   const ace = tokens.get("AGENTE_CAMPOagente_campo@vigia.local")!;
+  const coveragePath = "/v1/lagoa-de-itaenga/cobertura?cicloId=ciclo-2026-6";
+  const cacheMiss = await request("GET", coveragePath, manager);
+  assert.equal(cacheMiss.headers["x-cache"], "MISS");
+  const cacheHit = await request("GET", coveragePath, manager);
+  assert.equal(cacheHit.headers["x-cache"], "HIT");
   const aceIdentity = await request("GET", "/v1/lagoa-de-itaenga/auth/me", ace);
   const actorId = aceIdentity.json().data.id as string;
   const created = await request(
@@ -74,6 +79,11 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
     },
   );
   assert.equal(created.statusCode, 201, created.body);
+  assert.equal(
+    (await request("GET", coveragePath, manager)).headers["x-cache"],
+    "MISS",
+    "cadastro de tarefa invalida leituras do município",
+  );
   const task = created.json().data;
   assert.equal(task.status, "OPEN");
   assert.equal(task.assigneeId, actorId);
@@ -127,6 +137,11 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
     ace,
   );
   assert.equal(submitted.statusCode, 200, submitted.body);
+  assert.equal(
+    (await request("GET", coveragePath, manager)).headers["x-cache"],
+    "MISS",
+    "envio para aprovação invalida leituras do município",
+  );
   assert.equal(submitted.json().data.status, "AWAITING_APPROVAL");
   assert.ok(submitted.json().data.completedAt);
 
@@ -144,6 +159,11 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
     { decision: "APPROVE" },
   );
   assert.equal(approved.statusCode, 200, approved.body);
+  assert.equal(
+    (await request("GET", coveragePath, manager)).headers["x-cache"],
+    "MISS",
+    "aprovação invalida leituras do município",
+  );
   assert.equal(approved.json().data.status, "APPROVED");
   assert.ok(approved.json().data.approvedAt);
   assert.equal(
@@ -151,6 +171,30 @@ test("gestor cadastra, ACE envia e gestor aprova atividade da própria prefeitur
     (await request("GET", "/v1/lagoa-de-itaenga/auth/me", manager)).json().data
       .id,
   );
+});
+
+test("listagem exige ciclo existente e não expõe tarefas de outro município", async () => {
+  const manager = tokens.get("GESTORgestor@vigia.local")!;
+  const missingCycle = await request(
+    "GET",
+    "/v1/lagoa-de-itaenga/tarefas",
+    manager,
+  );
+  assert.equal(missingCycle.statusCode, 400);
+
+  const invalidCycle = await request(
+    "GET",
+    "/v1/lagoa-de-itaenga/tarefas?cycleId=ciclo-inexistente",
+    manager,
+  );
+  assert.equal(invalidCycle.statusCode, 404);
+
+  const crossMunicipality = await request(
+    "GET",
+    "/v1/recife/tarefas?cycleId=ciclo-2026-6",
+    manager,
+  );
+  assert.equal(crossMunicipality.statusCode, 403);
 });
 
 test("ACE não cadastra, não aprova e só executa tarefas atribuídas a si", async () => {

@@ -3,6 +3,7 @@ import {
   type PlatformModuleCode,
 } from "../core/domain/module-entitlement";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
+import { allowsDemoFallbacks } from "../core/domain/runtime-mode";
 
 const environmentKeys: Record<PlatformModuleCode, keyof NodeJS.ProcessEnv> = {
   TERRITORIOS: "MODULE_MODE_TERRITORIOS",
@@ -15,6 +16,11 @@ const environmentKeys: Record<PlatformModuleCode, keyof NodeJS.ProcessEnv> = {
 export function readModuleDriverModes(
   environment: Partial<NodeJS.ProcessEnv> = process.env,
 ): ModuleDriverModes {
+  const demoOrTest = allowsDemoFallbacks(environment);
+  const explicitProductionDemo =
+    environment.NODE_ENV === "production" &&
+    environment.API_DEMO_MODE === "true";
+  const mockDefaultsAllowed = demoOrTest || explicitProductionDemo;
   const modes = {} as ModuleDriverModes;
   for (const code of platformModuleCodes) {
     const key = code.toLocaleLowerCase(
@@ -24,6 +30,18 @@ export function readModuleDriverModes(
     if (configured && configured !== "mock" && configured !== "real") {
       throw new Error(`${environmentKeys[code]} deve ser mock ou real.`);
     }
+    if (!configured && !mockDefaultsAllowed)
+      throw new Error(
+        `${environmentKeys[code]} deve ser configurada, ou API_DEMO_MODE=true deve habilitar explicitamente o runtime mock.`,
+      );
+    if (
+      configured === "mock" &&
+      environment.NODE_ENV === "production" &&
+      !explicitProductionDemo
+    )
+      throw new Error(
+        `${environmentKeys[code]}=mock exige API_DEMO_MODE=true em produção.`,
+      );
     modes[key] = configured === "real" ? "real" : "mock";
   }
   return modes;

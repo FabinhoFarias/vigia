@@ -107,6 +107,9 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
+      NODE_ENV: test
+      # Segredo fictício exclusivo das fixtures efêmeras do job de contrato.
+      VIGIA_RESIDENT_DATA_PROTECTION_KEY: ci-resident-data-protection-key-32-bytes
       DATABASE_URL: postgresql://vigia_app:vigia_app_password@localhost:5432/vigia_test?schema=public
       MIGRATION_DATABASE_URL: postgresql://vigia_owner:vigia_owner_password@localhost:5432/vigia_test?schema=public
     steps:

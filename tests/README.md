@@ -19,5 +19,9 @@ npm test
 ```
 
 Os três primeiros comandos executam apenas o escopo indicado. `npm test`
-executa os escopos em sequência e informa o resultado de cada um. O mesmo
-escopo da API pode ser executado a partir de `api/` com `npm test`.
+executa API, frontend e integração em sequência. Para incluir o Playwright
+localmente, inicie antes a API e o Web conforme o README da raiz e rode
+`RUN_E2E=true npm test`. No job de E2E de produção do CI, o Playwright é
+incluído automaticamente. Sem essa opção, o `npm test` local não inicia
+browsers nem depende de servidores em execução. O mesmo escopo da API pode
+ser executado a partir de `api/` com `npm test`.

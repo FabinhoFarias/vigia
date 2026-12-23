@@ -7,6 +7,16 @@ const scopes = [
   ["Frontend", "test:front"],
   ["Integração Front ↔ Back", "test:integration"],
 ];
+const shouldRunE2e =
+  process.env.RUN_E2E === "true" ||
+  (process.env.CI === "true" &&
+    process.env.E2E_PRODUCTION === "true" &&
+    process.env.NODE_ENV === "production");
+if (shouldRunE2e) scopes.push(["E2E Playwright", "test:e2e"]);
+else
+  console.log(
+    "E2E não solicitado; use RUN_E2E=true para incluí-lo no npm test.",
+  );
 const results = [];
 
 for (const [label, script] of scopes) {

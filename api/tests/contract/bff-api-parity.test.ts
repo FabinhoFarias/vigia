@@ -175,6 +175,7 @@ test("tarefas mantém paridade do DTO entre API e BFF, inclusive origem", async 
   hasFields(task, [
     "id",
     "municipalityId",
+    "cycleId",
     "title",
     "description",
     "assigneeId",

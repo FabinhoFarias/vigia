@@ -15,6 +15,7 @@ import {
   type ApiRole,
 } from "../../domain/identity/access-control";
 import { JwtTokenService } from "./jwt-token-service";
+import { allowsDemoFallbacks } from "../../domain/runtime-mode";
 
 const integrationClientSchema = z.object({
   clientId: z.string().min(3).max(100),
@@ -238,9 +239,12 @@ export class MockIdentityProvider implements IdentityProvider {
     role: string,
   ): Promise<IssuedIdentitySession | null> {
     if (principal.clientType !== "WEB") return null;
+    const demoPassword =
+      process.env.SENHA_DEMO ??
+      (allowsDemoFallbacks() ? "vigia-demo-local" : "");
     const result = createDemoLogin(
       principal.email,
-      process.env.SENHA_DEMO ?? "vigia-demo-local",
+      demoPassword,
       role,
       "WEB",
       this.tokens,

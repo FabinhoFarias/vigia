@@ -89,4 +89,4 @@ jobs:
             sleep 1
           done
           curl --silent --show-error --fail http://localhost:3000/login >/dev/null
-          npm run test:e2e
+          npm test
