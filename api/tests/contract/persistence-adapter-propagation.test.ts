@@ -25,6 +25,18 @@ test("planning e saneamento propagam ausência e FK como erros tipados", async (
   const planning = new RelationalMockPlanningCycleWrites(database);
   const sanitation = new RelationalMockSanitationRepository(database);
 
+  await assert.rejects(planning.listCycles(""), (error) => {
+    assertPersistenceFailure(error, "PERSISTENCE_TENANT_REQUIRED", 400);
+    return true;
+  });
+  await assert.rejects(
+    planning.updateCycle("lagoa-de-itaenga", " ", { nome: "Inválido" }),
+    (error) => {
+      assertPersistenceFailure(error, "PERSISTENCE_CHECK_CONFLICT", 400);
+      return true;
+    },
+  );
+
   await assert.rejects(
     planning.updateCycle("lagoa-de-itaenga", "cycle-missing", {
       nome: "Ciclo inexistente",
@@ -40,6 +52,38 @@ test("planning e saneamento propagam ausência e FK como erros tipados", async (
     } as never),
     (error) => {
       assertPersistenceFailure(error, "PERSISTENCE_FK_CONFLICT", 409);
+      return true;
+    },
+  );
+  const recifeCycle = database.relational.findMany("ciclo", "recife")[0];
+  assert.ok(recifeCycle);
+  const recifeCycleBefore = database.relational.findById(
+    "ciclo",
+    recifeCycle.id,
+    "recife",
+  );
+  await assert.rejects(
+    planning.updateCycle("lagoa-de-itaenga", recifeCycle.id, {
+      nome: "Tentativa cross-tenant",
+    }),
+    (error) => {
+      // A store detecta a chave em outro tenant sem permitir a alteração.
+      assertPersistenceFailure(error, "PERSISTENCE_TENANT_MISMATCH", 409);
+      return true;
+    },
+  );
+  assert.deepEqual(
+    database.relational.findById("ciclo", recifeCycle.id, "recife"),
+    recifeCycleBefore,
+  );
+  await assert.rejects(sanitation.listOccurrences(""), (error) => {
+    assertPersistenceFailure(error, "PERSISTENCE_TENANT_REQUIRED", 400);
+    return true;
+  });
+  await assert.rejects(
+    sanitation.updateStatus("lagoa-de-itaenga", "", "RESOLVIDO", "u-4"),
+    (error) => {
+      assertPersistenceFailure(error, "PERSISTENCE_CHECK_CONFLICT", 400);
       return true;
     },
   );
@@ -75,6 +119,29 @@ test("planning e saneamento propagam ausência e FK como erros tipados", async (
     ),
     (error) => {
       assertPersistenceFailure(error, "PERSISTENCE_FK_CONFLICT", 409);
+      return true;
+    },
+  );
+  await assert.rejects(
+    sanitation.createOccurrence(
+      "lagoa-de-itaenga",
+      "u-4",
+      {
+        tipo: "PONTO_VETORIAL",
+        endereco: "Rua de teste",
+        territorioId: "bairro-recife-centro",
+        responsavel: "Equipe de campo",
+        prazo: "2026-12-30",
+      },
+      {
+        id: "bairro-recife-centro",
+        municipalityId: "recife",
+        nome: "Centro",
+        secretariaId: "secretaria-recife",
+      },
+    ),
+    (error) => {
+      assertPersistenceFailure(error, "PERSISTENCE_TENANT_MISMATCH", 409);
       return true;
     },
   );

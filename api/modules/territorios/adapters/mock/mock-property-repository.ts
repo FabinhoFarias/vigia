@@ -2,22 +2,6 @@ import type { PropertyRepository } from "../../application/property-repository";
 import { Property, type PropertyRecord } from "../../domain/property";
 import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock-database";
 
-function adicionarCoordenadasDemonstrativas(
-  property: PropertyRecord,
-): PropertyRecord {
-  const number = Number(property.number.replace(/\D/g, "")) || 1;
-  const recife = property.municipalityId === "recife";
-  return {
-    ...property,
-    latitude: (recife ? -8.11 : -7.95) + ((number * 11) % 140) / 10000,
-    longitude: (recife ? -34.96 : -35.31) + ((number * 7) % 190) / 10000,
-    pontoMapa: {
-      x: 8 + ((number * 37) % 840) / 10,
-      y: 8 + ((number * 53) % 840) / 10,
-    },
-  };
-}
-
 /** Adaptador mock de imóveis ligado à base isolada da composição. */
 export class MockPropertyRepository implements PropertyRepository {
   private readonly projections = new Map<
@@ -29,18 +13,10 @@ export class MockPropertyRepository implements PropertyRepository {
     }
   >();
 
-  constructor(
-    private readonly database: InMemoryMockDatabase,
-    private readonly includeDemonstrativeCoordinates = process.env
-      .API_DEMO_MODE === "true",
-  ) {}
+  constructor(private readonly database: InMemoryMockDatabase) {}
 
   private present(property: PropertyRecord) {
-    return Property.rehydrate(
-      this.includeDemonstrativeCoordinates
-        ? adicionarCoordenadasDemonstrativas(property)
-        : property,
-    );
+    return Property.rehydrate(property);
   }
 
   private relationalProjection(municipalityId: string) {

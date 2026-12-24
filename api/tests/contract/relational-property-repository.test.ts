@@ -45,32 +45,23 @@ test("repositório de imóveis consulta as tabelas relacionais e monta a projeç
   assert.equal(property.assignedAceId, fixture.assignedAceId);
 });
 
-test("coordenadas derivadas só aparecem com modo demo explícito", async () => {
+test("imóveis sem coordenadas persistidas não recebem coordenadas sintéticas", async () => {
   const database = createMockDatabase();
   const fixture = database.properties.find(
     (property) => property.municipalityId === "lagoa-de-itaenga",
   );
   assert.ok(fixture);
 
-  const normalRepository = new MockPropertyRepository(database, false);
-  const demoRepository = new MockPropertyRepository(database, true);
-  const normal = await normalRepository.findById(
-    fixture.id,
-    fixture.municipalityId,
-  );
-  const demo = await demoRepository.findById(
+  const repository = new MockPropertyRepository(database);
+  const property = await repository.findById(
     fixture.id,
     fixture.municipalityId,
   );
 
-  assert.ok(normal);
-  assert.ok(demo);
-  assert.equal(normal.latitude, undefined);
-  assert.equal(normal.longitude, undefined);
-  assert.equal(normal.pontoMapa, undefined);
-  assert.equal(typeof demo.latitude, "number");
-  assert.equal(typeof demo.longitude, "number");
-  assert.ok(demo.pontoMapa);
+  assert.ok(property);
+  assert.equal(property.latitude, undefined);
+  assert.equal(property.longitude, undefined);
+  assert.equal(property.pontoMapa, undefined);
 });
 
 test("alterar uma atribuição atualiza a projeção relacional de imóveis", async () => {
