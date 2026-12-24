@@ -159,6 +159,58 @@ function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
     );
   });
 
+  test("aplica chave composta (prefeitura, id) sem cruzar linhas homônimas", () => {
+    const database = factory();
+    for (const [prefeituraId, municipioId, name] of [
+      ["pref-a", "city-a", "Centro A"],
+      ["pref-b", "city-b", "Centro B"],
+    ])
+      database.insert("bairro", prefeituraId!, {
+        id: "shared-neighborhood-id",
+        prefeitura_id: prefeituraId!,
+        municipio_id: municipioId!,
+        codigo: `SHARED-${prefeituraId}`,
+        nome: name!,
+      });
+
+    assert.equal(
+      database.findById("bairro", "shared-neighborhood-id", "pref-a")?.nome,
+      "Centro A",
+    );
+    assert.equal(
+      database.findById("bairro", "shared-neighborhood-id", "pref-b")?.nome,
+      "Centro B",
+    );
+    database.update("bairro", "shared-neighborhood-id", "pref-a", {
+      nome: "Centro A atualizado",
+    });
+    assert.equal(
+      database.findById("bairro", "shared-neighborhood-id", "pref-b")?.nome,
+      "Centro B",
+    );
+  });
+
+  test("rejeita identificador de recurso vazio em leituras e escritas", () => {
+    const database = factory();
+    for (const operation of [
+      () => database.findById("bairro", "", "pref-a"),
+      () =>
+        database.insert("bairro", "pref-a", {
+          id: "",
+          prefeitura_id: "pref-a",
+          municipio_id: "city-a",
+          codigo: "INVALIDO",
+        }),
+    ])
+      assert.throws(
+        operation,
+        (error) =>
+          error instanceof PersistenceConstraintError &&
+          error.code === "PERSISTENCE_CHECK_CONFLICT" &&
+          error.statusCode === 400,
+      );
+  });
+
   test("rollback restaura todas as tabelas após erro", async () => {
     const database = factory();
     await assert.rejects(
@@ -175,6 +227,29 @@ function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
       /forçar rollback/,
     );
     assert.equal(database.findById("bairro", "temporary", "pref-a"), null);
+  });
+
+  test("transação tenant-bound bloqueia acesso cruzado e desfaz gravações", async () => {
+    const database = factory();
+    await assert.rejects(
+      database.executeForTenant("pref-a", async () => {
+        database.insert("bairro", "pref-a", {
+          id: "transaction-local",
+          prefeitura_id: "pref-a",
+          municipio_id: "city-a",
+          codigo: "TRANSACTION-LOCAL",
+        });
+        await Promise.resolve();
+        database.findMany("bairro", "pref-b");
+      }),
+      (error) =>
+        error instanceof PersistenceConstraintError &&
+        error.code === "PERSISTENCE_TENANT_MISMATCH",
+    );
+    assert.equal(
+      database.findById("bairro", "transaction-local", "pref-a"),
+      null,
+    );
   });
 
   test("fork do template compartilha leitura e isola escrita e rollback", () => {
@@ -216,7 +291,18 @@ function runRepositoryContractTests(factory: () => RelationalMemoryDatabase) {
     const database = factory();
     assertCode(
       () => database.delete("municipio", "city-a", "pref-a"),
-      "PERSISTENCE_DELETE_RESTRICTED",
+      "PERSISTENCE_CHECK_CONFLICT",
+    );
+  });
+
+  test("traduz remoção ausente como not found, igual ao adapter Prisma", () => {
+    const database = factory();
+    assert.throws(
+      () => database.delete("bairro", "inexistente", "pref-a"),
+      (error) =>
+        error instanceof PersistenceConstraintError &&
+        error.code === "PERSISTENCE_NOT_FOUND" &&
+        error.statusCode === 404,
     );
   });
 

@@ -82,6 +82,8 @@ function messageOf(error: unknown, status: number) {
       return "Os dados não atendem às regras de integridade da operação.";
     if (error.code === "PERSISTENCE_NOT_FOUND")
       return "O registro solicitado não foi encontrado.";
+    if (error.code === "PERSISTENCE_UNAVAILABLE")
+      return "O serviço de persistência está temporariamente indisponível.";
     return "A operação conflita com registros vinculados.";
   }
   if (status === 400)

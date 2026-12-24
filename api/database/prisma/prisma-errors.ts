@@ -1,21 +1,19 @@
-export type PersistenceErrorCode =
-  | "PERSISTENCE_UNIQUE_CONFLICT"
-  | "PERSISTENCE_FK_CONFLICT"
-  | "PERSISTENCE_NOT_FOUND"
-  | "PERSISTENCE_TENANT_MISMATCH"
-  | "PERSISTENCE_CHECK_CONFLICT"
-  | "PERSISTENCE_UNAVAILABLE";
+import {
+  PersistenceError,
+  type PersistenceErrorCode,
+  type PersistenceErrorStatus,
+} from "../../core/domain/persistence-error";
 
-export class PrismaPersistenceError extends Error {
-  readonly name = "PersistenceConstraintError";
+export type { PersistenceErrorCode } from "../../core/domain/persistence-error";
 
+export class PrismaPersistenceError extends PersistenceError {
   constructor(
     message: string,
-    readonly code: PersistenceErrorCode,
-    readonly statusCode: 400 | 404 | 409 | 503,
+    code: PersistenceErrorCode,
+    statusCode: PersistenceErrorStatus,
     options?: ErrorOptions,
   ) {
-    super(message, options);
+    super(message, code, statusCode, options);
   }
 }
 

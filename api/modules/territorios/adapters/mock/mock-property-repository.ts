@@ -29,7 +29,19 @@ export class MockPropertyRepository implements PropertyRepository {
     }
   >();
 
-  constructor(private readonly database: InMemoryMockDatabase) {}
+  constructor(
+    private readonly database: InMemoryMockDatabase,
+    private readonly includeDemonstrativeCoordinates = process.env
+      .API_DEMO_MODE === "true",
+  ) {}
+
+  private present(property: PropertyRecord) {
+    return Property.rehydrate(
+      this.includeDemonstrativeCoordinates
+        ? adicionarCoordenadasDemonstrativas(property)
+        : property,
+    );
+  }
 
   private relationalProjection(municipalityId: string) {
     const relational = this.database.relational;
@@ -189,9 +201,7 @@ export class MockPropertyRepository implements PropertyRepository {
           (value) => value.toLocaleLowerCase("pt-BR").includes(search),
         );
       })
-      .map((property) =>
-        Property.rehydrate(adicionarCoordenadasDemonstrativas(property)),
-      );
+      .map((property) => this.present(property));
   }
 
   async findById(id: string, municipalityId: string) {
@@ -199,8 +209,6 @@ export class MockPropertyRepository implements PropertyRepository {
     const property = row
       ? this.relationalProjection(municipalityId).recordsById.get(id)
       : undefined;
-    return property
-      ? Property.rehydrate(adicionarCoordenadasDemonstrativas(property))
-      : null;
+    return property ? this.present(property) : null;
   }
 }

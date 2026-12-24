@@ -4,7 +4,7 @@
 
 ## Estado verificado
 
-A API Express expõe leituras demonstrativas para imóveis, visitas, usuários, cobertura, laboratório, estoque, planejamento, saneamento, mapas e relatórios. Existem mutações em memória para visitas, ocorrências, anexos, retornos, atribuições, sincronização e resultado laboratorial. `GET /health` é público; as demais rotas `/v1` usam JWT e permissões de perfil. A memória da API é perdida quando o processo reinicia. O código não possui `prisma/schema.prisma` nem adaptador PostgreSQL operacional.
+A API Fastify expõe rotas Express via `@fastify/express` para imóveis, visitas, usuários, cobertura, laboratório, estoque, planejamento, saneamento, mapas e relatórios. Há schema/migrations e adapters Prisma em desenvolvimento, mas o runtime padrão continua mock em memória; a memória da API é perdida quando o processo reinicia. `GET /health` é público; as demais rotas `/v1` usam JWT e permissões de perfil.
 
 O front consulta a API para as leituras mapeadas e grava a ficha principal de visita em memória. As outras escritas descritas neste plano existem em handlers, mas ainda não estão ligadas às respectivas telas. A API demonstrativa não deve ser confundida com a implementação dos requisitos do sistema integrado. A matriz atual por rota está em `integracao-front-pendencias.md`.
 
@@ -43,6 +43,22 @@ O front consulta a API para as leituras mapeadas e grava a ficha principal de vi
 **Limites restantes:** os handlers BFF do Next não propagam ainda o mesmo contrato de erro/request ID. Auditoria durável continua pendente; logs atuais são do processo.
 
 **Critério validado nesta etapa:** payload inválido retorna 400 estruturado com request ID; testes cobrem correlação e rejeição; a suíte API passa sem falhas.
+
+## Contrato de persistência para acoplamento do Prisma
+
+O núcleo `api/core/domain/persistence-error.ts` define o vocabulário comum dos adapters. O mock relacional e `api/database/prisma/prisma-errors.ts` expõem os mesmos códigos: `PERSISTENCE_TENANT_REQUIRED` (400), `PERSISTENCE_UNIQUE_CONFLICT` (409), `PERSISTENCE_FK_CONFLICT` (409), `PERSISTENCE_NOT_FOUND` (404), `PERSISTENCE_TENANT_MISMATCH` (409), `PERSISTENCE_CHECK_CONFLICT` (409) e `PERSISTENCE_UNAVAILABLE` (503). A borda HTTP converte ambos para o mesmo envelope público e não expõe nomes de tabela, constraint ou mensagens do banco.
+
+`RelationalMemoryDatabase` endereça linhas por `(prefeitura_id, id)`, valida FKs dentro do mesmo tenant e oferece `executeForTenant` com rollback para operações compostas. IDs e tenant vazios falham explicitamente; IDs ausentes em operações mutáveis resultam em `PERSISTENCE_NOT_FOUND`. Em consultas, `null`/coleção vazia são resultados explícitos de ausência, sem substituição por outro tenant ou fixture. Coordenadas derivadas só são anexadas quando `API_DEMO_MODE=true`.
+
+**Checklist antes de ativar Prisma:**
+
+1. Usar `DATABASE_URL` e o mapeamento explícito `API_DATABASE_TENANT_IDS_JSON` para resolver IDs de prefeitura; configuração inválida falha fechada.
+2. Manter chaves únicas e FKs compostas por prefeitura no schema, aplicar RLS por transação e habilitar `FORCE ROW LEVEL SECURITY` nas tabelas tenant-scoped.
+3. Converter erros do driver pelo `translatePrismaError`, mantendo a mesma matriz HTTP acima.
+4. Executar contratos de portas, integridade/rollback, paridade de erros e contrato Prisma/RLS com PostgreSQL/PostGIS provisionado.
+5. Migrar a origem operacional dos módulos antes de tratar o runtime como durável ou seguro para múltiplas réplicas.
+
+Esse checklist não declara PostgreSQL/PostGIS ativo no runtime normal nem comprova todas as transações de negócio contra o banco real.
 
 ## P1 — concluir fluxos da primeira versão
 

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Prisma, PrismaClient } from "@prisma/client";
-import { translatePrismaError } from "./prisma-errors";
+import { PrismaPersistenceError, translatePrismaError } from "./prisma-errors";
 
 type TransactionContext = {
   client: Prisma.TransactionClient;
@@ -23,13 +23,11 @@ export type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
 
 function configuredTenantId(municipalityId: string): string {
   if (typeof municipalityId !== "string" || !municipalityId.trim()) {
-    const error = new Error(
+    throw new PrismaPersistenceError(
       "A consulta ao Prisma exige o município autenticado.",
-    ) as Error & { code: string; statusCode: number };
-    error.name = "PersistenceConstraintError";
-    error.code = "PERSISTENCE_TENANT_REQUIRED";
-    error.statusCode = 400;
-    throw error;
+      "PERSISTENCE_TENANT_REQUIRED",
+      400,
+    );
   }
   const uuidPattern =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -41,19 +39,19 @@ function configuredTenantId(municipalityId: string): string {
       process.env.API_DATABASE_TENANT_IDS_JSON ?? "{}",
     ) as Record<string, string>;
   } catch {
-    throw new Error(
+    throw new PrismaPersistenceError(
       "API_DATABASE_TENANT_IDS_JSON deve conter um objeto JSON válido.",
+      "PERSISTENCE_UNAVAILABLE",
+      503,
     );
   }
   const prefeituraId = tenantMap[municipalityId];
   if (!prefeituraId || !uuidPattern.test(prefeituraId)) {
-    const error = new Error(
-      `A prefeitura '${municipalityId}' não possui UUID configurado para o banco Prisma.`,
-    ) as Error & { code: string; statusCode: number };
-    error.name = "PersistenceConstraintError";
-    error.code = "PERSISTENCE_TENANT_REQUIRED";
-    error.statusCode = 503;
-    throw error;
+    throw new PrismaPersistenceError(
+      "A prefeitura autenticada não possui mapeamento configurado para o banco Prisma.",
+      "PERSISTENCE_UNAVAILABLE",
+      503,
+    );
   }
   return prefeituraId;
 }
@@ -76,16 +74,11 @@ export async function withPrismaTenant<T>(
   const active = transactionContext.getStore();
   if (active) {
     if (active.prefeituraId && active.prefeituraId !== prefeituraId) {
-      const error = new Error(
+      throw new PrismaPersistenceError(
         "Uma transação não pode atravessar prefeituras.",
-      ) as Error & {
-        code: string;
-        statusCode: number;
-      };
-      error.name = "PersistenceConstraintError";
-      error.code = "PERSISTENCE_TENANT_MISMATCH";
-      error.statusCode = 409;
-      throw error;
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     }
     try {
       if (!active.prefeituraId) {

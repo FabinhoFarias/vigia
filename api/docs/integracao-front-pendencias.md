@@ -5,6 +5,12 @@
 
 “Integrado” significa que a tela chama o endpoint executável e consome sua resposta. Isso não afirma persistência durável: o runtime padrão usa repositórios mockados apoiados pelo `RelationalMemoryDatabase` em memória.
 
+## Paridade de persistência
+
+Mock e Prisma compartilham os códigos `PERSISTENCE_TENANT_REQUIRED`, `PERSISTENCE_UNIQUE_CONFLICT`, `PERSISTENCE_FK_CONFLICT`, `PERSISTENCE_NOT_FOUND`, `PERSISTENCE_TENANT_MISMATCH`, `PERSISTENCE_CHECK_CONFLICT` e `PERSISTENCE_UNAVAILABLE`, com status HTTP estáveis de 400, 409, 409, 404, 409, 409 e 503, respectivamente. A borda HTTP mantém mensagens genéricas para não revelar detalhes internos. O mock usa chaves `(prefeitura_id, id)`, verifica FKs no mesmo tenant e reverte operações compostas dentro de `executeForTenant`.
+
+Para acoplar Prisma, configure `DATABASE_URL` e `API_DATABASE_TENANT_IDS_JSON` com mapeamentos explícitos, preserve FKs/chaves únicas compostas, RLS por transação e `FORCE ROW LEVEL SECURITY`, e execute o contrato Prisma/RLS além dos contratos de portas e paridade. O runtime normal continua em memória; testes mockados não provam durabilidade nem execução multi-réplica. Coordenadas calculadas para demonstração só são incluídas com `API_DEMO_MODE=true`.
+
 ## Fronteira de integração
 
 ```text

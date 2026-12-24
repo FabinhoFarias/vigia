@@ -326,7 +326,7 @@ test("visita do ACE persiste estado, invalida cache e atualiza cobertura do gest
     }>;
   };
   const pendingProperty = propertyBody.data.find(
-    (property) => property.visitasPorCiclo?.[cycleKey]?.acesso !== "REALIZADO",
+    (property) => property.visitasPorCiclo?.[cycleKey] === null,
   );
   assert.ok(pendingProperty, "o ACE deve ter imóvel pendente no ciclo ativo");
 
@@ -422,7 +422,7 @@ test("visita do ACE persiste estado, invalida cache e atualiza cobertura do gest
   const refusalProperty = propertyBody.data.find(
     (property) =>
       property.id !== pendingProperty.id &&
-      property.visitasPorCiclo?.[cycleKey]?.acesso !== "REALIZADO",
+      property.visitasPorCiclo?.[cycleKey] === null,
   );
   assert.ok(
     refusalProperty,
