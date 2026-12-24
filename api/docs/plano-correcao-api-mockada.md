@@ -50,6 +50,8 @@ O núcleo `api/core/domain/persistence-error.ts` define o vocabulário comum dos
 
 `RelationalMemoryDatabase` endereça linhas por `(prefeitura_id, id)`, valida FKs dentro do mesmo tenant e oferece `executeForTenant` com rollback para operações compostas. IDs e tenant vazios falham explicitamente; IDs ausentes em operações mutáveis resultam em `PERSISTENCE_NOT_FOUND`. Em consultas, `null`/coleção vazia são resultados explícitos de ausência, sem substituição por outro tenant ou fixture. Coordenadas derivadas só são anexadas quando `API_DEMO_MODE=true`.
 
+Os adapters de planejamento, saneamento, relatórios, território, estoque e privacidade propagam esses erros tipados. Snapshot rejeita ciclo explicitamente vazio; produto e registro de responsável incompletos não são preenchidos com saldo, CPF ou IDs vazios; seed operacional não escolhe o primeiro autor ou unidade disponível. Registro de ocorrência exige território/unidade da mesma prefeitura.
+
 **Checklist antes de ativar Prisma:**
 
 1. Usar `DATABASE_URL` e o mapeamento explícito `API_DATABASE_TENANT_IDS_JSON` para resolver IDs de prefeitura; configuração inválida falha fechada.

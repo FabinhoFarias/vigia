@@ -45,18 +45,25 @@ export class RelationalOperationalWorkflowStore {
           String(action.cycleId),
           String(action.municipalityId),
         );
-        const actor = db.findMany<Row>(
-          "vinculo_usuario",
-          String(action.municipalityId),
-        )[0];
-        if (cycle && actor)
-          db.insert("acao_ciclo", String(action.municipalityId), {
-            ...action,
-            id: action.id,
-            prefeitura_id: String(action.municipalityId),
-            ciclo_id: cycle.id,
-            autor_id: actor.id,
-          });
+        const actorId = String(
+          action.actorId ?? action.createdById ?? action.criadoPor ?? "",
+        );
+        const actor = actorId
+          ? this.actorLink(actorId, String(action.municipalityId))
+          : null;
+        if (!cycle || !actor)
+          throw new PersistenceConstraintError(
+            "A ação inicial exige ciclo e autor válidos na mesma prefeitura.",
+            "PERSISTENCE_FK_CONFLICT",
+            409,
+          );
+        db.insert("acao_ciclo", String(action.municipalityId), {
+          ...action,
+          id: action.id,
+          prefeitura_id: String(action.municipalityId),
+          ciclo_id: cycle.id,
+          autor_id: actor.id,
+        });
       }
     }
     for (const movement of seed.stockMovements ?? []) {
@@ -72,18 +79,25 @@ export class RelationalOperationalWorkflowStore {
           String(movement.produtoId),
           String(movement.municipalityId),
         );
-        const actor = db.findMany<Row>(
-          "vinculo_usuario",
-          String(movement.municipalityId),
-        )[0];
-        if (product && actor)
-          db.insert("movimentacao_estoque", String(movement.municipalityId), {
-            ...movement,
-            id: movement.id,
-            prefeitura_id: String(movement.municipalityId),
-            produto_id: product.id,
-            autor_id: actor.id,
-          });
+        const actorId = String(
+          movement.actorId ?? movement.createdById ?? movement.criadoPor ?? "",
+        );
+        const actor = actorId
+          ? this.actorLink(actorId, String(movement.municipalityId))
+          : null;
+        if (!product || !actor)
+          throw new PersistenceConstraintError(
+            "A movimentação inicial exige produto e autor válidos na mesma prefeitura.",
+            "PERSISTENCE_FK_CONFLICT",
+            409,
+          );
+        db.insert("movimentacao_estoque", String(movement.municipalityId), {
+          ...movement,
+          id: movement.id,
+          prefeitura_id: String(movement.municipalityId),
+          produto_id: product.id,
+          autor_id: actor.id,
+        });
       }
     }
   }
@@ -98,11 +112,16 @@ export class RelationalOperationalWorkflowStore {
     return this.db().findById<Row>(table, id, municipalityId);
   }
   private actorLink(actorId: string, municipalityId: string) {
-    return (
-      this.db().findMany<Row>("vinculo_usuario", municipalityId, {
-        usuario_id: actorId,
-      })[0] ?? null
-    );
+    const links = this.db().findMany<Row>("vinculo_usuario", municipalityId, {
+      usuario_id: actorId,
+    });
+    if (links.length > 1)
+      throw new PersistenceConstraintError(
+        "O usuário possui mais de um vínculo municipal e o vínculo da operação é ambíguo.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
+    return links[0] ?? null;
   }
 
   findCycle(cycleId: string, municipalityId: string) {
@@ -637,12 +656,22 @@ export class RelationalOperationalWorkflowStore {
     actorId: string,
     territory: Record<string, unknown>,
   ): OperationalRecord {
+    if (territory.municipalityId !== municipalityId)
+      throw new PersistenceConstraintError(
+        "O território não pertence à prefeitura da operação.",
+        "PERSISTENCE_TENANT_MISMATCH",
+        409,
+      );
     const actor = this.actorLink(actorId, municipalityId);
-    const unit =
-      this.db()
-        .findMany<Row>("unidade_organizacional", municipalityId)
-        .find((item) => item.secretaria_id === territory.secretariaId) ??
-      this.db().findMany<Row>("unidade_organizacional", municipalityId)[0];
+    const unit = this.db()
+      .findMany<Row>("unidade_organizacional", municipalityId)
+      .find(
+        (item) =>
+          Boolean(territory.unidadeId || territory.secretariaId) &&
+          (!territory.unidadeId || item.id === territory.unidadeId) &&
+          (!territory.secretariaId ||
+            item.secretaria_id === territory.secretariaId),
+      );
     if (!actor || !unit)
       throw new PersistenceConstraintError(
         "Unidade ou usuário não encontrado nesta prefeitura.",

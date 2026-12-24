@@ -11,6 +11,8 @@ Mock e Prisma compartilham os códigos `PERSISTENCE_TENANT_REQUIRED`, `PERSISTEN
 
 Para acoplar Prisma, configure `DATABASE_URL` e `API_DATABASE_TENANT_IDS_JSON` com mapeamentos explícitos, preserve FKs/chaves únicas compostas, RLS por transação e `FORCE ROW LEVEL SECURITY`, e execute o contrato Prisma/RLS além dos contratos de portas e paridade. O runtime normal continua em memória; testes mockados não provam durabilidade nem execução multi-réplica. Coordenadas calculadas para demonstração só são incluídas com `API_DEMO_MODE=true`.
 
+Os adapters mockados rejeitam referências ausentes ou cruzadas com erros do contrato canônico. Snapshot não transforma `cycleId` vazio em consulta ampla; leituras de estoque/responsáveis não completam campos inválidos com valores padrão, e criação de saneamento não seleciona uma unidade/autor substitutos. Ausência esperada em uma leitura opcional (por exemplo, configuração não cadastrada) continua representada pelo retorno anulável da porta.
+
 ## Fronteira de integração
 
 ```text

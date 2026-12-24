@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
+import { PersistenceConstraintError } from "../../../database/mock/relational-memory-database";
 import type { ResidentPrivacyRepository } from "../../application/ports/resident-privacy-repository";
 import type { ResidentPrivacyAuditPort } from "../../application/ports/resident-privacy-audit-port";
 import type {
@@ -53,18 +54,58 @@ export class RelationalMockResidentPrivacyRepository
     propertyId: string,
     municipalityId: string,
   ): Promise<EncryptedResidentRecord[]> {
+    if (typeof propertyId !== "string" || !propertyId.trim())
+      throw new PersistenceConstraintError(
+        "A consulta de moradores exige o identificador do imóvel.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
+    const property = this.database.relational.findById<Row>(
+      "imovel",
+      propertyId,
+      municipalityId,
+    );
+    if (!property)
+      throw new PersistenceConstraintError(
+        "O imóvel não foi encontrado nesta prefeitura.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
     const rows = this.database.relational.findMany<Row>(
       "morador_responsavel",
       municipalityId,
       { imovel_id: propertyId },
     );
-    return rows.map((row) => ({
-      imovelId: String(row.imovel_id),
-      statusVinculoAps:
-        row.status_vinculo_aps as EncryptedResidentRecord["statusVinculoAps"],
-      nomeCompletoCifrado: String(row.nome_completo_cifrado),
-      cpfCifrado: String(row.cpf_cifrado),
-    }));
+    return rows.map((row) => {
+      const status = row.status_vinculo_aps;
+      if (
+        status !== "CONFIRMADO" &&
+        status !== "AMBIGUO" &&
+        status !== "INDISPONIVEL"
+      )
+        throw new PersistenceConstraintError(
+          "O vínculo APS do responsável contém um estado inválido.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
+      if (
+        typeof row.nome_completo_cifrado !== "string" ||
+        !row.nome_completo_cifrado ||
+        typeof row.cpf_cifrado !== "string" ||
+        !row.cpf_cifrado
+      )
+        throw new PersistenceConstraintError(
+          "O registro de responsável não contém os campos cifrados obrigatórios.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
+      return {
+        imovelId: propertyId,
+        statusVinculoAps: status,
+        nomeCompletoCifrado: row.nome_completo_cifrado,
+        cpfCifrado: row.cpf_cifrado,
+      };
+    });
   }
 
   async updateConfiguration(

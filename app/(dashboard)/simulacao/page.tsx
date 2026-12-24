@@ -1,9 +1,13 @@
 import { SimulationDashboard } from "@/components/planejamento/simulation-dashboard";
 import { apiServices } from "@/app/api/services";
+import { connection } from "next/server";
 
 export const instant = false;
 
 export default async function SimulationPage() {
+  // apiServices.cycles() usa o ano municipal atual; aguarde a requisição para
+  // evitar ler o relógio durante o prerender estático do Next.js.
+  await connection();
   const [territories, cycles] = await Promise.all([
     apiServices.territories(),
     apiServices.cycles(),

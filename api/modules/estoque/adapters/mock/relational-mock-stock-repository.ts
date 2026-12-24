@@ -6,6 +6,7 @@ import type {
   StockMovementRecord,
 } from "../../application/stock-contracts";
 import { RelationalOperationalWorkflowStore } from "../../../../database/mock/relational-operational-workflow-store";
+import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
@@ -55,6 +56,21 @@ export class RelationalMockStockRepository implements StockRepository {
   }
 
   private toRecord(row: Row): StockProductRecord {
+    const balance = row.saldo;
+    if (
+      typeof row.nome !== "string" ||
+      !row.nome.trim() ||
+      typeof row.unidade !== "string" ||
+      !row.unidade.trim() ||
+      typeof balance !== "number" ||
+      !Number.isFinite(balance) ||
+      balance < 0
+    )
+      throw new PersistenceConstraintError(
+        "O produto de estoque contém campos obrigatórios inválidos.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     return {
       id: row.id,
       municipalityId: row.prefeitura_id,
@@ -64,9 +80,9 @@ export class RelationalMockStockRepository implements StockRepository {
       unidadeId: (row.unidadeId ?? row.unidade_responsavel_id) as
         | string
         | undefined,
-      nome: String(row.nome ?? ""),
-      saldo: Number(row.saldo ?? 0),
-      unidade: String(row.unidade ?? ""),
+      nome: row.nome,
+      saldo: balance,
+      unidade: row.unidade,
     };
   }
 }

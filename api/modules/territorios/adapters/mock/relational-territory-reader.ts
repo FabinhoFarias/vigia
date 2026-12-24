@@ -2,7 +2,10 @@ import type { InMemoryMockDatabase } from "../../../../database/mock/create-mock
 import type { Territory, TerritoryKind } from "../../domain/territory";
 import type { TerritoryReader } from "../../application/territory-reader";
 import type { TerritoryRecord } from "../../domain/operational-territory";
-import { requireMunicipalityScope } from "../../../../database/mock/relational-memory-database";
+import {
+  PersistenceConstraintError,
+  requireMunicipalityScope,
+} from "../../../../database/mock/relational-memory-database";
 
 type Row = Record<string, unknown> & { id: string; prefeitura_id: string };
 
@@ -85,14 +88,26 @@ export class RelationalMockTerritoryReader implements TerritoryReader {
       : rawKind.includes("QUARTEIRAO")
         ? "QUARTEIRAO"
         : "BAIRRO";
+    const code = row.codigo_local ?? row.codigo_numero ?? row.codigo;
+    const name =
+      row.nome ?? row.nome_oficial ?? row.codigo_local ?? row.codigo_numero;
+    if (
+      (typeof code !== "string" && typeof code !== "number") ||
+      String(code).trim() === "" ||
+      (typeof name !== "string" && typeof name !== "number") ||
+      String(name).trim() === ""
+    )
+      throw new PersistenceConstraintError(
+        "O território não possui código e nome de origem válidos.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
     return {
       id: row.id,
       municipalityId: row.prefeitura_id,
       kind,
-      code: String(
-        row.codigo_local ?? row.codigo_numero ?? row.codigo ?? row.id,
-      ),
-      name: String(row.nome ?? row.nome_oficial ?? row.codigo_local ?? row.id),
+      code: String(code),
+      name: String(name),
       active: row.ativo !== false,
     };
   }

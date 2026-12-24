@@ -7,6 +7,17 @@ import type {
   ReportReturnRecord,
   ReportVisitRecord,
 } from "../../application/report-records";
+import { PersistenceConstraintError } from "../../../../database/mock/relational-memory-database";
+
+function requiredText(value: unknown, field: string): string {
+  if (typeof value !== "string" || !value.trim())
+    throw new PersistenceConstraintError(
+      `O campo ${field} é obrigatório para gerar o relatório.`,
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  return value;
+}
 interface PropertyRepository {
   list(filters: { municipalityId: string }): Promise<ReportProperty[]>;
 }
@@ -37,6 +48,18 @@ export class MockOperationalReportRepository
     municipalityId: string;
     cycleId?: string;
   }): Promise<OperationalReportSnapshot> {
+    if (!municipalityId.trim())
+      throw new PersistenceConstraintError(
+        "Toda consulta de relatório exige o município autenticado.",
+        "PERSISTENCE_TENANT_REQUIRED",
+        400,
+      );
+    if (cycleId !== undefined && !cycleId.trim())
+      throw new PersistenceConstraintError(
+        "O identificador do ciclo não pode estar vazio.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
     const properties = await this.properties.list({ municipalityId });
     const propertyIds = new Set(
       properties
@@ -52,10 +75,10 @@ export class MockOperationalReportRepository
           (!cycleId || visit.cicloId === cycleId),
       )
       .map((visit) => ({
-        id: String(visit.id ?? ""),
-        imovelId: visit.imovelId!,
+        id: requiredText(visit.id, "visita.id"),
+        imovelId: requiredText(visit.imovelId, "visita.imovelId"),
         municipalityId,
-        aceId: String(visit.aceId ?? ""),
+        aceId: requiredText(visit.aceId, "visita.aceId"),
         ...(visit.cicloId ? { cicloId: visit.cicloId } : {}),
         ...(visit.acesso ? { acesso: visit.acesso } : {}),
         ...(visit.dataAtividade ? { dataAtividade: visit.dataAtividade } : {}),
@@ -78,10 +101,10 @@ export class MockOperationalReportRepository
           (!cycleId || item.cicloId === cycleId),
       )
       .map((item) => ({
-        id: item.id,
-        imovelId: item.imovelId!,
+        id: requiredText(item.id, "retorno.id"),
+        imovelId: requiredText(item.imovelId, "retorno.imovelId"),
         municipalityId,
-        aceId: String(item.aceId ?? ""),
+        aceId: requiredText(item.aceId, "retorno.aceId"),
         ...(item.cicloId ? { cicloId: item.cicloId } : {}),
         ...(item.createdAt ? { createdAt: item.createdAt } : {}),
         ...(item.dataPrevista ? { dataPrevista: item.dataPrevista } : {}),
