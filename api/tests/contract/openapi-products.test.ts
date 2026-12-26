@@ -48,6 +48,9 @@ test("OpenAPI publica contratos filtrados para cada frente vendável", async () 
 
   assert.ok(paths(gestao).some((path) => path.includes("/relatorios")));
   assert.ok(paths(gestao).some((path) => path.includes("/planejamento")));
+  assert.ok(paths(gestao).includes("/v1/{municipalityId}/tarefas"));
+  assert.ok(paths(gestao).includes("/v1/{municipalityId}/tarefas/{id}/submit"));
+  assert.ok(paths(gestao).includes("/v1/{municipalityId}/tarefas/{id}/review"));
 });
 
 test("contratos OpenAPI documentam autorização, licença e scopes de parceiros", async () => {
@@ -70,4 +73,20 @@ test("contratos OpenAPI documentam autorização, licença e scopes de parceiros
   assert.ok(
     labWrite["x-integration-scopes"]?.includes("laboratorio:results:write"),
   );
+});
+
+test("OpenAPI documenta autorização e contratos das atividades do ciclo", async () => {
+  const full = await specification("openapi-v1.json");
+  const tasks = full.paths["/v1/{municipalityId}/tarefas"];
+  const submit = full.paths["/v1/{municipalityId}/tarefas/{id}/submit"];
+  const review = full.paths["/v1/{municipalityId}/tarefas/{id}/review"];
+
+  assert.ok(tasks?.get);
+  assert.ok(tasks.get["x-required-permissions"]?.includes("tasks:read"));
+  assert.ok(tasks?.post);
+  assert.ok(tasks.post["x-required-permissions"]?.includes("tasks:manage"));
+  assert.ok(submit?.patch);
+  assert.ok(submit.patch["x-required-permissions"]?.includes("tasks:execute"));
+  assert.ok(review?.patch);
+  assert.ok(review.patch["x-required-permissions"]?.includes("tasks:review"));
 });

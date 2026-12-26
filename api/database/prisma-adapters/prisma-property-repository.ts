@@ -8,6 +8,7 @@ import {
   withPrismaTenant,
   type PrismaExecutor,
 } from "../prisma/prisma-client";
+import { prismaFindMany } from "../prisma/prisma-operations";
 import { PrismaPersistenceError } from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
@@ -23,18 +24,6 @@ const propertyTypes = new Set([
   "PONTO_ESTRATEGICO",
   "OUTRO",
 ]);
-type Delegate = {
-  findMany(args: Record<string, unknown>): Promise<Row[]>;
-  findFirst(args: Record<string, unknown>): Promise<Row | null>;
-};
-
-function model(client: PrismaExecutor, name: string): Delegate {
-  const delegateName = name.replace(/_([a-z])/g, (_match, letter: string) =>
-    letter.toUpperCase(),
-  );
-  return (client as unknown as Record<string, Delegate>)[delegateName]!;
-}
-
 function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
@@ -56,29 +45,29 @@ async function queryProperties(
     associations,
     cycles,
   ] = await Promise.all([
-    model(client, "imovel").findMany({
+    prismaFindMany(client, "imovel", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "bairro").findMany({
+    prismaFindMany(client, "bairro", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "quarteirao").findMany({
+    prismaFindMany(client, "quarteirao", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "versao_cadastro_imovel").findMany({
+    prismaFindMany(client, "versao_cadastro_imovel", {
       where: { prefeitura_id: prefeituraId },
       orderBy: { versao: "desc" },
     }),
-    model(client, "unidade_territorial").findMany({
+    prismaFindMany(client, "unidade_territorial", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "versao_unidade_territorial").findMany({
+    prismaFindMany(client, "versao_unidade_territorial", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "associacao_imovel_territorio").findMany({
+    prismaFindMany(client, "associacao_imovel_territorio", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "ciclo").findMany({
+    prismaFindMany(client, "ciclo", {
       where: {
         prefeitura_id: prefeituraId,
         periodo_inicio: { lte: today },
@@ -96,14 +85,14 @@ async function queryProperties(
     );
   const currentCycleId = cycles[0]?.id;
   const planning = currentCycleId
-    ? await model(client, "planejamento").findMany({
+    ? await prismaFindMany(client, "planejamento", {
         where: { prefeitura_id: prefeituraId, ciclo_id: currentCycleId },
       })
     : [];
   const planningIds = planning.map((item) => item.id);
   const [items, assignments, links, units] = await Promise.all([
     planningIds.length
-      ? model(client, "item_planejamento").findMany({
+      ? prismaFindMany(client, "item_planejamento", {
           where: {
             prefeitura_id: prefeituraId,
             planejamento_id: { in: planningIds },
@@ -111,17 +100,17 @@ async function queryProperties(
         })
       : Promise.resolve([]),
     planningIds.length
-      ? model(client, "atribuicao").findMany({
+      ? prismaFindMany(client, "atribuicao", {
           where: {
             prefeitura_id: prefeituraId,
             planejamento_id: { in: planningIds },
           },
         })
       : Promise.resolve([]),
-    model(client, "vinculo_usuario").findMany({
+    prismaFindMany(client, "vinculo_usuario", {
       where: { prefeitura_id: prefeituraId },
     }),
-    model(client, "unidade_organizacional").findMany({
+    prismaFindMany(client, "unidade_organizacional", {
       where: { prefeitura_id: prefeituraId },
     }),
   ]);

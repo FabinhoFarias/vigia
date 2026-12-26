@@ -1,12 +1,15 @@
 # Persistência Prisma/PostgreSQL
 
-O schema físico em `schema.prisma` e a migration inicial são gerados a partir de `api/database/schema/modelo-relacional.json`, derivado do PUML. A origem lógica permanece a referência. Para regenerar os dois artefatos:
+O projeto usa Prisma 8 (`prisma` e `@prisma/orm-postgres` 8.0.1). O contrato atual é adaptado de `schema.prisma`, gerado a partir de `api/database/schema/modelo-relacional.json`, e os artefatos tipados são emitidos para `generated/`. Para regenerar o schema de origem e emitir os artefatos Prisma 8:
 
 ```bash
 npm --prefix api run prisma:schema:generate
+npm --prefix api run prisma:generate
 ```
 
-O schema contém 48 modelos, os oito enums fechados e as relações com chaves estrangeiras compostas por `prefeitura_id` quando ambos os lados são municipais. Cada tabela municipal também referencia `prefeitura(id)`. PostgreSQL/PostGIS recebe as constraints adicionais da migration: extensão, índices GIST, verificações não negativas, idempotência de visitas, proteção contra ciclos hierárquicos e políticas RLS.
+A API e o Prisma usam os arquivos da raiz: `.env` para valores comuns, `.env.local` para desenvolvimento/teste e `.env.production` para produção. Variáveis já definidas pelo processo (CI, Docker ou hospedagem) têm prioridade. Os arquivos reais são ignorados pelo Git; `.env.example`, `.env.local.example` e `.env.production.example` são modelos seguros para copiar.
+
+O schema contém 64 modelos e 16 enums. `prisma contract emit` valida e gera o contrato usado pelo runtime Prisma 8. As migrações Prisma 8 ficam em `migrations-v8/app/` como pacotes TypeScript e `ops.json`, sem arquivo `.sql` independente. A migração inicial cobre os modelos, PostGIS, índices GIST, checks, RLS forçado por tenant e proteções contra ciclos hierárquicos.
 
 O catálogo lógico marca vários campos com nulabilidade `unspecified`; o gerador os trata como anuláveis até que a regra seja definida. `visita.operation_uuid` é uma coluna física adicional para idempotência offline, pois essa chave técnica ainda não aparece no catálogo PUML.
 
@@ -16,12 +19,13 @@ O serviço `postgres` está em `docker-compose.web.yml`. A role `vigia_owner` é
 
 ```bash
 docker compose -f docker-compose.web.yml up -d postgres
-cp api/.env.example api/.env
 npm --prefix api run prisma:generate
-npm --prefix api run prisma:migrate
-npm --prefix api run prisma:seed
-npm --prefix api run test:contract:prisma
+npm --prefix api run prisma:db:update:dry-run
 ```
+
+`prisma:db:update` é o fluxo de reconciliação do Prisma 8 para bancos de desenvolvimento e pode alterar o banco; revise primeiro o `dry-run`. `prisma:migrate` aplica os pacotes versionados do grafo Prisma 8 e é o fluxo recomendado para CI e produção.
+
+Para apontar a API a um banco de teste externo, configure as URLs em `.env.local`. Para produção, use `.env.production.example` como modelo. Mantenha `MIGRATION_DATABASE_URL` restrita às migrações.
 
 O seed imprime `API_DATABASE_TENANT_IDS_JSON`, um mapa de slugs públicos para UUIDs determinísticos de demonstração. Copie esse valor para o ambiente do processo da API. Em produção, configure o mapa com os UUIDs reais das prefeituras; não use os UUIDs de demonstração.
 
@@ -29,10 +33,14 @@ O seed imprime `API_DATABASE_TENANT_IDS_JSON`, um mapa de slugs públicos para U
 
 ## Comandos Prisma
 
-- `npm --prefix api run prisma:generate`: gera `@prisma/client`.
-- `npm --prefix api run prisma:migrate`: aplica migrations já versionadas; requer `MIGRATION_DATABASE_URL`.
-- `npm --prefix api run prisma:seed`: faz upsert das fixtures relacionais de `api/database/mock/data/`.
-- `npm --prefix api run test:contract:prisma`: executa os contratos de tradução de erros e, se `DATABASE_URL` estiver definida, testa RLS com duas prefeituras.
+- `npm --prefix api run prisma:generate`: emite `generated/contract.json` e `generated/contract.d.ts` com Prisma 8; não gera `@prisma/client`.
+- `npm --prefix api run prisma:db:update:dry-run`: mostra mudanças que o Prisma 8 proporia no banco local, sem aplicá-las.
+- `npm --prefix api run prisma:db:update`: reconcilia o banco local com o contrato emitido; revise o dry-run antes.
+- `npm --prefix api run prisma:migration:plan -- --name nome_da_mudanca`: cria um pacote revisável no grafo Prisma 8.
+- `npm --prefix api run prisma:migrate` e `prisma:migrate:production`: aplicam o grafo Prisma 8 local ou de produção.
+- `npm --prefix api run prisma:seed`: faz upsert das fixtures relacionais de `api/database/mock/data/` com o perfil local, via Prisma 8.
+- `npm --prefix api run prisma:seed:production`: executa o seed explicitamente com o perfil de produção.
+- `npm --prefix api run test:contract:prisma` (ou `npm run test:security:postgres` na raiz): executa os contratos de tradução de erros e, se `DATABASE_URL` estiver definida, exige a role `vigia_app`, verifica `FORCE ROW LEVEL SECURITY` nas tabelas com `prefeitura_id` e testa isolamento com duas prefeituras. Os TODOs de Data API do Supabase e da tabela raiz `prefeitura` ficam em `api/tests/integration/security/external-database-boundaries.todo.test.ts`.
 
 ## Limites de integração conhecidos
 

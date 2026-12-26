@@ -47,6 +47,12 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Prisma agent skills sincronizadas localmente (não versionar)
+/api/.agents/skills/
+/api/.claude/skills/
+/api/.cursor/skills/
+/api/.devin/skills/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

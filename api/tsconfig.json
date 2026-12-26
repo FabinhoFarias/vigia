@@ -21,5 +21,5 @@
     "database/prisma-adapters/**/*.ts",
     "database/prisma/**/*.ts"
   ],
-  "exclude": ["dist", "node_modules", "tests"]
+  "exclude": ["dist", "node_modules", "tests", "database/prisma/migrations-v8"]
 }

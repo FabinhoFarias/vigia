@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import {
+  closePrismaClient,
+  getPrismaClient,
+  withPrismaTenant,
+  withPrismaTransaction,
+} from "../../../database/prisma/prisma-client";
+import { prismaModel } from "../../../database/prisma/prisma-operations";
+import { translatePrismaError } from "../../../database/prisma/prisma-errors";
+
+test("traduz conflitos PostgreSQL para códigos estáveis de persistência", () => {
+  const unique = translatePrismaError({ code: "23505" });
+  assert.equal(unique.name, "PersistenceConstraintError");
+  assert.equal(
+    (unique as Error & { code: string }).code,
+    "PERSISTENCE_UNIQUE_CONFLICT",
+  );
+  assert.equal((unique as Error & { statusCode: number }).statusCode, 409);
+
+  const foreignKey = translatePrismaError({ code: "23503" });
+  assert.equal(
+    (foreignKey as Error & { code: string }).code,
+    "PERSISTENCE_FK_CONFLICT",
+  );
+});
+
+test(
+  "PostgreSQL: role da aplicação sem BYPASSRLS, tabelas tenant com FORCE RLS e isolamento entre prefeituras",
+  { skip: !process.env.DATABASE_URL && "DATABASE_URL não configurada" },
+  async () => {
+    const firstTenant = randomUUID();
+    const secondTenant = randomUUID();
+    const cityId = randomUUID();
+    const secondCityId = randomUUID();
+    const firstPlatformId = randomUUID();
+    const secondPlatformId = randomUUID();
+    const neighborhoodId = randomUUID();
+    const client = await getPrismaClient();
+
+    try {
+      const roles = await client.query(
+        client.raw.sql`
+          SELECT current_user AS role_name,
+                 role.rolsuper AS is_superuser,
+                 role.rolbypassrls AS bypasses_rls
+            FROM pg_roles AS role
+           WHERE role.rolname = current_user
+        `
+          .returnsRow({
+            role_name: "pg/text@1",
+            is_superuser: "pg/bool@1",
+            bypasses_rls: "pg/bool@1",
+          })
+          .build(),
+      );
+      assert.equal(
+        roles.length,
+        1,
+        "a conexão deve identificar uma role ativa",
+      );
+      assert.equal(roles[0]?.role_name, "vigia_app");
+      assert.equal(roles[0]?.is_superuser, false);
+      assert.equal(roles[0]?.bypasses_rls, false);
+
+      const tenantTables = await client.query(
+        client.raw.sql`
+          SELECT relation.relname AS table_name,
+                 relation.relrowsecurity AS rls_enabled,
+                 relation.relforcerowsecurity AS rls_forced,
+                 EXISTS (
+                   SELECT 1
+                     FROM pg_policy AS policy
+                    WHERE policy.polrelid = relation.oid
+                      AND policy.polname LIKE 'tenant_scope_%'
+                      AND pg_get_expr(policy.polqual, policy.polrelid)
+                          LIKE '%app.current_prefeitura_id%'
+                      AND pg_get_expr(policy.polwithcheck, policy.polrelid)
+                          LIKE '%app.current_prefeitura_id%'
+                 ) AS has_tenant_policy
+            FROM pg_class AS relation
+            JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
+           WHERE namespace.nspname = 'public'
+             AND relation.relkind IN ('r', 'p')
+             AND EXISTS (
+               SELECT 1
+                 FROM information_schema.columns AS column_info
+                WHERE column_info.table_schema = namespace.nspname
+                  AND column_info.table_name = relation.relname
+                  AND column_info.column_name = 'prefeitura_id'
+             )
+           ORDER BY relation.relname
+        `
+          .returnsRow({
+            table_name: "pg/text@1",
+            rls_enabled: "pg/bool@1",
+            rls_forced: "pg/bool@1",
+            has_tenant_policy: "pg/bool@1",
+          })
+          .build(),
+      );
+      assert.ok(
+        tenantTables.length > 0,
+        "o schema precisa expor tabelas municipais",
+      );
+      for (const table of tenantTables) {
+        assert.equal(
+          table.rls_enabled,
+          true,
+          `${table.table_name} precisa habilitar RLS`,
+        );
+        assert.equal(
+          table.rls_forced,
+          true,
+          `${table.table_name} precisa forçar RLS`,
+        );
+        assert.equal(
+          table.has_tenant_policy,
+          true,
+          `${table.table_name} precisa ter política tenant_scope_*`,
+        );
+      }
+
+      await prismaModel(client, "municipio").create({
+        id: cityId,
+        codigo_ibge: `TEST-${cityId}`,
+        nome: "Município de contrato",
+      });
+      await prismaModel(client, "municipio").create({
+        id: secondCityId,
+        codigo_ibge: `TEST-${secondCityId}`,
+        nome: "Outro município",
+      });
+      await prismaModel(client, "plataforma").create({
+        id: firstPlatformId,
+        codigo: `TEST-${firstPlatformId}`,
+      });
+      await prismaModel(client, "plataforma").create({
+        id: secondPlatformId,
+        codigo: `TEST-${secondPlatformId}`,
+      });
+      await prismaModel(client, "prefeitura").create({
+        id: firstTenant,
+        plataforma_id: firstPlatformId,
+        municipio_id: cityId,
+      });
+      await prismaModel(client, "prefeitura").create({
+        id: secondTenant,
+        plataforma_id: secondPlatformId,
+        municipio_id: secondCityId,
+      });
+
+      await assert.rejects(
+        withPrismaTransaction(async () => {
+          await withPrismaTenant(firstTenant, async () => undefined);
+          await withPrismaTenant(secondTenant, async () => undefined);
+        }),
+        /Uma transação não pode atravessar prefeituras/,
+      );
+
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "bairro").create({
+          id: neighborhoodId,
+          prefeitura_id: firstTenant,
+          municipio_id: cityId,
+          codigo: "CONTRATO",
+          nome: "Bairro de contrato",
+        }),
+      );
+
+      assert.equal(
+        await prismaModel(client, "bairro")
+          .where({ id: neighborhoodId })
+          .first(),
+        null,
+      );
+      assert.equal(
+        await withPrismaTenant(secondTenant, (tenantClient) =>
+          prismaModel(tenantClient, "bairro")
+            .where({ id: neighborhoodId })
+            .first(),
+        ),
+        null,
+      );
+
+      await assert.rejects(
+        withPrismaTenant(secondTenant, (tenantClient) =>
+          prismaModel(tenantClient, "bairro").create({
+            id: randomUUID(),
+            prefeitura_id: firstTenant,
+            municipio_id: cityId,
+            codigo: "FORA-DO-ESCOPO",
+            nome: "Não deve ser inserido",
+          }),
+        ),
+      );
+    } finally {
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "bairro")
+          .where({ id: neighborhoodId })
+          .deleteAndCount(),
+      );
+      await prismaModel(client, "prefeitura")
+        .where({ id: secondTenant })
+        .deleteAndCount();
+      await prismaModel(client, "prefeitura")
+        .where({ id: firstTenant })
+        .deleteAndCount();
+      await prismaModel(client, "plataforma")
+        .where({ id: secondPlatformId })
+        .deleteAndCount();
+      await prismaModel(client, "plataforma")
+        .where({ id: firstPlatformId })
+        .deleteAndCount();
+      await prismaModel(client, "municipio")
+        .where({ id: secondCityId })
+        .deleteAndCount();
+      await prismaModel(client, "municipio")
+        .where({ id: cityId })
+        .deleteAndCount();
+      await closePrismaClient();
+    }
+  },
+);

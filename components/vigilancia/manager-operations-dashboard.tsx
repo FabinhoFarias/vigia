@@ -206,16 +206,28 @@ export function ManagerOperationsDashboard({
   const blockRows = useMemo(
     () =>
       apiData.blocks.map((block) => ({
+        id: block.id,
         number: block.numero,
+        neighborhood: block.bairro,
         properties: block.imoveisTotal ?? 0,
         coverage: block.cobertura ?? 0,
         visited: block.visitados ?? 0,
       })),
     [apiData],
   );
-  const filteredBlocks = blockRows.filter((block) =>
-    String(block.number).includes(search.trim()),
-  );
+  const filteredBlocks = blockRows
+    .filter((block) => {
+      const query = search.trim().toLocaleLowerCase("pt-BR");
+      return (
+        String(block.number).includes(query) ||
+        block.neighborhood.toLocaleLowerCase("pt-BR").includes(query)
+      );
+    })
+    .sort(
+      (left, right) =>
+        left.number - right.number ||
+        left.neighborhood.localeCompare(right.neighborhood, "pt-BR"),
+    );
   const properties = rows.reduce((sum, row) => sum + row.properties, 0);
   const visited = rows.reduce((sum, row) => sum + row.visited, 0);
   const sectors = rows.reduce((sum, row) => sum + row.sectors, 0);
@@ -654,7 +666,7 @@ export function ManagerOperationsDashboard({
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {filteredBlocks.map((block) => (
               <article
-                key={block.number}
+                key={block.id}
                 className="flex flex-col items-center gap-4 rounded-lg border border-slate-200 bg-white p-5 text-center shadow-sm"
               >
                 <div
@@ -663,7 +675,7 @@ export function ManagerOperationsDashboard({
                     background: `conic-gradient(${coverageColor(block.coverage)} ${block.coverage}%, #e2e8f0 ${block.coverage}% 100%)`,
                   }}
                   role="img"
-                  aria-label={`Quarteirão ${block.number}, ${block.coverage}% de cobertura`}
+                  aria-label={`Quarteirão ${block.number} de ${block.neighborhood}, ${block.coverage}% de cobertura`}
                 >
                   <div className="grid h-full w-full place-items-center rounded-full bg-white">
                     <div>
@@ -680,6 +692,9 @@ export function ManagerOperationsDashboard({
                   <h3 className="text-sm font-bold text-slate-900">
                     Quarteirão {block.number}
                   </h3>
+                  <p className="text-xs font-medium text-slate-500">
+                    {block.neighborhood}
+                  </p>
                   <p className="text-sm text-slate-600">
                     {block.visited}/{block.properties} imóveis visitados
                   </p>

@@ -1028,6 +1028,302 @@
         "x-required-module": "TERRITORIOS"
       }
     },
+    "/v1/{municipalityId}/tarefas": {
+      "get": {
+        "operationId": "getV1MunicipalityIdTarefas",
+        "summary": "Consultar atividades do ciclo",
+        "tags": ["Gestao", "Atividades do ciclo"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Prefeitura vinculada à sessão autenticada."
+          },
+          {
+            "name": "cycleId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Ciclo operacional obrigatório."
+          },
+          {
+            "name": "assigneeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Filtro por ACE; agentes de campo recebem somente as próprias atividades."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TaskStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividades do ciclo no escopo municipal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TaskDTO"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Gestor e administrador consultam a fila municipal; agente de campo vê somente atividades atribuídas a si.",
+        "x-required-permissions": ["tasks:read"],
+        "x-integration-scopes": ["gestao:read"],
+        "x-required-module": "GESTAO"
+      },
+      "post": {
+        "operationId": "postV1MunicipalityIdTarefas",
+        "summary": "Cadastrar atividade no ciclo",
+        "tags": ["Gestao", "Atividades do ciclo"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Prefeitura vinculada à sessão autenticada."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Atividade cadastrada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskDTO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Cria uma atividade no ciclo municipal e invalida as leituras em cache do município.",
+        "x-required-permissions": ["tasks:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
+      }
+    },
+    "/v1/{municipalityId}/tarefas/{id}/submit": {
+      "patch": {
+        "operationId": "patchV1MunicipalityIdTarefasIdSubmit",
+        "summary": "Enviar atividade para aprovação",
+        "tags": ["Gestao", "Atividades do ciclo"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Atividade enviada para aprovação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskDTO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Somente o ACE responsável pode enviar uma atividade aberta ou em andamento para aprovação.",
+        "x-required-permissions": ["tasks:execute"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
+      }
+    },
+    "/v1/{municipalityId}/tarefas/{id}/review": {
+      "patch": {
+        "operationId": "patchV1MunicipalityIdTarefasIdReview",
+        "summary": "Aprovar ou devolver atividade",
+        "tags": ["Gestao", "Atividades do ciclo"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskReviewInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Atividade revisada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TaskDTO"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Gestor ou administrador aprova a atividade ou a devolve para ajuste com uma nota opcional.",
+        "x-required-permissions": ["tasks:review"],
+        "x-integration-scopes": ["gestao:write"],
+        "x-required-module": "GESTAO"
+      }
+    },
     "/v1/{municipalityId}/ciclos": {
       "get": {
         "operationId": "getV1MunicipalityIdCiclos",
@@ -3329,6 +3625,159 @@
       }
     },
     "schemas": {
+      "TaskStatus": {
+        "type": "string",
+        "enum": ["OPEN", "IN_PROGRESS", "AWAITING_APPROVAL", "APPROVED"]
+      },
+      "TaskPriority": {
+        "type": "string",
+        "enum": ["LOW", "NORMAL", "HIGH", "URGENT"]
+      },
+      "TaskOriginType": {
+        "type": "string",
+        "enum": [
+          "CYCLE_ACTION",
+          "VISIT_RETURN",
+          "REPORT_REVIEW",
+          "TERRITORY_DIVERGENCE"
+        ]
+      },
+      "TaskDTO": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "municipalityId",
+          "cycleId",
+          "title",
+          "description",
+          "assigneeId",
+          "createdById",
+          "dueDate",
+          "priority",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "municipalityId": {
+            "type": "string"
+          },
+          "cycleId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "assigneeId": {
+            "type": "string"
+          },
+          "createdById": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/TaskPriority"
+          },
+          "originType": {
+            "$ref": "#/components/schemas/TaskOriginType"
+          },
+          "originId": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedById": {
+            "type": "string"
+          },
+          "reviewNote": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateTaskInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cycleId",
+          "title",
+          "description",
+          "assigneeId",
+          "dueDate",
+          "priority"
+        ],
+        "properties": {
+          "cycleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          },
+          "assigneeId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/TaskPriority"
+          },
+          "originType": {
+            "$ref": "#/components/schemas/TaskOriginType"
+          },
+          "originId": {
+            "type": "string"
+          }
+        }
+      },
+      "TaskReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision"],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": ["APPROVE", "RETURN"]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
       "SuccessEnvelope": {
         "type": "object",
         "required": ["data"],

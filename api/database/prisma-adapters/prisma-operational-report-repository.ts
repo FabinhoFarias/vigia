@@ -6,20 +6,10 @@ import type { PropertyRepository } from "../../modules/territorios/application/p
 import {
   resolveDatabasePrefeituraId,
   withPrismaTenant,
-  type PrismaExecutor,
 } from "../prisma/prisma-client";
+import { prismaFindMany } from "../prisma/prisma-operations";
 
 type Row = Record<string, unknown>;
-type Delegate = {
-  findMany(args: Record<string, unknown>): Promise<Row[]>;
-};
-
-function model(client: PrismaExecutor, name: string): Delegate {
-  const delegateName = name.replace(/_([a-z])/g, (_match, letter: string) =>
-    letter.toUpperCase(),
-  );
-  return (client as unknown as Record<string, Delegate>)[delegateName]!;
-}
 
 function publicCycleMatchesStoredCycle(
   publicCycleId: string,
@@ -77,16 +67,16 @@ export class PrismaOperationalReportRepository
     return withPrismaTenant(municipalityId, async (client) => {
       const [cycles, storedVisits, storedReturns, userLinks] =
         await Promise.all([
-          model(client, "ciclo").findMany({
+          prismaFindMany(client, "ciclo", {
             where: { prefeitura_id: prefeituraId },
           }),
-          model(client, "visita").findMany({
+          prismaFindMany(client, "visita", {
             where: { prefeitura_id: prefeituraId },
           }),
-          model(client, "pendencia_campo").findMany({
+          prismaFindMany(client, "pendencia_campo", {
             where: { prefeitura_id: prefeituraId },
           }),
-          model(client, "vinculo_usuario").findMany({
+          prismaFindMany(client, "vinculo_usuario", {
             where: { prefeitura_id: prefeituraId },
           }),
         ]);

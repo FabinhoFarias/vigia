@@ -18,6 +18,7 @@ const routeFiles = [
   "../../api/modules/gestao/adapters/http/planning.routes.ts",
   "../../api/modules/gestao/adapters/http/occurrences.routes.ts",
   "../../api/modules/gestao/adapters/http/reports.routes.ts",
+  "../../api/modules/gestao/adapters/http/tasks.routes.ts",
 ];
 const expressSources = routeFiles.map((file) =>
   readFileSync(new URL(file, import.meta.url), "utf8"),
@@ -29,15 +30,29 @@ function expressPathToOpenApi(path) {
 
 describe("contrato OpenAPI da API mockada", () => {
   test("documenta todos os métodos e caminhos montados no Express", () => {
-    const mountedRoutes = expressSources.flatMap((source) =>
-      Array.from(
+    const mountedRoutes = expressSources.flatMap((source) => {
+      const literalRoutes = Array.from(
         source.matchAll(/app\.(get|post|patch|put|delete)\(\s*("[^"]+")/g),
         ([, method, quotedPath]) => [
           method.toUpperCase(),
           expressPathToOpenApi(JSON.parse(quotedPath)),
         ],
-      ),
-    );
+      );
+      const basePath = source.match(/const base\s*=\s*("[^"]+")/)?.[1];
+      if (!basePath) return literalRoutes;
+
+      const base = JSON.parse(basePath);
+      const baseRoutes = Array.from(
+        source.matchAll(
+          /app\.(get|post|patch|put|delete)\(\s*(?:base|`\$\{base\}([^`]*)`)/g,
+        ),
+        ([, method, suffix = ""]) => [
+          method.toUpperCase(),
+          expressPathToOpenApi(`${base}${suffix}`),
+        ],
+      );
+      return [...literalRoutes, ...baseRoutes];
+    });
     assert.ok(mountedRoutes.length >= 60);
 
     for (const [method, path] of mountedRoutes) {

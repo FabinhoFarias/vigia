@@ -72,7 +72,7 @@ Configure `API_JWT_SECRET` e `VIGIA_RESIDENT_DATA_PROTECTION_KEY` com segredos p
 
 No monorepo, `npm run dev` inicia o Next.js e a API juntos. Server Components em `app/(dashboard)/` consultam a API por `app/api/services.ts` e `app/api/client.ts`. Mutações passam por Server Actions em `app/(dashboard)/*/actions.ts`; essas ações chamam a API server-side e revalidam tags e rotas afetadas. Componentes recebem DTOs por props e não chamam a camada HTTP. As rotas em `app/api/auth/` são adaptadores BFF same-origin: chamam a API por HTTP e mantêm o JWT em cookie `HttpOnly`.
 
-Ao separar os repositórios, configure `API_BASE_URL` no front para a origem HTTPS da API e `API_ALLOWED_ORIGINS` na API para as origens web autorizadas. Mobile e integrações usam os endpoints de autenticação próprios e Bearer token, sem depender de cookies do navegador.
+O front chama a API por BFF same-origin. Em desenvolvimento, a API aceita as origens locais `localhost:3000` e `localhost:3001`; em produção, não habilita CORS para origens de navegador externas. Mobile e integrações usam os endpoints de autenticação próprios e Bearer token, sem depender de cookies do navegador.
 
 ## Relatórios e fontes de dados
 

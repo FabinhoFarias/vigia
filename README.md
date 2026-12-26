@@ -30,10 +30,11 @@ O runtime padrão continua em modo `mock`: usa `RelationalMemoryDatabase`, repos
 
 ## Desenvolvimento local
 
-Na raiz do monorepo, crie `api/.env` a partir de `api/.env.example` e configure os valores locais da API. As variáveis exclusivas do front ficam no `.env` da raiz; segredos e configurações do servidor ficam em `api/.env`.
+Os arquivos de ambiente ficam todos na raiz: `.env` contém valores comuns; `.env.local` contém configurações e banco de teste; `.env.production` contém configurações e banco de produção. Use os arquivos `.example` como modelos e não versione os arquivos reais.
 
 ```bash
-cp api/.env.example api/.env
+cp .env.example .env
+cp .env.local.example .env.local
 npm install
 npm run dev
 ```

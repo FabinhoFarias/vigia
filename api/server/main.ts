@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./load-environment";
 import { buildHostWithPlugins } from "../hosts/full-platform";
 import {
   createHybridApiRuntime,

@@ -1,25 +1,49 @@
-import "dotenv/config";
+import "../../server/load-environment";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { Prisma, PrismaClient } from "@prisma/client";
+import type { PostgresClient } from "@prisma/orm-postgres/runtime" with { "resolution-mode": "import" };
+import type { Contract } from "./generated/contract";
+import contractJson from "./generated/contract.json";
 import { PrismaPersistenceError, translatePrismaError } from "./prisma-errors";
 
+type PrismaClient = PostgresClient<Contract>;
+type PrismaTransaction = Parameters<
+  Parameters<PrismaClient["transaction"]>[0]
+>[0];
+
+let clientPromise: Promise<PrismaClient> | undefined;
+
+/** Carrega o runtime ESM do Prisma 8 sob demanda a partir do runtime CommonJS da API. */
+export function getPrismaClient(): Promise<PrismaClient> {
+  clientPromise ??= Promise.all([
+    import("@prisma/orm-postgres/runtime"),
+    import("@prisma/orm-postgres/static"),
+    import("@prisma/orm-extension-postgis/runtime"),
+  ]).then(
+    ([{ default: postgres }, { contractFromJson }, { default: postgis }]) => {
+      const contract = contractFromJson<Contract>(contractJson);
+      const url = process.env.DATABASE_URL;
+      return postgres({
+        contract,
+        ...(url ? { url } : {}),
+        extensions: [postgis],
+      });
+    },
+  );
+  return clientPromise;
+}
+
+export async function closePrismaClient(): Promise<void> {
+  if (clientPromise) await (await clientPromise).close();
+}
+
 type TransactionContext = {
-  client: Prisma.TransactionClient;
+  client: PrismaTransaction;
   prefeituraId?: string;
 };
 
 const transactionContext = new AsyncLocalStorage<TransactionContext>();
-const globalForPrisma = globalThis as typeof globalThis & {
-  vigiaPrismaClient?: PrismaClient;
-};
 
-export const prismaClient =
-  globalForPrisma.vigiaPrismaClient ?? new PrismaClient();
-
-if (process.env.NODE_ENV !== "production")
-  globalForPrisma.vigiaPrismaClient = prismaClient;
-
-export type PrismaExecutor = PrismaClient | Prisma.TransactionClient;
+export type PrismaExecutor = PrismaClient | PrismaTransaction;
 
 function configuredTenantId(municipalityId: string): string {
   if (typeof municipalityId !== "string" || !municipalityId.trim()) {
@@ -56,19 +80,19 @@ function configuredTenantId(municipalityId: string): string {
   return prefeituraId;
 }
 
-async function activateTenant(
-  client: Prisma.TransactionClient,
-  prefeituraId: string,
-) {
-  await client.$executeRaw`
-    SELECT set_config('app.current_prefeitura_id', ${prefeituraId}, true)
-  `;
+async function activateTenant(client: PrismaTransaction, prefeituraId: string) {
+  await client.execute(
+    client.raw
+      .sql`SELECT set_config('app.current_prefeitura_id', ${prefeituraId}, true)`
+      .affectedCount()
+      .build(),
+  );
 }
 
 /** Executa trabalho dentro de transação Postgres com contexto RLS fail-closed. */
 export async function withPrismaTenant<T>(
   municipalityId: string,
-  operation: (client: Prisma.TransactionClient) => Promise<T>,
+  operation: (client: PrismaTransaction) => Promise<T>,
 ): Promise<T> {
   const prefeituraId = configuredTenantId(municipalityId);
   const active = transactionContext.getStore();
@@ -83,8 +107,6 @@ export async function withPrismaTenant<T>(
     try {
       if (!active.prefeituraId) {
         await activateTenant(active.client, prefeituraId);
-        // Fixe o tenant no contexto externo também, para evitar que chamadas
-        // sequenciais em uma mesma transação troquem o escopo silenciosamente.
         active.prefeituraId = prefeituraId;
       }
       return await transactionContext.run(
@@ -97,7 +119,9 @@ export async function withPrismaTenant<T>(
   }
 
   try {
-    return await prismaClient.$transaction(async (client) => {
+    return await (
+      await getPrismaClient()
+    ).transaction(async (client) => {
       await activateTenant(client, prefeituraId);
       return transactionContext.run({ client, prefeituraId }, () =>
         operation(client),
@@ -112,23 +136,20 @@ export async function withPrismaTenant<T>(
 export async function withPrismaTransaction<T>(
   operation: () => Promise<T>,
 ): Promise<T> {
-  const active = transactionContext.getStore();
-  if (active) return operation();
+  if (transactionContext.getStore()) return operation();
   try {
-    return await prismaClient.$transaction((client) =>
-      transactionContext.run({ client }, operation),
-    );
+    return await (
+      await getPrismaClient()
+    ).transaction((client) => transactionContext.run({ client }, operation));
   } catch (error) {
     throw translatePrismaError(error);
   }
 }
 
-export function currentPrismaTransaction(): Prisma.TransactionClient | null {
+export function currentPrismaTransaction(): PrismaTransaction | null {
   return transactionContext.getStore()?.client ?? null;
 }
 
 export function resolveDatabasePrefeituraId(municipalityId: string): string {
   return configuredTenantId(municipalityId);
 }
-
-export { Prisma, PrismaClient };

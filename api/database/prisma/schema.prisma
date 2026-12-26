@@ -1,6 +1,6 @@
 // Gerado de database/schema/modelo-relacional.json por scripts/gerar-schema-prisma.mjs.
 
-// Edite o PUML e o catálogo lógico como fonte de verdade; não edite este arquivo à mão.
+// As entidades operacionais incrementais desta versão foram adicionadas manualmente; a geração atual pode substituí-las.
 
 generator client {
   provider = "prisma-client-js"
@@ -87,6 +87,81 @@ enum STATUS_ENVIO_ANEXO {
   @@map("status_envio_anexo")
 }
 
+enum STATUS_TAREFA {
+  OPEN
+  IN_PROGRESS
+  AWAITING_APPROVAL
+  APPROVED
+
+  @@map("status_tarefa")
+}
+
+enum PRIORIDADE_TAREFA {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+
+  @@map("prioridade_tarefa")
+}
+
+enum TIPO_ORIGEM_TAREFA {
+  CYCLE_ACTION
+  VISIT_RETURN
+  REPORT_REVIEW
+  TERRITORY_DIVERGENCE
+
+  @@map("tipo_origem_tarefa")
+}
+
+enum STATUS_SANEAMENTO {
+  ABERTO
+  EM_TRATATIVA
+  RESOLVIDO
+  CANCELADO
+
+  @@map("status_saneamento")
+}
+
+enum DESFECHO_VISITA {
+  TRABALHADO
+  FECHADA
+  RECUSADA
+  DESOCUPADO
+
+  @@map("desfecho_visita")
+}
+
+enum STATUS_OPERACAO_SYNC {
+  RECEBIDA
+  PENDENTE
+  PROCESSANDO
+  SINCRONIZADA
+  REJEITADA
+  CONFLITO
+  FALHA
+
+  @@map("status_operacao_sync")
+}
+
+enum STATUS_REVISAO_RELATORIO {
+  EM_CONFERENCIA
+  DEVOLVIDO
+  CORRIGIDO_SIMULADO
+  APROVADO_FECHADO
+  REABERTO
+
+  @@map("status_revisao_relatorio")
+}
+
+enum STATUS_VINCULO_APS {
+  CONFIRMADO
+  AMBIGUO
+  INDISPONIVEL
+
+  @@map("status_vinculo_aps")
+}
+
 model Plataforma {
   id              String              @id @db.Uuid
   codigo          String?             @db.Text
@@ -94,6 +169,7 @@ model Plataforma {
   status          STATUS_OPERACIONAL?
   criado_em       DateTime?           @db.Timestamptz(6)
   inverse_REL_065 Prefeitura[]        @relation("rel_REL_065")
+  service_clients ServiceClient[]
 
   @@map("plataforma")
 }
@@ -171,6 +247,22 @@ model Prefeitura {
   tenant_evento_tratativa              EventoTratativa[]             @relation("tenant_evento_tratativa")
   tenant_anexo                         Anexo[]                       @relation("tenant_anexo")
   tenant_politica_visibilidade         PoliticaVisibilidade[]        @relation("tenant_politica_visibilidade")
+  tenant_sync_operation                SyncOperation[]               @relation("tenant_sync_operation")
+  tenant_sync_batch                    SyncBatch[]                   @relation("tenant_sync_batch")
+  tenant_sync_batch_item               SyncBatchItem[]               @relation("tenant_sync_batch_item")
+  tenant_cycle_action                  CycleAction[]                 @relation("tenant_cycle_action")
+  tenant_stock_movement                StockMovement[]               @relation("tenant_stock_movement")
+  tenant_collection_container          CollectionContainer[]         @relation("tenant_collection_container")
+  tenant_laboratory_sample             LaboratorySample[]            @relation("tenant_laboratory_sample")
+  tenant_sample_movement               SampleMovement[]              @relation("tenant_sample_movement")
+  tenant_analysis_result               AnalysisResult[]              @relation("tenant_analysis_result")
+  tenant_specimen_count                SpecimenCount[]               @relation("tenant_specimen_count")
+  tenant_report_review                 ReportReview[]                @relation("tenant_report_review")
+  tenant_report_review_event           ReportReviewEvent[]           @relation("tenant_report_review_event")
+  tenant_resident_responsible          ResidentResponsible[]         @relation("tenant_resident_responsible")
+  tenant_privacy_audit                 PrivacyAudit[]                @relation("tenant_privacy_audit")
+  tenant_service_client                ServiceClient[]               @relation("tenant_service_client")
+  tenant_integration_outbox            IntegrationOutbox[]           @relation("tenant_integration_outbox")
 
   @@unique([identificador_institucional])
   @@map("prefeitura")
@@ -315,35 +407,61 @@ model Municipio {
 }
 
 model Usuario {
-  id                 String   @id @db.Uuid
-  identidade_externa String?  @db.Text
-  nome               String?  @db.Text
+  id                 String           @id @db.Uuid
+  identidade_externa String?          @db.Text
+  nome               String?          @db.Text
   ativo              Boolean?
+  email              String?          @db.Text
+  cpf_ciphertext     String?          @db.Text
+  cpf_blind_index    String?          @db.Text
+  mfa_enabled        Boolean          @default(false)
+  last_access_at     DateTime?        @db.Timestamptz(6)
+  avatar_url         String?          @db.Text
+  vinculos           VinculoUsuario[]
 
   @@unique([identidade_externa])
+  @@unique([cpf_blind_index])
   @@map("usuario")
 }
 
 model VinculoUsuario {
-  id                    String                        @id @db.Uuid
-  prefeitura_id         String                        @db.Uuid
-  usuario_id            String                        @db.Uuid
-  inicio                DateTime?                     @db.Timestamptz(6)
-  fim                   DateTime?                     @db.Timestamptz(6)
-  status                STATUS_OPERACIONAL?
-  vinculo_institucional String?                       @db.Text
-  inverse_REL_071       VersaoConfiguracaoMunicipal[] @relation("rel_REL_071")
-  inverse_REL_072       VersaoConfiguracaoMunicipal[] @relation("rel_REL_072")
-  inverse_REL_075       CompartilhamentoAutorizado[]  @relation("rel_REL_075")
-  inverse_REL_082       Planejamento[]                @relation("rel_REL_082")
-  inverse_REL_088       Visita[]                      @relation("rel_REL_088")
-  inverse_REL_089       Visita[]                      @relation("rel_REL_089")
-  inverse_REL_099       Ocorrencia[]                  @relation("rel_REL_099")
-  inverse_REL_102       EventoTarefa[]                @relation("rel_REL_102")
-  inverse_REL_105       EventoTratativa[]             @relation("rel_REL_105")
-  inverse_REL_106       Anexo[]                       @relation("rel_REL_106")
-  inverse_REL_109       PoliticaVisibilidade[]        @relation("rel_REL_109")
-  prefeitura            Prefeitura                    @relation("tenant_vinculo_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id                     String                        @id @db.Uuid
+  prefeitura_id          String                        @db.Uuid
+  usuario_id             String                        @db.Uuid
+  inicio                 DateTime?                     @db.Timestamptz(6)
+  fim                    DateTime?                     @db.Timestamptz(6)
+  status                 STATUS_OPERACIONAL?
+  vinculo_institucional  String?                       @db.Text
+  funcoes_operacionais   Json?                         @db.JsonB
+  last_sync_at           DateTime?                     @db.Timestamptz(6)
+  inverse_REL_071        VersaoConfiguracaoMunicipal[] @relation("rel_REL_071")
+  inverse_REL_072        VersaoConfiguracaoMunicipal[] @relation("rel_REL_072")
+  inverse_REL_075        CompartilhamentoAutorizado[]  @relation("rel_REL_075")
+  inverse_REL_082        Planejamento[]                @relation("rel_REL_082")
+  inverse_REL_088        Visita[]                      @relation("rel_REL_088")
+  inverse_REL_089        Visita[]                      @relation("rel_REL_089")
+  inverse_REL_099        Ocorrencia[]                  @relation("rel_REL_099")
+  inverse_REL_102        EventoTarefa[]                @relation("rel_REL_102")
+  inverse_REL_105        EventoTratativa[]             @relation("rel_REL_105")
+  inverse_REL_106        Anexo[]                       @relation("rel_REL_106")
+  inverse_REL_109        PoliticaVisibilidade[]        @relation("rel_REL_109")
+  tasks_authored         Tarefa[]                      @relation("task_author")
+  tasks_approved         Tarefa[]                      @relation("task_approver")
+  sync_operations        SyncOperation[]               @relation("sync_actor")
+  sync_batches           SyncBatch[]                   @relation("sync_batch_actor")
+  cycle_actions_authored CycleAction[]                 @relation("cycle_action_author")
+  stock_movements        StockMovement[]               @relation("stock_movement_actor")
+  received_samples       LaboratorySample[]            @relation("sample_received_by")
+  collected_samples      LaboratorySample[]            @relation("sample_collected_by")
+  analyzed_samples       LaboratorySample[]            @relation("sample_analyzed_by")
+  privacy_audits         PrivacyAudit[]                @relation("privacy_audit_actor")
+  report_reviews         ReportReview[]                @relation("report_review_reviewer")
+  reports_as_ace         ReportReview[]                @relation("report_review_ace")
+  report_review_events   ReportReviewEvent[]           @relation("report_review_event_actor")
+  sample_movements       SampleMovement[]              @relation("sample_movement_actor")
+  cycle_actions_assigned CycleAction[]                 @relation("cycle_action_assignee")
+  prefeitura             Prefeitura                    @relation("tenant_vinculo_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  usuario                Usuario                       @relation(fields: [usuario_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([prefeitura_id, id])
   @@unique([prefeitura_id, usuario_id])
@@ -406,6 +524,7 @@ model UnidadeTerritorial {
   codigo_local    String?                @db.Text
   municipio_id    String                 @db.Uuid
   inverse_REL_108 PoliticaVisibilidade[] @relation("rel_REL_108")
+  cycle_actions   CycleAction[]
   prefeitura      Prefeitura             @relation("tenant_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([prefeitura_id, id])
@@ -482,17 +601,21 @@ model RelacaoUnidadeTerritorial {
 }
 
 model Imovel {
-  id               String     @id @db.Uuid
-  prefeitura_id    String     @db.Uuid
-  municipio_id     String     @db.Uuid
-  bairro_id        String     @db.Uuid
-  quarteirao_id    String     @db.Uuid
-  codigo_local     String?    @db.Text
-  origem_cadastro  String?    @db.Text
-  relation_REL_079 Municipio  @relation("rel_REL_079", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_080 Bairro     @relation("rel_REL_080", fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_081 Quarteirao @relation("rel_REL_081", fields: [prefeitura_id, quarteirao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura       Prefeitura @relation("tenant_imovel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id               String                @id @db.Uuid
+  prefeitura_id    String                @db.Uuid
+  municipio_id     String                @db.Uuid
+  bairro_id        String                @db.Uuid
+  quarteirao_id    String                @db.Uuid
+  codigo_local     String?               @db.Text
+  origem_cadastro  String?               @db.Text
+  relation_REL_079 Municipio             @relation("rel_REL_079", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_080 Bairro                @relation("rel_REL_080", fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_081 Quarteirao            @relation("rel_REL_081", fields: [prefeitura_id, quarteirao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  residents        ResidentResponsible[]
+  containers       CollectionContainer[]
+  samples          LaboratorySample[]
+  privacy_audits   PrivacyAudit[]
+  prefeitura       Prefeitura            @relation("tenant_imovel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([prefeitura_id, id])
   @@unique([prefeitura_id, codigo_local])
@@ -552,13 +675,16 @@ model ModalidadeVersao {
 }
 
 model Ciclo {
-  id                      String     @id @db.Uuid
-  prefeitura_id           String     @db.Uuid
-  periodo_inicio          DateTime?  @db.Date
-  periodo_fim             DateTime?  @db.Date
+  id                      String         @id @db.Uuid
+  prefeitura_id           String         @db.Uuid
+  periodo_inicio          DateTime?      @db.Date
+  periodo_fim             DateTime?      @db.Date
   regra_calendario_versao Int?
-  inverse_REL_084         Visita[]   @relation("rel_REL_084")
-  prefeitura              Prefeitura @relation("tenant_ciclo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inverse_REL_084         Visita[]       @relation("rel_REL_084")
+  tasks                   Tarefa[]       @relation("task_cycle")
+  actions                 CycleAction[]
+  report_reviews          ReportReview[]
+  prefeitura              Prefeitura     @relation("tenant_ciclo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([prefeitura_id, id])
   @@unique([prefeitura_id, periodo_inicio, periodo_fim])
@@ -657,6 +783,8 @@ model Visita {
   precisao              Decimal?
   observacoes           String?                              @db.Text
   motivo_correcao       String?                              @db.Text
+  desfecho              DESFECHO_VISITA?
+  sync_operation        SyncOperation?                       @relation("sync_visit", fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
   relation_REL_083      Visita?                              @relation("rel_REL_083", fields: [prefeitura_id, retorno_de_visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
   inverse_REL_083       Visita[]                             @relation("rel_REL_083")
   relation_REL_084      Ciclo                                @relation("rel_REL_084", fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
@@ -667,6 +795,8 @@ model Visita {
   relation_REL_089      VinculoUsuario                       @relation("rel_REL_089", fields: [prefeitura_id, digitador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
   inverse_REL_100       Tarefa[]                             @relation("rel_REL_100")
   inverse_REL_103       EventoTarefa[]                       @relation("rel_REL_103")
+  collection_containers CollectionContainer[]
+  samples               LaboratorySample[]
   prefeitura            Prefeitura                           @relation("tenant_visita", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   operation_uuid        String?                              @db.Uuid
 
@@ -761,17 +891,18 @@ model AlvoControle {
 }
 
 model ProdutoInsumo {
-  id                 String     @id @db.Uuid
-  prefeitura_id      String     @db.Uuid
-  codigo             String?    @db.Text
-  nome               String?    @db.Text
-  descricao          String?    @db.Text
-  tipo               String?    @db.Text
-  unidade_medida     String?    @db.Text
+  id                 String          @id @db.Uuid
+  prefeitura_id      String          @db.Uuid
+  codigo             String?         @db.Text
+  nome               String?         @db.Text
+  descricao          String?         @db.Text
+  tipo               String?         @db.Text
+  unidade_medida     String?         @db.Text
   quantidade_estoque Decimal?
   estoque_minimo     Decimal?
   ativo              Boolean?
-  prefeitura         Prefeitura @relation("tenant_produto_insumo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura         Prefeitura      @relation("tenant_produto_insumo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movements          StockMovement[]
 
   @@unique([prefeitura_id, id])
   @@unique([prefeitura_id, codigo])
@@ -834,7 +965,7 @@ model Ocorrencia {
   local                  String?                  @db.Text
   geometria              Unsupported("geometry")?
   autor_id               String                   @db.Uuid
-  status                 STATUS_TRATATIVA?
+  status                 STATUS_SANEAMENTO?
   registrada_em          DateTime?                @db.Timestamptz(6)
   relation_REL_099       VinculoUsuario           @relation("rel_REL_099", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
   prefeitura             Prefeitura               @relation("tenant_ocorrencia", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
@@ -845,23 +976,40 @@ model Ocorrencia {
 }
 
 model Tarefa {
-  id               String            @id @db.Uuid
-  prefeitura_id    String            @db.Uuid
-  decisao_id       String?           @db.Uuid
-  ocorrencia_id    String?           @db.Uuid
-  visita_origem_id String?           @db.Uuid
-  atribuicao_id    String            @db.Uuid
-  modalidade       String?           @db.Text
-  prazo            DateTime?         @db.Date
-  recursos         Json?             @db.JsonB
-  prioridade       String?           @db.Text
-  estado           STATUS_TRATATIVA?
-  relation_REL_100 Visita?           @relation("rel_REL_100", fields: [prefeitura_id, visita_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_101 Atribuicao        @relation("rel_REL_101", fields: [prefeitura_id, atribuicao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura       Prefeitura        @relation("tenant_tarefa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id                String              @id @db.Uuid
+  prefeitura_id     String              @db.Uuid
+  decisao_id        String?             @db.Uuid
+  ocorrencia_id     String?             @db.Uuid
+  visita_origem_id  String?             @db.Uuid
+  atribuicao_id     String              @db.Uuid
+  modalidade        String?             @db.Text
+  prazo             DateTime            @db.Date
+  recursos          Json?               @db.JsonB
+  prioridade        PRIORIDADE_TAREFA
+  estado            STATUS_TAREFA       @default(OPEN)
+  ciclo_id          String              @db.Uuid
+  titulo            String              @db.Text
+  descricao         String              @db.Text
+  autor_id          String              @db.Uuid
+  tipo_origem       TIPO_ORIGEM_TAREFA?
+  origem_id         String?             @db.Uuid
+  concluida_em      DateTime?           @db.Timestamptz(6)
+  aprovada_em       DateTime?           @db.Timestamptz(6)
+  aprovada_por_id   String?             @db.Uuid
+  nota_revisao      String?             @db.Text
+  criada_em         DateTime            @default(now()) @db.Timestamptz(6)
+  atualizada_em     DateTime            @updatedAt @db.Timestamptz(6)
+  relation_cycle    Ciclo               @relation("task_cycle", fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_author   VinculoUsuario      @relation("task_author", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_approver VinculoUsuario?     @relation("task_approver", fields: [prefeitura_id, aprovada_por_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_100  Visita?             @relation("rel_REL_100", fields: [prefeitura_id, visita_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_101  Atribuicao          @relation("rel_REL_101", fields: [prefeitura_id, atribuicao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura        Prefeitura          @relation("tenant_tarefa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([prefeitura_id, id])
   @@index([prefeitura_id])
+  @@index([prefeitura_id, ciclo_id, estado, prazo])
+  @@index([prefeitura_id, atribuicao_id, estado])
   @@map("tarefa")
 }
 
@@ -942,20 +1090,374 @@ model Anexo {
 }
 
 model PoliticaVisibilidade {
-  id                     String              @id @db.Uuid
-  prefeitura_id          String              @db.Uuid
-  unidade_responsavel_id String              @db.Uuid
-  territorio_id          String?             @db.Uuid
-  modo                   String?             @db.Text
-  versao                 Int?
-  inicio                 DateTime?           @db.Timestamptz(6)
-  fim                    DateTime?           @db.Timestamptz(6)
-  responsavel_id         String              @db.Uuid
-  relation_REL_108       UnidadeTerritorial? @relation("rel_REL_108", fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_109       VinculoUsuario      @relation("rel_REL_109", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura             Prefeitura          @relation("tenant_politica_visibilidade", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  id                            String              @id @db.Uuid
+  prefeitura_id                 String              @db.Uuid
+  unidade_responsavel_id        String              @db.Uuid
+  territorio_id                 String?             @db.Uuid
+  modo                          String?             @db.Text
+  versao                        Int?
+  inicio                        DateTime?           @db.Timestamptz(6)
+  fim                           DateTime?           @db.Timestamptz(6)
+  responsavel_id                String              @db.Uuid
+  exibir_dados_morador_para_ace Boolean             @default(false)
+  mascarar_cpf_para_ace         Boolean             @default(true)
+  horario_inicio                String?             @db.Text
+  horario_fim                   String?             @db.Text
+  dias_permitidos               Json?               @db.JsonB
+  vigencia_ativa                Boolean             @default(false)
+  excecoes_ace_ids              Json?               @db.JsonB
+  relation_REL_108              UnidadeTerritorial? @relation("rel_REL_108", fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  relation_REL_109              VinculoUsuario      @relation("rel_REL_109", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura                    Prefeitura          @relation("tenant_politica_visibilidade", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([prefeitura_id, id])
   @@index([prefeitura_id])
   @@map("politica_visibilidade")
+}
+
+model SyncOperation {
+  id             String               @id @db.Uuid
+  prefeitura_id  String               @db.Uuid
+  operation_uuid String               @db.Uuid
+  lote_id        String?              @db.Uuid
+  actor_id       String               @db.Uuid
+  device_id      String?              @db.Text
+  resource_type  String               @db.Text
+  resource_id    String?              @db.Uuid
+  base_version   Int?
+  payload_hash   String?              @db.Text
+  status         STATUS_OPERACAO_SYNC @default(PENDENTE)
+  recebido_em    DateTime?            @db.Timestamptz(6)
+  processado_em  DateTime?            @db.Timestamptz(6)
+  resposta       Json?                @db.JsonB
+  criado_em      DateTime             @default(now()) @db.Timestamptz(6)
+  prefeitura     Prefeitura           @relation("tenant_sync_operation", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor          VinculoUsuario       @relation("sync_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  lote           SyncBatch?           @relation("sync_batch_operations", fields: [prefeitura_id, lote_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  visita         Visita?              @relation("sync_visit")
+  batch_items    SyncBatchItem[]      @relation("sync_operation_items")
+  samples        LaboratorySample[]
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, operation_uuid])
+  @@index([prefeitura_id, status, criado_em])
+  @@index([prefeitura_id, actor_id, criado_em])
+  @@map("sync_operacoes")
+}
+
+model SyncBatch {
+  id            String               @id @db.Uuid
+  prefeitura_id String               @db.Uuid
+  actor_id      String               @db.Uuid
+  device_id     String?              @db.Text
+  status        STATUS_OPERACAO_SYNC @default(PENDENTE)
+  recebido_em   DateTime?            @db.Timestamptz(6)
+  finalizado_em DateTime?            @db.Timestamptz(6)
+  prefeitura    Prefeitura           @relation("tenant_sync_batch", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor         VinculoUsuario       @relation("sync_batch_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  operations    SyncOperation[]      @relation("sync_batch_operations")
+  items         SyncBatchItem[]
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, status, recebido_em])
+  @@map("lote_sincronizacao")
+}
+
+model SyncBatchItem {
+  id             String        @id @db.Uuid
+  prefeitura_id  String        @db.Uuid
+  lote_id        String        @db.Uuid
+  operation_uuid String        @db.Uuid
+  sequencia      Int
+  resultado      Json?
+  lote           SyncBatch     @relation(fields: [prefeitura_id, lote_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  operation      SyncOperation @relation("sync_operation_items", fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura     Prefeitura    @relation("tenant_sync_batch_item", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, lote_id, sequencia])
+  @@index([prefeitura_id, operation_uuid])
+  @@map("item_lote_sincronizacao")
+}
+
+model CycleAction {
+  id             String              @id @db.Uuid
+  prefeitura_id  String              @db.Uuid
+  ciclo_id       String              @db.Uuid
+  titulo         String              @db.Text
+  descricao      String?             @db.Text
+  tipo           String              @db.Text
+  territorio_id  String?             @db.Uuid
+  responsavel_id String?             @db.Uuid
+  prazo          DateTime?           @db.Date
+  prioridade     String              @default("NORMAL") @db.Text
+  status         String              @default("OPEN") @db.Text
+  autor_id       String              @db.Uuid
+  criada_em      DateTime            @default(now()) @db.Timestamptz(6)
+  atualizada_em  DateTime            @updatedAt @db.Timestamptz(6)
+  ciclo          Ciclo               @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  autor          VinculoUsuario      @relation("cycle_action_author", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  responsavel    VinculoUsuario?     @relation("cycle_action_assignee", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  territorio     UnidadeTerritorial? @relation(fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura     Prefeitura          @relation("tenant_cycle_action", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, ciclo_id, status, prazo])
+  @@map("acao_ciclo")
+}
+
+model StockMovement {
+  id               String         @id @db.Uuid
+  prefeitura_id    String         @db.Uuid
+  produto_id       String         @db.Uuid
+  actor_id         String         @db.Uuid
+  tipo             String         @db.Text
+  quantidade       Decimal
+  saldo_anterior   Decimal?
+  saldo_resultante Decimal?
+  motivo           String?        @db.Text
+  referencia_id    String?        @db.Uuid
+  ocorrido_em      DateTime       @default(now()) @db.Timestamptz(6)
+  produto          ProdutoInsumo  @relation(fields: [prefeitura_id, produto_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  actor            VinculoUsuario @relation("stock_movement_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura       Prefeitura     @relation("tenant_stock_movement", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, produto_id, ocorrido_em])
+  @@index([prefeitura_id, actor_id, ocorrido_em])
+  @@map("movimentacao_estoque")
+}
+
+model CollectionContainer {
+  id            String             @id @db.Uuid
+  prefeitura_id String             @db.Uuid
+  imovel_id     String             @db.Uuid
+  visita_id     String?            @db.Uuid
+  codigo        String?            @db.Text
+  tipo          String?            @db.Text
+  criado_em     DateTime           @default(now()) @db.Timestamptz(6)
+  imovel        Imovel             @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  visita        Visita?            @relation(fields: [prefeitura_id, visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  samples       LaboratorySample[]
+  prefeitura    Prefeitura         @relation("tenant_collection_container", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, imovel_id])
+  @@map("recipiente_coleta")
+}
+
+model LaboratorySample {
+  id                  String               @id @db.Uuid
+  prefeitura_id       String               @db.Uuid
+  operation_uuid      String?              @db.Uuid
+  container_id        String?              @db.Uuid
+  visita_id           String?              @db.Uuid
+  imovel_id           String?              @db.Uuid
+  codigo              String               @db.Text
+  estado              String               @default("COLETADA") @db.Text
+  coletada_em         DateTime?            @db.Timestamptz(6)
+  coletada_por        String?              @db.Uuid
+  recebida_em         DateTime?            @db.Timestamptz(6)
+  recebida_por        String?              @db.Uuid
+  analise_iniciada_em DateTime?            @db.Timestamptz(6)
+  analista_id         String?              @db.Uuid
+  analisada_em        DateTime?            @db.Timestamptz(6)
+  resultado           Json?
+  observacao          String?              @db.Text
+  origem_sistema      String?              @db.Text
+  imovel              Imovel?              @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  visita              Visita?              @relation(fields: [prefeitura_id, visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  container           CollectionContainer? @relation(fields: [prefeitura_id, container_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  operation           SyncOperation?       @relation(fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
+  collectedBy         VinculoUsuario?      @relation("sample_collected_by", fields: [prefeitura_id, coletada_por], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  receivedBy          VinculoUsuario?      @relation("sample_received_by", fields: [prefeitura_id, recebida_por], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  analyzedBy          VinculoUsuario?      @relation("sample_analyzed_by", fields: [prefeitura_id, analista_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura          Prefeitura           @relation("tenant_laboratory_sample", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  movements           SampleMovement[]
+  result              AnalysisResult?
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, codigo])
+  @@unique([prefeitura_id, operation_uuid])
+  @@index([prefeitura_id, estado, coletada_em])
+  @@map("amostra")
+}
+
+model SampleMovement {
+  id            String           @id @db.Uuid
+  prefeitura_id String           @db.Uuid
+  amostra_id    String           @db.Uuid
+  actor_id      String?          @db.Uuid
+  estado        String           @db.Text
+  observacao    String?          @db.Text
+  ocorrido_em   DateTime         @default(now()) @db.Timestamptz(6)
+  amostra       LaboratorySample @relation(fields: [prefeitura_id, amostra_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  actor         VinculoUsuario?  @relation("sample_movement_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura    Prefeitura       @relation("tenant_sample_movement", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, amostra_id, ocorrido_em])
+  @@map("movimento_amostra")
+}
+
+model AnalysisResult {
+  id            String           @id @db.Uuid
+  prefeitura_id String           @db.Uuid
+  amostra_id    String           @db.Uuid
+  resultado     String           @db.Text
+  detalhe       Json?
+  analista_id   String?          @db.Uuid
+  analisada_em  DateTime?        @db.Timestamptz(6)
+  observacao    String?          @db.Text
+  amostra       LaboratorySample @relation(fields: [prefeitura_id, amostra_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura    Prefeitura       @relation("tenant_analysis_result", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  counts        SpecimenCount[]
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, amostra_id])
+  @@index([prefeitura_id, resultado, analisada_em])
+  @@map("resultado_analise")
+}
+
+model SpecimenCount {
+  id            String         @id @db.Uuid
+  prefeitura_id String         @db.Uuid
+  resultado_id  String         @db.Uuid
+  especie       String         @db.Text
+  fase          String         @db.Text
+  quantidade    Int
+  resultado     AnalysisResult @relation(fields: [prefeitura_id, resultado_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura    Prefeitura     @relation("tenant_specimen_count", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, resultado_id])
+  @@map("contagem_especime")
+}
+
+model ReportReview {
+  id               String                   @id @db.Uuid
+  prefeitura_id    String                   @db.Uuid
+  ciclo_id         String                   @db.Uuid
+  generation_id    String                   @db.Text
+  generated_at     DateTime                 @db.Timestamptz(6)
+  template_version String                   @db.Text
+  period_type      String                   @db.Text
+  reference        String                   @db.Text
+  ace_id           String?                  @db.Uuid
+  cycle            Ciclo                    @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer         VinculoUsuario?          @relation("report_review_reviewer", fields: [prefeitura_id, reviewer_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  ace              VinculoUsuario?          @relation("report_review_ace", fields: [prefeitura_id, ace_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  status           STATUS_REVISAO_RELATORIO @default(EM_CONFERENCIA)
+  reviewer_id      String?                  @db.Uuid
+  reviewed_at      DateTime?                @db.Timestamptz(6)
+  reopened_reason  String?                  @db.Text
+  created_at       DateTime                 @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime                 @updatedAt @db.Timestamptz(6)
+  prefeitura       Prefeitura               @relation("tenant_report_review", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  events           ReportReviewEvent[]
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, generation_id])
+  @@index([prefeitura_id, ciclo_id, period_type, reference, status])
+  @@map("revisao_relatorio")
+}
+
+model ReportReviewEvent {
+  id            String                   @id @db.Uuid
+  prefeitura_id String                   @db.Uuid
+  review_id     String                   @db.Uuid
+  actor_id      String                   @db.Uuid
+  action        STATUS_REVISAO_RELATORIO
+  reason_code   String?                  @db.Text
+  note          String?                  @db.Text
+  occurred_at   DateTime                 @default(now()) @db.Timestamptz(6)
+  review        ReportReview             @relation(fields: [prefeitura_id, review_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  actor         VinculoUsuario           @relation("report_review_event_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura    Prefeitura               @relation("tenant_report_review_event", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, review_id, occurred_at])
+  @@map("evento_revisao_relatorio")
+}
+
+model ResidentResponsible {
+  id                  String             @id @db.Uuid
+  prefeitura_id       String             @db.Uuid
+  imovel_id           String             @db.Uuid
+  nome_ciphertext     String             @db.Text
+  cpf_ciphertext      String             @db.Text
+  cns_ciphertext      String?            @db.Text
+  telefone_ciphertext String?            @db.Text
+  cpf_blind_index     String             @db.Text
+  status_vinculo_aps  STATUS_VINCULO_APS
+  fonte               String?            @db.Text
+  fonte_atualizada_em DateTime?          @db.Timestamptz(6)
+  criado_em           DateTime           @default(now()) @db.Timestamptz(6)
+  atualizado_em       DateTime           @updatedAt @db.Timestamptz(6)
+  imovel              Imovel             @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura          Prefeitura         @relation("tenant_resident_responsible", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([prefeitura_id, cpf_blind_index])
+  @@index([prefeitura_id, imovel_id])
+  @@map("morador_responsavel")
+}
+
+model PrivacyAudit {
+  id            String          @id @db.Uuid
+  prefeitura_id String          @db.Uuid
+  actor_id      String?         @db.Uuid
+  imovel_id     String?         @db.Uuid
+  action        String          @db.Text
+  outcome       String          @db.Text
+  reason_code   String?         @db.Text
+  request_id    String?         @db.Text
+  occurred_at   DateTime        @default(now()) @db.Timestamptz(6)
+  metadata      Json?
+  actor         VinculoUsuario? @relation("privacy_audit_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  imovel        Imovel?         @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+  prefeitura    Prefeitura      @relation("tenant_privacy_audit", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, actor_id, occurred_at])
+  @@index([prefeitura_id, imovel_id, occurred_at])
+  @@map("auditoria_privacidade")
+}
+
+model ServiceClient {
+  id            String     @id @db.Uuid
+  prefeitura_id String     @db.Uuid
+  plataforma_id String     @db.Uuid
+  client_id     String     @db.Text
+  secret_hash   String     @db.Text
+  scopes        Json       @db.JsonB
+  ativo         Boolean    @default(true)
+  criado_em     DateTime   @default(now()) @db.Timestamptz(6)
+  expiracao     DateTime?  @db.Timestamptz(6)
+  prefeitura    Prefeitura @relation("tenant_service_client", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  plataforma    Plataforma @relation(fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@unique([client_id])
+  @@index([prefeitura_id, ativo])
+  @@map("service_client")
+}
+
+model IntegrationOutbox {
+  id             String     @id @db.Uuid
+  prefeitura_id  String     @db.Uuid
+  event_type     String     @db.Text
+  aggregate_type String     @db.Text
+  aggregate_id   String     @db.Uuid
+  payload        Json       @db.JsonB
+  occurred_at    DateTime   @default(now()) @db.Timestamptz(6)
+  available_at   DateTime   @default(now()) @db.Timestamptz(6)
+  published_at   DateTime?  @db.Timestamptz(6)
+  attempts       Int        @default(0)
+  last_error     String?    @db.Text
+  prefeitura     Prefeitura @relation("tenant_integration_outbox", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, published_at, available_at])
+  @@map("outbox_integracao")
 }

@@ -1,0 +1,131 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+
+const apiRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../..",
+);
+
+test("migration Prisma 8 inicial cobre schema, PostGIS, checks e RLS", async () => {
+  const [schema, migrationFile] = await Promise.all([
+    readFile(path.join(apiRoot, "database/prisma/schema.prisma"), "utf8"),
+    readFile(
+      path.join(
+        apiRoot,
+        "database/prisma/migrations-v8/app/20261226T1518_vigia_initial_schema/ops.json",
+      ),
+      "utf8",
+    ),
+  ]);
+  const migration = JSON.parse(migrationFile) as Array<{
+    label: string;
+    execute: Array<{ sql: string }>;
+  }>;
+  const statements = migration.flatMap((operation) =>
+    operation.execute.map(({ sql }) => sql),
+  );
+  const migrationText = statements.join("\n");
+
+  const enums = [...schema.matchAll(/enum\s+(\w+)\s*\{([\s\S]*?)\n\}/g)];
+  const enumNames = new Set(enums.map(([, name]) => name));
+  const models = [...schema.matchAll(/model\s+(\w+)\s*\{([\s\S]*?)\n\}/g)].map(
+    ([, model, body]) => ({
+      model,
+      body,
+      table: body.match(/@@map\("([^"]+)"\)/)?.[1] ?? model,
+    }),
+  );
+  const scalarTypes = new Set([
+    ...enumNames,
+    "String",
+    "Int",
+    "BigInt",
+    "Float",
+    "Decimal",
+    "Boolean",
+    "DateTime",
+    "Json",
+    "Bytes",
+    "Unsupported",
+  ]);
+  const migrationTables = new Set(
+    migration
+      .filter((operation) => operation.label.startsWith('Create table "'))
+      .map((operation) => operation.label.match(/Create table "([^"]+)"/)?.[1])
+      .filter((table): table is string => Boolean(table)),
+  );
+  const schemaTables = models.map(({ table }) => table).sort();
+
+  assert.deepEqual([...migrationTables].sort(), schemaTables);
+  for (const [, enumName, body] of enums) {
+    const tableName = body.match(/@@map\("([^"]+)"\)/)?.[1] ?? enumName;
+    assert.ok(
+      migrationText.includes(`AS ENUM`),
+      `enum ${enumName} (${tableName}) precisa existir na migration`,
+    );
+    assert.ok(
+      migration.some((operation) =>
+        operation.label.includes(`Create enum type "${tableName}"`),
+      ),
+      `enum ${enumName} (${tableName}) precisa existir na migration`,
+    );
+  }
+
+  for (const { model, body, table } of models) {
+    const createTable = migration.find((operation) =>
+      operation.label.includes(`Create table "${table}"`),
+    )?.execute[0]?.sql;
+    assert.ok(createTable, `model ${model} precisa ter DDL para ${table}`);
+
+    for (const line of body.split("\n")) {
+      const field = line.match(/^\s*(\w+)\s+([A-Za-z_]\w*)\b/);
+      if (!field || !scalarTypes.has(field[2])) continue;
+      const column = line.match(/@map\("([^"]+)"\)/)?.[1] ?? field[1];
+      assert.ok(
+        createTable.includes(`"${column}"`),
+        `${model}.${field[1]} precisa existir como coluna ${table}.${column}`,
+      );
+    }
+
+    if (/^\s*prefeitura_id\s+/m.test(body)) {
+      assert.ok(
+        migration.some(
+          (operation) =>
+            operation.label === `Enable row-level security on "${table}"`,
+        ),
+        `${table} precisa habilitar RLS`,
+      );
+      assert.ok(
+        migration.some(
+          (operation) =>
+            operation.label === `Force row-level security on ${table}`,
+        ),
+        `${table} precisa forçar RLS`,
+      );
+      assert.ok(
+        migrationText.includes(`CREATE POLICY "tenant_scope_${table}"`),
+        `${table} precisa de política tenant_scope`,
+      );
+    }
+  }
+
+  assert.ok(migrationText.includes('CREATE EXTENSION IF NOT EXISTS "postgis"'));
+  for (const index of [
+    "gist_bairro_geometria",
+    "gist_quarteirao_geometria",
+    "gist_versao_unidade_territorial_geometria",
+    "gist_visita_posicao",
+    "gist_ocorrencia_geometria",
+  ])
+    assert.ok(migrationText.includes(`CREATE INDEX "${index}"`));
+  for (const constraint of [
+    "ck_visita_precisao_nonnegative",
+    "ck_aplicacao_produto_quantidade_consumida_nonnegative",
+  ])
+    assert.ok(migrationText.includes(`ADD CONSTRAINT "${constraint}"`));
+  assert.ok(migrationText.includes("impedir_ciclo_unidade_organizacional"));
+  assert.ok(migrationText.includes("impedir_ciclo_retorno_visita"));
+});

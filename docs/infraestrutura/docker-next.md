@@ -19,8 +19,7 @@ docker compose -f docker-compose.web.yml up --build
 Abra `http://localhost:3000`. Para apontar para uma API remota:
 
 ```bash
-API_BASE_URL=https://api.exemplo.gov.br \
-API_ALLOWED_ORIGINS=https://app.exemplo.gov.br \
+API_BASE_URL=https://api.exemplo.com.br \
 docker compose -f docker-compose.web.yml up --build
 ```
 
