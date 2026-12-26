@@ -238,7 +238,8 @@ export class MockIdentityProvider implements IdentityProvider {
     principal: IdentityPrincipal,
     role: string,
   ): Promise<IssuedIdentitySession | null> {
-    if (principal.clientType !== "WEB") return null;
+    if (principal.clientType !== "WEB" || principal.authType === "LOCAL")
+      return null;
     const demoPassword =
       process.env.SENHA_DEMO ??
       (allowsDemoFallbacks() ? "vigia-demo-local" : "");
@@ -312,6 +313,23 @@ export class MockIdentityProvider implements IdentityProvider {
 
   async verifyAccessToken(token: string): Promise<IdentityPrincipal | null> {
     return this.tokens.verifyToken(token);
+  }
+
+  async issueSession(
+    principal: IdentityPrincipal,
+    expiresIn = 1800,
+  ): Promise<IssuedIdentitySession> {
+    const sessionPrincipal = { ...principal, tokenId: crypto.randomUUID() };
+    const accessToken = this.tokens.signToken(
+      { ...sessionPrincipal, role: principal.role as ApiRole },
+      expiresIn,
+    );
+    return {
+      principal: sessionPrincipal,
+      accessToken,
+      tokenType: "Bearer",
+      expiresIn,
+    };
   }
 
   async revokeAccessToken(token: string): Promise<boolean> {

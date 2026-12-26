@@ -16,6 +16,13 @@ export class MunicipalAccessPolicy implements MunicipalAccessPort {
     principal: MunicipalAccessPrincipal,
     resource: MunicipalResourceScope,
   ) {
+    if (
+      principal.isPlatformAdmin &&
+      principal.role === "ADMIN" &&
+      (!resource.municipalityId ||
+        resource.municipalityId === principal.municipalityId)
+    )
+      return true;
     return Boolean(
       (!resource.municipalityId ||
         resource.municipalityId === principal.municipalityId) &&
@@ -28,6 +35,8 @@ export class MunicipalAccessPolicy implements MunicipalAccessPort {
   }
 
   allowsUser(principal: MunicipalAccessPrincipal, target: MunicipalUserScope) {
+    if (principal.isPlatformAdmin && principal.role === "ADMIN")
+      return target.municipalityId === principal.municipalityId;
     return (
       target.municipalityId === principal.municipalityId &&
       (principal.role !== "AGENTE_CAMPO" || target.id === principal.id) &&
@@ -49,6 +58,7 @@ export class MunicipalAccessPolicy implements MunicipalAccessPort {
   ) {
     if (!record || record.municipalityId !== principal.municipalityId)
       return false;
+    if (principal.isPlatformAdmin && principal.role === "ADMIN") return true;
     if (principal.role === "AGENTE_CAMPO" && record.userId !== principal.id)
       return false;
 

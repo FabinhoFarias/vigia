@@ -130,6 +130,20 @@ export function createApi(
   registerHealthRoutes(app, options.moduleModes ?? mockModuleDriverModes);
   registerPublicIdentityModule(app, dependencies, utilities);
   app.use("/v1", authenticate(identity.verifyAccessToken.bind(identity)));
+  app.use("/v1", (request, response, next) => {
+    if (
+      request.user?.mustChangePassword &&
+      !request.path.endsWith("/auth/first-access/password") &&
+      !request.path.endsWith("/auth/logout")
+    )
+      return response.status(403).json({
+        error: {
+          code: "FIRST_ACCESS_PASSWORD_CHANGE_REQUIRED",
+          message: "Altere a senha temporária para continuar.",
+        },
+      });
+    return next();
+  });
   app.use("/v1", tenantRequestContext);
   app.use("/v1", tenantRequestScope);
   registerDemoRoleSwitchModule(app, dependencies, utilities);

@@ -8,6 +8,7 @@ type AuditRequest = {
     id: string;
     role: string;
     municipalityId: string;
+    isPlatformAdmin?: boolean;
   };
 };
 
@@ -62,6 +63,7 @@ export function auditIdentityEvent(
     | "identity_login_succeeded"
     | "identity_login_failed"
     | "identity_token_issued"
+    | "identity_first_access_password_changed"
     | "identity_rate_limited"
     | "api_authentication_denied",
   details: {
@@ -120,6 +122,48 @@ export function auditTenantScopeDenied(
       municipalityId: user?.municipalityId ?? "unknown",
       actorRef: user ? actorReference(user.id) : undefined,
       reason,
+    }),
+  );
+}
+
+export function auditGlobalAdminTenantAccess(
+  request: AuditRequest,
+  sessionMunicipalityId: string,
+  targetMunicipalityId: string,
+) {
+  if (process.env.NODE_ENV === "test" || !request.user?.isPlatformAdmin) return;
+  console.info(
+    JSON.stringify({
+      event: "platform_admin_cross_tenant_access",
+      requestId: safeRequestId(request),
+      method: request.method,
+      outcome: "authorized",
+      role: request.user.role,
+      actorRef: actorReference(request.user.id),
+      sessionMunicipalityId,
+      targetMunicipalityId,
+    }),
+  );
+}
+
+export function auditGlobalAdminTenantDenied(
+  request: AuditRequest,
+  targetMunicipalityId: string,
+  reason: "platform_mismatch",
+) {
+  if (process.env.NODE_ENV === "test" || !request.user?.isPlatformAdmin) return;
+  console.warn(
+    JSON.stringify({
+      event: "platform_admin_cross_tenant_denied",
+      requestId: safeRequestId(request),
+      method: request.method,
+      status: 404,
+      outcome: "denied",
+      reason,
+      role: request.user.role,
+      actorRef: actorReference(request.user.id),
+      sessionMunicipalityId: request.user.municipalityId,
+      targetMunicipalityId,
     }),
   );
 }

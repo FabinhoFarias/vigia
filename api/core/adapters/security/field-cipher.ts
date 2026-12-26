@@ -131,6 +131,71 @@ export function decryptSensitiveField(
   }
 }
 
+const institutionalEmailTenant = (tenantId: string) =>
+  `${tenantId}:institutional-email:v1`;
+const institutionalSettingTenant = (tenantId: string) =>
+  `${tenantId}:institutional-email-setting:v1`;
+
+/** E-mail de conta institucional: chave HKDF separada dos dados de morador. */
+export function encryptInstitutionalEmail(
+  email: string,
+  municipalityId: string,
+): string {
+  const normalized = email.trim().toLocaleLowerCase("pt-BR");
+  if (!normalized || !municipalityId.trim())
+    throw new Error("E-mail e instituição são obrigatórios.");
+  return encryptSensitiveField(
+    normalized,
+    institutionalEmailTenant(municipalityId),
+  );
+}
+
+export function decryptInstitutionalEmail(
+  ciphertext: string,
+  municipalityId: string,
+): string {
+  return decryptSensitiveField(
+    ciphertext,
+    institutionalEmailTenant(municipalityId),
+  );
+}
+
+/** Lookup HMAC estável e separado por instituição; e-mail puro não vira índice. */
+export function computeInstitutionalEmailLookupHash(
+  email: string,
+  municipalityId: string,
+): string {
+  const normalized = email.trim().toLocaleLowerCase("pt-BR");
+  if (!normalized || !municipalityId.trim())
+    throw new Error("E-mail e instituição são obrigatórios.");
+  return createHmac(
+    "sha256",
+    deriveKey(institutionalEmailTenant(municipalityId), "blind-index"),
+  )
+    .update(normalized, "utf8")
+    .digest("hex");
+}
+
+export function encryptInstitutionalEmailSetting(
+  value: string,
+  municipalityId: string,
+) {
+  return encryptSensitiveField(
+    value,
+    institutionalSettingTenant(municipalityId),
+  );
+}
+
+export function decryptInstitutionalEmailSetting(
+  value: string,
+  municipalityId: string,
+) {
+  return decryptSensitiveField(
+    value,
+    institutionalSettingTenant(municipalityId),
+  );
+}
+
 export function computeBlindIndex(cpf: string, tenantId: string): string {
   const normalized = cpf.replace(/\D/g, "");
   if (normalized.length !== 11)

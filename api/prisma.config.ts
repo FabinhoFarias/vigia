@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./server/load-environment";
 import postgis from "@prisma/orm-extension-postgis/control";
 import {
   defineConfig as ormConfig,

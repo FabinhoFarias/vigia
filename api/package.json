@@ -37,6 +37,7 @@
     "@prisma/orm-postgres": "8.0.1",
     "@prisma/orm-target-postgres": "8.0.1",
     "@prisma/orm-toolchain": "8.0.1",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^16.4.7",
     "express": "^5.3.0",

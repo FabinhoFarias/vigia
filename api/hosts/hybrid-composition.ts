@@ -5,6 +5,11 @@ import { MockOperationalReportRepository } from "../modules/gestao/adapters/mock
 import { MockPropertyRepository } from "../modules/territorios/adapters/mock/mock-property-repository";
 import { InMemoryLoginAttemptStore } from "../core/adapters/mock/in-memory-login-attempt-store";
 import { MockIdentityProvider } from "../core/adapters/mock/mock-identity-provider";
+import { RelationalInstitutionalIdentityStore } from "../core/adapters/mock/relational-institutional-identity-store";
+import { BcryptPasswordHasher } from "../core/adapters/security/bcrypt-password-hasher";
+import { BrevoInstitutionalEmail } from "../core/adapters/email/brevo-institutional-email";
+import { InstitutionalIdentityOperations } from "../core/application/use-cases/institutional-identity-operations";
+import { PrismaInstitutionalIdentityStore } from "../database/prisma-adapters/prisma-institutional-identity-store";
 import { InMemoryAceOperationsRepository } from "../modules/campo/adapters/mock/mock-ace-operations-repository";
 import { InMemoryAttachmentStorageAdapter } from "../modules/campo/adapters/mock/in-memory-attachment-storage-adapter";
 import { RelationalOperationalWorkflowStore } from "../database/mock/relational-operational-workflow-store";
@@ -266,6 +271,18 @@ export function createInMemoryDependencies(
   const sampleReader = sampleRepository;
   const sanitationRepository = new RelationalMockSanitationRepository(database);
   const identityProvider = new MockIdentityProvider(database);
+  const prismaInstitutionalStore = process.env.DATABASE_URL
+    ? new PrismaInstitutionalIdentityStore()
+    : undefined;
+  const institutionalAccountStore =
+    prismaInstitutionalStore ??
+    new RelationalInstitutionalIdentityStore(database);
+  const institutionalIdentity = new InstitutionalIdentityOperations(
+    institutionalAccountStore,
+    new BcryptPasswordHasher(),
+    new BrevoInstitutionalEmail(),
+    identityProvider,
+  );
   const domainEventBus = options.domainEventBus ?? new InMemoryDomainEventBus();
   const readCache = new ScopedReadCache();
   for (const eventName of [
@@ -320,13 +337,14 @@ export function createInMemoryDependencies(
     readCache,
     domainEventBus,
     moduleEntitlementGuard: new ModuleEntitlementGuard(
-      new RelationalMockModuleEntitlementReader(database),
+      prismaInstitutionalStore ??
+        new RelationalMockModuleEntitlementReader(database),
     ),
     properties: {
       get: new GetPropertyUseCase(propertyRepository),
       list: new ListPropertiesUseCase(propertyRepository),
     },
-    identity: new IdentityUseCases(identityProvider),
+    identity: new IdentityUseCases(identityProvider, institutionalIdentity),
     loginAttempts: new ManageLoginAttemptsUseCase(
       new InMemoryLoginAttemptStore(),
     ),

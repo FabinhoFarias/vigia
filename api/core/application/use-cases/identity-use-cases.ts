@@ -7,10 +7,14 @@ import type {
   IntegrationClientCredentials,
 } from "../../domain/identity/session";
 import type { IdentityOperationsPort } from "../ports/identity-operations";
+import type { InstitutionalIdentityOperationsPort } from "../ports/institutional-identity-store";
 
 /** Casos de uso de identidade: a camada HTTP conhece esta aplicação, não o adapter. */
 export class IdentityUseCases implements IdentityOperationsPort {
-  constructor(private readonly identity: IdentityProvider) {}
+  constructor(
+    private readonly identity: IdentityProvider,
+    private readonly institutional?: InstitutionalIdentityOperationsPort,
+  ) {}
 
   authenticateDemoUser(credentials: DemoUserCredentials) {
     return this.identity.authenticateDemoUser(credentials);
@@ -25,10 +29,85 @@ export class IdentityUseCases implements IdentityOperationsPort {
   }
 
   verifyAccessToken(token: string) {
-    return this.identity.verifyAccessToken(token);
+    return this.identity.verifyAccessToken(token).then(async (principal) => {
+      if (!principal || principal.authType !== "LOCAL") return principal;
+      if (
+        !this.institutional ||
+        !(await this.institutional.isSessionCurrent(principal))
+      )
+        return null;
+      return principal;
+    });
   }
 
   revokeAccessToken(token: string) {
     return this.identity.revokeAccessToken(token);
+  }
+
+  listInstitutionalUsers(municipalityId: string) {
+    if (!this.institutional) return Promise.resolve([]);
+    return this.institutional.listUsers(municipalityId);
+  }
+
+  configureInstitutionalEmail(
+    actor: IdentityPrincipal,
+    config: Parameters<
+      InstitutionalIdentityOperationsPort["configureEmail"]
+    >[1],
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.configureEmail(actor, config);
+  }
+
+  reissueInstitutionalTemporaryPassword(
+    actor: IdentityPrincipal,
+    userId: string,
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.reissueTemporaryPassword(actor, userId);
+  }
+
+  createInstitutionalUser(
+    actor: IdentityPrincipal,
+    input: Parameters<InstitutionalIdentityOperationsPort["createUser"]>[1],
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.createUser(actor, input);
+  }
+
+  async authenticateInstitutionalUser(
+    input: Parameters<InstitutionalIdentityOperationsPort["authenticate"]>[0],
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    const principal = await this.institutional.authenticate(input);
+    if (!principal) return null;
+    return this.identity.issueSession(principal);
+  }
+
+  async authenticateInstitutionalUserByHost(
+    input: Parameters<
+      InstitutionalIdentityOperationsPort["authenticateByHost"]
+    >[0],
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    const principal = await this.institutional.authenticateByHost(input);
+    if (!principal) return null;
+    return this.identity.issueSession(principal);
+  }
+
+  async changeFirstAccessPassword(
+    input: Parameters<
+      InstitutionalIdentityOperationsPort["changeFirstAccessPassword"]
+    >[0],
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    const changed = await this.institutional.changeFirstAccessPassword(input);
+    if (!changed) return null;
+    const next = {
+      ...input.principal,
+      mustChangePassword: false,
+      authVersion: (input.principal.authVersion ?? 0) + 1,
+    };
+    return this.identity.issueSession(next);
   }
 }

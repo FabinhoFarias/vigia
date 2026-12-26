@@ -67,6 +67,8 @@ export const relationalEntityNames = [
   "outbox_integracao",
   "morador_responsavel",
   "auditoria_privacidade",
+  "configuracao_email_institucional",
+  "outbox_email",
 ] as const;
 
 export type RelationalEntityName = (typeof relationalEntityNames)[number];
@@ -79,6 +81,12 @@ export interface ForeignKeyDefinition {
 }
 
 export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
+  {
+    table: "configuracao_email_institucional",
+    field: "prefeitura_id",
+    target: "prefeitura",
+  },
+  { table: "outbox_email", field: "prefeitura_id", target: "prefeitura" },
   { table: "prefeitura_modulo", field: "prefeitura_id", target: "prefeitura" },
   { table: "prefeitura_modulo", field: "modulo_id", target: "modulo" },
   {
@@ -474,7 +482,12 @@ export const relationalUniqueKeys: Partial<
   unidade_organizacional: [["prefeitura_id", "codigo"]],
   municipio: [["codigo_ibge"]],
   usuario: [["identidade_externa"]],
-  vinculo_usuario: [["prefeitura_id", "usuario_id"]],
+  vinculo_usuario: [
+    ["prefeitura_id", "usuario_id"],
+    ["prefeitura_id", "email_lookup_hash"],
+  ],
+  configuracao_email_institucional: [["prefeitura_id"]],
+  outbox_email: [],
   bairro: [["prefeitura_id", "codigo"]],
   quarteirao: [["prefeitura_id", "bairro_id", "codigo_numero"]],
   unidade_territorial: [["prefeitura_id", "tipo", "codigo_local"]],

@@ -51,6 +51,11 @@ export class JwtTokenService {
         municipalityId: user.municipalityId,
         secretariaIds: user.secretariaIds,
         unidadeIds: user.unidadeIds,
+        authType: user.authType ?? "DEMO",
+        mustChangePassword: user.mustChangePassword ?? false,
+        authVersion: user.authVersion,
+        isPlatformAdmin: user.isPlatformAdmin ?? false,
+        credentialMunicipalityId: user.credentialMunicipalityId,
         jti: tokenId,
       },
       this.secret,
@@ -114,6 +119,20 @@ export class JwtTokenService {
         municipalityId: payload.municipalityId,
         secretariaIds: payload.secretariaIds as string[],
         unidadeIds: payload.unidadeIds as string[],
+        authType:
+          payload.authType === "LOCAL" || payload.authType === "INTEGRATION"
+            ? payload.authType
+            : "DEMO",
+        mustChangePassword: payload.mustChangePassword === true,
+        authVersion:
+          Number.isInteger(payload.authVersion) && payload.authVersion > 0
+            ? payload.authVersion
+            : undefined,
+        isPlatformAdmin: payload.isPlatformAdmin === true,
+        credentialMunicipalityId:
+          typeof payload.credentialMunicipalityId === "string"
+            ? payload.credentialMunicipalityId
+            : undefined,
       };
     } catch {
       return null;

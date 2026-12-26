@@ -53,7 +53,8 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
       sample.secretariaId ?? sample.secretaria_id ?? "",
     );
     const unitIsAuthorized =
-      unitId.length > 0 && request.user?.unidadeIds.includes(unitId);
+      request.user?.isPlatformAdmin === true ||
+      (unitId.length > 0 && request.user?.unidadeIds.includes(unitId));
     const secretaryIsAuthorized =
       secretaryId.length > 0 &&
       request.user?.secretariaIds.includes(secretaryId);

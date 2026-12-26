@@ -5,15 +5,18 @@ import { callApi } from "@/app/api/bff-client";
 const loginSchema = z.object({
   email: z.string().email().max(254),
   password: z.string().min(8).max(256),
-  role: z.enum([
-    "ADMIN",
-    "GESTOR",
-    "AGENTE_CAMPO",
-    "LABORATORISTA",
-    "DIGITADOR",
-    "EPIDEMIOLOGISTA",
-    "PROFISSIONAL_APS",
-  ]),
+  role: z
+    .enum([
+      "ADMIN",
+      "GESTOR",
+      "AGENTE_CAMPO",
+      "LABORATORISTA",
+      "DIGITADOR",
+      "EPIDEMIOLOGISTA",
+      "PROFISSIONAL_APS",
+    ])
+    .optional(),
+  municipalityId: z.string().min(2).max(100).optional(),
 });
 
 function sameOrigin(request: Request) {
@@ -50,6 +53,9 @@ export async function POST(request: Request) {
     const upstream = await callApi(request, "/v1/auth/login", {
       method: "POST",
       body: JSON.stringify(parsed.data),
+      headers: {
+        "X-Vigia-Instance-Host": new URL(request.url).host,
+      },
     });
     const payload = await upstream.json().catch(() => ({}));
     const response = NextResponse.json(payload, {

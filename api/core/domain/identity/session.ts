@@ -12,6 +12,11 @@ export interface IdentityPrincipal {
   scopes: string[];
   clientId?: string;
   tokenId?: string;
+  authType?: "DEMO" | "LOCAL" | "INTEGRATION";
+  mustChangePassword?: boolean;
+  authVersion?: number;
+  isPlatformAdmin?: boolean;
+  credentialMunicipalityId?: string;
 }
 
 export interface IssuedIdentitySession {

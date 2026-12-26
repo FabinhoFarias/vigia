@@ -709,7 +709,7 @@ function relationalSeed(
       id: user.id,
       prefeitura_id: user.municipalityId,
       nome: user.name,
-      identidade_externa: user.email,
+      identidade_externa: `demo:${user.municipalityId}:${user.id}`,
       ativo: user.status === "ATIVO",
     })),
     vinculo_usuario: [...allUsers.values()].map((user) => ({

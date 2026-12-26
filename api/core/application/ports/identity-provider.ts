@@ -27,4 +27,8 @@ export interface IdentityProvider {
   ): Promise<IssuedIdentitySession | null>;
   verifyAccessToken(token: string): Promise<IdentityPrincipal | null>;
   revokeAccessToken(token: string): Promise<boolean>;
+  issueSession(
+    principal: IdentityPrincipal,
+    expiresIn?: number,
+  ): Promise<IssuedIdentitySession>;
 }

@@ -1,0 +1,158 @@
+import type { IdentityPrincipal } from "../../domain/identity/session";
+
+export interface InstitutionalAccountRecord {
+  id: string;
+  linkId: string;
+  municipalityId: string;
+  name: string;
+  role: string;
+  unitId: string;
+  secretariaId: string;
+  emailEncrypted: string;
+  emailLookupHash: string;
+  passwordHash: string;
+  mustChangePassword: boolean;
+  tempPasswordExpiresAt: Date | null;
+  passwordChangedAt: Date | null;
+  failedLoginAttempts: number;
+  lockedUntil: Date | null;
+  authVersion: number;
+  isPlatformAdmin: boolean;
+  active: boolean;
+}
+
+export interface InstitutionalAccountStorePort {
+  saveEmailConfig(
+    municipalityId: string,
+    config: {
+      senderName: string;
+      senderEmailEncrypted: string;
+      senderEmailLookupHash: string;
+      providerSecretCiphertext?: string;
+      brandName: string;
+      brandColor: string;
+      appUrl: string;
+    },
+  ): Promise<void>;
+  getEmailConfig(municipalityId: string): Promise<{
+    senderName: string;
+    senderEmailEncrypted: string;
+    providerSecretCiphertext?: string;
+    brandName: string;
+    brandColor: string;
+    appUrl: string;
+  } | null>;
+  createAccount(account: InstitutionalAccountRecord): Promise<void>;
+  resolveMunicipalityByHost(
+    host: string,
+  ): Promise<{ municipalityId: string; platformId: string } | null>;
+  findPlatformAdminByEmailHashes(
+    candidates: readonly {
+      municipalityId: string;
+      emailLookupHash: string;
+    }[],
+  ): Promise<InstitutionalAccountRecord[]>;
+  listMunicipalityIds(): Promise<string[]>;
+  resolvePlatformId(municipalityId: string): Promise<string | null>;
+  isSessionCurrent(
+    municipalityId: string,
+    userId: string,
+    authVersion: number,
+  ): Promise<boolean>;
+  resolveUnit(municipalityId: string, unitId: string): Promise<string | null>;
+  findByEmailHash(
+    municipalityId: string,
+    emailLookupHash: string,
+  ): Promise<InstitutionalAccountRecord | null>;
+  findById(
+    municipalityId: string,
+    userId: string,
+  ): Promise<InstitutionalAccountRecord | null>;
+  listAccounts(municipalityId: string): Promise<InstitutionalAccountRecord[]>;
+  saveAccount(account: InstitutionalAccountRecord): Promise<void>;
+  recordEmail(input: {
+    municipalityId: string;
+    recipientEncrypted: string;
+    recipientLookupHash: string;
+    status: "PENDENTE" | "ENVIADO" | "FALHOU";
+    providerMessageId?: string;
+    lastError?: string;
+  }): Promise<string>;
+  updateEmail(
+    id: string,
+    municipalityId: string,
+    update: {
+      status: "ENVIADO" | "FALHOU";
+      providerMessageId?: string;
+      lastError?: string;
+    },
+  ): Promise<void>;
+}
+
+export interface InstitutionalUserCreationInput {
+  municipalityId: string;
+  name: string;
+  email: string;
+  role: string;
+  unitId: string;
+}
+
+export interface InstitutionalUserCreationResult {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  emailStatus: "ENVIADO" | "FALHOU";
+}
+
+export interface InstitutionalIdentityOperationsPort {
+  isSessionCurrent(principal: IdentityPrincipal): Promise<boolean>;
+  listUsers(municipalityId: string): Promise<
+    Array<{
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      active: boolean;
+      unitId: string;
+      secretariaId: string;
+    }>
+  >;
+  configureEmail(
+    actor: IdentityPrincipal,
+    config: {
+      senderName: string;
+      senderEmail: string;
+      providerSecret?: string;
+      brandName: string;
+      brandColor: string;
+      appUrl: string;
+    },
+  ): Promise<void>;
+  createUser(
+    actor: IdentityPrincipal,
+    input: InstitutionalUserCreationInput,
+  ): Promise<InstitutionalUserCreationResult>;
+  reissueTemporaryPassword(
+    actor: IdentityPrincipal,
+    userId: string,
+  ): Promise<"ENVIADO" | "FALHOU">;
+  authenticate(input: {
+    municipalityId: string;
+    email: string;
+    password: string;
+    clientType: "WEB" | "MOBILE";
+  }): Promise<IdentityPrincipal | null>;
+  authenticateByHost(input: {
+    host: string;
+    municipalityId?: string;
+    email: string;
+    password: string;
+    clientType: "WEB" | "MOBILE";
+  }): Promise<IdentityPrincipal | null>;
+  changeFirstAccessPassword(input: {
+    principal: IdentityPrincipal;
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<boolean>;
+}

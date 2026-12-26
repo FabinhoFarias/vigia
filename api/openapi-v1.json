@@ -248,6 +248,61 @@
         "x-required-module": "TERRITORIOS"
       }
     },
+    "/v1/{municipalityId}/auth/first-access/password": {
+      "post": {
+        "operationId": "postV1MunicipalityIdAuthFirstAccessPassword",
+        "summary": "Trocar senha temporária no primeiro acesso",
+        "tags": ["CorePlataforma", "Autenticação"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["currentPassword", "newPassword"],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 256
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 256
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Senha alterada. A resposta renova o cookie de sessão HttpOnly.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ApiError" },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Exige a senha temporária atual e só é permitida enquanto a sessão autenticada estiver marcada para troca de senha."
+      }
+    },
     "/v1/{municipalityId}/auth/me": {
       "get": {
         "operationId": "getV1MunicipalityIdAuthMe",
@@ -379,6 +434,84 @@
         "description": "Executa ou registra sessão autenticada. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
       }
     },
+    "/v1/{municipalityId}/configuracao-email": {
+      "put": {
+        "operationId": "putV1MunicipalityIdConfiguracaoEmail",
+        "summary": "Configurar e-mail institucional",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "senderName",
+                  "senderEmail",
+                  "brandName",
+                  "brandColor",
+                  "appUrl"
+                ],
+                "properties": {
+                  "senderName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "senderEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "providerSecret": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "writeOnly": true
+                  },
+                  "brandName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "brandColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "appUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 512
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Configuração salva. Segredos não são devolvidos."
+          },
+          "400": { "$ref": "#/components/responses/ApiError" },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Salva branding e remetente institucional. A chave do provedor é cifrada antes da persistência.",
+        "x-required-permissions": ["users:manage"],
+        "x-integration-scopes": []
+      }
+    },
     "/v1/{municipalityId}/usuarios": {
       "get": {
         "operationId": "getV1MunicipalityIdUsuarios",
@@ -442,6 +575,110 @@
         "security": [{ "BearerAuth": [] }],
         "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["users:read"],
+        "x-integration-scopes": []
+      },
+      "post": {
+        "operationId": "postV1MunicipalityIdUsuarios",
+        "summary": "Cadastrar usuário institucional",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "email", "unitId", "role"],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "unitId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "ADMIN",
+                      "GESTOR",
+                      "AGENTE_CAMPO",
+                      "LABORATORISTA",
+                      "DIGITADOR",
+                      "EPIDEMIOLOGISTA",
+                      "PROFISSIONAL_APS"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Conta criada; senha temporária encaminhada por e-mail ou marcada como falha de envio."
+          },
+          "400": { "$ref": "#/components/responses/ApiError" },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" },
+          "409": { "$ref": "#/components/responses/ApiError" },
+          "503": { "$ref": "#/components/responses/ApiError" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Cria vínculo local com hash de senha, troca obrigatória e entrega de credencial temporária por e-mail.",
+        "x-required-permissions": ["users:manage"],
+        "x-integration-scopes": []
+      }
+    },
+    "/v1/{municipalityId}/usuarios/{id}/credenciais-temporarias": {
+      "post": {
+        "operationId": "postV1MunicipalityIdUsuariosIdCredenciaisTemporarias",
+        "summary": "Reenviar senha temporária de usuário",
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador do usuário institucional."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Senha temporária renovada; retorna apenas o status do envio."
+          },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" },
+          "404": { "$ref": "#/components/responses/ApiError" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Gera outra senha temporária e exige nova troca no primeiro acesso.",
+        "x-required-permissions": ["users:manage"],
         "x-integration-scopes": []
       }
     },
@@ -6479,12 +6716,20 @@
       "DemoLoginInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["email", "password", "role"],
+        "required": ["email", "password"],
         "properties": {
           "email": { "type": "string", "format": "email" },
           "password": { "type": "string", "minLength": 8 },
-          "role": { "type": "string" }
-        }
+          "role": {
+            "type": "string",
+            "description": "Obrigatório no login demonstrativo."
+          },
+          "municipalityId": {
+            "type": "string",
+            "description": "Identificador da instituição no login próprio. Quando informado, role não é necessário."
+          }
+        },
+        "anyOf": [{ "required": ["role"] }, { "required": ["municipalityId"] }]
       },
       "VisitInput": {
         "type": "object",

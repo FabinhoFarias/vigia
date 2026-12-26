@@ -1,0 +1,1449 @@
+[
+  {
+    "id": "table.configuracao_email_institucional",
+    "label": "Create table \"configuracao_email_institucional\"",
+    "summary": "Creates table \"configuracao_email_institucional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"configuracao_email_institucional\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"configuracao_email_institucional\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"configuracao_email_institucional\"",
+        "sql": "CREATE TABLE \"public\".\"configuracao_email_institucional\" (\n  \"app_url\" text NOT NULL,\n  \"brand_color\" text DEFAULT '#006B4F' NOT NULL,\n  \"brand_name\" text NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"prefeitura_id\" uuid NOT NULL,\n  \"provider\" text DEFAULT 'BREVO' NOT NULL,\n  \"provider_secret_ciphertext\" text,\n  \"sender_email_encrypted\" text NOT NULL,\n  \"sender_email_lookup_hash\" text NOT NULL,\n  \"sender_name\" text NOT NULL,\n  \"support_email_encrypted\" text,\n  \"updated_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"configuracao_email_institucional\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"configuracao_email_institucional\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.outbox_email",
+    "label": "Create table \"outbox_email\"",
+    "summary": "Creates table \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"outbox_email\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"outbox_email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"outbox_email\"",
+        "sql": "CREATE TABLE \"public\".\"outbox_email\" (\n  \"attempt_count\" int4 DEFAULT 0 NOT NULL,\n  \"created_at\" timestamptz(6) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_error\" text,\n  \"prefeitura_id\" uuid NOT NULL,\n  \"provider_message_id\" text,\n  \"purpose\" text NOT NULL,\n  \"recipient_email_encrypted\" text NOT NULL,\n  \"recipient_lookup_hash\" text NOT NULL,\n  \"sent_at\" timestamptz(6),\n  \"status\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"outbox_email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"outbox_email\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.email_encrypted",
+    "label": "Add column \"email_encrypted\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_encrypted",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_encrypted\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "email_encrypted"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_encrypted\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_encrypted\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"email_encrypted\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_encrypted\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "email_encrypted"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_encrypted\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"email_encrypted\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "email_encrypted",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.auth_version",
+    "label": "Add column \"auth_version\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "auth_version",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"auth_version\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "auth_version"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"auth_version\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"auth_version\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"auth_version\" int4 DEFAULT 1 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"auth_version\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "auth_version"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"auth_version\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"auth_version\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "auth_version",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"auth_version\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "auth_version",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.usuario.is_platform_admin",
+    "label": "Add column \"is_platform_admin\" to \"usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "is_platform_admin",
+        "table": "usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_platform_admin\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "usuario",
+          "is_platform_admin"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_platform_admin\" on \"usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_platform_admin\"",
+        "sql": "ALTER TABLE \"public\".\"usuario\" ADD COLUMN \"is_platform_admin\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_platform_admin\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "usuario",
+          "is_platform_admin"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_platform_admin\" on \"usuario\""
+        }
+      },
+      {
+        "description": "verify column \"is_platform_admin\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "usuario",
+          "is_platform_admin",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_platform_admin\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "usuario",
+          "is_platform_admin",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.email_lookup_hash",
+    "label": "Add column \"email_lookup_hash\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_lookup_hash",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_lookup_hash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "email_lookup_hash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_lookup_hash\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_lookup_hash\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"email_lookup_hash\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_lookup_hash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "email_lookup_hash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_lookup_hash\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"email_lookup_hash\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "email_lookup_hash",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.failed_login_attempts",
+    "label": "Add column \"failed_login_attempts\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "failed_login_attempts",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"failed_login_attempts\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "failed_login_attempts"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"failed_login_attempts\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"failed_login_attempts\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"failed_login_attempts\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"failed_login_attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "failed_login_attempts"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"failed_login_attempts\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"failed_login_attempts\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "failed_login_attempts",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"failed_login_attempts\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "failed_login_attempts",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.locked_until",
+    "label": "Add column \"locked_until\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "locked_until",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"locked_until\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "locked_until"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"locked_until\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"locked_until\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"locked_until\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"locked_until\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "locked_until"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"locked_until\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"locked_until\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "locked_until",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.must_change_password",
+    "label": "Add column \"must_change_password\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "must_change_password",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"must_change_password\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "must_change_password"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"must_change_password\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"must_change_password\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"must_change_password\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"must_change_password\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "must_change_password"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"must_change_password\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"must_change_password\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "must_change_password",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"must_change_password\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "must_change_password",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.password_changed_at",
+    "label": "Add column \"password_changed_at\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "password_changed_at",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"password_changed_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "password_changed_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"password_changed_at\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"password_changed_at\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"password_changed_at\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"password_changed_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "password_changed_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"password_changed_at\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"password_changed_at\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "password_changed_at",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.password_hash",
+    "label": "Add column \"password_hash\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "password_hash",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"password_hash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "password_hash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"password_hash\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"password_hash\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"password_hash\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"password_hash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "password_hash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"password_hash\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"password_hash\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "password_hash",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.vinculo_usuario.temp_password_expires_at",
+    "label": "Add column \"temp_password_expires_at\" to \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "temp_password_expires_at",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"temp_password_expires_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "temp_password_expires_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"temp_password_expires_at\" on \"vinculo_usuario\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"temp_password_expires_at\"",
+        "sql": "ALTER TABLE \"public\".\"vinculo_usuario\" ADD COLUMN \"temp_password_expires_at\" timestamptz(6)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"temp_password_expires_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "temp_password_expires_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"temp_password_expires_at\" on \"vinculo_usuario\""
+        }
+      },
+      {
+        "description": "verify column \"temp_password_expires_at\" has type \"timestamp(6) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "vinculo_usuario",
+          "temp_password_expires_at",
+          "timestamp(6) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.configuracao_email_institucional.configuracao_email_institucional_prefeitura_id_id_key",
+    "label": "Create index \"configuracao_email_institucional_prefeitura_id_id_key\" on \"configuracao_email_institucional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "configuracao_email_institucional_prefeitura_id_id_key",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"configuracao_email_institucional_prefeitura_id_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional_prefeitura_id_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"configuracao_email_institucional_prefeitura_id_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"configuracao_email_institucional_prefeitura_id_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"configuracao_email_institucional_prefeitura_id_id_key\" ON \"public\".\"configuracao_email_institucional\" (\"prefeitura_id\", \"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"configuracao_email_institucional_prefeitura_id_id_key\" exists on \"configuracao_email_institucional\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional_prefeitura_id_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"configuracao_email_institucional\"",
+          "btree",
+          "[\"prefeitura_id\",\"id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.configuracao_email_institucional.configuracao_email_institucional_prefeitura_id_key",
+    "label": "Create index \"configuracao_email_institucional_prefeitura_id_key\" on \"configuracao_email_institucional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "configuracao_email_institucional_prefeitura_id_key",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"configuracao_email_institucional_prefeitura_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional_prefeitura_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"configuracao_email_institucional_prefeitura_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"configuracao_email_institucional_prefeitura_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"configuracao_email_institucional_prefeitura_id_key\" ON \"public\".\"configuracao_email_institucional\" (\"prefeitura_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"configuracao_email_institucional_prefeitura_id_key\" exists on \"configuracao_email_institucional\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional_prefeitura_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"configuracao_email_institucional\"",
+          "btree",
+          "[\"prefeitura_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.outbox_email.outbox_email_prefeitura_id_id_key",
+    "label": "Create index \"outbox_email_prefeitura_id_id_key\" on \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "outbox_email_prefeitura_id_id_key",
+        "table": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"outbox_email_prefeitura_id_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email_prefeitura_id_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"outbox_email_prefeitura_id_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"outbox_email_prefeitura_id_id_key\"",
+        "sql": "CREATE UNIQUE INDEX \"outbox_email_prefeitura_id_id_key\" ON \"public\".\"outbox_email\" (\"prefeitura_id\", \"id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"outbox_email_prefeitura_id_id_key\" exists on \"outbox_email\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email_prefeitura_id_id_key\"",
+          "i",
+          "I",
+          "\"public\".\"outbox_email\"",
+          "btree",
+          "[\"prefeitura_id\",\"id\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.outbox_email.outbox_email_prefeitura_id_recipient_lookup_hash_idx",
+    "label": "Create index \"outbox_email_prefeitura_id_recipient_lookup_hash_idx\" on \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "outbox_email_prefeitura_id_recipient_lookup_hash_idx",
+        "table": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"outbox_email_prefeitura_id_recipient_lookup_hash_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email_prefeitura_id_recipient_lookup_hash_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"outbox_email_prefeitura_id_recipient_lookup_hash_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"outbox_email_prefeitura_id_recipient_lookup_hash_idx\"",
+        "sql": "CREATE INDEX \"outbox_email_prefeitura_id_recipient_lookup_hash_idx\" ON \"public\".\"outbox_email\" (\"prefeitura_id\", \"recipient_lookup_hash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"outbox_email_prefeitura_id_recipient_lookup_hash_idx\" exists on \"outbox_email\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email_prefeitura_id_recipient_lookup_hash_idx\"",
+          "i",
+          "I",
+          "\"public\".\"outbox_email\"",
+          "btree",
+          "[\"prefeitura_id\",\"recipient_lookup_hash\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.outbox_email.outbox_email_prefeitura_id_status_created_at_idx",
+    "label": "Create index \"outbox_email_prefeitura_id_status_created_at_idx\" on \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "outbox_email_prefeitura_id_status_created_at_idx",
+        "table": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"outbox_email_prefeitura_id_status_created_at_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email_prefeitura_id_status_created_at_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"outbox_email_prefeitura_id_status_created_at_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"outbox_email_prefeitura_id_status_created_at_idx\"",
+        "sql": "CREATE INDEX \"outbox_email_prefeitura_id_status_created_at_idx\" ON \"public\".\"outbox_email\" (\"prefeitura_id\", \"status\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"outbox_email_prefeitura_id_status_created_at_idx\" exists on \"outbox_email\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"outbox_email_prefeitura_id_status_created_at_idx\"",
+          "i",
+          "I",
+          "\"public\".\"outbox_email\"",
+          "btree",
+          "[\"prefeitura_id\",\"status\",\"created_at\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.vinculo_usuario.vinculo_usuario_prefeitura_id_email_lookup_hash_key",
+    "label": "Create index \"vinculo_usuario_prefeitura_id_email_lookup_hash_key\" on \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "vinculo_usuario_prefeitura_id_email_lookup_hash_key",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"vinculo_usuario_prefeitura_id_email_lookup_hash_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"vinculo_usuario_prefeitura_id_email_lookup_hash_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"vinculo_usuario_prefeitura_id_email_lookup_hash_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"vinculo_usuario_prefeitura_id_email_lookup_hash_key\"",
+        "sql": "CREATE UNIQUE INDEX \"vinculo_usuario_prefeitura_id_email_lookup_hash_key\" ON \"public\".\"vinculo_usuario\" (\"prefeitura_id\", \"email_lookup_hash\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"vinculo_usuario_prefeitura_id_email_lookup_hash_key\" exists on \"vinculo_usuario\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"vinculo_usuario_prefeitura_id_email_lookup_hash_key\"",
+          "i",
+          "I",
+          "\"public\".\"vinculo_usuario\"",
+          "btree",
+          "[\"prefeitura_id\",\"email_lookup_hash\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.vinculo_usuario.vinculo_usuario_prefeitura_id_locked_until_idx",
+    "label": "Create index \"vinculo_usuario_prefeitura_id_locked_until_idx\" on \"vinculo_usuario\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "vinculo_usuario_prefeitura_id_locked_until_idx",
+        "table": "vinculo_usuario"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"vinculo_usuario_prefeitura_id_locked_until_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"vinculo_usuario_prefeitura_id_locked_until_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"vinculo_usuario_prefeitura_id_locked_until_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"vinculo_usuario_prefeitura_id_locked_until_idx\"",
+        "sql": "CREATE INDEX \"vinculo_usuario_prefeitura_id_locked_until_idx\" ON \"public\".\"vinculo_usuario\" (\"prefeitura_id\", \"locked_until\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"vinculo_usuario_prefeitura_id_locked_until_idx\" exists on \"vinculo_usuario\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"vinculo_usuario_prefeitura_id_locked_until_idx\"",
+          "i",
+          "I",
+          "\"public\".\"vinculo_usuario\"",
+          "btree",
+          "[\"prefeitura_id\",\"locked_until\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.configuracao_email_institucional.configuracao_email_institucional_prefeitura_id_fkey",
+    "label": "Add foreign key \"configuracao_email_institucional_prefeitura_id_fkey\" on \"configuracao_email_institucional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "configuracao_email_institucional_prefeitura_id_fkey",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"configuracao_email_institucional_prefeitura_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "configuracao_email_institucional_prefeitura_id_fkey",
+          "public",
+          "\"public\".\"configuracao_email_institucional\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"configuracao_email_institucional_prefeitura_id_fkey\" on \"configuracao_email_institucional\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"configuracao_email_institucional_prefeitura_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"configuracao_email_institucional\"\nADD CONSTRAINT \"configuracao_email_institucional_prefeitura_id_fkey\"\nFOREIGN KEY (\"prefeitura_id\")\nREFERENCES \"public\".\"prefeitura\" (\"id\")\nON DELETE RESTRICT\nON UPDATE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"configuracao_email_institucional_prefeitura_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "configuracao_email_institucional_prefeitura_id_fkey",
+          "public",
+          "\"public\".\"configuracao_email_institucional\"",
+          "f",
+          "[\"prefeitura_id\"]",
+          "\"public\".\"prefeitura\"",
+          "[\"id\"]",
+          "r",
+          "r"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.outbox_email.outbox_email_prefeitura_id_fkey",
+    "label": "Add foreign key \"outbox_email_prefeitura_id_fkey\" on \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "outbox_email_prefeitura_id_fkey",
+        "table": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"outbox_email_prefeitura_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "outbox_email_prefeitura_id_fkey",
+          "public",
+          "\"public\".\"outbox_email\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"outbox_email_prefeitura_id_fkey\" on \"outbox_email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"outbox_email_prefeitura_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"outbox_email\"\nADD CONSTRAINT \"outbox_email_prefeitura_id_fkey\"\nFOREIGN KEY (\"prefeitura_id\")\nREFERENCES \"public\".\"prefeitura\" (\"id\")\nON DELETE RESTRICT\nON UPDATE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"outbox_email_prefeitura_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "outbox_email_prefeitura_id_fkey",
+          "public",
+          "\"public\".\"outbox_email\"",
+          "f",
+          "[\"prefeitura_id\"]",
+          "\"public\".\"prefeitura\"",
+          "[\"id\"]",
+          "r",
+          "r"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.configuracao_email_institucional",
+    "label": "Enable row-level security on \"configuracao_email_institucional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"configuracao_email_institucional\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"configuracao_email_institucional\"",
+        "sql": "ALTER TABLE \"public\".\"configuracao_email_institucional\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"configuracao_email_institucional\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "forceRowLevelSecurity.configuracao_email_institucional",
+    "label": "Force row-level security on configuracao_email_institucional",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "force row-level security on configuracao_email_institucional",
+        "sql": "ALTER TABLE \"public\".\"configuracao_email_institucional\" FORCE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "rlsPolicy.public.configuracao_email_institucional.tenant_scope_configuracao_email_institucional",
+    "label": "Create RLS policy \"tenant_scope_configuracao_email_institucional\" on \"configuracao_email_institucional\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "tenant_scope_configuracao_email_institucional",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"tenant_scope_configuracao_email_institucional\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "tenant_scope_configuracao_email_institucional"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"tenant_scope_configuracao_email_institucional\" on \"configuracao_email_institucional\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"tenant_scope_configuracao_email_institucional\"",
+        "sql": "CREATE POLICY \"tenant_scope_configuracao_email_institucional\" ON \"public\".\"configuracao_email_institucional\" AS PERMISSIVE FOR ALL TO PUBLIC USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"tenant_scope_configuracao_email_institucional\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "tenant_scope_configuracao_email_institucional",
+          "ALL",
+          "PERMISSIVE",
+          "[\"public\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "grantApplicationRole.configuracao_email_institucional",
+    "label": "Grant table access to vigia_app for configuracao_email_institucional",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "grant table access to vigia_app for configuracao_email_institucional",
+        "sql": "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE \"public\".\"configuracao_email_institucional\" TO vigia_app"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "rowLevelSecurity.public.outbox_email",
+    "label": "Enable row-level security on \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"outbox_email\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "outbox_email"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"outbox_email\"",
+        "sql": "ALTER TABLE \"public\".\"outbox_email\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"outbox_email\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "outbox_email"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "forceRowLevelSecurity.outbox_email",
+    "label": "Force row-level security on outbox_email",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "outbox_email"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "force row-level security on outbox_email",
+        "sql": "ALTER TABLE \"public\".\"outbox_email\" FORCE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "rlsPolicy.public.outbox_email.tenant_scope_outbox_email",
+    "label": "Create RLS policy \"tenant_scope_outbox_email\" on \"outbox_email\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "tenant_scope_outbox_email",
+        "table": "outbox_email"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"tenant_scope_outbox_email\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "outbox_email",
+          "tenant_scope_outbox_email"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"tenant_scope_outbox_email\" on \"outbox_email\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"tenant_scope_outbox_email\"",
+        "sql": "CREATE POLICY \"tenant_scope_outbox_email\" ON \"public\".\"outbox_email\" AS PERMISSIVE FOR ALL TO PUBLIC USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"tenant_scope_outbox_email\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "outbox_email",
+          "tenant_scope_outbox_email",
+          "ALL",
+          "PERMISSIVE",
+          "[\"public\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "grantApplicationRole.outbox_email",
+    "label": "Grant table access to vigia_app for outbox_email",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "outbox_email"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "grant table access to vigia_app for outbox_email",
+        "sql": "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE \"public\".\"outbox_email\" TO vigia_app"
+      }
+    ],
+    "postcheck": []
+  }
+]

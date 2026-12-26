@@ -22,6 +22,8 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("vigia@email.com");
+  const [municipalityId, setMunicipalityId] = useState("");
   const [role, setRole] = useState<Role>(() =>
     searchParams.get("redirect") === "/simulacao" ? "ADMIN" : "GESTOR",
   );
@@ -33,16 +35,24 @@ function LoginForm() {
     setLoading(true);
     setError("");
     try {
-      await browserApi.login({
-        email: "vigia@email.com",
+      const session = await browserApi.login({
+        email,
         password,
-        role,
+        ...(municipalityId.trim()
+          ? { municipalityId: municipalityId.trim() }
+          : { role }),
       });
+      if (session.user.mustChangePassword) {
+        router.replace(
+          `/primeiro-acesso?municipalityId=${encodeURIComponent(session.user.municipalityId)}`,
+        );
+        return;
+      }
       const redirect = searchParams.get("redirect");
       const safeRedirect =
         redirect?.startsWith("/") && !redirect.startsWith("//")
           ? redirect
-          : getRoleHomeRoute(role);
+          : getRoleHomeRoute(session.user.role as Role);
       router.replace(safeRedirect);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao entrar.");
@@ -61,31 +71,49 @@ function LoginForm() {
           Entrar na plataforma
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">
-          Acesse o ambiente demonstrativo de Lagoa de Itaenga.
+          Entre com sua conta institucional ou use o acesso demonstrativo.
         </p>
         <form onSubmit={submit} className="mt-7 space-y-4">
           <label className="block text-sm font-semibold text-slate-700">
             E-mail
             <input
-              readOnly
-              value="vigia@email.com"
-              className="mt-1 h-11 w-full border border-slate-300 bg-slate-50 px-3 text-slate-700"
+              required
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="username"
+              className="mt-1 h-11 w-full border border-slate-300 bg-white px-3 text-slate-700"
             />
           </label>
           <label className="block text-sm font-semibold text-slate-700">
-            Perfil inicial
-            <select
-              value={role}
-              onChange={(event) => setRole(event.target.value as Role)}
-              className="mt-1 h-11 w-full border border-slate-300 bg-white px-3"
-            >
-              {roles.map((option) => (
-                <option key={option} value={option}>
-                  {roleLabels[option]}
-                </option>
-              ))}
-            </select>
+            Identificador da instituição{" "}
+            <span className="font-normal text-slate-500">
+              (preencha para conta institucional)
+            </span>
+            <input
+              value={municipalityId}
+              onChange={(event) => setMunicipalityId(event.target.value)}
+              placeholder="Ex.: lagoa-de-itaenga"
+              className="mt-1 h-11 w-full border border-slate-300 px-3"
+              autoComplete="organization"
+            />
           </label>
+          {!municipalityId.trim() && (
+            <label className="block text-sm font-semibold text-slate-700">
+              Perfil demonstrativo
+              <select
+                value={role}
+                onChange={(event) => setRole(event.target.value as Role)}
+                className="mt-1 h-11 w-full border border-slate-300 bg-white px-3"
+              >
+                {roles.map((option) => (
+                  <option key={option} value={option}>
+                    {roleLabels[option]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="block text-sm font-semibold text-slate-700">
             Senha
             <input

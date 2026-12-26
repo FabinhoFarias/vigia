@@ -12,15 +12,11 @@ type ApiUser = Omit<UserAccount, "status" | "role" | "operationalFunctions"> & {
 
 export default async function UsersPage() {
   const users = await apiServerFetch<ApiUser[]>("/v1/usuarios");
-  const territories =
-    await apiServerFetch<Array<{ name?: string; nome?: string }>>(
-      "/v1/territorios",
-    );
   const configuration = await apiServerFetch<{
     municipio: string;
     state: string;
     secretariats?: Array<{ name: string }>;
-    units?: Array<{ name: string }>;
+    units?: Array<{ id: string; name: string; secretariaId: string }>;
   }>("/v1/configuracao-municipal");
   const normalized = users.map((user) => ({
     ...user,
@@ -31,11 +27,7 @@ export default async function UsersPage() {
       initialUsers={normalized}
       municipalityName={configuration.municipio}
       municipalityState={configuration.state}
-      territoryNames={[
-        ...territories.map((item) => item.name ?? item.nome ?? ""),
-        ...(configuration.secretariats ?? []).map((item) => item.name),
-        ...(configuration.units ?? []).map((item) => item.name),
-      ].filter(Boolean)}
+      unitOptions={configuration.units ?? []}
     />
   );
 }

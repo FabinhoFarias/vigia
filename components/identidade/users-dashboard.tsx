@@ -16,6 +16,10 @@ import {
   operationalFunctions,
   type OperationalFunction,
 } from "@/app/api/contracts";
+import {
+  createInstitutionalUserAction,
+  reissueInstitutionalCredentialsAction,
+} from "@/app/(dashboard)/usuarios/actions";
 
 const functionLabels: Record<OperationalFunction, string> = {
   CAMPO: "Operação de campo",
@@ -98,16 +102,15 @@ function formatLastSync(lastSync?: string) {
 
 export function UsersDashboard({
   initialUsers,
-  territoryNames = [],
+  unitOptions = [],
   municipalityName,
   municipalityState,
 }: {
   initialUsers: UserAccount[];
-  territoryNames?: string[];
+  unitOptions?: Array<{ id: string; name: string; secretariaId: string }>;
   municipalityName: string;
   municipalityState: string;
 }) {
-  const territoryOptions = territoryNames;
   const [users, setUsers] = useState(initialUsers);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("Todos os perfis");
@@ -182,7 +185,7 @@ export function UsersDashboard({
     setIsEditorOpen(true);
   };
 
-  const saveUser = (event: FormEvent<HTMLFormElement>) => {
+  const saveUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = form.name.trim();
     const email = form.email.trim().toLocaleLowerCase("pt-BR");
@@ -214,10 +217,11 @@ export function UsersDashboard({
       );
       return;
     }
-    if (!territoryOptions.includes(form.territory)) {
-      setFormError(
-        `Selecione uma unidade ou território de ${municipalityName}.`,
-      );
+    if (
+      !editingUser &&
+      !unitOptions.some((unit) => unit.id === form.territory)
+    ) {
+      setFormError(`Selecione uma unidade vinculada a ${municipalityName}.`);
       return;
     }
 
@@ -231,17 +235,37 @@ export function UsersDashboard({
       );
       setActionNotice(`Perfil de ${name} atualizado.`);
     } else {
+      const unit = unitOptions.find((item) => item.id === form.territory);
+      if (!unit) {
+        setFormError(`Selecione uma unidade vinculada a ${municipalityName}.`);
+        return;
+      }
+      const result = await createInstitutionalUserAction({
+        name,
+        email,
+        role: form.role,
+        unitId: unit.id,
+      });
+      if (!result.ok) {
+        setFormError(result.message);
+        return;
+      }
       const newUser: UserAccount = {
-        id: `u-${Date.now()}`,
+        id: result.user.id,
         ...form,
         name,
         email,
+        territory: unit.name,
         municipality: municipalityName,
         status: "Ativo",
         lastAccess: "Ainda não acessou",
       };
       setUsers((current) => [newUser, ...current]);
-      setActionNotice(`Usuário ${name} cadastrado.`);
+      setActionNotice(
+        result.emailStatus === "ENVIADO"
+          ? `Usuário ${name} cadastrado. As credenciais temporárias foram enviadas por e-mail.`
+          : `Usuário ${name} foi criado, mas o envio do e-mail falhou. Revise a configuração de e-mail antes de liberar o acesso.`,
+      );
     }
     setEditingUser(null);
     setIsEditorOpen(false);
@@ -260,9 +284,18 @@ export function UsersDashboard({
     );
   };
 
-  const resetPassword = (user: UserAccount) => {
+  const resetPassword = async (user: UserAccount) => {
+    const result = await reissueInstitutionalCredentialsAction(user.id);
+    if (!result.ok) {
+      setActionNotice(
+        result.message ?? "Não foi possível reenviar as credenciais.",
+      );
+      return;
+    }
     setActionNotice(
-      `Solicitação demonstrativa de redefinição de senha criada para ${user.email}.`,
+      result.emailStatus === "ENVIADO"
+        ? `Uma nova senha temporária foi enviada para ${user.email}.`
+        : "A senha temporária foi renovada, mas o envio falhou. Confira a configuração de e-mail.",
     );
   };
 
@@ -563,7 +596,7 @@ export function UsersDashboard({
           editing={editingUser !== null}
           form={form}
           error={formError}
-          territories={territoryOptions}
+          unitOptions={unitOptions}
           onChange={setForm}
           onClose={() => {
             setEditingUser(null);
@@ -581,7 +614,7 @@ function UserEditor({
   editing,
   form,
   error,
-  territories,
+  unitOptions,
   onChange,
   onClose,
   onSubmit,
@@ -589,7 +622,7 @@ function UserEditor({
   editing: boolean;
   form: UserForm;
   error: string;
-  territories: string[];
+  unitOptions: Array<{ id: string; name: string; secretariaId: string }>;
   onChange: (form: UserForm) => void;
   onClose: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -735,8 +768,10 @@ function UserEditor({
                 className="min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               >
                 <option value="">Selecione o território de atuação</option>
-                {territories.map((territory) => (
-                  <option key={territory}>{territory}</option>
+                {unitOptions.map((unit) => (
+                  <option key={unit.id} value={unit.id}>
+                    {unit.name}
+                  </option>
                 ))}
               </select>
             </div>

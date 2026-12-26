@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
@@ -9,25 +9,32 @@ const apiRoot = path.resolve(
   "../..",
 );
 
-test("migration Prisma 8 inicial cobre schema, PostGIS, checks e RLS", async () => {
-  const [schema, migrationFile] = await Promise.all([
-    readFile(path.join(apiRoot, "database/prisma/schema.prisma"), "utf8"),
-    readFile(
-      path.join(
-        apiRoot,
-        "database/prisma/migrations-v8/app/20261226T1518_vigia_initial_schema/ops.json",
-      ),
-      "utf8",
-    ),
-  ]);
-  const migration = JSON.parse(migrationFile) as Array<{
-    label: string;
-    execute: Array<{ sql: string }>;
-  }>;
-  const statements = migration.flatMap((operation) =>
-    operation.execute.map(({ sql }) => sql),
+test("migrações Prisma 8 cobrem schema, PostGIS, checks e RLS", async () => {
+  const migrationsDirectory = path.join(
+    apiRoot,
+    "database/prisma/migrations-v8/app",
   );
-  const migrationText = statements.join("\n");
+  const [schema, migrationDirectories] = await Promise.all([
+    readFile(path.join(apiRoot, "database/prisma/schema.prisma"), "utf8"),
+    readdir(migrationsDirectory),
+  ]);
+  const migration = (
+    await Promise.all(
+      migrationDirectories.sort().map(async (directory) => {
+        const migrationFile = await readFile(
+          path.join(migrationsDirectory, directory, "ops.json"),
+          "utf8",
+        );
+        return JSON.parse(migrationFile) as Array<{
+          label: string;
+          execute: Array<{ sql: string }>;
+        }>;
+      }),
+    )
+  ).flat();
+  const migrationText = migration
+    .flatMap((operation) => operation.execute.map(({ sql }) => sql))
+    .join("\n");
 
   const enums = [...schema.matchAll(/enum\s+(\w+)\s*\{([\s\S]*?)\n\}/g)];
   const enumNames = new Set(enums.map(([, name]) => name));
@@ -85,7 +92,12 @@ test("migration Prisma 8 inicial cobre schema, PostGIS, checks e RLS", async () 
       if (!field || !scalarTypes.has(field[2])) continue;
       const column = line.match(/@map\("([^"]+)"\)/)?.[1] ?? field[1];
       assert.ok(
-        createTable.includes(`"${column}"`),
+        createTable.includes(`"${column}"`) ||
+          migration.some(
+            (operation) =>
+              operation.label === `Add column "${column}" to "${table}"` &&
+              operation.execute.some(({ sql }) => sql.includes(`"${column}"`)),
+          ),
         `${model}.${field[1]} precisa existir como coluna ${table}.${column}`,
       );
     }

@@ -20,9 +20,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9f9b4f8f0770b5bc54716f1e472a6476da6e01aa1bb79889f88b9b4f2ef28edb'>;
+  StorageHashBase<'bfdd75d4d19c4226334395afe73fa302721b73b22e3178e9ca1f9245795d3de4'>;
 export type ExecutionHash =
-  ExecutionHashBase<'10ed1da4efa369739e4d5c98dffbbc66a4217c32da6b35ce4f14b5c6dff454ca'>;
+  ExecutionHashBase<'e587b86ed0bbc78662c75b35e63fb043ece989edc0548daa4cc97af26e4c1cc6'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -972,6 +972,21 @@ export namespace Models {
     prefeitura: public_Prefeitura;
     readonly [RelationKeys]?: 'prefeitura';
   };
+  export type public_EmailOutbox = {
+    attempt_count: FieldOutputTypes['public']['EmailOutbox']['attempt_count'];
+    created_at: FieldOutputTypes['public']['EmailOutbox']['created_at'];
+    id: FieldOutputTypes['public']['EmailOutbox']['id'];
+    last_error: FieldOutputTypes['public']['EmailOutbox']['last_error'];
+    prefeitura_id: FieldOutputTypes['public']['EmailOutbox']['prefeitura_id'];
+    provider_message_id: FieldOutputTypes['public']['EmailOutbox']['provider_message_id'];
+    purpose: FieldOutputTypes['public']['EmailOutbox']['purpose'];
+    recipient_email_encrypted: FieldOutputTypes['public']['EmailOutbox']['recipient_email_encrypted'];
+    recipient_lookup_hash: FieldOutputTypes['public']['EmailOutbox']['recipient_lookup_hash'];
+    sent_at: FieldOutputTypes['public']['EmailOutbox']['sent_at'];
+    status: FieldOutputTypes['public']['EmailOutbox']['status'];
+    prefeitura: public_Prefeitura;
+    readonly [RelationKeys]?: 'prefeitura';
+  };
   export type public_EncaminhamentoOcorrencia = {
     contrato: FieldOutputTypes['public']['EncaminhamentoOcorrencia']['contrato'];
     contrato_dados_versao: FieldOutputTypes['public']['EncaminhamentoOcorrencia']['contrato_dados_versao'];
@@ -1053,6 +1068,23 @@ export namespace Models {
       | 'relation_REL_081'
       | 'residents'
       | 'samples';
+  };
+  export type public_InstitutionalEmailConfig = {
+    app_url: FieldOutputTypes['public']['InstitutionalEmailConfig']['app_url'];
+    brand_color: FieldOutputTypes['public']['InstitutionalEmailConfig']['brand_color'];
+    brand_name: FieldOutputTypes['public']['InstitutionalEmailConfig']['brand_name'];
+    created_at: FieldOutputTypes['public']['InstitutionalEmailConfig']['created_at'];
+    id: FieldOutputTypes['public']['InstitutionalEmailConfig']['id'];
+    prefeitura_id: FieldOutputTypes['public']['InstitutionalEmailConfig']['prefeitura_id'];
+    provider: FieldOutputTypes['public']['InstitutionalEmailConfig']['provider'];
+    provider_secret_ciphertext: FieldOutputTypes['public']['InstitutionalEmailConfig']['provider_secret_ciphertext'];
+    sender_email_encrypted: FieldOutputTypes['public']['InstitutionalEmailConfig']['sender_email_encrypted'];
+    sender_email_lookup_hash: FieldOutputTypes['public']['InstitutionalEmailConfig']['sender_email_lookup_hash'];
+    sender_name: FieldOutputTypes['public']['InstitutionalEmailConfig']['sender_name'];
+    support_email_encrypted: FieldOutputTypes['public']['InstitutionalEmailConfig']['support_email_encrypted'];
+    updated_at: FieldOutputTypes['public']['InstitutionalEmailConfig']['updated_at'];
+    prefeitura: public_Prefeitura;
+    readonly [RelationKeys]?: 'prefeitura';
   };
   export type public_IntegrationOutbox = {
     aggregate_id: FieldOutputTypes['public']['IntegrationOutbox']['aggregate_id'];
@@ -1285,6 +1317,8 @@ export namespace Models {
     tenant_concessao_papel: public_ConcessaoPapel[];
     tenant_cycle_action: public_CycleAction[];
     tenant_decisao_gerencial: public_DecisaoGerencial[];
+    tenant_email_config: public_InstitutionalEmailConfig | null;
+    tenant_email_outbox: public_EmailOutbox[];
     tenant_encaminhamento_ocorrencia: public_EncaminhamentoOcorrencia[];
     tenant_evento_tarefa: public_EventoTarefa[];
     tenant_evento_tratativa: public_EventoTratativa[];
@@ -1346,6 +1380,8 @@ export namespace Models {
       | 'tenant_concessao_papel'
       | 'tenant_cycle_action'
       | 'tenant_decisao_gerencial'
+      | 'tenant_email_config'
+      | 'tenant_email_outbox'
       | 'tenant_encaminhamento_ocorrencia'
       | 'tenant_evento_tarefa'
       | 'tenant_evento_tratativa'
@@ -1737,6 +1773,7 @@ export namespace Models {
     email: FieldOutputTypes['public']['Usuario']['email'];
     id: FieldOutputTypes['public']['Usuario']['id'];
     identidade_externa: FieldOutputTypes['public']['Usuario']['identidade_externa'];
+    is_platform_admin: FieldOutputTypes['public']['Usuario']['is_platform_admin'];
     last_access_at: FieldOutputTypes['public']['Usuario']['last_access_at'];
     mfa_enabled: FieldOutputTypes['public']['Usuario']['mfa_enabled'];
     nome: FieldOutputTypes['public']['Usuario']['nome'];
@@ -1785,13 +1822,22 @@ export namespace Models {
     readonly [RelationKeys]?: 'prefeitura';
   };
   export type public_VinculoUsuario = {
+    auth_version: FieldOutputTypes['public']['VinculoUsuario']['auth_version'];
+    email_encrypted: FieldOutputTypes['public']['VinculoUsuario']['email_encrypted'];
+    email_lookup_hash: FieldOutputTypes['public']['VinculoUsuario']['email_lookup_hash'];
+    failed_login_attempts: FieldOutputTypes['public']['VinculoUsuario']['failed_login_attempts'];
     fim: FieldOutputTypes['public']['VinculoUsuario']['fim'];
     funcoes_operacionais: FieldOutputTypes['public']['VinculoUsuario']['funcoes_operacionais'];
     id: FieldOutputTypes['public']['VinculoUsuario']['id'];
     inicio: FieldOutputTypes['public']['VinculoUsuario']['inicio'];
     last_sync_at: FieldOutputTypes['public']['VinculoUsuario']['last_sync_at'];
+    locked_until: FieldOutputTypes['public']['VinculoUsuario']['locked_until'];
+    must_change_password: FieldOutputTypes['public']['VinculoUsuario']['must_change_password'];
+    password_changed_at: FieldOutputTypes['public']['VinculoUsuario']['password_changed_at'];
+    password_hash: FieldOutputTypes['public']['VinculoUsuario']['password_hash'];
     prefeitura_id: FieldOutputTypes['public']['VinculoUsuario']['prefeitura_id'];
     status: FieldOutputTypes['public']['VinculoUsuario']['status'];
+    temp_password_expires_at: FieldOutputTypes['public']['VinculoUsuario']['temp_password_expires_at'];
     usuario_id: FieldOutputTypes['public']['VinculoUsuario']['usuario_id'];
     vinculo_institucional: FieldOutputTypes['public']['VinculoUsuario']['vinculo_institucional'];
     analyzed_samples: public_LaboratorySample[];
@@ -1924,11 +1970,13 @@ export declare const models: {
     ConcessaoPapel: Models.public_ConcessaoPapel;
     CycleAction: Models.public_CycleAction;
     DecisaoGerencial: Models.public_DecisaoGerencial;
+    EmailOutbox: Models.public_EmailOutbox;
     EncaminhamentoOcorrencia: Models.public_EncaminhamentoOcorrencia;
     EventoTarefa: Models.public_EventoTarefa;
     EventoTratativa: Models.public_EventoTratativa;
     Expediente: Models.public_Expediente;
     Imovel: Models.public_Imovel;
+    InstitutionalEmailConfig: Models.public_InstitutionalEmailConfig;
     IntegrationOutbox: Models.public_IntegrationOutbox;
     ItemPlanejamento: Models.public_ItemPlanejamento;
     LaboratorySample: Models.public_LaboratorySample;
@@ -3633,6 +3681,128 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'secretaria';
                     readonly columns: readonly ['prefeitura_id', 'id'];
+                  };
+                },
+              ];
+            };
+            readonly configuracao_email_institucional: {
+              columns: {
+                readonly app_url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly brand_color: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', '#006B4F'>;
+                  };
+                  readonly many: false;
+                };
+                readonly brand_name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly prefeitura_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly provider: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'BREVO'>;
+                  };
+                  readonly many: false;
+                };
+                readonly provider_secret_ciphertext: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly sender_email_encrypted: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sender_email_lookup_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sender_name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly support_email_encrypted: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'configuracao_email_institucional_prefeitura_id_id_key';
+                  readonly columns: readonly ['prefeitura_id', 'id'];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'configuracao_email_institucional_prefeitura_id_key';
+                  readonly columns: readonly ['prefeitura_id'];
+                  readonly unique: true;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'configuracao_email_institucional';
+                    readonly columns: readonly ['prefeitura_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'prefeitura';
+                    readonly columns: readonly ['id'];
                   };
                 },
               ];
@@ -5393,6 +5563,116 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'vinculo_usuario';
                     readonly columns: readonly ['prefeitura_id', 'id'];
+                  };
+                },
+              ];
+            };
+            readonly outbox_email: {
+              columns: {
+                readonly attempt_count: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly last_error: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly prefeitura_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly provider_message_id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly purpose: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly recipient_email_encrypted: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly recipient_lookup_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly sent_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'outbox_email_prefeitura_id_id_key';
+                  readonly columns: readonly ['prefeitura_id', 'id'];
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'outbox_email_prefeitura_id_recipient_lookup_hash_idx';
+                  readonly columns: readonly ['prefeitura_id', 'recipient_lookup_hash'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'outbox_email_prefeitura_id_status_created_at_idx';
+                  readonly columns: readonly ['prefeitura_id', 'status', 'created_at'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'outbox_email';
+                    readonly columns: readonly ['prefeitura_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'prefeitura';
+                    readonly columns: readonly ['id'];
                   };
                 },
               ];
@@ -7808,6 +8088,16 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly is_platform_admin: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly last_access_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -8170,6 +8460,38 @@ type ContractBase = Omit<
             };
             readonly vinculo_usuario: {
               columns: {
+                readonly auth_version: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 1>;
+                  };
+                  readonly many: false;
+                };
+                readonly email_encrypted: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly email_lookup_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly failed_login_attempts: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
                 readonly fim: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -8203,6 +8525,36 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                   readonly many: false;
                 };
+                readonly locked_until: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly must_change_password: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly password_changed_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
+                  readonly many: false;
+                };
+                readonly password_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly prefeitura_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -8214,6 +8566,13 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/enum@1';
                   readonly nullable: true;
                   readonly typeParams: { readonly typeName: 'status_operacional' };
+                  readonly many: false;
+                };
+                readonly temp_password_expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 6 };
                   readonly many: false;
                 };
                 readonly usuario_id: {
@@ -8233,6 +8592,11 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'vinculo_usuario_prefeitura_id_email_lookup_hash_key';
+                  readonly columns: readonly ['prefeitura_id', 'email_lookup_hash'];
+                  readonly unique: true;
+                },
+                {
                   readonly name: 'vinculo_usuario_prefeitura_id_id_key';
                   readonly columns: readonly ['prefeitura_id', 'id'];
                   readonly unique: true;
@@ -8240,6 +8604,11 @@ type ContractBase = Omit<
                 {
                   readonly name: 'vinculo_usuario_prefeitura_id_idx';
                   readonly columns: readonly ['prefeitura_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'vinculo_usuario_prefeitura_id_locked_until_idx';
+                  readonly columns: readonly ['prefeitura_id', 'locked_until'];
                   readonly unique: false;
                 },
                 {
@@ -8713,6 +9082,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ConcessaoPapel';
     };
+    readonly configuracao_email_institucional: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'InstitutionalEmailConfig';
+    };
     readonly contagem_especime: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'SpecimenCount';
@@ -8779,6 +9152,10 @@ type ContractBase = Omit<
     readonly ocorrencia: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Ocorrencia';
+    };
+    readonly outbox_email: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'EmailOutbox';
     };
     readonly outbox_integracao: {
       readonly namespace: 'public' & NamespaceId;
@@ -10305,6 +10682,95 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly EmailOutbox: {
+            readonly fields: {
+              readonly attempt_count: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly last_error: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly prefeitura_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly provider_message_id: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly purpose: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly recipient_email_encrypted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly recipient_lookup_hash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sent_at: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly prefeitura: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Prefeitura';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['prefeitura_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'outbox_email';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly attempt_count: { readonly column: 'attempt_count' };
+                readonly created_at: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly last_error: { readonly column: 'last_error' };
+                readonly prefeitura_id: { readonly column: 'prefeitura_id' };
+                readonly provider_message_id: { readonly column: 'provider_message_id' };
+                readonly purpose: { readonly column: 'purpose' };
+                readonly recipient_email_encrypted: {
+                  readonly column: 'recipient_email_encrypted';
+                };
+                readonly recipient_lookup_hash: { readonly column: 'recipient_lookup_hash' };
+                readonly sent_at: { readonly column: 'sent_at' };
+                readonly status: { readonly column: 'status' };
+              };
+            };
+          };
           readonly EncaminhamentoOcorrencia: {
             readonly fields: {
               readonly contrato: {
@@ -10803,6 +11269,105 @@ type ContractBase = Omit<
                 readonly origem_cadastro: { readonly column: 'origem_cadastro' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly quarteirao_id: { readonly column: 'quarteirao_id' };
+              };
+            };
+          };
+          readonly InstitutionalEmailConfig: {
+            readonly fields: {
+              readonly app_url: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly brand_color: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly brand_name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly prefeitura_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly provider: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly provider_secret_ciphertext: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sender_email_encrypted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sender_email_lookup_hash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sender_name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly support_email_encrypted: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly prefeitura: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Prefeitura';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['prefeitura_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'configuracao_email_institucional';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly app_url: { readonly column: 'app_url' };
+                readonly brand_color: { readonly column: 'brand_color' };
+                readonly brand_name: { readonly column: 'brand_name' };
+                readonly created_at: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly prefeitura_id: { readonly column: 'prefeitura_id' };
+                readonly provider: { readonly column: 'provider' };
+                readonly provider_secret_ciphertext: {
+                  readonly column: 'provider_secret_ciphertext';
+                };
+                readonly sender_email_encrypted: { readonly column: 'sender_email_encrypted' };
+                readonly sender_email_lookup_hash: { readonly column: 'sender_email_lookup_hash' };
+                readonly sender_name: { readonly column: 'sender_name' };
+                readonly support_email_encrypted: { readonly column: 'support_email_encrypted' };
+                readonly updated_at: { readonly column: 'updated_at' };
               };
             };
           };
@@ -12244,6 +12809,29 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'DecisaoGerencial';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['prefeitura_id'];
+                };
+              };
+              readonly tenant_email_config: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'InstitutionalEmailConfig';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['prefeitura_id'];
+                };
+              };
+              readonly tenant_email_outbox: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'EmailOutbox';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -14956,6 +15544,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly is_platform_admin: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly last_access_at: {
                 readonly nullable: true;
                 readonly type: {
@@ -14997,6 +15589,7 @@ type ContractBase = Omit<
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
                 readonly identidade_externa: { readonly column: 'identidade_externa' };
+                readonly is_platform_admin: { readonly column: 'is_platform_admin' };
                 readonly last_access_at: { readonly column: 'last_access_at' };
                 readonly mfa_enabled: { readonly column: 'mfa_enabled' };
                 readonly nome: { readonly column: 'nome' };
@@ -15238,6 +15831,22 @@ type ContractBase = Omit<
           };
           readonly VinculoUsuario: {
             readonly fields: {
+              readonly auth_version: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly email_encrypted: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly email_lookup_hash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly failed_login_attempts: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly fim: {
                 readonly nullable: true;
                 readonly type: {
@@ -15270,6 +15879,30 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 6 };
                 };
               };
+              readonly locked_until: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly must_change_password: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly password_changed_at: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly password_hash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly prefeitura_id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -15280,6 +15913,14 @@ type ContractBase = Omit<
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/enum@1';
                   readonly typeParams: { readonly typeName: 'status_operacional' };
+                };
+              };
+              readonly temp_password_expires_at: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
                 };
               };
               readonly usuario_id: {
@@ -15607,13 +16248,22 @@ type ContractBase = Omit<
               readonly table: 'vinculo_usuario';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly auth_version: { readonly column: 'auth_version' };
+                readonly email_encrypted: { readonly column: 'email_encrypted' };
+                readonly email_lookup_hash: { readonly column: 'email_lookup_hash' };
+                readonly failed_login_attempts: { readonly column: 'failed_login_attempts' };
                 readonly fim: { readonly column: 'fim' };
                 readonly funcoes_operacionais: { readonly column: 'funcoes_operacionais' };
                 readonly id: { readonly column: 'id' };
                 readonly inicio: { readonly column: 'inicio' };
                 readonly last_sync_at: { readonly column: 'last_sync_at' };
+                readonly locked_until: { readonly column: 'locked_until' };
+                readonly must_change_password: { readonly column: 'must_change_password' };
+                readonly password_changed_at: { readonly column: 'password_changed_at' };
+                readonly password_hash: { readonly column: 'password_hash' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly status: { readonly column: 'status' };
+                readonly temp_password_expires_at: { readonly column: 'temp_password_expires_at' };
                 readonly usuario_id: { readonly column: 'usuario_id' };
                 readonly vinculo_institucional: { readonly column: 'vinculo_institucional' };
               };
@@ -16030,6 +16680,30 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 6 };
           };
           readonly ref: {
+            readonly entry: 'configuracao_email_institucional';
+            readonly field: 'created_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'configuracao_email_institucional';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
             readonly entry: 'evento_revisao_relatorio';
             readonly field: 'occurred_at';
             readonly namespace: 'public';
@@ -16085,6 +16759,18 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'movimento_amostra';
             readonly field: 'ocorrido_em';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 6 };
+          };
+          readonly ref: {
+            readonly entry: 'outbox_email';
+            readonly field: 'created_at';
             readonly namespace: 'public';
           };
         },

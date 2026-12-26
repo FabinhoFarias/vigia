@@ -1,0 +1,4 @@
+api/database/prisma/generated/**
+api/database/prisma/migrations-v8/snapshots/**
+api/database/prisma/migrations-v8/app/*/migration.json
+api/database/prisma/migrations-v8/app/*/ops.json

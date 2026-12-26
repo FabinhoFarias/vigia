@@ -17,6 +17,12 @@ const eslintConfig = defineConfig([
     "notebooks/**",
     "docs/**",
     "**/.venv/**",
+    "**/.agents/**",
+    "**/.devin/**",
+    "**/.claude/**",
+    "**/.cursor/**",
+    "api/database/prisma/generated/**",
+    "api/database/prisma/migrations-v8/snapshots/**",
   ]),
 ]);
 

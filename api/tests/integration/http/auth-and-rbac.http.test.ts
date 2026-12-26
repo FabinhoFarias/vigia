@@ -178,6 +178,106 @@ before(async () => {
 after(async () => api.close());
 
 describe("VIGIA+ API — autenticação e RBAC", () => {
+  test("cadastro institucional envia senha temporária e restringe a sessão até a troca inicial", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalBrevoKey = process.env.BREVO_API_KEY;
+    const originalSender = process.env.VIGIA_EMAIL_FROM;
+    process.env.BREVO_API_KEY = "test-only-brevo-key";
+    process.env.VIGIA_EMAIL_FROM = "vigia@example.test";
+    let outbound: Record<string, unknown> = {};
+    globalThis.fetch = (async (
+      _input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
+      outbound = JSON.parse(String(init?.body ?? "{}")) as Record<
+        string,
+        unknown
+      >;
+      return new Response(JSON.stringify({ messageId: "mail-test-1" }), {
+        status: 201,
+      });
+    }) as typeof fetch;
+    try {
+      const create = await request(
+        "/v1/usuarios",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: "Usuário Institucional Teste",
+            email: "local-auth-test@example.test",
+            role: "AGENTE_CAMPO",
+            unitId: "li-vigilancia-urbana",
+          }),
+        },
+        "ADMIN",
+      );
+      assert.equal(create.status, 201);
+      assert.equal(
+        ((await create.json()) as { data: { emailStatus: string } }).data
+          .emailStatus,
+        "ENVIADO",
+      );
+      const message = outbound as { htmlContent?: string };
+      const temporaryPassword = message.htmlContent?.match(
+        /Senha temporária: <strong>([^<]+)<\/strong>/,
+      )?.[1];
+      assert.ok(temporaryPassword);
+
+      const loginResponse = await injectResponse(
+        api,
+        `${baseUrl}/v1/auth/login`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            municipalityId: "lagoa-de-itaenga",
+            email: "local-auth-test@example.test",
+            password: temporaryPassword,
+          }),
+        },
+      );
+      assert.equal(loginResponse.status, 200);
+      const pendingToken = accessTokenFromCookie(loginResponse);
+      const pendingIdentity = await requestWithUnscopedPath(
+        `/v1/lagoa-de-itaenga/auth/me`,
+        pendingToken,
+      );
+      assert.equal(pendingIdentity.status, 403);
+      await pendingIdentity.body?.cancel();
+
+      const changed = await requestWithUnscopedPath(
+        "/v1/lagoa-de-itaenga/auth/first-access/password",
+        pendingToken,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            currentPassword: temporaryPassword,
+            newPassword: "SenhaInstitucional-2026-Segura",
+          }),
+        },
+      );
+      assert.equal(changed.status, 200);
+      const nextToken = accessTokenFromCookie(changed);
+      const identity = await requestWithUnscopedPath(
+        "/v1/lagoa-de-itaenga/auth/me",
+        nextToken,
+      );
+      assert.equal(identity.status, 200);
+      await identity.body?.cancel();
+      const oldIdentity = await requestWithUnscopedPath(
+        "/v1/lagoa-de-itaenga/auth/me",
+        pendingToken,
+      );
+      assert.equal(oldIdentity.status, 401);
+      await oldIdentity.body?.cancel();
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (originalBrevoKey === undefined) delete process.env.BREVO_API_KEY;
+      else process.env.BREVO_API_KEY = originalBrevoKey;
+      if (originalSender === undefined) delete process.env.VIGIA_EMAIL_FROM;
+      else process.env.VIGIA_EMAIL_FROM = originalSender;
+    }
+  });
   test("todas as rotas municipais documentadas exigem autenticação", async () => {
     const specification = JSON.parse(
       readFileSync("api/openapi-v1.json", "utf8"),

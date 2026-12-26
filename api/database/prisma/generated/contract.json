@@ -64,6 +64,10 @@
       "model": "ConcessaoPapel",
       "namespace": "public"
     },
+    "configuracao_email_institucional": {
+      "model": "InstitutionalEmailConfig",
+      "namespace": "public"
+    },
     "contagem_especime": {
       "model": "SpecimenCount",
       "namespace": "public"
@@ -138,6 +142,10 @@
     },
     "ocorrencia": {
       "model": "Ocorrencia",
+      "namespace": "public"
+    },
+    "outbox_email": {
+      "model": "EmailOutbox",
       "namespace": "public"
     },
     "outbox_integracao": {
@@ -2530,6 +2538,150 @@
               "table": "decisao_gerencial"
             }
           },
+          "EmailOutbox": {
+            "fields": {
+              "attempt_count": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "last_error": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "prefeitura_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider_message_id": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "purpose": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "recipient_email_encrypted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "recipient_lookup_hash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sent_at": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "prefeitura": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "prefeitura_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Prefeitura",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "attempt_count": {
+                  "column": "attempt_count"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "last_error": {
+                  "column": "last_error"
+                },
+                "prefeitura_id": {
+                  "column": "prefeitura_id"
+                },
+                "provider_message_id": {
+                  "column": "provider_message_id"
+                },
+                "purpose": {
+                  "column": "purpose"
+                },
+                "recipient_email_encrypted": {
+                  "column": "recipient_email_encrypted"
+                },
+                "recipient_lookup_hash": {
+                  "column": "recipient_lookup_hash"
+                },
+                "sent_at": {
+                  "column": "sent_at"
+                },
+                "status": {
+                  "column": "status"
+                }
+              },
+              "namespaceId": "public",
+              "table": "outbox_email"
+            }
+          },
           "EncaminhamentoOcorrencia": {
             "fields": {
               "contrato": {
@@ -3321,6 +3473,170 @@
               },
               "namespaceId": "public",
               "table": "imovel"
+            }
+          },
+          "InstitutionalEmailConfig": {
+            "fields": {
+              "app_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "brand_color": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "brand_name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "prefeitura_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider_secret_ciphertext": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sender_email_encrypted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sender_email_lookup_hash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sender_name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "support_email_encrypted": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "prefeitura": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "prefeitura_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Prefeitura",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "app_url": {
+                  "column": "app_url"
+                },
+                "brand_color": {
+                  "column": "brand_color"
+                },
+                "brand_name": {
+                  "column": "brand_name"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "prefeitura_id": {
+                  "column": "prefeitura_id"
+                },
+                "provider": {
+                  "column": "provider"
+                },
+                "provider_secret_ciphertext": {
+                  "column": "provider_secret_ciphertext"
+                },
+                "sender_email_encrypted": {
+                  "column": "sender_email_encrypted"
+                },
+                "sender_email_lookup_hash": {
+                  "column": "sender_email_lookup_hash"
+                },
+                "sender_name": {
+                  "column": "sender_name"
+                },
+                "support_email_encrypted": {
+                  "column": "support_email_encrypted"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "configuracao_email_institucional"
             }
           },
           "IntegrationOutbox": {
@@ -5585,6 +5901,37 @@
                 },
                 "to": {
                   "model": "DecisaoGerencial",
+                  "namespace": "public"
+                }
+              },
+              "tenant_email_config": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "prefeitura_id"
+                  ]
+                },
+                "to": {
+                  "model": "InstitutionalEmailConfig",
+                  "namespace": "public"
+                }
+              },
+              "tenant_email_outbox": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "prefeitura_id"
+                  ]
+                },
+                "to": {
+                  "model": "EmailOutbox",
                   "namespace": "public"
                 }
               },
@@ -9766,6 +10113,13 @@
                   "kind": "scalar"
                 }
               },
+              "is_platform_admin": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "last_access_at": {
                 "nullable": true,
                 "type": {
@@ -9830,6 +10184,9 @@
                 },
                 "identidade_externa": {
                   "column": "identidade_externa"
+                },
+                "is_platform_admin": {
+                  "column": "is_platform_admin"
                 },
                 "last_access_at": {
                   "column": "last_access_at"
@@ -10233,6 +10590,34 @@
           },
           "VinculoUsuario": {
             "fields": {
+              "auth_version": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "email_encrypted": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "email_lookup_hash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "failed_login_attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "fim": {
                 "nullable": true,
                 "type": {
@@ -10277,6 +10662,40 @@
                   }
                 }
               },
+              "locked_until": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "must_change_password": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "password_changed_at": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "password_hash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "prefeitura_id": {
                 "nullable": false,
                 "type": {
@@ -10291,6 +10710,16 @@
                   "kind": "scalar",
                   "typeParams": {
                     "typeName": "status_operacional"
+                  }
+                }
+              },
+              "temp_password_expires_at": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
                   }
                 }
               },
@@ -10787,6 +11216,18 @@
             },
             "storage": {
               "fields": {
+                "auth_version": {
+                  "column": "auth_version"
+                },
+                "email_encrypted": {
+                  "column": "email_encrypted"
+                },
+                "email_lookup_hash": {
+                  "column": "email_lookup_hash"
+                },
+                "failed_login_attempts": {
+                  "column": "failed_login_attempts"
+                },
                 "fim": {
                   "column": "fim"
                 },
@@ -10802,11 +11243,26 @@
                 "last_sync_at": {
                   "column": "last_sync_at"
                 },
+                "locked_until": {
+                  "column": "locked_until"
+                },
+                "must_change_password": {
+                  "column": "must_change_password"
+                },
+                "password_changed_at": {
+                  "column": "password_changed_at"
+                },
+                "password_hash": {
+                  "column": "password_hash"
+                },
                 "prefeitura_id": {
                   "column": "prefeitura_id"
                 },
                 "status": {
                   "column": "status"
+                },
+                "temp_password_expires_at": {
+                  "column": "temp_password_expires_at"
                 },
                 "usuario_id": {
                   "column": "usuario_id"
@@ -13535,6 +13991,143 @@
               },
               "uniques": []
             },
+            "configuracao_email_institucional": {
+              "columns": {
+                "app_url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "brand_color": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "#006B4F"
+                  },
+                  "nullable": false
+                },
+                "brand_name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "prefeitura_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "provider": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "BREVO"
+                  },
+                  "nullable": false
+                },
+                "provider_secret_ciphertext": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "sender_email_encrypted": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sender_email_lookup_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sender_name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "support_email_encrypted": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "configuracao_email_institucional_prefeitura_id_key"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "prefeitura_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "configuracao_email_institucional"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "prefeitura"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "prefeitura_id",
+                    "id"
+                  ],
+                  "name": "configuracao_email_institucional_prefeitura_id_id_key",
+                  "unique": true
+                },
+                {
+                  "columns": [
+                    "prefeitura_id"
+                  ],
+                  "name": "configuracao_email_institucional_prefeitura_id_key",
+                  "unique": true
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "contagem_especime": {
               "columns": {
                 "especie": {
@@ -15764,6 +16357,135 @@
                     "prefeitura_id"
                   ],
                   "name": "ocorrencia_prefeitura_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "outbox_email": {
+              "columns": {
+                "attempt_count": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "last_error": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "prefeitura_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "provider_message_id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "purpose": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "recipient_email_encrypted": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "recipient_lookup_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "sent_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "outbox_email_prefeitura_id_id_key"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "prefeitura_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "outbox_email"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "prefeitura"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "prefeitura_id",
+                    "id"
+                  ],
+                  "name": "outbox_email_prefeitura_id_id_key",
+                  "unique": true
+                },
+                {
+                  "columns": [
+                    "prefeitura_id",
+                    "recipient_lookup_hash"
+                  ],
+                  "name": "outbox_email_prefeitura_id_recipient_lookup_hash_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "prefeitura_id",
+                    "status",
+                    "created_at"
+                  ],
+                  "name": "outbox_email_prefeitura_id_status_created_at_idx",
                   "unique": false
                 }
               ],
@@ -18812,6 +19534,15 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "is_platform_admin": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "last_access_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -19244,6 +19975,34 @@
             },
             "vinculo_usuario": {
               "columns": {
+                "auth_version": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 1
+                  },
+                  "nullable": false
+                },
+                "email_encrypted": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "email_lookup_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "failed_login_attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "fim": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -19278,6 +20037,36 @@
                     "precision": 6
                   }
                 },
+                "locked_until": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "must_change_password": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "password_changed_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
+                  }
+                },
+                "password_hash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "prefeitura_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -19295,6 +20084,14 @@
                     "entityName": "STATUS_OPERACIONAL",
                     "namespaceId": "public",
                     "plane": "storage"
+                  }
+                },
+                "temp_password_expires_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 6
                   }
                 },
                 "usuario_id": {
@@ -19353,6 +20150,14 @@
                 {
                   "columns": [
                     "prefeitura_id",
+                    "email_lookup_hash"
+                  ],
+                  "name": "vinculo_usuario_prefeitura_id_email_lookup_hash_key",
+                  "unique": true
+                },
+                {
+                  "columns": [
+                    "prefeitura_id",
                     "id"
                   ],
                   "name": "vinculo_usuario_prefeitura_id_id_key",
@@ -19363,6 +20168,14 @@
                     "prefeitura_id"
                   ],
                   "name": "vinculo_usuario_prefeitura_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "prefeitura_id",
+                    "locked_until"
+                  ],
+                  "name": "vinculo_usuario_prefeitura_id_locked_until_idx",
                   "unique": false
                 },
                 {
@@ -19906,10 +20719,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9f9b4f8f0770b5bc54716f1e472a6476da6e01aa1bb79889f88b9b4f2ef28edb"
+    "storageHash": "bfdd75d4d19c4226334395afe73fa302721b73b22e3178e9ca1f9245795d3de4"
   },
   "execution": {
-    "executionHash": "10ed1da4efa369739e4d5c98dffbbc66a4217c32da6b35ce4f14b5c6dff454ca",
+    "executionHash": "e587b86ed0bbc78662c75b35e63fb043ece989edc0548daa4cc97af26e4c1cc6",
     "mutations": {
       "defaults": [
         {
@@ -19958,6 +20771,34 @@
           "ref": {
             "entry": "auditoria_privacidade",
             "field": "occurred_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "configuracao_email_institucional",
+            "field": "created_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "configuracao_email_institucional",
+            "field": "updated_at",
             "namespace": "public"
           }
         },
@@ -20035,6 +20876,20 @@
           "ref": {
             "entry": "movimento_amostra",
             "field": "ocorrido_em",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 6
+            }
+          },
+          "ref": {
+            "entry": "outbox_email",
+            "field": "created_at",
             "namespace": "public"
           }
         },

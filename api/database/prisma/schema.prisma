@@ -1,14 +1,13 @@
 // Gerado de database/schema/modelo-relacional.json por scripts/gerar-schema-prisma.mjs.
 
 // As entidades operacionais incrementais desta versão foram adicionadas manualmente; a geração atual pode substituí-las.
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
+  provider = "postgresql"
+  url = env("DATABASE_URL")
   directUrl = env("MIGRATION_DATABASE_URL")
 }
 
@@ -213,6 +212,8 @@ model Prefeitura {
   tenant_versao_configuracao_municipal VersaoConfiguracaoMunicipal[] @relation("tenant_versao_configuracao_municipal")
   tenant_compartilhamento_autorizado   CompartilhamentoAutorizado[]  @relation("tenant_compartilhamento_autorizado")
   tenant_vinculo_usuario               VinculoUsuario[]              @relation("tenant_vinculo_usuario")
+  tenant_email_config                  InstitutionalEmailConfig?     @relation("tenant_institutional_email_config")
+  tenant_email_outbox                  EmailOutbox[]                 @relation("tenant_email_outbox")
   tenant_papel                         Papel[]                       @relation("tenant_papel")
   tenant_concessao_papel               ConcessaoPapel[]              @relation("tenant_concessao_papel")
   tenant_papel_permissao               PapelPermissao[]              @relation("tenant_papel_permissao")
@@ -415,6 +416,7 @@ model Usuario {
   cpf_ciphertext     String?          @db.Text
   cpf_blind_index    String?          @db.Text
   mfa_enabled        Boolean          @default(false)
+  is_platform_admin  Boolean          @default(false)
   last_access_at     DateTime?        @db.Timestamptz(6)
   avatar_url         String?          @db.Text
   vinculos           VinculoUsuario[]
@@ -425,48 +427,99 @@ model Usuario {
 }
 
 model VinculoUsuario {
-  id                     String                        @id @db.Uuid
-  prefeitura_id          String                        @db.Uuid
-  usuario_id             String                        @db.Uuid
-  inicio                 DateTime?                     @db.Timestamptz(6)
-  fim                    DateTime?                     @db.Timestamptz(6)
-  status                 STATUS_OPERACIONAL?
-  vinculo_institucional  String?                       @db.Text
-  funcoes_operacionais   Json?                         @db.JsonB
-  last_sync_at           DateTime?                     @db.Timestamptz(6)
-  inverse_REL_071        VersaoConfiguracaoMunicipal[] @relation("rel_REL_071")
-  inverse_REL_072        VersaoConfiguracaoMunicipal[] @relation("rel_REL_072")
-  inverse_REL_075        CompartilhamentoAutorizado[]  @relation("rel_REL_075")
-  inverse_REL_082        Planejamento[]                @relation("rel_REL_082")
-  inverse_REL_088        Visita[]                      @relation("rel_REL_088")
-  inverse_REL_089        Visita[]                      @relation("rel_REL_089")
-  inverse_REL_099        Ocorrencia[]                  @relation("rel_REL_099")
-  inverse_REL_102        EventoTarefa[]                @relation("rel_REL_102")
-  inverse_REL_105        EventoTratativa[]             @relation("rel_REL_105")
-  inverse_REL_106        Anexo[]                       @relation("rel_REL_106")
-  inverse_REL_109        PoliticaVisibilidade[]        @relation("rel_REL_109")
-  tasks_authored         Tarefa[]                      @relation("task_author")
-  tasks_approved         Tarefa[]                      @relation("task_approver")
-  sync_operations        SyncOperation[]               @relation("sync_actor")
-  sync_batches           SyncBatch[]                   @relation("sync_batch_actor")
-  cycle_actions_authored CycleAction[]                 @relation("cycle_action_author")
-  stock_movements        StockMovement[]               @relation("stock_movement_actor")
-  received_samples       LaboratorySample[]            @relation("sample_received_by")
-  collected_samples      LaboratorySample[]            @relation("sample_collected_by")
-  analyzed_samples       LaboratorySample[]            @relation("sample_analyzed_by")
-  privacy_audits         PrivacyAudit[]                @relation("privacy_audit_actor")
-  report_reviews         ReportReview[]                @relation("report_review_reviewer")
-  reports_as_ace         ReportReview[]                @relation("report_review_ace")
-  report_review_events   ReportReviewEvent[]           @relation("report_review_event_actor")
-  sample_movements       SampleMovement[]              @relation("sample_movement_actor")
-  cycle_actions_assigned CycleAction[]                 @relation("cycle_action_assignee")
-  prefeitura             Prefeitura                    @relation("tenant_vinculo_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  usuario                Usuario                       @relation(fields: [usuario_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  id                       String                        @id @db.Uuid
+  prefeitura_id            String                        @db.Uuid
+  usuario_id               String                        @db.Uuid
+  inicio                   DateTime?                     @db.Timestamptz(6)
+  fim                      DateTime?                     @db.Timestamptz(6)
+  status                   STATUS_OPERACIONAL?
+  vinculo_institucional    String?                       @db.Text
+  funcoes_operacionais     Json?                         @db.JsonB
+  email_encrypted          String?                       @db.Text
+  email_lookup_hash        String?                       @db.Text
+  password_hash            String?                       @db.Text
+  must_change_password     Boolean                       @default(true)
+  temp_password_expires_at DateTime?                     @db.Timestamptz(6)
+  password_changed_at      DateTime?                     @db.Timestamptz(6)
+  failed_login_attempts    Int                           @default(0)
+  locked_until             DateTime?                     @db.Timestamptz(6)
+  auth_version             Int                           @default(1)
+  last_sync_at             DateTime?                     @db.Timestamptz(6)
+  inverse_REL_071          VersaoConfiguracaoMunicipal[] @relation("rel_REL_071")
+  inverse_REL_072          VersaoConfiguracaoMunicipal[] @relation("rel_REL_072")
+  inverse_REL_075          CompartilhamentoAutorizado[]  @relation("rel_REL_075")
+  inverse_REL_082          Planejamento[]                @relation("rel_REL_082")
+  inverse_REL_088          Visita[]                      @relation("rel_REL_088")
+  inverse_REL_089          Visita[]                      @relation("rel_REL_089")
+  inverse_REL_099          Ocorrencia[]                  @relation("rel_REL_099")
+  inverse_REL_102          EventoTarefa[]                @relation("rel_REL_102")
+  inverse_REL_105          EventoTratativa[]             @relation("rel_REL_105")
+  inverse_REL_106          Anexo[]                       @relation("rel_REL_106")
+  inverse_REL_109          PoliticaVisibilidade[]        @relation("rel_REL_109")
+  tasks_authored           Tarefa[]                      @relation("task_author")
+  tasks_approved           Tarefa[]                      @relation("task_approver")
+  sync_operations          SyncOperation[]               @relation("sync_actor")
+  sync_batches             SyncBatch[]                   @relation("sync_batch_actor")
+  cycle_actions_authored   CycleAction[]                 @relation("cycle_action_author")
+  stock_movements          StockMovement[]               @relation("stock_movement_actor")
+  received_samples         LaboratorySample[]            @relation("sample_received_by")
+  collected_samples        LaboratorySample[]            @relation("sample_collected_by")
+  analyzed_samples         LaboratorySample[]            @relation("sample_analyzed_by")
+  privacy_audits           PrivacyAudit[]                @relation("privacy_audit_actor")
+  report_reviews           ReportReview[]                @relation("report_review_reviewer")
+  reports_as_ace           ReportReview[]                @relation("report_review_ace")
+  report_review_events     ReportReviewEvent[]           @relation("report_review_event_actor")
+  sample_movements         SampleMovement[]              @relation("sample_movement_actor")
+  cycle_actions_assigned   CycleAction[]                 @relation("cycle_action_assignee")
+  prefeitura               Prefeitura                    @relation("tenant_vinculo_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  usuario                  Usuario                       @relation(fields: [usuario_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@unique([prefeitura_id, id])
   @@unique([prefeitura_id, usuario_id])
+  @@unique([prefeitura_id, email_lookup_hash])
   @@index([prefeitura_id])
+  @@index([prefeitura_id, locked_until])
   @@map("vinculo_usuario")
+}
+
+model InstitutionalEmailConfig {
+  id                         String     @id @db.Uuid
+  prefeitura_id              String     @unique @db.Uuid
+  provider                   String     @default("BREVO") @db.Text
+  sender_name                String     @db.Text
+  sender_email_encrypted     String     @db.Text
+  sender_email_lookup_hash   String     @db.Text
+  provider_secret_ciphertext String?    @db.Text
+  brand_name                 String     @db.Text
+  brand_color                String     @default("#006B4F") @db.Text
+  app_url                    String     @db.Text
+  support_email_encrypted    String?    @db.Text
+  created_at                 DateTime   @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime   @default(now()) @db.Timestamptz(6)
+  prefeitura                 Prefeitura @relation("tenant_institutional_email_config", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@map("configuracao_email_institucional")
+}
+
+model EmailOutbox {
+  id                        String     @id @db.Uuid
+  prefeitura_id             String     @db.Uuid
+  purpose                   String     @db.Text
+  recipient_email_encrypted String     @db.Text
+  recipient_lookup_hash     String     @db.Text
+  status                    String     @db.Text
+  provider_message_id       String?    @db.Text
+  attempt_count             Int        @default(0)
+  last_error                String?    @db.Text
+  created_at                DateTime   @default(now()) @db.Timestamptz(6)
+  sent_at                   DateTime?  @db.Timestamptz(6)
+  prefeitura                Prefeitura @relation("tenant_email_outbox", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([prefeitura_id, id])
+  @@index([prefeitura_id, status, created_at])
+  @@index([prefeitura_id, recipient_lookup_hash])
+  @@map("outbox_email")
 }
 
 model Papel {

@@ -23,10 +23,24 @@ const profileFile = profile === "production" ? ".env.production" : ".env.local";
 dotenv.config({ path: path.join(projectRoot, profileFile) });
 dotenv.config({ path: path.join(projectRoot, ".env") });
 
-if (command === "prisma") {
-  process.env.DATABASE_URL ??=
-    process.env.POSTGRES_URL ?? process.env.POSTGRES_URL_NON_POOLING;
-  process.env.MIGRATION_DATABASE_URL ??= process.env.POSTGRES_URL_NON_POOLING;
+if (process.env.NODE_ENV !== "test") {
+  const firstConfigured = (...values) =>
+    values.find((value) => typeof value === "string" && value.trim());
+  if (!process.env.DATABASE_URL?.trim()) {
+    const databaseUrl = firstConfigured(
+      process.env.POSTGRES_URL,
+      process.env.POSTGRES_URL_NON_POOLING,
+    );
+    if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
+  }
+  if (!process.env.MIGRATION_DATABASE_URL?.trim()) {
+    const migrationUrl = firstConfigured(
+      process.env.POSTGRES_URL_NON_POOLING,
+      process.env.POSTGRES_URL,
+      process.env.DATABASE_URL,
+    );
+    if (migrationUrl) process.env.MIGRATION_DATABASE_URL = migrationUrl;
+  }
 }
 
 if (!process.env.NODE_ENV) process.env.NODE_ENV = "development";

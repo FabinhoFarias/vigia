@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { z } from "zod";
 import type { ApiUseCases } from "../../hosts/api-use-cases";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
 import { createApiRouteServices } from "../../hosts/http-services";
@@ -24,9 +25,149 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
       const users = await organizationDirectory!.listUsers(
         request.user!.municipalityId,
       );
+      const localUsers = await context.identity!.listInstitutionalUsers(
+        request.user!.municipalityId,
+      );
       return response.json({
-        data: users.filter((user) => userInScope(request, user)),
+        data: [
+          ...users,
+          ...localUsers.map((user) => ({
+            id: user.id,
+            municipalityId: request.user!.municipalityId,
+            nome: user.name,
+            name: user.name,
+            email: user.email,
+            cpf: "",
+            funcao: user.role,
+            role: user.role,
+            territory: "Escopo municipal",
+            municipality: municipalityName(request.user!.municipalityId),
+            mfa: false,
+            lastAccess: "Ainda não acessou",
+            operationalFunctions: [user.role],
+            secretariaId: user.secretariaId,
+            unidadeIds: [user.unitId],
+            status: user.active ? "ATIVO" : "INATIVO",
+          })),
+        ].filter((user) => userInScope(request, user)),
       });
+    },
+  );
+
+  app.put(
+    "/v1/:municipalityId/configuracao-email",
+    requirePermission("users:manage"),
+    async (request, response) => {
+      const input = z
+        .object({
+          senderName: z.string().trim().min(2).max(120),
+          senderEmail: z.string().email().max(254),
+          providerSecret: z.string().min(1).max(512).optional(),
+          brandName: z.string().trim().min(2).max(120),
+          brandColor: z.string().regex(/^#[0-9a-f]{6}$/i),
+          appUrl: z.string().url().max(512),
+        })
+        .safeParse(request.body);
+      if (!input.success)
+        return response
+          .status(400)
+          .json({ error: "Configuração de e-mail inválida." });
+      try {
+        await context.identity!.configureInstitutionalEmail(
+          request.user!,
+          input.data,
+        );
+        return response.status(204).send();
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "INSTITUTIONAL_USER_FORBIDDEN"
+        )
+          return response.status(403).json({
+            error: "Somente ADMIN pode configurar o e-mail institucional.",
+          });
+        return response
+          .status(400)
+          .json({ error: "Não foi possível salvar a configuração de e-mail." });
+      }
+    },
+  );
+
+  app.post(
+    "/v1/:municipalityId/usuarios",
+    requirePermission("users:manage"),
+    async (request, response) => {
+      const input = z
+        .object({
+          name: z.string().trim().min(2).max(160),
+          email: z.string().email().max(254),
+          unitId: z.string().min(1).max(100),
+          role: z.enum([
+            "ADMIN",
+            "GESTOR",
+            "AGENTE_CAMPO",
+            "LABORATORISTA",
+            "DIGITADOR",
+            "EPIDEMIOLOGISTA",
+            "PROFISSIONAL_APS",
+          ]),
+        })
+        .safeParse(request.body);
+      if (!input.success)
+        return response
+          .status(400)
+          .json({ error: "Dados do usuário inválidos." });
+      try {
+        const user = await context.identity!.createInstitutionalUser(
+          request.user!,
+          { municipalityId: request.user!.municipalityId, ...input.data },
+        );
+        return response.status(201).json({ data: user });
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "INSTITUTIONAL_USER_FORBIDDEN"
+        )
+          return response.status(403).json({
+            error: "Somente ADMIN pode cadastrar usuários institucionais.",
+          });
+        if (
+          error instanceof Error &&
+          error.message === "INSTITUTIONAL_EMAIL_ALREADY_EXISTS"
+        )
+          return response.status(409).json({
+            error: "Já existe um vínculo com este e-mail nesta instituição.",
+          });
+        return response
+          .status(503)
+          .json({ error: "Não foi possível criar o usuário institucional." });
+      }
+    },
+  );
+
+  app.post(
+    "/v1/:municipalityId/usuarios/:id/credenciais-temporarias",
+    requirePermission("users:manage"),
+    async (request, response) => {
+      try {
+        const status =
+          await context.identity!.reissueInstitutionalTemporaryPassword(
+            request.user!,
+            String(request.params.id),
+          );
+        return response.json({ data: { emailStatus: status } });
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "INSTITUTIONAL_USER_FORBIDDEN"
+        )
+          return response
+            .status(403)
+            .json({ error: "Somente ADMIN pode reenviar credenciais." });
+        return response
+          .status(404)
+          .json({ error: "Conta institucional não encontrada." });
+      }
     },
   );
 

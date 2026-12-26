@@ -42,16 +42,33 @@ export function loadApiEnvironment(
   // Não conecte testes locais ao banco externo apenas porque POSTGRES_URL está
   // em .env.local. O runtime normaliza as URLs; testes de banco exigem
   // DATABASE_URL explícita e continuam recebendo as URLs configuradas pelo CI.
-  if (process.env.NODE_ENV !== "test") {
-    process.env.DATABASE_URL ??=
-      process.env.POSTGRES_URL ?? process.env.POSTGRES_URL_NON_POOLING;
-    process.env.MIGRATION_DATABASE_URL ??= process.env.POSTGRES_URL_NON_POOLING;
-  }
+  normalizeDatabaseUrls(process.env);
 
   if (!process.env.NODE_ENV) {
     const defaultNodeEnvironment =
       profile === "production" ? "production" : "development";
     Reflect.set(process.env, "NODE_ENV", defaultNodeEnvironment);
+  }
+}
+
+export function normalizeDatabaseUrls(environment: NodeJS.ProcessEnv) {
+  if (environment.NODE_ENV === "test") return;
+  const firstConfigured = (...values: Array<string | undefined>) =>
+    values.find((value) => Boolean(value?.trim()));
+  if (!environment.DATABASE_URL?.trim()) {
+    const databaseUrl = firstConfigured(
+      environment.POSTGRES_URL,
+      environment.POSTGRES_URL_NON_POOLING,
+    );
+    if (databaseUrl) environment.DATABASE_URL = databaseUrl;
+  }
+  if (!environment.MIGRATION_DATABASE_URL?.trim()) {
+    const migrationUrl = firstConfigured(
+      environment.POSTGRES_URL_NON_POOLING,
+      environment.POSTGRES_URL,
+      environment.DATABASE_URL,
+    );
+    if (migrationUrl) environment.MIGRATION_DATABASE_URL = migrationUrl;
   }
 }
 

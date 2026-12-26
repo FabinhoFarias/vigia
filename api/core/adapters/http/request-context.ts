@@ -133,10 +133,19 @@ export const tenantRequestContext: RequestHandler = (
       },
     });
   }
+  const routeMunicipalityId = request.params.municipalityId;
+  const municipalityId =
+    principal.isPlatformAdmin === true &&
+    principal.role === "ADMIN" &&
+    principal.authType === "LOCAL"
+      ? (Array.isArray(routeMunicipalityId)
+          ? routeMunicipalityId[0]
+          : routeMunicipalityId) || principal.municipalityId
+      : principal.municipalityId;
   try {
     request.tenantContext = createTenantContext({
       plataformaId: principal.platformId,
-      prefeituraId: principal.municipalityId,
+      prefeituraId: municipalityId,
       secretariaIds: principal.secretariaIds ?? [],
       unidadeIds: principal.unidadeIds ?? [],
     });
@@ -186,13 +195,24 @@ function containsTenantClaimMismatch(
 
 /** Rejeita claims de tenant forjadas em query/body antes de executar handlers. */
 export const tenantRequestScope: RequestHandler = (request, response, next) => {
-  const municipalityId = request.user?.municipalityId;
+  const principal = request.user;
+  const isGlobalAdmin =
+    principal?.isPlatformAdmin === true &&
+    principal.role === "ADMIN" &&
+    principal.authType === "LOCAL";
+  const rawMunicipalityId = request.params.municipalityId;
+  const routeMunicipalityId = Array.isArray(rawMunicipalityId)
+    ? rawMunicipalityId[0]
+    : rawMunicipalityId;
+  const municipalityId = isGlobalAdmin
+    ? routeMunicipalityId || principal.municipalityId
+    : principal?.municipalityId;
   const tenantContext = request.tenantContext;
   if (
     !municipalityId ||
     !tenantContext ||
     tenantContext.prefeituraId !== municipalityId ||
-    tenantContext.plataformaId !== request.user?.platformId
+    tenantContext.plataformaId !== principal?.platformId
   ) {
     auditTenantScopeDenied(request, "tenant_context_mismatch", 401);
     return response.status(401).json({

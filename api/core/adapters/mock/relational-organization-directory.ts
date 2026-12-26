@@ -7,6 +7,7 @@ import {
 } from "../../domain/identity/user-account";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
 import { requireMunicipalityScope } from "../../../database/mock/relational-memory-database";
+import { decryptInstitutionalEmail } from "../security/field-cipher";
 
 export class RelationalMockOrganizationDirectory
   implements OrganizationDirectoryPort
@@ -15,7 +16,7 @@ export class RelationalMockOrganizationDirectory
 
   async listUsers(municipalityId: string): Promise<MunicipalUserRecord[]> {
     requireMunicipalityScope(municipalityId);
-    return this.database.api.usuarios
+    const demoUsers = this.database.api.usuarios
       .filter((user) => user.municipalityId === municipalityId)
       .map((user) => {
         const account = UserAccount.rehydrate({
@@ -44,6 +45,57 @@ export class RelationalMockOrganizationDirectory
           status: account.status.toLocaleUpperCase("pt-BR"),
         };
       });
+    const demoIds = new Set(demoUsers.map((user) => user.id));
+    const institutionalUsers = this.database.relational
+      .findMany("vinculo_usuario", municipalityId)
+      .filter((link) => typeof link.email_encrypted === "string")
+      .flatMap((link) => {
+        const userId = String(link.usuario_id ?? "");
+        if (!userId || demoIds.has(userId)) return [];
+        const user = this.database.relational.findById(
+          "usuario",
+          userId,
+          municipalityId,
+        );
+        if (!user) return [];
+        const role = String(
+          link.vinculo_institucional ?? "AGENTE_CAMPO",
+        ) as UserRole;
+        const email = decryptInstitutionalEmail(
+          String(link.email_encrypted),
+          municipalityId,
+        );
+        const allocation = this.database.relational.findMany(
+          "alocacao_usuario",
+          municipalityId,
+          { vinculo_usuario_id: String(link.id), status: "ATIVO" },
+        )[0];
+        if (!allocation?.unidade_id || !allocation.secretaria_id) return [];
+        return [
+          {
+            id: userId,
+            municipalityId,
+            nome: String(user.nome ?? "Usuário"),
+            funcao: role,
+            secretariaId: String(allocation.secretaria_id),
+            unidadeIds: [String(allocation.unidade_id)],
+            name: String(user.nome ?? "Usuário"),
+            email,
+            cpf: "",
+            role,
+            territory: "Escopo municipal",
+            municipality: municipalityId,
+            mfa: user.mfa_enabled === true,
+            lastAccess: "Ainda não acessou",
+            operationalFunctions: [role],
+            status:
+              link.status === "ATIVO" && user.ativo !== false
+                ? "ATIVO"
+                : "INATIVO",
+          } satisfies MunicipalUserRecord,
+        ];
+      });
+    return [...demoUsers, ...institutionalUsers];
   }
 
   async findUserById(municipalityId: string, userId: string) {

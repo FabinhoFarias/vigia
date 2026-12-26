@@ -4,6 +4,7 @@ export interface MunicipalAccessPrincipal {
   municipalityId: string;
   secretariaIds: readonly string[];
   unidadeIds: readonly string[];
+  isPlatformAdmin?: boolean;
 }
 
 export interface MunicipalResourceScope {

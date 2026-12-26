@@ -1,0 +1,501 @@
+import crypto from "node:crypto";
+import type { InstitutionalEmailPort } from "../ports/institutional-email";
+import type { PasswordHasherPort } from "../ports/password-hasher";
+import type {
+  InstitutionalAccountRecord,
+  InstitutionalAccountStorePort,
+  InstitutionalIdentityOperationsPort,
+} from "../ports/institutional-identity-store";
+import type {
+  IdentityPrincipal,
+  IdentityProvider,
+} from "../ports/identity-provider";
+import {
+  computeInstitutionalEmailLookupHash,
+  decryptInstitutionalEmail,
+  decryptInstitutionalEmailSetting,
+  encryptInstitutionalEmail,
+  encryptInstitutionalEmailSetting,
+} from "../../adapters/security/field-cipher";
+import { permissionsForRole } from "../../domain/identity/access-control";
+import { temporaryPasswordEmail } from "../../adapters/email/brevo-institutional-email";
+
+const localRoles = new Set([
+  "ADMIN",
+  "GESTOR",
+  "AGENTE_CAMPO",
+  "LABORATORISTA",
+  "DIGITADOR",
+  "EPIDEMIOLOGISTA",
+  "PROFISSIONAL_APS",
+]);
+const lockAfterFailures = 5;
+const lockDurationMs = 15 * 60_000;
+const temporaryPasswordLifetimeMs = 48 * 60 * 60_000;
+
+function createTemporaryPassword() {
+  return crypto.randomBytes(18).toString("base64url");
+}
+
+function accountPrincipal(
+  account: InstitutionalAccountRecord,
+  platformId: string,
+  clientType: "WEB" | "MOBILE",
+  mustChangePassword: boolean,
+  municipalityId = account.municipalityId,
+): IdentityPrincipal {
+  return {
+    id: account.id,
+    email: decryptInstitutionalEmail(
+      account.emailEncrypted,
+      account.municipalityId,
+    ),
+    role: account.role,
+    platformId,
+    municipalityId,
+    secretariaIds: [account.secretariaId],
+    unidadeIds: [account.unitId],
+    clientType,
+    scopes: permissionsForRole(
+      account.role as Parameters<typeof permissionsForRole>[0],
+    ),
+    authType: "LOCAL",
+    mustChangePassword,
+    authVersion: account.authVersion,
+    // The database flag grants cross-tenant reach only to the platform ADMIN
+    // role; a misconfigured flag must never escalate another role.
+    isPlatformAdmin: account.isPlatformAdmin && account.role === "ADMIN",
+    credentialMunicipalityId: account.municipalityId,
+  };
+}
+
+export class InstitutionalIdentityOperations
+  implements InstitutionalIdentityOperationsPort
+{
+  private readonly dummyPasswordHash: Promise<string>;
+
+  constructor(
+    private readonly store: InstitutionalAccountStorePort,
+    private readonly hasher: PasswordHasherPort,
+    private readonly email: InstitutionalEmailPort,
+    private readonly identity: IdentityProvider,
+  ) {
+    this.dummyPasswordHash = hasher.hash(
+      crypto.randomBytes(32).toString("base64url"),
+    );
+  }
+
+  async isSessionCurrent(principal: IdentityPrincipal) {
+    return (
+      principal.authType === "LOCAL" &&
+      Number.isInteger(principal.authVersion) &&
+      (await this.store.isSessionCurrent(
+        principal.credentialMunicipalityId ?? principal.municipalityId,
+        principal.id,
+        principal.authVersion!,
+      ))
+    );
+  }
+
+  async listUsers(municipalityId: string) {
+    const accounts = await this.store.listAccounts(municipalityId);
+    return accounts.map((account) => ({
+      id: account.id,
+      name: account.name,
+      email: decryptInstitutionalEmail(account.emailEncrypted, municipalityId),
+      role: account.role,
+      active: account.active,
+      unitId: account.unitId,
+      secretariaId: account.secretariaId,
+    }));
+  }
+
+  async configureEmail(
+    actor: IdentityPrincipal,
+    input: Parameters<InstitutionalIdentityOperationsPort["configureEmail"]>[1],
+  ) {
+    if (actor.role !== "ADMIN") throw new Error("INSTITUTIONAL_USER_FORBIDDEN");
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.senderEmail) ||
+      !/^#[0-9a-f]{6}$/i.test(input.brandColor) ||
+      !/^https?:\/\//i.test(input.appUrl)
+    )
+      throw new Error("INSTITUTIONAL_EMAIL_CONFIG_INVALID");
+    await this.store.saveEmailConfig(actor.municipalityId, {
+      senderName: input.senderName.trim().slice(0, 120),
+      senderEmailEncrypted: encryptInstitutionalEmail(
+        input.senderEmail,
+        actor.municipalityId,
+      ),
+      senderEmailLookupHash: computeInstitutionalEmailLookupHash(
+        input.senderEmail,
+        actor.municipalityId,
+      ),
+      ...(input.providerSecret
+        ? {
+            providerSecretCiphertext: encryptInstitutionalEmailSetting(
+              input.providerSecret,
+              actor.municipalityId,
+            ),
+          }
+        : {}),
+      brandName: input.brandName.trim().slice(0, 120),
+      brandColor: input.brandColor,
+      appUrl: input.appUrl,
+    });
+  }
+
+  async createUser(
+    actor: IdentityPrincipal,
+    input: {
+      municipalityId: string;
+      name: string;
+      email: string;
+      role: string;
+      unitId: string;
+    },
+  ) {
+    if (actor.role !== "ADMIN" || actor.municipalityId !== input.municipalityId)
+      throw new Error("INSTITUTIONAL_USER_FORBIDDEN");
+    const name = input.name.trim();
+    const email = input.email.trim().toLocaleLowerCase("pt-BR");
+    if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      throw new Error("INSTITUTIONAL_USER_INVALID_INPUT");
+    if (!localRoles.has(input.role))
+      throw new Error("INSTITUTIONAL_ROLE_INVALID");
+    const secretariaId = await this.store.resolveUnit(
+      input.municipalityId,
+      input.unitId,
+    );
+    if (!secretariaId) throw new Error("INSTITUTIONAL_UNIT_NOT_FOUND");
+    if (!(await this.store.resolvePlatformId(input.municipalityId)))
+      throw new Error("INSTITUTIONAL_PLATFORM_UNAVAILABLE");
+
+    const temporaryPassword = createTemporaryPassword();
+    const now = new Date();
+    const account: InstitutionalAccountRecord = {
+      id: crypto.randomUUID(),
+      linkId: crypto.randomUUID(),
+      municipalityId: input.municipalityId,
+      name,
+      role: input.role,
+      unitId: input.unitId,
+      secretariaId,
+      emailEncrypted: encryptInstitutionalEmail(email, input.municipalityId),
+      emailLookupHash: computeInstitutionalEmailLookupHash(
+        email,
+        input.municipalityId,
+      ),
+      passwordHash: await this.hasher.hash(temporaryPassword),
+      mustChangePassword: true,
+      tempPasswordExpiresAt: new Date(
+        now.getTime() + temporaryPasswordLifetimeMs,
+      ),
+      passwordChangedAt: null,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      authVersion: 1,
+      isPlatformAdmin: false,
+      active: true,
+    };
+    await this.store.createAccount(account);
+
+    const outboxId = await this.store.recordEmail({
+      municipalityId: input.municipalityId,
+      recipientEncrypted: account.emailEncrypted,
+      recipientLookupHash: account.emailLookupHash,
+      status: "PENDENTE",
+    });
+
+    let status: "ENVIADO" | "FALHOU" = "FALHOU";
+    let providerMessageId: string | undefined;
+    let lastError: string | undefined;
+    try {
+      const config = await this.store.getEmailConfig(input.municipalityId);
+      const senderEmail = config
+        ? decryptInstitutionalEmail(
+            config.senderEmailEncrypted,
+            input.municipalityId,
+          )
+        : undefined;
+      const apiKey = config?.providerSecretCiphertext
+        ? decryptInstitutionalEmailSetting(
+            config.providerSecretCiphertext,
+            input.municipalityId,
+          )
+        : undefined;
+      const template = temporaryPasswordEmail({
+        name,
+        password: temporaryPassword,
+        municipalityName: input.municipalityId,
+        ...(config
+          ? {
+              brandName: config.brandName,
+              brandColor: config.brandColor,
+              appUrl: config.appUrl,
+            }
+          : {}),
+      });
+      ({ messageId: providerMessageId } = await this.email.send({
+        municipalityId: input.municipalityId,
+        to: email,
+        subject: template.subject,
+        html: template.html,
+        ...(senderEmail ? { senderEmail, senderName: config?.senderName } : {}),
+        ...(apiKey ? { apiKey } : {}),
+      }));
+      status = "ENVIADO";
+    } catch (error) {
+      lastError =
+        error instanceof Error
+          ? error.message.slice(0, 120)
+          : "EMAIL_DELIVERY_FAILED";
+    }
+    await this.store.updateEmail(outboxId, input.municipalityId, {
+      status,
+      ...(providerMessageId ? { providerMessageId } : {}),
+      ...(lastError ? { lastError } : {}),
+    });
+    return {
+      id: account.id,
+      name,
+      email,
+      role: input.role,
+      emailStatus: status,
+    };
+  }
+
+  async reissueTemporaryPassword(actor: IdentityPrincipal, userId: string) {
+    if (actor.role !== "ADMIN") throw new Error("INSTITUTIONAL_USER_FORBIDDEN");
+    const account = await this.store.findById(actor.municipalityId, userId);
+    if (!account) throw new Error("INSTITUTIONAL_ACCOUNT_NOT_FOUND");
+    const temporaryPassword = createTemporaryPassword();
+    account.passwordHash = await this.hasher.hash(temporaryPassword);
+    account.authVersion += 1;
+    account.mustChangePassword = true;
+    account.tempPasswordExpiresAt = new Date(
+      Date.now() + temporaryPasswordLifetimeMs,
+    );
+    account.failedLoginAttempts = 0;
+    account.lockedUntil = null;
+    await this.store.saveAccount(account);
+    const outboxId = await this.store.recordEmail({
+      municipalityId: actor.municipalityId,
+      recipientEncrypted: account.emailEncrypted,
+      recipientLookupHash: account.emailLookupHash,
+      status: "PENDENTE",
+    });
+    let status: "ENVIADO" | "FALHOU" = "FALHOU";
+    let providerMessageId: string | undefined;
+    let lastError: string | undefined;
+    try {
+      const email = decryptInstitutionalEmail(
+        account.emailEncrypted,
+        actor.municipalityId,
+      );
+      const config = await this.store.getEmailConfig(actor.municipalityId);
+      const template = temporaryPasswordEmail({
+        name: account.name,
+        password: temporaryPassword,
+        municipalityName: actor.municipalityId,
+        ...(config
+          ? {
+              brandName: config.brandName,
+              brandColor: config.brandColor,
+              appUrl: config.appUrl,
+            }
+          : {}),
+      });
+      const senderEmail = config
+        ? decryptInstitutionalEmail(
+            config.senderEmailEncrypted,
+            actor.municipalityId,
+          )
+        : undefined;
+      const apiKey = config?.providerSecretCiphertext
+        ? decryptInstitutionalEmailSetting(
+            config.providerSecretCiphertext,
+            actor.municipalityId,
+          )
+        : undefined;
+      ({ messageId: providerMessageId } = await this.email.send({
+        municipalityId: actor.municipalityId,
+        to: email,
+        subject: template.subject,
+        html: template.html,
+        ...(senderEmail ? { senderEmail, senderName: config?.senderName } : {}),
+        ...(apiKey ? { apiKey } : {}),
+      }));
+      status = "ENVIADO";
+    } catch (error) {
+      lastError =
+        error instanceof Error
+          ? error.message.slice(0, 120)
+          : "EMAIL_DELIVERY_FAILED";
+    }
+    await this.store.updateEmail(outboxId, actor.municipalityId, {
+      status,
+      ...(providerMessageId ? { providerMessageId } : {}),
+      ...(lastError ? { lastError } : {}),
+    });
+    return status;
+  }
+
+  async authenticate(input: {
+    municipalityId: string;
+    email: string;
+    password: string;
+    clientType: "WEB" | "MOBILE";
+  }) {
+    const targetPlatformId = await this.store.resolvePlatformId(
+      input.municipalityId,
+    );
+    if (!targetPlatformId) return null;
+    const emailLookupHash = computeInstitutionalEmailLookupHash(
+      input.email,
+      input.municipalityId,
+    );
+    const localAccount = await this.store.findByEmailHash(
+      input.municipalityId,
+      emailLookupHash,
+    );
+    if (localAccount)
+      return this.authenticateAccount(
+        localAccount,
+        input.password,
+        input.clientType,
+        input.municipalityId,
+        targetPlatformId,
+      );
+
+    const municipalityIds = await this.store.listMunicipalityIds();
+    const candidates = municipalityIds.map((municipalityId) => ({
+      municipalityId,
+      emailLookupHash: computeInstitutionalEmailLookupHash(
+        input.email,
+        municipalityId,
+      ),
+    }));
+    const platformAdmins =
+      await this.store.findPlatformAdminByEmailHashes(candidates);
+    for (const account of platformAdmins) {
+      if (!account.isPlatformAdmin || account.role !== "ADMIN") continue;
+      const accountPlatformId = await this.store.resolvePlatformId(
+        account.municipalityId,
+      );
+      if (accountPlatformId !== targetPlatformId) continue;
+      return this.authenticateAccount(
+        account,
+        input.password,
+        input.clientType,
+        input.municipalityId,
+        targetPlatformId,
+      );
+    }
+    await this.hasher.verify(input.password, await this.dummyPasswordHash);
+    return null;
+  }
+
+  async authenticateByHost(input: {
+    host: string;
+    municipalityId?: string;
+    email: string;
+    password: string;
+    clientType: "WEB" | "MOBILE";
+  }) {
+    const tenant = await this.store.resolveMunicipalityByHost(input.host);
+    const municipalityId = tenant?.municipalityId ?? input.municipalityId;
+    if (!municipalityId) return null;
+    if (tenant && !tenant.platformId) return null;
+    return this.authenticate({ ...input, municipalityId });
+  }
+
+  private async authenticateAccount(
+    account: InstitutionalAccountRecord,
+    password: string,
+    clientType: "WEB" | "MOBILE",
+    municipalityId: string,
+    platformId: string,
+  ) {
+    const locked = Boolean(
+      account?.lockedUntil && account.lockedUntil > new Date(),
+    );
+    const matches = await this.hasher.verify(
+      password,
+      account && !locked ? account.passwordHash : await this.dummyPasswordHash,
+    );
+    if (locked) return null;
+    if (!account || !matches || !account.active) {
+      if (account) await this.recordFailure(account);
+      return null;
+    }
+    if (
+      account.mustChangePassword &&
+      account.tempPasswordExpiresAt &&
+      account.tempPasswordExpiresAt <= new Date()
+    )
+      return null;
+    account.failedLoginAttempts = 0;
+    account.lockedUntil = null;
+    await this.store.saveAccount(account);
+    return accountPrincipal(
+      account,
+      platformId,
+      clientType,
+      account.mustChangePassword,
+      municipalityId,
+    );
+  }
+
+  async changeFirstAccessPassword(input: {
+    principal: IdentityPrincipal;
+    currentPassword: string;
+    newPassword: string;
+  }) {
+    const { principal } = input;
+    if (principal.authType !== "LOCAL" || !principal.mustChangePassword)
+      return false;
+    if (
+      input.newPassword.length < 12 ||
+      input.newPassword === input.currentPassword
+    )
+      return false;
+    const account = await this.store.findById(
+      principal.credentialMunicipalityId ?? principal.municipalityId,
+      principal.id,
+    );
+    if (
+      !account ||
+      !account.mustChangePassword ||
+      (account.tempPasswordExpiresAt !== null &&
+        account.tempPasswordExpiresAt <= new Date()) ||
+      !(await this.hasher.verify(input.currentPassword, account.passwordHash))
+    )
+      return false;
+    account.passwordHash = await this.hasher.hash(input.newPassword);
+    account.authVersion += 1;
+    account.mustChangePassword = false;
+    account.tempPasswordExpiresAt = null;
+    account.passwordChangedAt = new Date();
+    account.failedLoginAttempts = 0;
+    account.lockedUntil = null;
+    await this.store.saveAccount(account);
+    return true;
+  }
+
+  async issueSession(principal: IdentityPrincipal) {
+    return this.identity.issueSession({
+      ...principal,
+      mustChangePassword: false,
+    });
+  }
+
+  private async recordFailure(account: InstitutionalAccountRecord) {
+    account.failedLoginAttempts += 1;
+    if (account.failedLoginAttempts >= lockAfterFailures) {
+      account.failedLoginAttempts = 0;
+      account.lockedUntil = new Date(Date.now() + lockDurationMs);
+    }
+    await this.store.saveAccount(account);
+  }
+}

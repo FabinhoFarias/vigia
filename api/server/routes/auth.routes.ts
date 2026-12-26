@@ -142,6 +142,65 @@ export function registerMunicipalAuthRoutes(
   context: ApiRouteServices,
 ) {
   const { identity } = context;
+  app.post(
+    "/v1/:municipalityId/auth/first-access/password",
+    async (request, response) => {
+      const input = z
+        .object({
+          currentPassword: z.string().min(8).max(256),
+          newPassword: z.string().min(12).max(256),
+        })
+        .safeParse(request.body);
+      if (!input.success || !request.user?.mustChangePassword) {
+        auditIdentityEvent(request, "identity_login_failed", {
+          outcome: "denied",
+          clientType: request.user?.clientType,
+          municipalityId: request.user?.municipalityId,
+          actorId: request.user?.id,
+          reason: "invalid_request",
+          httpStatus: 400,
+        });
+        return response.status(400).json({ error: "Troca de senha inválida." });
+      }
+      const session = await identity.changeFirstAccessPassword({
+        principal: request.user,
+        ...input.data,
+      });
+      if (!session) {
+        auditIdentityEvent(request, "identity_login_failed", {
+          outcome: "denied",
+          clientType: request.user.clientType,
+          municipalityId: request.user.municipalityId,
+          actorId: request.user.id,
+          reason: "invalid_credentials",
+          httpStatus: 400,
+        });
+        return response.status(400).json({
+          error: "A senha temporária não confere ou não pode ser alterada.",
+        });
+      }
+      auditIdentityEvent(request, "identity_first_access_password_changed", {
+        outcome: "success",
+        clientType: session.principal.clientType,
+        municipalityId: session.principal.municipalityId,
+        actorId: session.principal.id,
+      });
+      if (request.accessToken)
+        await identity.revokeAccessToken(request.accessToken);
+      response.cookie("vigia_access_token", session.accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: session.expiresIn * 1000,
+        path: "/",
+      });
+      response.setHeader("Cache-Control", "no-store");
+      return response.json({
+        data: { user: session.principal, expiresIn: session.expiresIn },
+      });
+    },
+  );
+
   app.get("/v1/:municipalityId/auth/me", (request, response) =>
     response.json({ data: request.user }),
   );

@@ -167,7 +167,8 @@ export function registerTerritoriesRoutes(
             user.id === input.aceId &&
             user.funcao === "CAMPO" &&
             userInScope(request, user) &&
-            user.unidadeIds?.includes(unitId ?? ""),
+            (request.user?.isPlatformAdmin === true ||
+              user.unidadeIds?.includes(unitId ?? "")),
         )
       )
         return response.status(404).json({ error: "ACE não encontrado" });

@@ -8,6 +8,7 @@ import type {
   MunicipalAccessPort,
   MunicipalSynchronizationScope,
 } from "../../application/ports/municipal-access";
+import { allowsDemoFallbacks } from "../../domain/runtime-mode";
 
 export function createIdentityRouteHelpers(
   identity: IdentityOperationsPort,
@@ -23,7 +24,8 @@ export function createIdentityRouteHelpers(
       .object({
         email: z.string().email(),
         password: z.string().min(8),
-        role: z.string(),
+        role: z.string().optional(),
+        municipalityId: z.string().min(2).max(100).optional(),
       })
       .safeParse(request.body);
     const clientKey = loginClientKeyFromAddress(request.ip);
@@ -39,10 +41,43 @@ export function createIdentityRouteHelpers(
     }
     let session;
     try {
-      session = await identity.authenticateDemoUser({
-        ...input.data,
-        clientType,
-      });
+      const instanceHost = request.header("x-vigia-instance-host");
+      if (instanceHost) {
+        session = await identity.authenticateInstitutionalUserByHost({
+          host: instanceHost,
+          ...(input.data.municipalityId
+            ? { municipalityId: input.data.municipalityId }
+            : {}),
+          email: input.data.email,
+          password: input.data.password,
+          clientType,
+        });
+        // Host resolution is authoritative for institutional credentials. A
+        // demo login is retained only in explicit local/test demo mode.
+        if (!session && input.data.role && allowsDemoFallbacks())
+          session = await identity.authenticateDemoUser({
+            email: input.data.email,
+            password: input.data.password,
+            role: input.data.role,
+            clientType,
+          });
+      } else if (input.data.municipalityId) {
+        session = await identity.authenticateInstitutionalUser({
+          municipalityId: input.data.municipalityId,
+          email: input.data.email,
+          password: input.data.password,
+          clientType,
+        });
+      } else if (input.data.role) {
+        session = await identity.authenticateDemoUser({
+          email: input.data.email,
+          password: input.data.password,
+          role: input.data.role,
+          clientType,
+        });
+      } else {
+        session = null;
+      }
     } catch (error) {
       const message =
         error instanceof Error
