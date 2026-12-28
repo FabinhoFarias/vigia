@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { callApi } from "@/app/api/bff-client";
+import { callApi, sessionTokenFromCookie } from "@/app/api/bff-client";
 
 const schema = z.object({
   municipalityId: z.string().min(2).max(100),
@@ -21,12 +21,19 @@ export async function POST(request: Request) {
       { error: "A senha nova precisa ter ao menos 12 caracteres." },
       { status: 400 },
     );
+  const accessToken = sessionTokenFromCookie(request.headers.get("cookie"));
+  if (!accessToken)
+    return NextResponse.json(
+      { error: "Sessão ausente ou expirada. Entre novamente." },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
   try {
     const upstream = await callApi(
       request,
       `/v1/${encodeURIComponent(input.data.municipalityId)}/auth/first-access/password`,
       {
         method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
           currentPassword: input.data.currentPassword,
           newPassword: input.data.newPassword,

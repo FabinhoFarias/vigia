@@ -1,1516 +1,2059 @@
-// Gerado de database/schema/modelo-relacional.json por scripts/gerar-schema-prisma.mjs.
-
-// As entidades operacionais incrementais desta versão foram adicionadas manualmente; a geração atual pode substituí-las.
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
-  directUrl = env("MIGRATION_DATABASE_URL")
-}
-
-enum STATUS_OPERACIONAL {
-  PENDENTE
-  ATIVO
-  SUSPENSO
-  INATIVO
-  ENCERRADO
-
-  @@map("status_operacional")
-}
-
-enum STATUS_PLANEJAMENTO {
-  RASCUNHO
-  PUBLICADO
-  ENCERRADO
-  CANCELADO
-
-  @@map("status_planejamento")
-}
-
-enum STATUS_EXPEDIENTE {
-  ABERTA
-  ENCERRADA
-  SINCRONIZADA
-
-  @@map("status_expediente")
-}
-
-enum STATUS_CONTEUDO_VISITA {
-  PENDENTE_VALIDACAO
-  VALIDADO
-  INVALIDADO
-
-  @@map("status_conteudo_visita")
-}
-
-enum STATUS_TRATATIVA {
-  ABERTA
-  EM_ATENDIMENTO
-  RESOLVIDA
-  CANCELADA
-
-  @@map("status_tratativa")
-}
-
-enum STATUS_ENCAMINHAMENTO {
-  PENDENTE
-  ENVIADO
-  RECEBIDO
-  RESOLVIDO
-  REJEITADO
-  FALHA
-  REABERTO
-
-  @@map("status_encaminhamento")
-}
-
-enum STATUS_COMPARTILHAMENTO {
-  PENDENTE
-  AUTORIZADO
-  REVOGADO
-  EXPIRADO
-  REJEITADO
-
-  @@map("status_compartilhamento")
-}
-
-enum STATUS_ENVIO_ANEXO {
-  PENDENTE
-  ENVIANDO
-  ENVIADO
-  FALHA
-
-  @@map("status_envio_anexo")
-}
-
-enum STATUS_TAREFA {
-  OPEN
-  IN_PROGRESS
-  AWAITING_APPROVAL
-  APPROVED
-
-  @@map("status_tarefa")
-}
-
-enum PRIORIDADE_TAREFA {
-  LOW
-  NORMAL
-  HIGH
-  URGENT
-
-  @@map("prioridade_tarefa")
-}
-
-enum TIPO_ORIGEM_TAREFA {
-  CYCLE_ACTION
-  VISIT_RETURN
-  REPORT_REVIEW
-  TERRITORY_DIVERGENCE
-
-  @@map("tipo_origem_tarefa")
-}
-
-enum STATUS_SANEAMENTO {
-  ABERTO
-  EM_TRATATIVA
-  RESOLVIDO
-  CANCELADO
-
-  @@map("status_saneamento")
-}
-
-enum DESFECHO_VISITA {
-  TRABALHADO
-  FECHADA
-  RECUSADA
-  DESOCUPADO
-
-  @@map("desfecho_visita")
-}
-
-enum STATUS_OPERACAO_SYNC {
-  RECEBIDA
-  PENDENTE
-  PROCESSANDO
-  SINCRONIZADA
-  REJEITADA
-  CONFLITO
-  FALHA
-
-  @@map("status_operacao_sync")
-}
-
-enum STATUS_REVISAO_RELATORIO {
-  EM_CONFERENCIA
-  DEVOLVIDO
-  CORRIGIDO_SIMULADO
-  APROVADO_FECHADO
-  REABERTO
-
-  @@map("status_revisao_relatorio")
-}
-
-enum STATUS_VINCULO_APS {
-  CONFIRMADO
-  AMBIGUO
-  INDISPONIVEL
-
-  @@map("status_vinculo_aps")
-}
-
-model Plataforma {
-  id              String              @id @db.Uuid
-  codigo          String?             @db.Text
-  nome            String?             @db.Text
-  status          STATUS_OPERACIONAL?
-  criado_em       DateTime?           @db.Timestamptz(6)
-  inverse_REL_065 Prefeitura[]        @relation("rel_REL_065")
-  service_clients ServiceClient[]
-
-  @@map("plataforma")
-}
-
-model Secretaria {
-  id                          String                       @id @db.Uuid
-  prefeitura_id               String                       @db.Uuid
-  nome                        String?                      @db.Text
-  identificador_institucional String?                      @db.Text
-  status                      STATUS_OPERACIONAL?
-  criado_em                   DateTime?                    @db.Timestamptz(6)
-  codigo                      String?                      @db.Text
-  inverse_REL_068             UnidadeOrganizacional[]      @relation("rel_REL_068")
-  inverse_REL_069             AlocacaoUsuario[]            @relation("rel_REL_069")
-  inverse_REL_073             CompartilhamentoAutorizado[] @relation("rel_REL_073")
-  inverse_REL_074             CompartilhamentoAutorizado[] @relation("rel_REL_074")
-  inverse_REL_076             ConcessaoPapel[]             @relation("rel_REL_076")
-  prefeitura                  Prefeitura                   @relation("tenant_secretaria", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("secretaria")
-}
-
-model Prefeitura {
-  id                                   String                        @id @db.Uuid
-  plataforma_id                        String                        @db.Uuid
-  municipio_id                         String                        @db.Uuid
-  nome_oficial                         String?                       @db.Text
-  identificador_institucional          String?                       @db.Text
-  status                               STATUS_OPERACIONAL?
-  fuso_horario                         String?                       @db.Text
-  criado_em                            DateTime?                     @db.Timestamptz(6)
-  relation_REL_065                     Plataforma                    @relation("rel_REL_065", fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_066                     Municipio                     @relation("rel_REL_066", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  tenant_secretaria                    Secretaria[]                  @relation("tenant_secretaria")
-  tenant_unidade_organizacional        UnidadeOrganizacional[]       @relation("tenant_unidade_organizacional")
-  tenant_alocacao_usuario              AlocacaoUsuario[]             @relation("tenant_alocacao_usuario")
-  tenant_prefeitura_modulo             PrefeituraModulo[]            @relation("tenant_prefeitura_modulo")
-  tenant_unidade_modulo                UnidadeModulo[]               @relation("tenant_unidade_modulo")
-  tenant_versao_configuracao_municipal VersaoConfiguracaoMunicipal[] @relation("tenant_versao_configuracao_municipal")
-  tenant_compartilhamento_autorizado   CompartilhamentoAutorizado[]  @relation("tenant_compartilhamento_autorizado")
-  tenant_vinculo_usuario               VinculoUsuario[]              @relation("tenant_vinculo_usuario")
-  tenant_email_config                  InstitutionalEmailConfig?     @relation("tenant_institutional_email_config")
-  tenant_email_outbox                  EmailOutbox[]                 @relation("tenant_email_outbox")
-  tenant_papel                         Papel[]                       @relation("tenant_papel")
-  tenant_concessao_papel               ConcessaoPapel[]              @relation("tenant_concessao_papel")
-  tenant_papel_permissao               PapelPermissao[]              @relation("tenant_papel_permissao")
-  tenant_unidade_territorial           UnidadeTerritorial[]          @relation("tenant_unidade_territorial")
-  tenant_bairro                        Bairro[]                      @relation("tenant_bairro")
-  tenant_quarteirao                    Quarteirao[]                  @relation("tenant_quarteirao")
-  tenant_versao_unidade_territorial    VersaoUnidadeTerritorial[]    @relation("tenant_versao_unidade_territorial")
-  tenant_relacao_unidade_territorial   RelacaoUnidadeTerritorial[]   @relation("tenant_relacao_unidade_territorial")
-  tenant_imovel                        Imovel[]                      @relation("tenant_imovel")
-  tenant_versao_cadastro_imovel        VersaoCadastroImovel[]        @relation("tenant_versao_cadastro_imovel")
-  tenant_associacao_imovel_territorio  AssociacaoImovelTerritorio[]  @relation("tenant_associacao_imovel_territorio")
-  tenant_modalidade_versao             ModalidadeVersao[]            @relation("tenant_modalidade_versao")
-  tenant_ciclo                         Ciclo[]                       @relation("tenant_ciclo")
-  tenant_planejamento                  Planejamento[]                @relation("tenant_planejamento")
-  tenant_atribuicao                    Atribuicao[]                  @relation("tenant_atribuicao")
-  tenant_item_planejamento             ItemPlanejamento[]            @relation("tenant_item_planejamento")
-  tenant_expediente                    Expediente[]                  @relation("tenant_expediente")
-  tenant_visita                        Visita[]                      @relation("tenant_visita")
-  tenant_pendencia_campo               PendenciaCampo[]              @relation("tenant_pendencia_campo")
-  tenant_observacao_deposito           ObservacaoDeposito[]          @relation("tenant_observacao_deposito")
-  tenant_catalogo_acoes_controle       CatalogoAcoesControle[]       @relation("tenant_catalogo_acoes_controle")
-  tenant_registro_acao_controle        RegistroAcaoControle[]        @relation("tenant_registro_acao_controle")
-  tenant_alvo_controle                 AlvoControle[]                @relation("tenant_alvo_controle")
-  tenant_produto_insumo                ProdutoInsumo[]               @relation("tenant_produto_insumo")
-  tenant_carga_produto                 CargaProduto[]                @relation("tenant_carga_produto")
-  tenant_aplicacao_produto             AplicacaoProduto[]            @relation("tenant_aplicacao_produto")
-  tenant_decisao_gerencial             DecisaoGerencial[]            @relation("tenant_decisao_gerencial")
-  tenant_ocorrencia                    Ocorrencia[]                  @relation("tenant_ocorrencia")
-  tenant_tarefa                        Tarefa[]                      @relation("tenant_tarefa")
-  tenant_evento_tarefa                 EventoTarefa[]                @relation("tenant_evento_tarefa")
-  tenant_encaminhamento_ocorrencia     EncaminhamentoOcorrencia[]    @relation("tenant_encaminhamento_ocorrencia")
-  tenant_evento_tratativa              EventoTratativa[]             @relation("tenant_evento_tratativa")
-  tenant_anexo                         Anexo[]                       @relation("tenant_anexo")
-  tenant_politica_visibilidade         PoliticaVisibilidade[]        @relation("tenant_politica_visibilidade")
-  tenant_sync_operation                SyncOperation[]               @relation("tenant_sync_operation")
-  tenant_sync_batch                    SyncBatch[]                   @relation("tenant_sync_batch")
-  tenant_sync_batch_item               SyncBatchItem[]               @relation("tenant_sync_batch_item")
-  tenant_cycle_action                  CycleAction[]                 @relation("tenant_cycle_action")
-  tenant_stock_movement                StockMovement[]               @relation("tenant_stock_movement")
-  tenant_collection_container          CollectionContainer[]         @relation("tenant_collection_container")
-  tenant_laboratory_sample             LaboratorySample[]            @relation("tenant_laboratory_sample")
-  tenant_sample_movement               SampleMovement[]              @relation("tenant_sample_movement")
-  tenant_analysis_result               AnalysisResult[]              @relation("tenant_analysis_result")
-  tenant_specimen_count                SpecimenCount[]               @relation("tenant_specimen_count")
-  tenant_report_review                 ReportReview[]                @relation("tenant_report_review")
-  tenant_report_review_event           ReportReviewEvent[]           @relation("tenant_report_review_event")
-  tenant_resident_responsible          ResidentResponsible[]         @relation("tenant_resident_responsible")
-  tenant_privacy_audit                 PrivacyAudit[]                @relation("tenant_privacy_audit")
-  tenant_service_client                ServiceClient[]               @relation("tenant_service_client")
-  tenant_integration_outbox            IntegrationOutbox[]           @relation("tenant_integration_outbox")
-
-  @@unique([identificador_institucional])
-  @@map("prefeitura")
-}
-
-model UnidadeOrganizacional {
-  id               String                     @id @db.Uuid
-  prefeitura_id    String                     @db.Uuid
-  unidade_pai_id   String?                    @db.Uuid
-  secretaria_id    String                     @db.Uuid
-  tipo             String?                    @db.Text
-  codigo           String?                    @db.Text
-  nome             String?                    @db.Text
-  status           STATUS_OPERACIONAL?
-  inicio           DateTime?                  @db.Timestamptz(6)
-  fim              DateTime?                  @db.Timestamptz(6)
-  relation_REL_067 UnidadeOrganizacional?     @relation("rel_REL_067", fields: [prefeitura_id, unidade_pai_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_067  UnidadeOrganizacional[]    @relation("rel_REL_067")
-  relation_REL_068 Secretaria                 @relation("rel_REL_068", fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_104  EncaminhamentoOcorrencia[] @relation("rel_REL_104")
-  prefeitura       Prefeitura                 @relation("tenant_unidade_organizacional", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, codigo])
-  @@index([prefeitura_id])
-  @@map("unidade_organizacional")
-}
-
-model AlocacaoUsuario {
-  id                 String              @id @db.Uuid
-  prefeitura_id      String              @db.Uuid
-  vinculo_usuario_id String              @db.Uuid
-  secretaria_id      String              @db.Uuid
-  unidade_id         String?             @db.Uuid
-  inicio             DateTime?           @db.Timestamptz(6)
-  fim                DateTime?           @db.Timestamptz(6)
-  status             STATUS_OPERACIONAL?
-  relation_REL_069   Secretaria          @relation("rel_REL_069", fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura         Prefeitura          @relation("tenant_alocacao_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("alocacao_usuario")
-}
-
-model Modulo {
-  id              String                        @id @db.Uuid
-  codigo          String?                       @db.Text
-  nome            String?                       @db.Text
-  versao_contrato String?                       @db.Text
-  inverse_REL_070 VersaoConfiguracaoMunicipal[] @relation("rel_REL_070")
-
-  @@map("modulo")
-}
-
-model PrefeituraModulo {
-  id            String              @id @db.Uuid
-  prefeitura_id String              @db.Uuid
-  modulo_id     String              @db.Uuid
-  status        STATUS_OPERACIONAL?
-  inicio        DateTime?           @db.Timestamptz(6)
-  fim           DateTime?           @db.Timestamptz(6)
-  prefeitura    Prefeitura          @relation("tenant_prefeitura_modulo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("prefeitura_modulo")
-}
-
-model UnidadeModulo {
-  id                   String              @id @db.Uuid
-  prefeitura_id        String              @db.Uuid
-  prefeitura_modulo_id String              @db.Uuid
-  unidade_id           String              @db.Uuid
-  status               STATUS_OPERACIONAL?
-  inicio               DateTime?           @db.Timestamptz(6)
-  fim                  DateTime?           @db.Timestamptz(6)
-  prefeitura           Prefeitura          @relation("tenant_unidade_modulo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("unidade_modulo")
-}
-
-model VersaoConfiguracaoMunicipal {
-  id               String                    @id @db.Uuid
-  prefeitura_id    String                    @db.Uuid
-  unidade_id       String?                   @db.Uuid
-  modulo_id        String                    @db.Uuid
-  chave            String?                   @db.Text
-  versao           Int?
-  parametros       Json?                     @db.JsonB
-  vigencia         Unsupported("tstzrange")?
-  autor_id         String                    @db.Uuid
-  aprovador_id     String                    @db.Uuid
-  relation_REL_070 Modulo                    @relation("rel_REL_070", fields: [modulo_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_071 VinculoUsuario            @relation("rel_REL_071", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_072 VinculoUsuario            @relation("rel_REL_072", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura       Prefeitura                @relation("tenant_versao_configuracao_municipal", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("versao_configuracao_municipal")
-}
-
-model CompartilhamentoAutorizado {
-  id                    String                   @id @db.Uuid
-  prefeitura_id         String                   @db.Uuid
-  unidade_origem_id     String                   @db.Uuid
-  unidade_destino_id    String                   @db.Uuid
-  secretaria_origem_id  String                   @db.Uuid
-  secretaria_destino_id String                   @db.Uuid
-  tipo_recurso          String?                  @db.Text
-  escopo_registros      Json?                    @db.JsonB
-  campos_permitidos     Json?                    @db.JsonB
-  finalidade            String?                  @db.Text
-  aprovador_id          String                   @db.Uuid
-  inicio                DateTime?                @db.Timestamptz(6)
-  fim                   DateTime?                @db.Timestamptz(6)
-  estado                STATUS_COMPARTILHAMENTO?
-  motivo_revogacao      String?                  @db.Text
-  relation_REL_073      Secretaria               @relation("rel_REL_073", fields: [prefeitura_id, secretaria_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_074      Secretaria               @relation("rel_REL_074", fields: [prefeitura_id, secretaria_destino_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_075      VinculoUsuario           @relation("rel_REL_075", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura            Prefeitura               @relation("tenant_compartilhamento_autorizado", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("compartilhamento_autorizado")
-}
-
-model Municipio {
-  id              String       @id @db.Uuid
-  codigo_ibge     String?      @db.Text
-  nome            String?      @db.Text
-  inverse_REL_066 Prefeitura[] @relation("rel_REL_066")
-  inverse_REL_077 Bairro[]     @relation("rel_REL_077")
-  inverse_REL_079 Imovel[]     @relation("rel_REL_079")
-
-  @@unique([codigo_ibge])
-  @@map("municipio")
-}
-
-model Usuario {
-  id                 String           @id @db.Uuid
-  identidade_externa String?          @db.Text
-  nome               String?          @db.Text
-  ativo              Boolean?
-  email              String?          @db.Text
-  cpf_ciphertext     String?          @db.Text
-  cpf_blind_index    String?          @db.Text
-  mfa_enabled        Boolean          @default(false)
-  is_platform_admin  Boolean          @default(false)
-  last_access_at     DateTime?        @db.Timestamptz(6)
-  avatar_url         String?          @db.Text
-  vinculos           VinculoUsuario[]
-
-  @@unique([identidade_externa])
-  @@unique([cpf_blind_index])
-  @@map("usuario")
-}
-
-model VinculoUsuario {
-  id                       String                        @id @db.Uuid
-  prefeitura_id            String                        @db.Uuid
-  usuario_id               String                        @db.Uuid
-  inicio                   DateTime?                     @db.Timestamptz(6)
-  fim                      DateTime?                     @db.Timestamptz(6)
-  status                   STATUS_OPERACIONAL?
-  vinculo_institucional    String?                       @db.Text
-  funcoes_operacionais     Json?                         @db.JsonB
-  email_encrypted          String?                       @db.Text
-  email_lookup_hash        String?                       @db.Text
-  password_hash            String?                       @db.Text
-  must_change_password     Boolean                       @default(true)
-  temp_password_expires_at DateTime?                     @db.Timestamptz(6)
-  password_changed_at      DateTime?                     @db.Timestamptz(6)
-  failed_login_attempts    Int                           @default(0)
-  locked_until             DateTime?                     @db.Timestamptz(6)
-  auth_version             Int                           @default(1)
-  last_sync_at             DateTime?                     @db.Timestamptz(6)
-  inverse_REL_071          VersaoConfiguracaoMunicipal[] @relation("rel_REL_071")
-  inverse_REL_072          VersaoConfiguracaoMunicipal[] @relation("rel_REL_072")
-  inverse_REL_075          CompartilhamentoAutorizado[]  @relation("rel_REL_075")
-  inverse_REL_082          Planejamento[]                @relation("rel_REL_082")
-  inverse_REL_088          Visita[]                      @relation("rel_REL_088")
-  inverse_REL_089          Visita[]                      @relation("rel_REL_089")
-  inverse_REL_099          Ocorrencia[]                  @relation("rel_REL_099")
-  inverse_REL_102          EventoTarefa[]                @relation("rel_REL_102")
-  inverse_REL_105          EventoTratativa[]             @relation("rel_REL_105")
-  inverse_REL_106          Anexo[]                       @relation("rel_REL_106")
-  inverse_REL_109          PoliticaVisibilidade[]        @relation("rel_REL_109")
-  tasks_authored           Tarefa[]                      @relation("task_author")
-  tasks_approved           Tarefa[]                      @relation("task_approver")
-  sync_operations          SyncOperation[]               @relation("sync_actor")
-  sync_batches             SyncBatch[]                   @relation("sync_batch_actor")
-  cycle_actions_authored   CycleAction[]                 @relation("cycle_action_author")
-  stock_movements          StockMovement[]               @relation("stock_movement_actor")
-  received_samples         LaboratorySample[]            @relation("sample_received_by")
-  collected_samples        LaboratorySample[]            @relation("sample_collected_by")
-  analyzed_samples         LaboratorySample[]            @relation("sample_analyzed_by")
-  privacy_audits           PrivacyAudit[]                @relation("privacy_audit_actor")
-  report_reviews           ReportReview[]                @relation("report_review_reviewer")
-  reports_as_ace           ReportReview[]                @relation("report_review_ace")
-  report_review_events     ReportReviewEvent[]           @relation("report_review_event_actor")
-  sample_movements         SampleMovement[]              @relation("sample_movement_actor")
-  cycle_actions_assigned   CycleAction[]                 @relation("cycle_action_assignee")
-  prefeitura               Prefeitura                    @relation("tenant_vinculo_usuario", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  usuario                  Usuario                       @relation(fields: [usuario_id], references: [id], onDelete: Restrict, onUpdate: Cascade)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, usuario_id])
-  @@unique([prefeitura_id, email_lookup_hash])
-  @@index([prefeitura_id])
-  @@index([prefeitura_id, locked_until])
-  @@map("vinculo_usuario")
-}
-
-model InstitutionalEmailConfig {
-  id                         String     @id @db.Uuid
-  prefeitura_id              String     @unique @db.Uuid
-  provider                   String     @default("BREVO") @db.Text
-  sender_name                String     @db.Text
-  sender_email_encrypted     String     @db.Text
-  sender_email_lookup_hash   String     @db.Text
-  provider_secret_ciphertext String?    @db.Text
-  brand_name                 String     @db.Text
-  brand_color                String     @default("#006B4F") @db.Text
-  app_url                    String     @db.Text
-  support_email_encrypted    String?    @db.Text
-  created_at                 DateTime   @default(now()) @db.Timestamptz(6)
-  updated_at                 DateTime   @default(now()) @db.Timestamptz(6)
-  prefeitura                 Prefeitura @relation("tenant_institutional_email_config", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@map("configuracao_email_institucional")
-}
-
-model EmailOutbox {
-  id                        String     @id @db.Uuid
-  prefeitura_id             String     @db.Uuid
-  purpose                   String     @db.Text
-  recipient_email_encrypted String     @db.Text
-  recipient_lookup_hash     String     @db.Text
-  status                    String     @db.Text
-  provider_message_id       String?    @db.Text
-  attempt_count             Int        @default(0)
-  last_error                String?    @db.Text
-  created_at                DateTime   @default(now()) @db.Timestamptz(6)
-  sent_at                   DateTime?  @db.Timestamptz(6)
-  prefeitura                Prefeitura @relation("tenant_email_outbox", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, status, created_at])
-  @@index([prefeitura_id, recipient_lookup_hash])
-  @@map("outbox_email")
-}
-
-model Papel {
-  id            String     @id @db.Uuid
-  prefeitura_id String     @db.Uuid
-  codigo        String?    @db.Text
-  prefeitura    Prefeitura @relation("tenant_papel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("papel")
-}
-
-model ConcessaoPapel {
-  id                 String     @id @db.Uuid
-  prefeitura_id      String     @db.Uuid
-  vinculo_usuario_id String     @db.Uuid
-  papel_id           String     @db.Uuid
-  secretaria_id      String     @db.Uuid
-  territorio_id      String?    @db.Uuid
-  inicio             DateTime?  @db.Timestamptz(6)
-  fim                DateTime?  @db.Timestamptz(6)
-  unidade_id         String?    @db.Uuid
-  finalidade         String?    @db.Text
-  relation_REL_076   Secretaria @relation("rel_REL_076", fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura         Prefeitura @relation("tenant_concessao_papel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("concessao_papel")
-}
-
-model Permissao {
-  id     String  @id @db.Uuid
-  codigo String? @db.Text
-
-  @@map("permissao")
-}
-
-model PapelPermissao {
-  papel_id      String     @db.Uuid
-  prefeitura_id String     @db.Uuid
-  permissao_id  String     @db.Uuid
-  prefeitura    Prefeitura @relation("tenant_papel_permissao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@id([prefeitura_id, papel_id, permissao_id])
-  @@index([prefeitura_id])
-  @@map("papel_permissao")
-}
-
-model UnidadeTerritorial {
-  id              String                 @id @db.Uuid
-  prefeitura_id   String                 @db.Uuid
-  tipo            String?                @db.Text
-  codigo_local    String?                @db.Text
-  municipio_id    String                 @db.Uuid
-  inverse_REL_108 PoliticaVisibilidade[] @relation("rel_REL_108")
-  cycle_actions   CycleAction[]
-  prefeitura      Prefeitura             @relation("tenant_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, tipo, codigo_local])
-  @@index([prefeitura_id])
-  @@map("unidade_territorial")
-}
-
-model Bairro {
-  id               String                   @id @db.Uuid
-  prefeitura_id    String                   @db.Uuid
-  municipio_id     String                   @db.Uuid
-  codigo           String?                  @db.Text
-  nome             String?                  @db.Text
-  geometria        Unsupported("geometry")?
-  status           STATUS_OPERACIONAL?
-  relation_REL_077 Municipio                @relation("rel_REL_077", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_078  Quarteirao[]             @relation("rel_REL_078")
-  inverse_REL_080  Imovel[]                 @relation("rel_REL_080")
-  prefeitura       Prefeitura               @relation("tenant_bairro", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, codigo])
-  @@index([prefeitura_id])
-  @@map("bairro")
-}
-
-model Quarteirao {
-  id               String                   @id @db.Uuid
-  prefeitura_id    String                   @db.Uuid
-  bairro_id        String                   @db.Uuid
-  codigo_numero    Int?
-  geometria        Unsupported("geometry")?
-  status           STATUS_OPERACIONAL?
-  relation_REL_078 Bairro                   @relation("rel_REL_078", fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_081  Imovel[]                 @relation("rel_REL_081")
-  prefeitura       Prefeitura               @relation("tenant_quarteirao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, bairro_id, codigo_numero])
-  @@index([prefeitura_id])
-  @@map("quarteirao")
-}
-
-model VersaoUnidadeTerritorial {
-  id            String                    @id @db.Uuid
-  prefeitura_id String                    @db.Uuid
-  territorio_id String                    @db.Uuid
-  versao        Int?
-  nome          String?                   @db.Text
-  geometria     Unsupported("geometry")?
-  vigencia      Unsupported("daterange")?
-  prefeitura    Prefeitura                @relation("tenant_versao_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, territorio_id, versao])
-  @@index([prefeitura_id])
-  @@map("versao_unidade_territorial")
-}
-
-model RelacaoUnidadeTerritorial {
-  id                String     @id @db.Uuid
-  prefeitura_id     String     @db.Uuid
-  origem_versao_id  String     @db.Uuid
-  destino_versao_id String     @db.Uuid
-  tipo_relacao      String?    @db.Text
-  inicio            DateTime?  @db.Timestamptz(6)
-  fim               DateTime?  @db.Timestamptz(6)
-  prefeitura        Prefeitura @relation("tenant_relacao_unidade_territorial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("relacao_unidade_territorial")
-}
-
-model Imovel {
-  id               String                @id @db.Uuid
-  prefeitura_id    String                @db.Uuid
-  municipio_id     String                @db.Uuid
-  bairro_id        String                @db.Uuid
-  quarteirao_id    String                @db.Uuid
-  codigo_local     String?               @db.Text
-  origem_cadastro  String?               @db.Text
-  relation_REL_079 Municipio             @relation("rel_REL_079", fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_080 Bairro                @relation("rel_REL_080", fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_081 Quarteirao            @relation("rel_REL_081", fields: [prefeitura_id, quarteirao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  residents        ResidentResponsible[]
-  containers       CollectionContainer[]
-  samples          LaboratorySample[]
-  privacy_audits   PrivacyAudit[]
-  prefeitura       Prefeitura            @relation("tenant_imovel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, codigo_local])
-  @@index([prefeitura_id])
-  @@map("imovel")
-}
-
-model VersaoCadastroImovel {
-  id            String                    @id @db.Uuid
-  prefeitura_id String                    @db.Uuid
-  imovel_id     String                    @db.Uuid
-  versao        Int?
-  logradouro    String?                   @db.Text
-  numero        String?                   @db.Text
-  complemento   String?                   @db.Text
-  tipo          String?                   @db.Text
-  situacao      String?                   @db.Text
-  zona          String?                   @db.Text
-  vigencia      Unsupported("daterange")?
-  municipio_id  String                    @db.Uuid
-  prefeitura    Prefeitura                @relation("tenant_versao_cadastro_imovel", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, imovel_id, versao])
-  @@index([prefeitura_id])
-  @@map("versao_cadastro_imovel")
-}
-
-model AssociacaoImovelTerritorio {
-  id                   String     @id @db.Uuid
-  prefeitura_id        String     @db.Uuid
-  imovel_versao_id     String     @db.Uuid
-  territorio_versao_id String     @db.Uuid
-  tipo_vinculo         String?    @db.Text
-  prefeitura           Prefeitura @relation("tenant_associacao_imovel_territorio", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, imovel_versao_id, territorio_versao_id])
-  @@index([prefeitura_id])
-  @@map("associacao_imovel_territorio")
-}
-
-model ModalidadeVersao {
-  id              String                    @id @db.Uuid
-  prefeitura_id   String                    @db.Uuid
-  codigo          String?                   @db.Text
-  versao          Int?
-  regras_campos   Json?                     @db.JsonB
-  vigencia        Unsupported("daterange")?
-  periodicidade   String?                   @db.Text
-  inverse_REL_087 Visita[]                  @relation("rel_REL_087")
-  prefeitura      Prefeitura                @relation("tenant_modalidade_versao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("modalidade_versao")
-}
-
-model Ciclo {
-  id                      String         @id @db.Uuid
-  prefeitura_id           String         @db.Uuid
-  periodo_inicio          DateTime?      @db.Date
-  periodo_fim             DateTime?      @db.Date
-  regra_calendario_versao Int?
-  inverse_REL_084         Visita[]       @relation("rel_REL_084")
-  tasks                   Tarefa[]       @relation("task_cycle")
-  actions                 CycleAction[]
-  report_reviews          ReportReview[]
-  prefeitura              Prefeitura     @relation("tenant_ciclo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, periodo_inicio, periodo_fim])
-  @@index([prefeitura_id])
-  @@map("ciclo")
-}
-
-model Planejamento {
-  id                     String                    @id @db.Uuid
-  prefeitura_id          String                    @db.Uuid
-  unidade_responsavel_id String                    @db.Uuid
-  ciclo_id               String?                   @db.Uuid
-  modalidade_versao_id   String                    @db.Uuid
-  territorio_id          String                    @db.Uuid
-  aprovador_id           String?                   @db.Uuid
-  status                 STATUS_PLANEJAMENTO?
-  periodo                Unsupported("daterange")?
-  relation_REL_082       VinculoUsuario?           @relation("rel_REL_082", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura             Prefeitura                @relation("tenant_planejamento", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, unidade_responsavel_id, ciclo_id, modalidade_versao_id, territorio_id])
-  @@index([prefeitura_id])
-  @@map("planejamento")
-}
-
-model Atribuicao {
-  id              String     @id @db.Uuid
-  prefeitura_id   String     @db.Uuid
-  planejamento_id String     @db.Uuid
-  responsavel_id  String     @db.Uuid
-  inicio          DateTime?  @db.Timestamptz(6)
-  fim             DateTime?  @db.Timestamptz(6)
-  inverse_REL_101 Tarefa[]   @relation("rel_REL_101")
-  prefeitura      Prefeitura @relation("tenant_atribuicao", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, planejamento_id, responsavel_id])
-  @@index([prefeitura_id])
-  @@map("atribuicao")
-}
-
-model ItemPlanejamento {
-  id                 String     @id @db.Uuid
-  prefeitura_id      String     @db.Uuid
-  planejamento_id    String     @db.Uuid
-  imovel_id          String     @db.Uuid
-  sequencia_percurso Int?
-  inverse_REL_086    Visita[]   @relation("rel_REL_086")
-  prefeitura         Prefeitura @relation("tenant_item_planejamento", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, planejamento_id, imovel_id])
-  @@index([prefeitura_id])
-  @@map("item_planejamento")
-}
-
-model Expediente {
-  id                     String             @id @db.Uuid
-  prefeitura_id          String             @db.Uuid
-  unidade_responsavel_id String             @db.Uuid
-  vinculo_usuario_id     String             @db.Uuid
-  data_atividade         DateTime?          @db.Date
-  tipo_expediente        String?            @db.Text
-  status_expediente      STATUS_EXPEDIENTE?
-  iniciada_em            DateTime?          @db.Timestamptz(6)
-  encerrada_em           DateTime?          @db.Timestamptz(6)
-  resumo_atividade       String?            @db.Text
-  inverse_REL_085        Visita[]           @relation("rel_REL_085")
-  prefeitura             Prefeitura         @relation("tenant_expediente", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("expediente")
-}
-
-model Visita {
-  id                    String                               @id @db.Uuid
-  prefeitura_id         String                               @db.Uuid
-  imovel_id             String                               @db.Uuid
-  retorno_de_visita_id  String?                              @db.Uuid
-  ciclo_id              String                               @db.Uuid
-  expediente_id         String                               @db.Uuid
-  item_planejamento_id  String?                              @db.Uuid
-  modalidade_versao_id  String                               @db.Uuid
-  autor_id              String                               @db.Uuid
-  digitador_id          String                               @db.Uuid
-  datas_tentativas      Unsupported("date[]")?
-  data_ultima_tentativa DateTime?                            @db.Date
-  lancada_em            DateTime?                            @db.Timestamptz(6)
-  acesso                String?                              @db.Text
-  origem                String?                              @db.Text
-  status_conteudo       STATUS_CONTEUDO_VISITA?
-  posicao               Unsupported("geometry(Point,4326)")?
-  origem_posicao        String?                              @db.Text
-  precisao              Decimal?
-  observacoes           String?                              @db.Text
-  motivo_correcao       String?                              @db.Text
-  desfecho              DESFECHO_VISITA?
-  sync_operation        SyncOperation?                       @relation("sync_visit", fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_083      Visita?                              @relation("rel_REL_083", fields: [prefeitura_id, retorno_de_visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_083       Visita[]                             @relation("rel_REL_083")
-  relation_REL_084      Ciclo                                @relation("rel_REL_084", fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_085      Expediente                           @relation("rel_REL_085", fields: [prefeitura_id, expediente_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_086      ItemPlanejamento?                    @relation("rel_REL_086", fields: [prefeitura_id, item_planejamento_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_087      ModalidadeVersao                     @relation("rel_REL_087", fields: [prefeitura_id, modalidade_versao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_088      VinculoUsuario                       @relation("rel_REL_088", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_089      VinculoUsuario                       @relation("rel_REL_089", fields: [prefeitura_id, digitador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_100       Tarefa[]                             @relation("rel_REL_100")
-  inverse_REL_103       EventoTarefa[]                       @relation("rel_REL_103")
-  collection_containers CollectionContainer[]
-  samples               LaboratorySample[]
-  prefeitura            Prefeitura                           @relation("tenant_visita", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  operation_uuid        String?                              @db.Uuid
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, operation_uuid])
-  @@index([prefeitura_id])
-  @@map("visita")
-}
-
-model PendenciaCampo {
-  id                  String            @id @db.Uuid
-  prefeitura_id       String            @db.Uuid
-  visita_origem_id    String            @db.Uuid
-  visita_resolucao_id String?           @db.Uuid
-  motivo              String?           @db.Text
-  estado              STATUS_TRATATIVA?
-  prazo               DateTime?         @db.Date
-  prefeitura          Prefeitura        @relation("tenant_pendencia_campo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("pendencia_campo")
-}
-
-model ObservacaoDeposito {
-  id               String     @id @db.Uuid
-  prefeitura_id    String     @db.Uuid
-  visita_id        String     @db.Uuid
-  modo             String?    @db.Text
-  referencia_local String?    @db.Text
-  quantidade_a1    Int?
-  quantidade_a2    Int?
-  quantidade_b     Int?
-  quantidade_c     Int?
-  quantidade_d1    Int?
-  quantidade_d2    Int?
-  quantidade_e     Int?
-  qtd_encontrados  Int?
-  inspecionados    Int?
-  qtd_positivos    Int?
-  prefeitura       Prefeitura @relation("tenant_observacao_deposito", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("observacao_deposito")
-}
-
-model CatalogoAcoesControle {
-  id              String                 @id @db.Uuid
-  prefeitura_id   String                 @db.Uuid
-  codigo          String?                @db.Text
-  nome            String?                @db.Text
-  descricao       String?                @db.Text
-  tipo            String?                @db.Text
-  exige_produto   Boolean?
-  ativo           Boolean?
-  inverse_REL_090 RegistroAcaoControle[] @relation("rel_REL_090")
-  prefeitura      Prefeitura             @relation("tenant_catalogo_acoes_controle", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("catalogo_acoes_controle")
-}
-
-model RegistroAcaoControle {
-  id               String                @id @db.Uuid
-  prefeitura_id    String                @db.Uuid
-  visita_id        String                @db.Uuid
-  catalogo_acao_id String                @db.Uuid
-  realizada_em     DateTime?             @db.Timestamptz(6)
-  observacoes      String?               @db.Text
-  relation_REL_090 CatalogoAcoesControle @relation("rel_REL_090", fields: [prefeitura_id, catalogo_acao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura       Prefeitura            @relation("tenant_registro_acao_controle", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("registro_acao_controle")
-}
-
-model AlvoControle {
-  id               String     @id @db.Uuid
-  prefeitura_id    String     @db.Uuid
-  registro_acao_id String     @db.Uuid
-  observacao_id    String?    @db.Uuid
-  qtd_alvos        Int?
-  tipo_alvo        String?    @db.Text
-  prefeitura       Prefeitura @relation("tenant_alvo_controle", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("alvo_controle")
-}
-
-model ProdutoInsumo {
-  id                 String          @id @db.Uuid
-  prefeitura_id      String          @db.Uuid
-  codigo             String?         @db.Text
-  nome               String?         @db.Text
-  descricao          String?         @db.Text
-  tipo               String?         @db.Text
-  unidade_medida     String?         @db.Text
-  quantidade_estoque Decimal?
-  estoque_minimo     Decimal?
-  ativo              Boolean?
-  prefeitura         Prefeitura      @relation("tenant_produto_insumo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  movements          StockMovement[]
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, codigo])
-  @@index([prefeitura_id])
-  @@map("produto_insumo")
-}
-
-model CargaProduto {
-  id                     String     @id @db.Uuid
-  prefeitura_id          String     @db.Uuid
-  unidade_responsavel_id String     @db.Uuid
-  produto_insumo_id      String     @db.Uuid
-  preparada_em           DateTime?  @db.Timestamptz(6)
-  volume_calda           Decimal?
-  unidade                String?    @db.Text
-  referencia_lote        String?    @db.Text
-  prefeitura             Prefeitura @relation("tenant_carga_produto", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("carga_produto")
-}
-
-model AplicacaoProduto {
-  id                   String     @id @db.Uuid
-  prefeitura_id        String     @db.Uuid
-  registro_acao_id     String     @db.Uuid
-  produto_insumo_id    String     @db.Uuid
-  carga_id             String?    @db.Uuid
-  quantidade_consumida Decimal?
-  unidade              String?    @db.Text
-  prefeitura           Prefeitura @relation("tenant_aplicacao_produto", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("aplicacao_produto")
-}
-
-model DecisaoGerencial {
-  id            String     @id @db.Uuid
-  prefeitura_id String     @db.Uuid
-  autor_id      String     @db.Uuid
-  orientacao    String?    @db.Text
-  registrada_em DateTime?  @db.Timestamptz(6)
-  prefeitura    Prefeitura @relation("tenant_decisao_gerencial", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("decisao_gerencial")
-}
-
-model Ocorrencia {
-  id                     String                   @id @db.Uuid
-  prefeitura_id          String                   @db.Uuid
-  unidade_responsavel_id String                   @db.Uuid
-  visita_id              String?                  @db.Uuid
-  tipo                   String?                  @db.Text
-  descricao              String?                  @db.Text
-  sigilo                 Boolean?
-  local                  String?                  @db.Text
-  geometria              Unsupported("geometry")?
-  autor_id               String                   @db.Uuid
-  status                 STATUS_SANEAMENTO?
-  registrada_em          DateTime?                @db.Timestamptz(6)
-  relation_REL_099       VinculoUsuario           @relation("rel_REL_099", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura             Prefeitura               @relation("tenant_ocorrencia", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("ocorrencia")
-}
-
-model Tarefa {
-  id                String              @id @db.Uuid
-  prefeitura_id     String              @db.Uuid
-  decisao_id        String?             @db.Uuid
-  ocorrencia_id     String?             @db.Uuid
-  visita_origem_id  String?             @db.Uuid
-  atribuicao_id     String              @db.Uuid
-  modalidade        String?             @db.Text
-  prazo             DateTime            @db.Date
-  recursos          Json?               @db.JsonB
-  prioridade        PRIORIDADE_TAREFA
-  estado            STATUS_TAREFA       @default(OPEN)
-  ciclo_id          String              @db.Uuid
-  titulo            String              @db.Text
-  descricao         String              @db.Text
-  autor_id          String              @db.Uuid
-  tipo_origem       TIPO_ORIGEM_TAREFA?
-  origem_id         String?             @db.Uuid
-  concluida_em      DateTime?           @db.Timestamptz(6)
-  aprovada_em       DateTime?           @db.Timestamptz(6)
-  aprovada_por_id   String?             @db.Uuid
-  nota_revisao      String?             @db.Text
-  criada_em         DateTime            @default(now()) @db.Timestamptz(6)
-  atualizada_em     DateTime            @updatedAt @db.Timestamptz(6)
-  relation_cycle    Ciclo               @relation("task_cycle", fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_author   VinculoUsuario      @relation("task_author", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_approver VinculoUsuario?     @relation("task_approver", fields: [prefeitura_id, aprovada_por_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_100  Visita?             @relation("rel_REL_100", fields: [prefeitura_id, visita_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_101  Atribuicao          @relation("rel_REL_101", fields: [prefeitura_id, atribuicao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura        Prefeitura          @relation("tenant_tarefa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@index([prefeitura_id, ciclo_id, estado, prazo])
-  @@index([prefeitura_id, atribuicao_id, estado])
-  @@map("tarefa")
-}
-
-model EventoTarefa {
-  id                  String         @id @db.Uuid
-  prefeitura_id       String         @db.Uuid
-  tarefa_id           String         @db.Uuid
-  autor_id            String         @db.Uuid
-  tipo                String?        @db.Text
-  ocorrido_em         DateTime?      @db.Timestamptz(6)
-  motivo              String?        @db.Text
-  visita_executada_id String?        @db.Uuid
-  relation_REL_102    VinculoUsuario @relation("rel_REL_102", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_103    Visita?        @relation("rel_REL_103", fields: [prefeitura_id, visita_executada_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura          Prefeitura     @relation("tenant_evento_tarefa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("evento_tarefa")
-}
-
-model EncaminhamentoOcorrencia {
-  id                    String                 @id @db.Uuid
-  prefeitura_id         String                 @db.Uuid
-  ocorrencia_id         String                 @db.Uuid
-  unidade_destino_id    String?                @db.Uuid
-  contrato_dados_versao String?                @db.Text
-  protocolo             String?                @db.Text
-  status                STATUS_ENCAMINHAMENTO?
-  enviado_em            DateTime?              @db.Timestamptz(6)
-  orgao_externo_destino String?                @db.Text
-  contrato              Json?                  @db.JsonB
-  relation_REL_104      UnidadeOrganizacional? @relation("rel_REL_104", fields: [prefeitura_id, unidade_destino_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura            Prefeitura             @relation("tenant_encaminhamento_ocorrencia", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("encaminhamento_ocorrencia")
-}
-
-model EventoTratativa {
-  id                String                 @id @db.Uuid
-  prefeitura_id     String                 @db.Uuid
-  encaminhamento_id String                 @db.Uuid
-  autor_id          String                 @db.Uuid
-  estado            STATUS_ENCAMINHAMENTO?
-  motivo            String?                @db.Text
-  ocorrido_em       DateTime?              @db.Timestamptz(6)
-  relation_REL_105  VinculoUsuario         @relation("rel_REL_105", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura        Prefeitura             @relation("tenant_evento_tratativa", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("evento_tratativa")
-}
-
-model Anexo {
-  id               String              @id @db.Uuid
-  prefeitura_id    String              @db.Uuid
-  visita_id        String?             @db.Uuid
-  ocorrencia_id    String?             @db.Uuid
-  object_key       String?             @db.Text
-  checksum         String?             @db.Text
-  tipo_mime        String?             @db.Text
-  autor_id         String              @db.Uuid
-  origem           String?             @db.Text
-  finalidade       String?             @db.Text
-  estado_envio     STATUS_ENVIO_ANEXO?
-  original_id      String?             @db.Uuid
-  relation_REL_106 VinculoUsuario      @relation("rel_REL_106", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_107 Anexo?              @relation("rel_REL_107", fields: [prefeitura_id, original_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  inverse_REL_107  Anexo[]             @relation("rel_REL_107")
-  prefeitura       Prefeitura          @relation("tenant_anexo", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("anexo")
-}
-
-model PoliticaVisibilidade {
-  id                            String              @id @db.Uuid
-  prefeitura_id                 String              @db.Uuid
-  unidade_responsavel_id        String              @db.Uuid
-  territorio_id                 String?             @db.Uuid
-  modo                          String?             @db.Text
-  versao                        Int?
-  inicio                        DateTime?           @db.Timestamptz(6)
-  fim                           DateTime?           @db.Timestamptz(6)
-  responsavel_id                String              @db.Uuid
-  exibir_dados_morador_para_ace Boolean             @default(false)
-  mascarar_cpf_para_ace         Boolean             @default(true)
-  horario_inicio                String?             @db.Text
-  horario_fim                   String?             @db.Text
-  dias_permitidos               Json?               @db.JsonB
-  vigencia_ativa                Boolean             @default(false)
-  excecoes_ace_ids              Json?               @db.JsonB
-  relation_REL_108              UnidadeTerritorial? @relation("rel_REL_108", fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  relation_REL_109              VinculoUsuario      @relation("rel_REL_109", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura                    Prefeitura          @relation("tenant_politica_visibilidade", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id])
-  @@map("politica_visibilidade")
-}
-
-model SyncOperation {
-  id             String               @id @db.Uuid
-  prefeitura_id  String               @db.Uuid
-  operation_uuid String               @db.Uuid
-  lote_id        String?              @db.Uuid
-  actor_id       String               @db.Uuid
-  device_id      String?              @db.Text
-  resource_type  String               @db.Text
-  resource_id    String?              @db.Uuid
-  base_version   Int?
-  payload_hash   String?              @db.Text
-  status         STATUS_OPERACAO_SYNC @default(PENDENTE)
-  recebido_em    DateTime?            @db.Timestamptz(6)
-  processado_em  DateTime?            @db.Timestamptz(6)
-  resposta       Json?                @db.JsonB
-  criado_em      DateTime             @default(now()) @db.Timestamptz(6)
-  prefeitura     Prefeitura           @relation("tenant_sync_operation", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  actor          VinculoUsuario       @relation("sync_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  lote           SyncBatch?           @relation("sync_batch_operations", fields: [prefeitura_id, lote_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  visita         Visita?              @relation("sync_visit")
-  batch_items    SyncBatchItem[]      @relation("sync_operation_items")
-  samples        LaboratorySample[]
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, operation_uuid])
-  @@index([prefeitura_id, status, criado_em])
-  @@index([prefeitura_id, actor_id, criado_em])
-  @@map("sync_operacoes")
-}
-
-model SyncBatch {
-  id            String               @id @db.Uuid
-  prefeitura_id String               @db.Uuid
-  actor_id      String               @db.Uuid
-  device_id     String?              @db.Text
-  status        STATUS_OPERACAO_SYNC @default(PENDENTE)
-  recebido_em   DateTime?            @db.Timestamptz(6)
-  finalizado_em DateTime?            @db.Timestamptz(6)
-  prefeitura    Prefeitura           @relation("tenant_sync_batch", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  actor         VinculoUsuario       @relation("sync_batch_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  operations    SyncOperation[]      @relation("sync_batch_operations")
-  items         SyncBatchItem[]
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, status, recebido_em])
-  @@map("lote_sincronizacao")
-}
-
-model SyncBatchItem {
-  id             String        @id @db.Uuid
-  prefeitura_id  String        @db.Uuid
-  lote_id        String        @db.Uuid
-  operation_uuid String        @db.Uuid
-  sequencia      Int
-  resultado      Json?
-  lote           SyncBatch     @relation(fields: [prefeitura_id, lote_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  operation      SyncOperation @relation("sync_operation_items", fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura     Prefeitura    @relation("tenant_sync_batch_item", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, lote_id, sequencia])
-  @@index([prefeitura_id, operation_uuid])
-  @@map("item_lote_sincronizacao")
-}
-
-model CycleAction {
-  id             String              @id @db.Uuid
-  prefeitura_id  String              @db.Uuid
-  ciclo_id       String              @db.Uuid
-  titulo         String              @db.Text
-  descricao      String?             @db.Text
-  tipo           String              @db.Text
-  territorio_id  String?             @db.Uuid
-  responsavel_id String?             @db.Uuid
-  prazo          DateTime?           @db.Date
-  prioridade     String              @default("NORMAL") @db.Text
-  status         String              @default("OPEN") @db.Text
-  autor_id       String              @db.Uuid
-  criada_em      DateTime            @default(now()) @db.Timestamptz(6)
-  atualizada_em  DateTime            @updatedAt @db.Timestamptz(6)
-  ciclo          Ciclo               @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  autor          VinculoUsuario      @relation("cycle_action_author", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  responsavel    VinculoUsuario?     @relation("cycle_action_assignee", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  territorio     UnidadeTerritorial? @relation(fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura     Prefeitura          @relation("tenant_cycle_action", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, ciclo_id, status, prazo])
-  @@map("acao_ciclo")
-}
-
-model StockMovement {
-  id               String         @id @db.Uuid
-  prefeitura_id    String         @db.Uuid
-  produto_id       String         @db.Uuid
-  actor_id         String         @db.Uuid
-  tipo             String         @db.Text
-  quantidade       Decimal
-  saldo_anterior   Decimal?
-  saldo_resultante Decimal?
-  motivo           String?        @db.Text
-  referencia_id    String?        @db.Uuid
-  ocorrido_em      DateTime       @default(now()) @db.Timestamptz(6)
-  produto          ProdutoInsumo  @relation(fields: [prefeitura_id, produto_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  actor            VinculoUsuario @relation("stock_movement_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura       Prefeitura     @relation("tenant_stock_movement", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, produto_id, ocorrido_em])
-  @@index([prefeitura_id, actor_id, ocorrido_em])
-  @@map("movimentacao_estoque")
-}
-
-model CollectionContainer {
-  id            String             @id @db.Uuid
-  prefeitura_id String             @db.Uuid
-  imovel_id     String             @db.Uuid
-  visita_id     String?            @db.Uuid
-  codigo        String?            @db.Text
-  tipo          String?            @db.Text
-  criado_em     DateTime           @default(now()) @db.Timestamptz(6)
-  imovel        Imovel             @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  visita        Visita?            @relation(fields: [prefeitura_id, visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  samples       LaboratorySample[]
-  prefeitura    Prefeitura         @relation("tenant_collection_container", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, imovel_id])
-  @@map("recipiente_coleta")
-}
-
-model LaboratorySample {
-  id                  String               @id @db.Uuid
-  prefeitura_id       String               @db.Uuid
-  operation_uuid      String?              @db.Uuid
-  container_id        String?              @db.Uuid
-  visita_id           String?              @db.Uuid
-  imovel_id           String?              @db.Uuid
-  codigo              String               @db.Text
-  estado              String               @default("COLETADA") @db.Text
-  coletada_em         DateTime?            @db.Timestamptz(6)
-  coletada_por        String?              @db.Uuid
-  recebida_em         DateTime?            @db.Timestamptz(6)
-  recebida_por        String?              @db.Uuid
-  analise_iniciada_em DateTime?            @db.Timestamptz(6)
-  analista_id         String?              @db.Uuid
-  analisada_em        DateTime?            @db.Timestamptz(6)
-  resultado           Json?
-  observacao          String?              @db.Text
-  origem_sistema      String?              @db.Text
-  imovel              Imovel?              @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  visita              Visita?              @relation(fields: [prefeitura_id, visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  container           CollectionContainer? @relation(fields: [prefeitura_id, container_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  operation           SyncOperation?       @relation(fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
-  collectedBy         VinculoUsuario?      @relation("sample_collected_by", fields: [prefeitura_id, coletada_por], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  receivedBy          VinculoUsuario?      @relation("sample_received_by", fields: [prefeitura_id, recebida_por], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  analyzedBy          VinculoUsuario?      @relation("sample_analyzed_by", fields: [prefeitura_id, analista_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura          Prefeitura           @relation("tenant_laboratory_sample", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  movements           SampleMovement[]
-  result              AnalysisResult?
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, codigo])
-  @@unique([prefeitura_id, operation_uuid])
-  @@index([prefeitura_id, estado, coletada_em])
-  @@map("amostra")
-}
-
-model SampleMovement {
-  id            String           @id @db.Uuid
-  prefeitura_id String           @db.Uuid
-  amostra_id    String           @db.Uuid
-  actor_id      String?          @db.Uuid
-  estado        String           @db.Text
-  observacao    String?          @db.Text
-  ocorrido_em   DateTime         @default(now()) @db.Timestamptz(6)
-  amostra       LaboratorySample @relation(fields: [prefeitura_id, amostra_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  actor         VinculoUsuario?  @relation("sample_movement_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura    Prefeitura       @relation("tenant_sample_movement", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, amostra_id, ocorrido_em])
-  @@map("movimento_amostra")
-}
-
-model AnalysisResult {
-  id            String           @id @db.Uuid
-  prefeitura_id String           @db.Uuid
-  amostra_id    String           @db.Uuid
-  resultado     String           @db.Text
-  detalhe       Json?
-  analista_id   String?          @db.Uuid
-  analisada_em  DateTime?        @db.Timestamptz(6)
-  observacao    String?          @db.Text
-  amostra       LaboratorySample @relation(fields: [prefeitura_id, amostra_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura    Prefeitura       @relation("tenant_analysis_result", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  counts        SpecimenCount[]
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, amostra_id])
-  @@index([prefeitura_id, resultado, analisada_em])
-  @@map("resultado_analise")
-}
-
-model SpecimenCount {
-  id            String         @id @db.Uuid
-  prefeitura_id String         @db.Uuid
-  resultado_id  String         @db.Uuid
-  especie       String         @db.Text
-  fase          String         @db.Text
-  quantidade    Int
-  resultado     AnalysisResult @relation(fields: [prefeitura_id, resultado_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura    Prefeitura     @relation("tenant_specimen_count", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, resultado_id])
-  @@map("contagem_especime")
-}
-
-model ReportReview {
-  id               String                   @id @db.Uuid
-  prefeitura_id    String                   @db.Uuid
-  ciclo_id         String                   @db.Uuid
-  generation_id    String                   @db.Text
-  generated_at     DateTime                 @db.Timestamptz(6)
-  template_version String                   @db.Text
-  period_type      String                   @db.Text
-  reference        String                   @db.Text
-  ace_id           String?                  @db.Uuid
-  cycle            Ciclo                    @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  reviewer         VinculoUsuario?          @relation("report_review_reviewer", fields: [prefeitura_id, reviewer_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  ace              VinculoUsuario?          @relation("report_review_ace", fields: [prefeitura_id, ace_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  status           STATUS_REVISAO_RELATORIO @default(EM_CONFERENCIA)
-  reviewer_id      String?                  @db.Uuid
-  reviewed_at      DateTime?                @db.Timestamptz(6)
-  reopened_reason  String?                  @db.Text
-  created_at       DateTime                 @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime                 @updatedAt @db.Timestamptz(6)
-  prefeitura       Prefeitura               @relation("tenant_report_review", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  events           ReportReviewEvent[]
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, generation_id])
-  @@index([prefeitura_id, ciclo_id, period_type, reference, status])
-  @@map("revisao_relatorio")
-}
-
-model ReportReviewEvent {
-  id            String                   @id @db.Uuid
-  prefeitura_id String                   @db.Uuid
-  review_id     String                   @db.Uuid
-  actor_id      String                   @db.Uuid
-  action        STATUS_REVISAO_RELATORIO
-  reason_code   String?                  @db.Text
-  note          String?                  @db.Text
-  occurred_at   DateTime                 @default(now()) @db.Timestamptz(6)
-  review        ReportReview             @relation(fields: [prefeitura_id, review_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  actor         VinculoUsuario           @relation("report_review_event_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura    Prefeitura               @relation("tenant_report_review_event", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, review_id, occurred_at])
-  @@map("evento_revisao_relatorio")
-}
-
-model ResidentResponsible {
-  id                  String             @id @db.Uuid
-  prefeitura_id       String             @db.Uuid
-  imovel_id           String             @db.Uuid
-  nome_ciphertext     String             @db.Text
-  cpf_ciphertext      String             @db.Text
-  cns_ciphertext      String?            @db.Text
-  telefone_ciphertext String?            @db.Text
-  cpf_blind_index     String             @db.Text
-  status_vinculo_aps  STATUS_VINCULO_APS
-  fonte               String?            @db.Text
-  fonte_atualizada_em DateTime?          @db.Timestamptz(6)
-  criado_em           DateTime           @default(now()) @db.Timestamptz(6)
-  atualizado_em       DateTime           @updatedAt @db.Timestamptz(6)
-  imovel              Imovel             @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura          Prefeitura         @relation("tenant_resident_responsible", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([prefeitura_id, cpf_blind_index])
-  @@index([prefeitura_id, imovel_id])
-  @@map("morador_responsavel")
-}
-
-model PrivacyAudit {
-  id            String          @id @db.Uuid
-  prefeitura_id String          @db.Uuid
-  actor_id      String?         @db.Uuid
-  imovel_id     String?         @db.Uuid
-  action        String          @db.Text
-  outcome       String          @db.Text
-  reason_code   String?         @db.Text
-  request_id    String?         @db.Text
-  occurred_at   DateTime        @default(now()) @db.Timestamptz(6)
-  metadata      Json?
-  actor         VinculoUsuario? @relation("privacy_audit_actor", fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  imovel        Imovel?         @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
-  prefeitura    Prefeitura      @relation("tenant_privacy_audit", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, actor_id, occurred_at])
-  @@index([prefeitura_id, imovel_id, occurred_at])
-  @@map("auditoria_privacidade")
-}
-
-model ServiceClient {
-  id            String     @id @db.Uuid
-  prefeitura_id String     @db.Uuid
-  plataforma_id String     @db.Uuid
-  client_id     String     @db.Text
-  secret_hash   String     @db.Text
-  scopes        Json       @db.JsonB
-  ativo         Boolean    @default(true)
-  criado_em     DateTime   @default(now()) @db.Timestamptz(6)
-  expiracao     DateTime?  @db.Timestamptz(6)
-  prefeitura    Prefeitura @relation("tenant_service_client", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  plataforma    Plataforma @relation(fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@unique([client_id])
-  @@index([prefeitura_id, ativo])
-  @@map("service_client")
-}
+// use prisma-8
+// Contrato Prisma 8 canônico do Vigia+, incluindo isolamento RLS por prefeitura.
+
+capabilities {
+  conn.interactiveTransactions
+  db.checkConstraint
+  db.defaultInInsert
+  db.distinctOn
+  db.forKeyShare
+  db.forNoKeyUpdate
+  db.forShare
+  db.forUpdate
+  db.fullJoin
+  db.indexNullsOrder
+  db.insertOnConflictSkip
+  db.insertOnConflictTarget
+  db.insertOnConflictWithoutTarget
+  db.jsonAgg
+  db.jsonAggWithoutTruncation
+  db.lateral
+  db.lockNowait
+  db.lockOf
+  db.lockSkipLocked
+  db.outerReferencesInDerivedTables
+  db.returning
+  db.rightJoin
+  db.scalarList
+}
+
+namespace public {
+  model Municipio {
+    id              Uuid         @id
+    codigo_ibge     String?
+    nome            String?
+    inverse_REL_066 Prefeitura[]
+    inverse_REL_077 Bairro[]
+    inverse_REL_079 Imovel[]
+
+    @@index([codigo_ibge], map: "municipio_codigo_ibge_key", unique: true)
+    @@map("municipio")
+  }
+
+  model Plataforma {
+    id              Uuid                         @id
+    codigo          String?
+    nome            String?
+    status          pg.enum(STATUS_OPERACIONAL)?
+    criado_em       DateTime(precision: 6)?
+    inverse_REL_065 Prefeitura[]
+    service_clients ServiceClient[]
+
+    @@map("plataforma")
+  }
+
+  model Prefeitura {
+    id                                   Uuid                          @id
+    plataforma_id                        Uuid
+    municipio_id                         Uuid
+    nome_oficial                         String?
+    identificador_institucional          String?
+    status                               pg.enum(STATUS_OPERACIONAL)?
+    fuso_horario                         String?
+    criado_em                            DateTime(precision: 6)?
+    tenant_alocacao_usuario              AlocacaoUsuario[]
+    tenant_alvo_controle                 AlvoControle[]
+    tenant_analysis_result               AnalysisResult[]
+    tenant_anexo                         Anexo[]
+    tenant_aplicacao_produto             AplicacaoProduto[]
+    tenant_associacao_imovel_territorio  AssociacaoImovelTerritorio[]
+    tenant_atribuicao                    Atribuicao[]
+    tenant_bairro                        Bairro[]
+    tenant_carga_produto                 CargaProduto[]
+    tenant_catalogo_acoes_controle       CatalogoAcoesControle[]
+    tenant_ciclo                         Ciclo[]
+    tenant_collection_container          CollectionContainer[]
+    tenant_compartilhamento_autorizado   CompartilhamentoAutorizado[]
+    tenant_concessao_papel               ConcessaoPapel[]
+    tenant_cycle_action                  CycleAction[]
+    tenant_decisao_gerencial             DecisaoGerencial[]
+    tenant_email_config                  InstitutionalEmailConfig?
+    tenant_email_outbox                  EmailOutbox[]
+    tenant_encaminhamento_ocorrencia     EncaminhamentoOcorrencia[]
+    tenant_evento_tarefa                 EventoTarefa[]
+    tenant_evento_tratativa              EventoTratativa[]
+    tenant_expediente                    Expediente[]
+    tenant_imovel                        Imovel[]
+    tenant_integration_outbox            IntegrationOutbox[]
+    tenant_item_planejamento             ItemPlanejamento[]
+    tenant_laboratory_sample             LaboratorySample[]
+    tenant_modalidade_versao             ModalidadeVersao[]
+    tenant_observacao_deposito           ObservacaoDeposito[]
+    tenant_ocorrencia                    Ocorrencia[]
+    tenant_papel                         Papel[]
+    tenant_papel_permissao               PapelPermissao[]
+    tenant_pendencia_campo               PendenciaCampo[]
+    tenant_planejamento                  Planejamento[]
+    tenant_politica_visibilidade         PoliticaVisibilidade[]
+    tenant_prefeitura_modulo             PrefeituraModulo[]
+    tenant_privacy_audit                 PrivacyAudit[]
+    tenant_produto_insumo                ProdutoInsumo[]
+    tenant_quarteirao                    Quarteirao[]
+    tenant_registro_acao_controle        RegistroAcaoControle[]
+    tenant_relacao_unidade_territorial   RelacaoUnidadeTerritorial[]
+    tenant_report_review                 ReportReview[]
+    tenant_report_review_event           ReportReviewEvent[]
+    tenant_resident_responsible          ResidentResponsible[]
+    tenant_sample_movement               SampleMovement[]
+    tenant_secretaria                    Secretaria[]
+    tenant_service_client                ServiceClient[]
+    tenant_specimen_count                SpecimenCount[]
+    tenant_stock_movement                StockMovement[]
+    tenant_sync_batch                    SyncBatch[]
+    tenant_sync_batch_item               SyncBatchItem[]
+    tenant_sync_operation                SyncOperation[]
+    tenant_tarefa                        Tarefa[]
+    tenant_unidade_modulo                UnidadeModulo[]
+    tenant_unidade_organizacional        UnidadeOrganizacional[]
+    tenant_unidade_territorial           UnidadeTerritorial[]
+    tenant_versao_cadastro_imovel        VersaoCadastroImovel[]
+    tenant_versao_configuracao_municipal VersaoConfiguracaoMunicipal[]
+    tenant_versao_unidade_territorial    VersaoUnidadeTerritorial[]
+    tenant_vinculo_usuario               VinculoUsuario[]
+    tenant_visita                        Visita[]
+    relation_REL_065                     Plataforma                    @relation(fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_066                     Municipio                     @relation(fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+
+    @@index([identificador_institucional], map: "prefeitura_identificador_institucional_key", unique: true)
+    @@map("prefeitura")
+  }
+
+  model Secretaria {
+    id                          Uuid                         @id
+    prefeitura_id               Uuid
+    nome                        String?
+    identificador_institucional String?
+    status                      pg.enum(STATUS_OPERACIONAL)?
+    criado_em                   DateTime(precision: 6)?
+    codigo                      String?
+    inverse_REL_068             UnidadeOrganizacional[]
+    inverse_REL_069             AlocacaoUsuario[]
+    inverse_REL_076             ConcessaoPapel[]
+    prefeitura                  Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+    inverse_REL_073             CompartilhamentoAutorizado[] @relation(name: "CompartilhamentoAutorizado_relation_REL_073")
+    inverse_REL_074             CompartilhamentoAutorizado[] @relation(name: "CompartilhamentoAutorizado_relation_REL_074")
+
+    @@index([prefeitura_id, id], map: "secretaria_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "secretaria_prefeitura_id_idx")
+    @@rls
+    @@map("secretaria")
+  }
+
+  model AlocacaoUsuario {
+    id                 Uuid                         @id
+    prefeitura_id      Uuid
+    vinculo_usuario_id Uuid
+    secretaria_id      Uuid
+    unidade_id         Uuid?
+    inicio             DateTime(precision: 6)?
+    fim                DateTime(precision: 6)?
+    status             pg.enum(STATUS_OPERACIONAL)?
+    relation_REL_069   Secretaria                   @relation(fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura         Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "alocacao_usuario_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "alocacao_usuario_prefeitura_id_idx")
+    @@rls
+    @@map("alocacao_usuario")
+  }
+
+  model AlvoControle {
+    id               Uuid       @id
+    prefeitura_id    Uuid
+    registro_acao_id Uuid
+    observacao_id    Uuid?
+    qtd_alvos        Int?
+    tipo_alvo        String?
+    prefeitura       Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "alvo_controle_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "alvo_controle_prefeitura_id_idx")
+    @@rls
+    @@map("alvo_controle")
+  }
+
+  model Bairro {
+    id               Uuid                         @id
+    prefeitura_id    Uuid
+    municipio_id     Uuid
+    codigo           String?
+    nome             String?
+    geometria        Raw(sql`geometry`)?
+    status           pg.enum(STATUS_OPERACIONAL)?
+    inverse_REL_078  Quarteirao[]
+    inverse_REL_080  Imovel[]
+    relation_REL_077 Municipio                    @relation(fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "bairro_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, codigo], map: "bairro_prefeitura_id_codigo_key", unique: true)
+    @@index([prefeitura_id], map: "bairro_prefeitura_id_idx")
+    @@rls
+    @@map("bairro")
+  }
+
+  model Quarteirao {
+    id               Uuid                         @id
+    prefeitura_id    Uuid
+    bairro_id        Uuid
+    codigo_numero    Int?
+    geometria        Raw(sql`geometry`)?
+    status           pg.enum(STATUS_OPERACIONAL)?
+    inverse_REL_081  Imovel[]
+    relation_REL_078 Bairro                       @relation(fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "quarteirao_prefeitura_id_bairro_id_codigo_numero_key")
+    prefeitura       Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "quarteirao_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, bairro_id, codigo_numero], map: "quarteirao_prefeitura_id_bairro_id_codigo_numero_key", unique: true)
+    @@index([prefeitura_id], map: "quarteirao_prefeitura_id_idx")
+    @@rls
+    @@map("quarteirao")
+  }
+
+  model Imovel {
+    id               Uuid                  @id
+    prefeitura_id    Uuid
+    municipio_id     Uuid
+    bairro_id        Uuid
+    quarteirao_id    Uuid
+    codigo_local     String?
+    origem_cadastro  String?
+    containers       CollectionContainer[]
+    privacy_audits   PrivacyAudit[]
+    residents        ResidentResponsible[]
+    samples          LaboratorySample[]
+    relation_REL_079 Municipio             @relation(fields: [municipio_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_080 Bairro                @relation(fields: [prefeitura_id, bairro_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_081 Quarteirao            @relation(fields: [prefeitura_id, quarteirao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura            @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "imovel_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, codigo_local], map: "imovel_prefeitura_id_codigo_local_key", unique: true)
+    @@index([prefeitura_id], map: "imovel_prefeitura_id_idx")
+    @@rls
+    @@map("imovel")
+  }
+
+  model Ciclo {
+    id                      Uuid           @id
+    prefeitura_id           Uuid
+    periodo_inicio          Date?
+    periodo_fim             Date?
+    regra_calendario_versao Int?
+    actions                 CycleAction[]
+    inverse_REL_084         Visita[]
+    report_reviews          ReportReview[]
+    tasks                   Tarefa[]
+    prefeitura              Prefeitura     @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "ciclo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, periodo_inicio, periodo_fim], map: "ciclo_prefeitura_id_periodo_inicio_periodo_fim_key", unique: true)
+    @@index([prefeitura_id], map: "ciclo_prefeitura_id_idx")
+    @@rls
+    @@map("ciclo")
+  }
+
+  model Expediente {
+    id                     Uuid                        @id
+    prefeitura_id          Uuid
+    unidade_responsavel_id Uuid
+    vinculo_usuario_id     Uuid
+    data_atividade         Date?
+    tipo_expediente        String?
+    status_expediente      pg.enum(STATUS_EXPEDIENTE)?
+    iniciada_em            DateTime(precision: 6)?
+    encerrada_em           DateTime(precision: 6)?
+    resumo_atividade       String?
+    inverse_REL_085        Visita[]
+    prefeitura             Prefeitura                  @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "expediente_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "expediente_prefeitura_id_idx")
+    @@rls
+    @@map("expediente")
+  }
+
+  model ItemPlanejamento {
+    id                 Uuid       @id
+    prefeitura_id      Uuid
+    planejamento_id    Uuid
+    imovel_id          Uuid
+    sequencia_percurso Int?
+    inverse_REL_086    Visita[]
+    prefeitura         Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "item_planejamento_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, planejamento_id, imovel_id], map: "item_planejamento_prefeitura_id_planejamento_id_imovel_id_key", unique: true)
+    @@index([prefeitura_id], map: "item_planejamento_prefeitura_id_idx")
+    @@rls
+    @@map("item_planejamento")
+  }
+
+  model ModalidadeVersao {
+    id              Uuid                  @id
+    prefeitura_id   Uuid
+    codigo          String?
+    versao          Int?
+    regras_campos   Json(storage: jsonb)?
+    vigencia        Raw(sql`daterange`)?
+    periodicidade   String?
+    inverse_REL_087 Visita[]
+    prefeitura      Prefeitura            @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "modalidade_versao_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "modalidade_versao_prefeitura_id_idx")
+    @@rls
+    @@map("modalidade_versao")
+  }
+
+  model Usuario {
+    id                 Uuid                    @id
+    identidade_externa String?
+    nome               String?
+    ativo              Boolean?
+    email              String?
+    cpf_ciphertext     String?
+    cpf_blind_index    String?
+    mfa_enabled        Boolean                 @default(false)
+    is_platform_admin  Boolean                 @default(false)
+    last_access_at     DateTime(precision: 6)?
+    avatar_url         String?
+    vinculos           VinculoUsuario[]
+
+    @@index([identidade_externa], map: "usuario_identidade_externa_key", unique: true)
+    @@index([cpf_blind_index], map: "usuario_cpf_blind_index_key", unique: true)
+    @@map("usuario")
+  }
+
+  model VinculoUsuario {
+    id                       Uuid                          @id
+    prefeitura_id            Uuid
+    usuario_id               Uuid
+    inicio                   DateTime(precision: 6)?
+    fim                      DateTime(precision: 6)?
+    status                   pg.enum(STATUS_OPERACIONAL)?
+    vinculo_institucional    String?
+    funcoes_operacionais     Json(storage: jsonb)?
+    email_encrypted          String?
+    email_lookup_hash        String?
+    password_hash            String?
+    must_change_password     Boolean                       @default(true)
+    temp_password_expires_at DateTime(precision: 6)?
+    password_changed_at      DateTime(precision: 6)?
+    failed_login_attempts    Int                           @default(0)
+    locked_until             DateTime(precision: 6)?
+    auth_version             Int                           @default(1)
+    last_sync_at             DateTime(precision: 6)?
+    inverse_REL_075          CompartilhamentoAutorizado[]
+    inverse_REL_082          Planejamento[]
+    inverse_REL_099          Ocorrencia[]
+    inverse_REL_102          EventoTarefa[]
+    inverse_REL_105          EventoTratativa[]
+    inverse_REL_106          Anexo[]
+    inverse_REL_109          PoliticaVisibilidade[]
+    privacy_audits           PrivacyAudit[]
+    report_review_events     ReportReviewEvent[]
+    sample_movements         SampleMovement[]
+    stock_movements          StockMovement[]
+    sync_batches             SyncBatch[]
+    sync_operations          SyncOperation[]
+    prefeitura               Prefeitura                    @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+    usuario                  Usuario                       @relation(fields: [usuario_id], references: [id], onDelete: Restrict, onUpdate: Cascade, index: false)
+    analyzed_samples         LaboratorySample[]            @relation(name: "LaboratorySample_analyzedBy")
+    collected_samples        LaboratorySample[]            @relation(name: "LaboratorySample_collectedBy")
+    cycle_actions_assigned   CycleAction[]                 @relation(name: "CycleAction_responsavel")
+    cycle_actions_authored   CycleAction[]                 @relation(name: "CycleAction_autor")
+    inverse_REL_071          VersaoConfiguracaoMunicipal[] @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_071")
+    inverse_REL_072          VersaoConfiguracaoMunicipal[] @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_072")
+    inverse_REL_088          Visita[]                      @relation(name: "Visita_relation_REL_088")
+    inverse_REL_089          Visita[]                      @relation(name: "Visita_relation_REL_089")
+    received_samples         LaboratorySample[]            @relation(name: "LaboratorySample_receivedBy")
+    report_reviews           ReportReview[]                @relation(name: "ReportReview_reviewer")
+    reports_as_ace           ReportReview[]                @relation(name: "ReportReview_ace")
+    tasks_approved           Tarefa[]                      @relation(name: "Tarefa_relation_approver")
+    tasks_authored           Tarefa[]                      @relation(name: "Tarefa_relation_author")
+
+    @@index([prefeitura_id, id], map: "vinculo_usuario_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, usuario_id], map: "vinculo_usuario_prefeitura_id_usuario_id_key", unique: true)
+    @@index([prefeitura_id, email_lookup_hash], map: "vinculo_usuario_prefeitura_id_email_lookup_hash_key", unique: true)
+    @@index([prefeitura_id], map: "vinculo_usuario_prefeitura_id_idx")
+    @@index([prefeitura_id, locked_until], map: "vinculo_usuario_prefeitura_id_locked_until_idx")
+    @@rls
+    @@map("vinculo_usuario")
+  }
+
+  model SyncBatch {
+    id            Uuid                          @id
+    prefeitura_id Uuid
+    actor_id      Uuid
+    device_id     String?
+    status        pg.enum(STATUS_OPERACAO_SYNC) @default("PENDENTE")
+    recebido_em   DateTime(precision: 6)?
+    finalizado_em DateTime(precision: 6)?
+    items         SyncBatchItem[]
+    operations    SyncOperation[]
+    prefeitura    Prefeitura                    @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "lote_sincronizacao_prefeitura_id_id_key")
+    actor         VinculoUsuario                @relation(fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+
+    @@index([prefeitura_id, id], map: "lote_sincronizacao_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, status, recebido_em], map: "lote_sincronizacao_prefeitura_id_status_recebido_em_idx")
+    @@rls
+    @@map("lote_sincronizacao")
+  }
+
+  model SyncOperation {
+    id             Uuid                          @id
+    prefeitura_id  Uuid
+    operation_uuid Uuid
+    lote_id        Uuid?
+    actor_id       Uuid
+    device_id      String?
+    resource_type  String
+    resource_id    Uuid?
+    base_version   Int?
+    payload_hash   String?
+    status         pg.enum(STATUS_OPERACAO_SYNC) @default("PENDENTE")
+    recebido_em    DateTime(precision: 6)?
+    processado_em  DateTime(precision: 6)?
+    resposta       Json(storage: jsonb)?
+    criado_em      DateTime(precision: 6)        @default(now()) @onCreate(now())
+    batch_items    SyncBatchItem[]
+    samples        LaboratorySample[]
+    visita         Visita?
+    prefeitura     Prefeitura                    @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "sync_operacoes_prefeitura_id_id_key")
+    actor          VinculoUsuario                @relation(fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "sync_operacoes_prefeitura_id_actor_id_criado_em_idx")
+    lote           SyncBatch?                    @relation(fields: [prefeitura_id, lote_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+
+    @@index([prefeitura_id, id], map: "sync_operacoes_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, operation_uuid], map: "sync_operacoes_prefeitura_id_operation_uuid_key", unique: true)
+    @@index([prefeitura_id, status, criado_em], map: "sync_operacoes_prefeitura_id_status_criado_em_idx")
+    @@index([prefeitura_id, actor_id, criado_em], map: "sync_operacoes_prefeitura_id_actor_id_criado_em_idx")
+    @@rls
+    @@map("sync_operacoes")
+  }
+
+  model Visita {
+    id                    Uuid                               @id
+    prefeitura_id         Uuid
+    imovel_id             Uuid
+    retorno_de_visita_id  Uuid?
+    ciclo_id              Uuid
+    expediente_id         Uuid
+    item_planejamento_id  Uuid?
+    modalidade_versao_id  Uuid
+    autor_id              Uuid
+    digitador_id          Uuid
+    datas_tentativas      Raw(sql`date[]`)?
+    data_ultima_tentativa Date?
+    lancada_em            DateTime(precision: 6)?
+    acesso                String?
+    origem                String?
+    status_conteudo       pg.enum(STATUS_CONTEUDO_VISITA)?
+    posicao               Raw(sql`geometry(Point,4326)`)?
+    origem_posicao        String?
+    precisao              Decimal(precision: 65, scale: 30)?
+    observacoes           String?
+    motivo_correcao       String?
+    desfecho              pg.enum(DESFECHO_VISITA)?
+    operation_uuid        Uuid?
+    collection_containers CollectionContainer[]
+    inverse_REL_100       Tarefa[]
+    inverse_REL_103       EventoTarefa[]
+    samples               LaboratorySample[]
+    sync_operation        SyncOperation?                     @relation(fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
+    relation_REL_083      Visita?                            @relation(name: "Visita_relation_REL_083", fields: [prefeitura_id, retorno_de_visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_084      Ciclo                              @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_085      Expediente                         @relation(fields: [prefeitura_id, expediente_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_086      ItemPlanejamento?                  @relation(fields: [prefeitura_id, item_planejamento_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_087      ModalidadeVersao                   @relation(fields: [prefeitura_id, modalidade_versao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_088      VinculoUsuario                     @relation(name: "Visita_relation_REL_088", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_089      VinculoUsuario                     @relation(name: "Visita_relation_REL_089", fields: [prefeitura_id, digitador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura            Prefeitura                         @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+    inverse_REL_083       Visita[]                           @relation(name: "Visita_relation_REL_083")
+
+    @@index([prefeitura_id, id], map: "visita_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, operation_uuid], map: "visita_prefeitura_id_operation_uuid_key", unique: true)
+    @@index([prefeitura_id], map: "visita_prefeitura_id_idx")
+    @@rls
+    @@map("visita")
+  }
+
+  model CollectionContainer {
+    id            Uuid                   @id
+    prefeitura_id Uuid
+    imovel_id     Uuid
+    visita_id     Uuid?
+    codigo        String?
+    tipo          String?
+    criado_em     DateTime(precision: 6) @default(now()) @onCreate(now())
+    samples       LaboratorySample[]
+    imovel        Imovel                 @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+    visita        Visita?                @relation(fields: [prefeitura_id, visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura    Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "recipiente_coleta_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "recipiente_coleta_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, imovel_id], map: "recipiente_coleta_prefeitura_id_imovel_id_idx")
+    @@rls
+    @@map("recipiente_coleta")
+  }
+
+  model LaboratorySample {
+    id                  Uuid                    @id
+    prefeitura_id       Uuid
+    operation_uuid      Uuid?
+    container_id        Uuid?
+    visita_id           Uuid?
+    imovel_id           Uuid?
+    codigo              String
+    estado              String                  @default("COLETADA")
+    coletada_em         DateTime(precision: 6)?
+    coletada_por        Uuid?
+    recebida_em         DateTime(precision: 6)?
+    recebida_por        Uuid?
+    analise_iniciada_em DateTime(precision: 6)?
+    analista_id         Uuid?
+    analisada_em        DateTime(precision: 6)?
+    resultado           Json(storage: jsonb)?
+    observacao          String?
+    origem_sistema      String?
+    movements           SampleMovement[]
+    result              AnalysisResult?
+    imovel              Imovel?                 @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    visita              Visita?                 @relation(fields: [prefeitura_id, visita_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    container           CollectionContainer?    @relation(fields: [prefeitura_id, container_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    operation           SyncOperation?          @relation(fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
+    collectedBy         VinculoUsuario?         @relation(name: "LaboratorySample_collectedBy", fields: [prefeitura_id, coletada_por], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    receivedBy          VinculoUsuario?         @relation(name: "LaboratorySample_receivedBy", fields: [prefeitura_id, recebida_por], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    analyzedBy          VinculoUsuario?         @relation(name: "LaboratorySample_analyzedBy", fields: [prefeitura_id, analista_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura          Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "amostra_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "amostra_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, codigo], map: "amostra_prefeitura_id_codigo_key", unique: true)
+    @@index([prefeitura_id, operation_uuid], map: "amostra_prefeitura_id_operation_uuid_key", unique: true)
+    @@index([prefeitura_id, estado, coletada_em], map: "amostra_prefeitura_id_estado_coletada_em_idx")
+    @@rls
+    @@map("amostra")
+  }
+
+  model AnalysisResult {
+    id            Uuid                    @id
+    prefeitura_id Uuid
+    amostra_id    Uuid
+    resultado     String
+    detalhe       Json(storage: jsonb)?
+    analista_id   Uuid?
+    analisada_em  DateTime(precision: 6)?
+    observacao    String?
+    counts        SpecimenCount[]
+    amostra       LaboratorySample        @relation(fields: [prefeitura_id, amostra_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+    prefeitura    Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "resultado_analise_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "resultado_analise_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, amostra_id], map: "resultado_analise_prefeitura_id_amostra_id_key", unique: true)
+    @@index([prefeitura_id, resultado, analisada_em], map: "resultado_analise_prefeitura_id_resultado_analisada_em_idx")
+    @@rls
+    @@map("resultado_analise")
+  }
+
+  model Anexo {
+    id               Uuid                         @id
+    prefeitura_id    Uuid
+    visita_id        Uuid?
+    ocorrencia_id    Uuid?
+    object_key       String?
+    checksum         String?
+    tipo_mime        String?
+    autor_id         Uuid
+    origem           String?
+    finalidade       String?
+    estado_envio     pg.enum(STATUS_ENVIO_ANEXO)?
+    original_id      Uuid?
+    relation_REL_106 VinculoUsuario               @relation(fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_107 Anexo?                       @relation(name: "Anexo_relation_REL_107", fields: [prefeitura_id, original_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+    inverse_REL_107  Anexo[]                      @relation(name: "Anexo_relation_REL_107")
+
+    @@index([prefeitura_id, id], map: "anexo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "anexo_prefeitura_id_idx")
+    @@rls
+    @@map("anexo")
+  }
+
+  model AplicacaoProduto {
+    id                   Uuid                               @id
+    prefeitura_id        Uuid
+    registro_acao_id     Uuid
+    produto_insumo_id    Uuid
+    carga_id             Uuid?
+    quantidade_consumida Decimal(precision: 65, scale: 30)?
+    unidade              String?
+    prefeitura           Prefeitura                         @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "aplicacao_produto_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "aplicacao_produto_prefeitura_id_idx")
+    @@rls
+    @@map("aplicacao_produto")
+  }
+
+  model AssociacaoImovelTerritorio {
+    id                   Uuid       @id
+    prefeitura_id        Uuid
+    imovel_versao_id     Uuid
+    territorio_versao_id Uuid
+    tipo_vinculo         String?
+    prefeitura           Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "associacao_imovel_territorio_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, imovel_versao_id, territorio_versao_id], map: "associacao_imovel_territorio_prefeitura_id_imovel_versao_id_key", unique: true)
+    @@index([prefeitura_id], map: "associacao_imovel_territorio_prefeitura_id_idx")
+    @@rls
+    @@map("associacao_imovel_territorio")
+  }
+
+  model Atribuicao {
+    id              Uuid                    @id
+    prefeitura_id   Uuid
+    planejamento_id Uuid
+    responsavel_id  Uuid
+    inicio          DateTime(precision: 6)?
+    fim             DateTime(precision: 6)?
+    inverse_REL_101 Tarefa[]
+    prefeitura      Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "atribuicao_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, planejamento_id, responsavel_id], map: "atribuicao_prefeitura_id_planejamento_id_responsavel_id_key", unique: true)
+    @@index([prefeitura_id], map: "atribuicao_prefeitura_id_idx")
+    @@rls
+    @@map("atribuicao")
+  }
+
+  model CargaProduto {
+    id                     Uuid                               @id
+    prefeitura_id          Uuid
+    unidade_responsavel_id Uuid
+    produto_insumo_id      Uuid
+    preparada_em           DateTime(precision: 6)?
+    volume_calda           Decimal(precision: 65, scale: 30)?
+    unidade                String?
+    referencia_lote        String?
+    prefeitura             Prefeitura                         @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "carga_produto_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "carga_produto_prefeitura_id_idx")
+    @@rls
+    @@map("carga_produto")
+  }
+
+  model CatalogoAcoesControle {
+    id              Uuid                   @id
+    prefeitura_id   Uuid
+    codigo          String?
+    nome            String?
+    descricao       String?
+    tipo            String?
+    exige_produto   Boolean?
+    ativo           Boolean?
+    inverse_REL_090 RegistroAcaoControle[]
+    prefeitura      Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "catalogo_acoes_controle_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "catalogo_acoes_controle_prefeitura_id_idx")
+    @@rls
+    @@map("catalogo_acoes_controle")
+  }
+
+  model CompartilhamentoAutorizado {
+    id                    Uuid                              @id
+    prefeitura_id         Uuid
+    unidade_origem_id     Uuid
+    unidade_destino_id    Uuid
+    secretaria_origem_id  Uuid
+    secretaria_destino_id Uuid
+    tipo_recurso          String?
+    escopo_registros      Json(storage: jsonb)?
+    campos_permitidos     Json(storage: jsonb)?
+    finalidade            String?
+    aprovador_id          Uuid
+    inicio                DateTime(precision: 6)?
+    fim                   DateTime(precision: 6)?
+    estado                pg.enum(STATUS_COMPARTILHAMENTO)?
+    motivo_revogacao      String?
+    relation_REL_073      Secretaria                        @relation(name: "CompartilhamentoAutorizado_relation_REL_073", fields: [prefeitura_id, secretaria_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, map: "compartilhamento_autorizado_prefeitura_id_secretaria_orige_fkey", index: false)
+    relation_REL_074      Secretaria                        @relation(name: "CompartilhamentoAutorizado_relation_REL_074", fields: [prefeitura_id, secretaria_destino_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, map: "compartilhamento_autorizado_prefeitura_id_secretaria_desti_fkey", index: false)
+    relation_REL_075      VinculoUsuario                    @relation(fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura            Prefeitura                        @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "compartilhamento_autorizado_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "compartilhamento_autorizado_prefeitura_id_idx")
+    @@rls
+    @@map("compartilhamento_autorizado")
+  }
+
+  model ConcessaoPapel {
+    id                 Uuid                    @id
+    prefeitura_id      Uuid
+    vinculo_usuario_id Uuid
+    papel_id           Uuid
+    secretaria_id      Uuid
+    territorio_id      Uuid?
+    inicio             DateTime(precision: 6)?
+    fim                DateTime(precision: 6)?
+    unidade_id         Uuid?
+    finalidade         String?
+    relation_REL_076   Secretaria              @relation(fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura         Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "concessao_papel_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "concessao_papel_prefeitura_id_idx")
+    @@rls
+    @@map("concessao_papel")
+  }
+
+  model UnidadeTerritorial {
+    id              Uuid                   @id
+    prefeitura_id   Uuid
+    tipo            String?
+    codigo_local    String?
+    municipio_id    Uuid
+    cycle_actions   CycleAction[]
+    inverse_REL_108 PoliticaVisibilidade[]
+    prefeitura      Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "unidade_territorial_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, tipo, codigo_local], map: "unidade_territorial_prefeitura_id_tipo_codigo_local_key", unique: true)
+    @@index([prefeitura_id], map: "unidade_territorial_prefeitura_id_idx")
+    @@rls
+    @@map("unidade_territorial")
+  }
+
+  model CycleAction {
+    id             Uuid                   @id
+    prefeitura_id  Uuid
+    ciclo_id       Uuid
+    titulo         String
+    descricao      String?
+    tipo           String
+    territorio_id  Uuid?
+    responsavel_id Uuid?
+    prazo          Date?
+    prioridade     String                 @default("NORMAL")
+    status         String                 @default("OPEN")
+    autor_id       Uuid
+    criada_em      DateTime(precision: 6) @default(now()) @onCreate(now())
+    atualizada_em  DateTime(precision: 6) @onCreate(now()) @onUpdate(now())
+    ciclo          Ciclo                  @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "acao_ciclo_prefeitura_id_ciclo_id_status_prazo_idx")
+    autor          VinculoUsuario         @relation(name: "CycleAction_autor", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    responsavel    VinculoUsuario?        @relation(name: "CycleAction_responsavel", fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    territorio     UnidadeTerritorial?    @relation(fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura     Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "acao_ciclo_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "acao_ciclo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, ciclo_id, status, prazo], map: "acao_ciclo_prefeitura_id_ciclo_id_status_prazo_idx")
+    @@rls
+    @@map("acao_ciclo")
+  }
+
+  model DecisaoGerencial {
+    id            Uuid                    @id
+    prefeitura_id Uuid
+    autor_id      Uuid
+    orientacao    String?
+    registrada_em DateTime(precision: 6)?
+    prefeitura    Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "decisao_gerencial_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "decisao_gerencial_prefeitura_id_idx")
+    @@rls
+    @@map("decisao_gerencial")
+  }
+
+  model EmailOutbox {
+    id                        Uuid                    @id
+    prefeitura_id             Uuid
+    purpose                   String
+    recipient_email_encrypted String
+    recipient_lookup_hash     String
+    status                    String
+    provider_message_id       String?
+    attempt_count             Int                     @default(0)
+    last_error                String?
+    created_at                DateTime(precision: 6)  @default(now()) @onCreate(now())
+    sent_at                   DateTime(precision: 6)?
+    prefeitura                Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "outbox_email_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "outbox_email_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, status, created_at], map: "outbox_email_prefeitura_id_status_created_at_idx")
+    @@index([prefeitura_id, recipient_lookup_hash], map: "outbox_email_prefeitura_id_recipient_lookup_hash_idx")
+    @@rls
+    @@map("outbox_email")
+  }
+
+  model UnidadeOrganizacional {
+    id               Uuid                         @id
+    prefeitura_id    Uuid
+    unidade_pai_id   Uuid?
+    secretaria_id    Uuid
+    tipo             String?
+    codigo           String?
+    nome             String?
+    status           pg.enum(STATUS_OPERACIONAL)?
+    inicio           DateTime(precision: 6)?
+    fim              DateTime(precision: 6)?
+    inverse_REL_104  EncaminhamentoOcorrencia[]
+    relation_REL_067 UnidadeOrganizacional?       @relation(name: "UnidadeOrganizacional_relation_REL_067", fields: [prefeitura_id, unidade_pai_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_068 Secretaria                   @relation(fields: [prefeitura_id, secretaria_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+    inverse_REL_067  UnidadeOrganizacional[]      @relation(name: "UnidadeOrganizacional_relation_REL_067")
+
+    @@index([prefeitura_id, id], map: "unidade_organizacional_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, codigo], map: "unidade_organizacional_prefeitura_id_codigo_key", unique: true)
+    @@index([prefeitura_id], map: "unidade_organizacional_prefeitura_id_idx")
+    @@rls
+    @@map("unidade_organizacional")
+  }
+
+  model EncaminhamentoOcorrencia {
+    id                    Uuid                            @id
+    prefeitura_id         Uuid
+    ocorrencia_id         Uuid
+    unidade_destino_id    Uuid?
+    contrato_dados_versao String?
+    protocolo             String?
+    status                pg.enum(STATUS_ENCAMINHAMENTO)?
+    enviado_em            DateTime(precision: 6)?
+    orgao_externo_destino String?
+    contrato              Json(storage: jsonb)?
+    relation_REL_104      UnidadeOrganizacional?          @relation(fields: [prefeitura_id, unidade_destino_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura            Prefeitura                      @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "encaminhamento_ocorrencia_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "encaminhamento_ocorrencia_prefeitura_id_idx")
+    @@rls
+    @@map("encaminhamento_ocorrencia")
+  }
+
+  model EventoTarefa {
+    id                  Uuid                    @id
+    prefeitura_id       Uuid
+    tarefa_id           Uuid
+    autor_id            Uuid
+    tipo                String?
+    ocorrido_em         DateTime(precision: 6)?
+    motivo              String?
+    visita_executada_id Uuid?
+    relation_REL_102    VinculoUsuario          @relation(fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_103    Visita?                 @relation(fields: [prefeitura_id, visita_executada_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura          Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "evento_tarefa_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "evento_tarefa_prefeitura_id_idx")
+    @@rls
+    @@map("evento_tarefa")
+  }
+
+  model EventoTratativa {
+    id                Uuid                            @id
+    prefeitura_id     Uuid
+    encaminhamento_id Uuid
+    autor_id          Uuid
+    estado            pg.enum(STATUS_ENCAMINHAMENTO)?
+    motivo            String?
+    ocorrido_em       DateTime(precision: 6)?
+    relation_REL_105  VinculoUsuario                  @relation(fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura        Prefeitura                      @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "evento_tratativa_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "evento_tratativa_prefeitura_id_idx")
+    @@rls
+    @@map("evento_tratativa")
+  }
+
+  model InstitutionalEmailConfig {
+    id                         Uuid                   @id
+    prefeitura_id              Uuid
+    provider                   String                 @default("BREVO")
+    sender_name                String
+    sender_email_encrypted     String
+    sender_email_lookup_hash   String
+    provider_secret_ciphertext String?
+    brand_name                 String
+    brand_color                String                 @default("#006B4F")
+    app_url                    String
+    support_email_encrypted    String?
+    created_at                 DateTime(precision: 6) @default(now()) @onCreate(now())
+    updated_at                 DateTime(precision: 6) @default(now()) @onCreate(now())
+    prefeitura                 Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "configuracao_email_institucional_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "configuracao_email_institucional_prefeitura_id_key", unique: true)
+    @@rls
+    @@map("configuracao_email_institucional")
+  }
+
+  model IntegrationOutbox {
+    id             Uuid                    @id
+    prefeitura_id  Uuid
+    event_type     String
+    aggregate_type String
+    aggregate_id   Uuid
+    payload        Json(storage: jsonb)
+    occurred_at    DateTime(precision: 6)  @default(now()) @onCreate(now())
+    available_at   DateTime(precision: 6)  @default(now()) @onCreate(now())
+    published_at   DateTime(precision: 6)?
+    attempts       Int                     @default(0)
+    last_error     String?
+    prefeitura     Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "outbox_integracao_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "outbox_integracao_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, published_at, available_at], map: "outbox_integracao_prefeitura_id_published_at_available_at_idx")
+    @@rls
+    @@map("outbox_integracao")
+  }
+
+  model Modulo {
+    id              Uuid                          @id
+    codigo          String?
+    nome            String?
+    versao_contrato String?
+    inverse_REL_070 VersaoConfiguracaoMunicipal[]
+
+    @@map("modulo")
+  }
+
+  model ObservacaoDeposito {
+    id               Uuid       @id
+    prefeitura_id    Uuid
+    visita_id        Uuid
+    modo             String?
+    referencia_local String?
+    quantidade_a1    Int?
+    quantidade_a2    Int?
+    quantidade_b     Int?
+    quantidade_c     Int?
+    quantidade_d1    Int?
+    quantidade_d2    Int?
+    quantidade_e     Int?
+    qtd_encontrados  Int?
+    inspecionados    Int?
+    qtd_positivos    Int?
+    prefeitura       Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "observacao_deposito_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "observacao_deposito_prefeitura_id_idx")
+    @@rls
+    @@map("observacao_deposito")
+  }
+
+  model Ocorrencia {
+    id                     Uuid                        @id
+    prefeitura_id          Uuid
+    unidade_responsavel_id Uuid
+    visita_id              Uuid?
+    tipo                   String?
+    descricao              String?
+    sigilo                 Boolean?
+    local                  String?
+    geometria              Raw(sql`geometry`)?
+    autor_id               Uuid
+    status                 pg.enum(STATUS_SANEAMENTO)?
+    registrada_em          DateTime(precision: 6)?
+    relation_REL_099       VinculoUsuario              @relation(fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura             Prefeitura                  @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "ocorrencia_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "ocorrencia_prefeitura_id_idx")
+    @@rls
+    @@map("ocorrencia")
+  }
+
+  model Papel {
+    id            Uuid       @id
+    prefeitura_id Uuid
+    codigo        String?
+    prefeitura    Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "papel_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "papel_prefeitura_id_idx")
+    @@rls
+    @@map("papel")
+  }
+
+  model PapelPermissao {
+    papel_id      Uuid
+    prefeitura_id Uuid
+    permissao_id  Uuid
+    prefeitura    Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@id([prefeitura_id, papel_id, permissao_id])
+    @@index([prefeitura_id], map: "papel_permissao_prefeitura_id_idx")
+    @@rls
+    @@map("papel_permissao")
+  }
+
+  model PendenciaCampo {
+    id                  Uuid                       @id
+    prefeitura_id       Uuid
+    visita_origem_id    Uuid
+    visita_resolucao_id Uuid?
+    motivo              String?
+    estado              pg.enum(STATUS_TRATATIVA)?
+    prazo               Date?
+    prefeitura          Prefeitura                 @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "pendencia_campo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "pendencia_campo_prefeitura_id_idx")
+    @@rls
+    @@map("pendencia_campo")
+  }
+
+  model Permissao {
+    id     Uuid    @id
+    codigo String?
+
+    @@map("permissao")
+  }
+
+  model Planejamento {
+    id                     Uuid                          @id
+    prefeitura_id          Uuid
+    unidade_responsavel_id Uuid
+    ciclo_id               Uuid?
+    modalidade_versao_id   Uuid
+    territorio_id          Uuid
+    aprovador_id           Uuid?
+    status                 pg.enum(STATUS_PLANEJAMENTO)?
+    periodo                Raw(sql`daterange`)?
+    relation_REL_082       VinculoUsuario?               @relation(fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura             Prefeitura                    @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "planejamento_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, unidade_responsavel_id, ciclo_id, modalidade_versao_id, territorio_id], map: "planejamento_prefeitura_id_unidade_responsavel_id_ciclo_id__key", unique: true)
+    @@index([prefeitura_id], map: "planejamento_prefeitura_id_idx")
+    @@rls
+    @@map("planejamento")
+  }
+
+  model PoliticaVisibilidade {
+    id                            Uuid                    @id
+    prefeitura_id                 Uuid
+    unidade_responsavel_id        Uuid
+    territorio_id                 Uuid?
+    modo                          String?
+    versao                        Int?
+    inicio                        DateTime(precision: 6)?
+    fim                           DateTime(precision: 6)?
+    responsavel_id                Uuid
+    exibir_dados_morador_para_ace Boolean                 @default(false)
+    mascarar_cpf_para_ace         Boolean                 @default(true)
+    horario_inicio                String?
+    horario_fim                   String?
+    dias_permitidos               Json(storage: jsonb)?
+    vigencia_ativa                Boolean                 @default(false)
+    excecoes_ace_ids              Json(storage: jsonb)?
+    relation_REL_108              UnidadeTerritorial?     @relation(fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_109              VinculoUsuario          @relation(fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura                    Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "politica_visibilidade_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "politica_visibilidade_prefeitura_id_idx")
+    @@rls
+    @@map("politica_visibilidade")
+  }
+
+  model PrefeituraModulo {
+    id            Uuid                         @id
+    prefeitura_id Uuid
+    modulo_id     Uuid
+    status        pg.enum(STATUS_OPERACIONAL)?
+    inicio        DateTime(precision: 6)?
+    fim           DateTime(precision: 6)?
+    prefeitura    Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "prefeitura_modulo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "prefeitura_modulo_prefeitura_id_idx")
+    @@rls
+    @@map("prefeitura_modulo")
+  }
+
+  model PrivacyAudit {
+    id            Uuid                   @id
+    prefeitura_id Uuid
+    actor_id      Uuid?
+    imovel_id     Uuid?
+    action        String
+    outcome       String
+    reason_code   String?
+    request_id    String?
+    occurred_at   DateTime(precision: 6) @default(now()) @onCreate(now())
+    metadata      Json(storage: jsonb)?
+    actor         VinculoUsuario?        @relation(fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "auditoria_privacidade_prefeitura_id_actor_id_occurred_at_idx")
+    imovel        Imovel?                @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "auditoria_privacidade_prefeitura_id_imovel_id_occurred_at_idx")
+    prefeitura    Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "auditoria_privacidade_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "auditoria_privacidade_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, actor_id, occurred_at], map: "auditoria_privacidade_prefeitura_id_actor_id_occurred_at_idx")
+    @@index([prefeitura_id, imovel_id, occurred_at], map: "auditoria_privacidade_prefeitura_id_imovel_id_occurred_at_idx")
+    @@rls
+    @@map("auditoria_privacidade")
+  }
+
+  model ProdutoInsumo {
+    id                 Uuid                               @id
+    prefeitura_id      Uuid
+    codigo             String?
+    nome               String?
+    descricao          String?
+    tipo               String?
+    unidade_medida     String?
+    quantidade_estoque Decimal(precision: 65, scale: 30)?
+    estoque_minimo     Decimal(precision: 65, scale: 30)?
+    ativo              Boolean?
+    movements          StockMovement[]
+    prefeitura         Prefeitura                         @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "produto_insumo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, codigo], map: "produto_insumo_prefeitura_id_codigo_key", unique: true)
+    @@index([prefeitura_id], map: "produto_insumo_prefeitura_id_idx")
+    @@rls
+    @@map("produto_insumo")
+  }
+
+  model RegistroAcaoControle {
+    id               Uuid                    @id
+    prefeitura_id    Uuid
+    visita_id        Uuid
+    catalogo_acao_id Uuid
+    realizada_em     DateTime(precision: 6)?
+    observacoes      String?
+    relation_REL_090 CatalogoAcoesControle   @relation(fields: [prefeitura_id, catalogo_acao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "registro_acao_controle_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "registro_acao_controle_prefeitura_id_idx")
+    @@rls
+    @@map("registro_acao_controle")
+  }
+
+  model RelacaoUnidadeTerritorial {
+    id                Uuid                    @id
+    prefeitura_id     Uuid
+    origem_versao_id  Uuid
+    destino_versao_id Uuid
+    tipo_relacao      String?
+    inicio            DateTime(precision: 6)?
+    fim               DateTime(precision: 6)?
+    prefeitura        Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "relacao_unidade_territorial_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "relacao_unidade_territorial_prefeitura_id_idx")
+    @@rls
+    @@map("relacao_unidade_territorial")
+  }
+
+  model ReportReview {
+    id               Uuid                              @id
+    prefeitura_id    Uuid
+    ciclo_id         Uuid
+    generation_id    String
+    generated_at     DateTime(precision: 6)
+    template_version String
+    period_type      String
+    reference        String
+    ace_id           Uuid?
+    status           pg.enum(STATUS_REVISAO_RELATORIO) @default("EM_CONFERENCIA")
+    reviewer_id      Uuid?
+    reviewed_at      DateTime(precision: 6)?
+    reopened_reason  String?
+    created_at       DateTime(precision: 6)            @default(now()) @onCreate(now())
+    updated_at       DateTime(precision: 6)            @onCreate(now()) @onUpdate(now())
+    events           ReportReviewEvent[]
+    cycle            Ciclo                             @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "revisao_relatorio_prefeitura_id_ciclo_id_period_type_refere_idx")
+    reviewer         VinculoUsuario?                   @relation(name: "ReportReview_reviewer", fields: [prefeitura_id, reviewer_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    ace              VinculoUsuario?                   @relation(name: "ReportReview_ace", fields: [prefeitura_id, ace_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura                        @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "revisao_relatorio_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "revisao_relatorio_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, generation_id], map: "revisao_relatorio_prefeitura_id_generation_id_key", unique: true)
+    @@index([prefeitura_id, ciclo_id, period_type, reference, status], map: "revisao_relatorio_prefeitura_id_ciclo_id_period_type_refere_idx")
+    @@rls
+    @@map("revisao_relatorio")
+  }
+
+  model ReportReviewEvent {
+    id            Uuid                              @id
+    prefeitura_id Uuid
+    review_id     Uuid
+    actor_id      Uuid
+    action        pg.enum(STATUS_REVISAO_RELATORIO)
+    reason_code   String?
+    note          String?
+    occurred_at   DateTime(precision: 6)            @default(now()) @onCreate(now())
+    review        ReportReview                      @relation(fields: [prefeitura_id, review_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "evento_revisao_relatorio_prefeitura_id_review_id_occurred_a_idx")
+    actor         VinculoUsuario                    @relation(fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura    Prefeitura                        @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "evento_revisao_relatorio_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "evento_revisao_relatorio_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, review_id, occurred_at], map: "evento_revisao_relatorio_prefeitura_id_review_id_occurred_a_idx")
+    @@rls
+    @@map("evento_revisao_relatorio")
+  }
+
+  model ResidentResponsible {
+    id                  Uuid                        @id
+    prefeitura_id       Uuid
+    imovel_id           Uuid
+    nome_ciphertext     String
+    cpf_ciphertext      String
+    cns_ciphertext      String?
+    telefone_ciphertext String?
+    cpf_blind_index     String
+    status_vinculo_aps  pg.enum(STATUS_VINCULO_APS)
+    fonte               String?
+    fonte_atualizada_em DateTime(precision: 6)?
+    criado_em           DateTime(precision: 6)      @default(now()) @onCreate(now())
+    atualizado_em       DateTime(precision: 6)      @onCreate(now()) @onUpdate(now())
+    imovel              Imovel                      @relation(fields: [prefeitura_id, imovel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+    prefeitura          Prefeitura                  @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "morador_responsavel_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "morador_responsavel_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, cpf_blind_index], map: "morador_responsavel_prefeitura_id_cpf_blind_index_key", unique: true)
+    @@index([prefeitura_id, imovel_id], map: "morador_responsavel_prefeitura_id_imovel_id_idx")
+    @@rls
+    @@map("morador_responsavel")
+  }
+
+  model SampleMovement {
+    id            Uuid                   @id
+    prefeitura_id Uuid
+    amostra_id    Uuid
+    actor_id      Uuid?
+    estado        String
+    observacao    String?
+    ocorrido_em   DateTime(precision: 6) @default(now()) @onCreate(now())
+    amostra       LaboratorySample       @relation(fields: [prefeitura_id, amostra_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "movimento_amostra_prefeitura_id_amostra_id_ocorrido_em_idx")
+    actor         VinculoUsuario?        @relation(fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura    Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "movimento_amostra_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "movimento_amostra_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, amostra_id, ocorrido_em], map: "movimento_amostra_prefeitura_id_amostra_id_ocorrido_em_idx")
+    @@rls
+    @@map("movimento_amostra")
+  }
+
+  model ServiceClient {
+    id            Uuid                    @id
+    prefeitura_id Uuid
+    plataforma_id Uuid
+    client_id     String
+    secret_hash   String
+    scopes        Json(storage: jsonb)
+    ativo         Boolean                 @default(true)
+    criado_em     DateTime(precision: 6)  @default(now()) @onCreate(now())
+    expiracao     DateTime(precision: 6)?
+    prefeitura    Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "service_client_prefeitura_id_id_key")
+    plataforma    Plataforma              @relation(fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+
+    @@index([prefeitura_id, id], map: "service_client_prefeitura_id_id_key", unique: true)
+    @@index([client_id], map: "service_client_client_id_key", unique: true)
+    @@index([prefeitura_id, ativo], map: "service_client_prefeitura_id_ativo_idx")
+    @@rls
+    @@map("service_client")
+  }
+
+  model SpecimenCount {
+    id            Uuid           @id
+    prefeitura_id Uuid
+    resultado_id  Uuid
+    especie       String
+    fase          String
+    quantidade    Int
+    resultado     AnalysisResult @relation(fields: [prefeitura_id, resultado_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict)
+    prefeitura    Prefeitura     @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "contagem_especime_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "contagem_especime_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, resultado_id], map: "contagem_especime_prefeitura_id_resultado_id_idx")
+    @@rls
+    @@map("contagem_especime")
+  }
+
+  model StockMovement {
+    id               Uuid                               @id
+    prefeitura_id    Uuid
+    produto_id       Uuid
+    actor_id         Uuid
+    tipo             String
+    quantidade       Decimal(precision: 65, scale: 30)
+    saldo_anterior   Decimal(precision: 65, scale: 30)?
+    saldo_resultante Decimal(precision: 65, scale: 30)?
+    motivo           String?
+    referencia_id    Uuid?
+    ocorrido_em      DateTime(precision: 6)             @default(now()) @onCreate(now())
+    produto          ProdutoInsumo                      @relation(fields: [prefeitura_id, produto_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "movimentacao_estoque_prefeitura_id_produto_id_ocorrido_em_idx")
+    actor            VinculoUsuario                     @relation(fields: [prefeitura_id, actor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "movimentacao_estoque_prefeitura_id_actor_id_ocorrido_em_idx")
+    prefeitura       Prefeitura                         @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "movimentacao_estoque_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "movimentacao_estoque_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, produto_id, ocorrido_em], map: "movimentacao_estoque_prefeitura_id_produto_id_ocorrido_em_idx")
+    @@index([prefeitura_id, actor_id, ocorrido_em], map: "movimentacao_estoque_prefeitura_id_actor_id_ocorrido_em_idx")
+    @@rls
+    @@map("movimentacao_estoque")
+  }
+
+  model SyncBatchItem {
+    id             Uuid                  @id
+    prefeitura_id  Uuid
+    lote_id        Uuid
+    operation_uuid Uuid
+    sequencia      Int
+    resultado      Json(storage: jsonb)?
+    lote           SyncBatch             @relation(fields: [prefeitura_id, lote_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "item_lote_sincronizacao_prefeitura_id_lote_id_sequencia_key")
+    operation      SyncOperation         @relation(fields: [prefeitura_id, operation_uuid], references: [prefeitura_id, operation_uuid], onDelete: Restrict, onUpdate: Restrict)
+    prefeitura     Prefeitura            @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: "item_lote_sincronizacao_prefeitura_id_id_key")
+
+    @@index([prefeitura_id, id], map: "item_lote_sincronizacao_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, lote_id, sequencia], map: "item_lote_sincronizacao_prefeitura_id_lote_id_sequencia_key", unique: true)
+    @@index([prefeitura_id, operation_uuid], map: "item_lote_sincronizacao_prefeitura_id_operation_uuid_idx")
+    @@rls
+    @@map("item_lote_sincronizacao")
+  }
+
+  model Tarefa {
+    id                Uuid                         @id
+    prefeitura_id     Uuid
+    decisao_id        Uuid?
+    ocorrencia_id     Uuid?
+    visita_origem_id  Uuid?
+    atribuicao_id     Uuid
+    modalidade        String?
+    prazo             Date
+    recursos          Json(storage: jsonb)?
+    prioridade        pg.enum(PRIORIDADE_TAREFA)
+    estado            pg.enum(STATUS_TAREFA)       @default("OPEN")
+    ciclo_id          Uuid
+    titulo            String
+    descricao         String
+    autor_id          Uuid
+    tipo_origem       pg.enum(TIPO_ORIGEM_TAREFA)?
+    origem_id         Uuid?
+    concluida_em      DateTime(precision: 6)?
+    aprovada_em       DateTime(precision: 6)?
+    aprovada_por_id   Uuid?
+    nota_revisao      String?
+    criada_em         DateTime(precision: 6)       @default(now()) @onCreate(now())
+    atualizada_em     DateTime(precision: 6)       @onCreate(now()) @onUpdate(now())
+    relation_cycle    Ciclo                        @relation(fields: [prefeitura_id, ciclo_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "tarefa_prefeitura_id_ciclo_id_estado_prazo_idx")
+    relation_author   VinculoUsuario               @relation(name: "Tarefa_relation_author", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_approver VinculoUsuario?              @relation(name: "Tarefa_relation_approver", fields: [prefeitura_id, aprovada_por_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_100  Visita?                      @relation(fields: [prefeitura_id, visita_origem_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_101  Atribuicao                   @relation(fields: [prefeitura_id, atribuicao_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: "tarefa_prefeitura_id_atribuicao_id_estado_idx")
+    prefeitura        Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "tarefa_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "tarefa_prefeitura_id_idx")
+    @@index([prefeitura_id, ciclo_id, estado, prazo], map: "tarefa_prefeitura_id_ciclo_id_estado_prazo_idx")
+    @@index([prefeitura_id, atribuicao_id, estado], map: "tarefa_prefeitura_id_atribuicao_id_estado_idx")
+    @@rls
+    @@map("tarefa")
+  }
+
+  model UnidadeModulo {
+    id                   Uuid                         @id
+    prefeitura_id        Uuid
+    prefeitura_modulo_id Uuid
+    unidade_id           Uuid
+    status               pg.enum(STATUS_OPERACIONAL)?
+    inicio               DateTime(precision: 6)?
+    fim                  DateTime(precision: 6)?
+    prefeitura           Prefeitura                   @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "unidade_modulo_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "unidade_modulo_prefeitura_id_idx")
+    @@rls
+    @@map("unidade_modulo")
+  }
+
+  model VersaoCadastroImovel {
+    id            Uuid       @id
+    prefeitura_id Uuid
+    imovel_id     Uuid
+    versao        Int?
+    logradouro    String?
+    numero        String?
+    complemento   String?
+    tipo          String?
+    situacao      String?
+    zona          String?
+    vigencia      Raw(sql`daterange`)?
+    municipio_id  Uuid
+    prefeitura    Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "versao_cadastro_imovel_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, imovel_id, versao], map: "versao_cadastro_imovel_prefeitura_id_imovel_id_versao_key", unique: true)
+    @@index([prefeitura_id], map: "versao_cadastro_imovel_prefeitura_id_idx")
+    @@rls
+    @@map("versao_cadastro_imovel")
+  }
+
+  model VersaoConfiguracaoMunicipal {
+    id               Uuid                  @id
+    prefeitura_id    Uuid
+    unidade_id       Uuid?
+    modulo_id        Uuid
+    chave            String?
+    versao           Int?
+    parametros       Json(storage: jsonb)?
+    vigencia         Raw(sql`tstzrange`)?
+    autor_id         Uuid
+    aprovador_id     Uuid
+    relation_REL_070 Modulo                @relation(fields: [modulo_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_071 VinculoUsuario        @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_071", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_072 VinculoUsuario        @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_072", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    prefeitura       Prefeitura            @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "versao_configuracao_municipal_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id], map: "versao_configuracao_municipal_prefeitura_id_idx")
+    @@rls
+    @@map("versao_configuracao_municipal")
+  }
+
+  model VersaoUnidadeTerritorial {
+    id            Uuid       @id
+    prefeitura_id Uuid
+    territorio_id Uuid
+    versao        Int?
+    nome          String?
+    geometria     Raw(sql`geometry`)?
+    vigencia      Raw(sql`daterange`)?
+    prefeitura    Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+    @@index([prefeitura_id, id], map: "versao_unidade_territorial_prefeitura_id_id_key", unique: true)
+    @@index([prefeitura_id, territorio_id, versao], map: "versao_unidade_territorial_prefeitura_id_territorio_id_vers_key", unique: true)
+    @@index([prefeitura_id], map: "versao_unidade_territorial_prefeitura_id_idx")
+    @@rls
+    @@map("versao_unidade_territorial")
+  }
+
+  native_enum STATUS_OPERACIONAL {
+    PENDENTE = "PENDENTE"
+    ATIVO = "ATIVO"
+    SUSPENSO = "SUSPENSO"
+    INATIVO = "INATIVO"
+    ENCERRADO = "ENCERRADO"
+    @@map("status_operacional")
+  }
+
+  native_enum STATUS_PLANEJAMENTO {
+    RASCUNHO = "RASCUNHO"
+    PUBLICADO = "PUBLICADO"
+    ENCERRADO = "ENCERRADO"
+    CANCELADO = "CANCELADO"
+    @@map("status_planejamento")
+  }
+
+  native_enum STATUS_EXPEDIENTE {
+    ABERTA = "ABERTA"
+    ENCERRADA = "ENCERRADA"
+    SINCRONIZADA = "SINCRONIZADA"
+    @@map("status_expediente")
+  }
+
+  native_enum STATUS_CONTEUDO_VISITA {
+    PENDENTE_VALIDACAO = "PENDENTE_VALIDACAO"
+    VALIDADO = "VALIDADO"
+    INVALIDADO = "INVALIDADO"
+    @@map("status_conteudo_visita")
+  }
+
+  native_enum STATUS_TRATATIVA {
+    ABERTA = "ABERTA"
+    EM_ATENDIMENTO = "EM_ATENDIMENTO"
+    RESOLVIDA = "RESOLVIDA"
+    CANCELADA = "CANCELADA"
+    @@map("status_tratativa")
+  }
+
+  native_enum STATUS_ENCAMINHAMENTO {
+    PENDENTE = "PENDENTE"
+    ENVIADO = "ENVIADO"
+    RECEBIDO = "RECEBIDO"
+    RESOLVIDO = "RESOLVIDO"
+    REJEITADO = "REJEITADO"
+    FALHA = "FALHA"
+    REABERTO = "REABERTO"
+    @@map("status_encaminhamento")
+  }
+
+  native_enum STATUS_COMPARTILHAMENTO {
+    PENDENTE = "PENDENTE"
+    AUTORIZADO = "AUTORIZADO"
+    REVOGADO = "REVOGADO"
+    EXPIRADO = "EXPIRADO"
+    REJEITADO = "REJEITADO"
+    @@map("status_compartilhamento")
+  }
+
+  native_enum STATUS_ENVIO_ANEXO {
+    PENDENTE = "PENDENTE"
+    ENVIANDO = "ENVIANDO"
+    ENVIADO = "ENVIADO"
+    FALHA = "FALHA"
+    @@map("status_envio_anexo")
+  }
+
+  native_enum STATUS_TAREFA {
+    OPEN = "OPEN"
+    IN_PROGRESS = "IN_PROGRESS"
+    AWAITING_APPROVAL = "AWAITING_APPROVAL"
+    APPROVED = "APPROVED"
+    @@map("status_tarefa")
+  }
+
+  native_enum PRIORIDADE_TAREFA {
+    LOW = "LOW"
+    NORMAL = "NORMAL"
+    HIGH = "HIGH"
+    URGENT = "URGENT"
+    @@map("prioridade_tarefa")
+  }
+
+  native_enum TIPO_ORIGEM_TAREFA {
+    CYCLE_ACTION = "CYCLE_ACTION"
+    VISIT_RETURN = "VISIT_RETURN"
+    REPORT_REVIEW = "REPORT_REVIEW"
+    TERRITORY_DIVERGENCE = "TERRITORY_DIVERGENCE"
+    @@map("tipo_origem_tarefa")
+  }
+
+  native_enum STATUS_SANEAMENTO {
+    ABERTO = "ABERTO"
+    EM_TRATATIVA = "EM_TRATATIVA"
+    RESOLVIDO = "RESOLVIDO"
+    CANCELADO = "CANCELADO"
+    @@map("status_saneamento")
+  }
+
+  native_enum DESFECHO_VISITA {
+    TRABALHADO = "TRABALHADO"
+    FECHADA = "FECHADA"
+    RECUSADA = "RECUSADA"
+    DESOCUPADO = "DESOCUPADO"
+    @@map("desfecho_visita")
+  }
+
+  native_enum STATUS_OPERACAO_SYNC {
+    RECEBIDA = "RECEBIDA"
+    PENDENTE = "PENDENTE"
+    PROCESSANDO = "PROCESSANDO"
+    SINCRONIZADA = "SINCRONIZADA"
+    REJEITADA = "REJEITADA"
+    CONFLITO = "CONFLITO"
+    FALHA = "FALHA"
+    @@map("status_operacao_sync")
+  }
+
+  native_enum STATUS_REVISAO_RELATORIO {
+    EM_CONFERENCIA = "EM_CONFERENCIA"
+    DEVOLVIDO = "DEVOLVIDO"
+    CORRIGIDO_SIMULADO = "CORRIGIDO_SIMULADO"
+    APROVADO_FECHADO = "APROVADO_FECHADO"
+    REABERTO = "REABERTO"
+    @@map("status_revisao_relatorio")
+  }
+
+  native_enum STATUS_VINCULO_APS {
+    CONFIRMADO = "CONFIRMADO"
+    AMBIGUO = "AMBIGUO"
+    INDISPONIVEL = "INDISPONIVEL"
+    @@map("status_vinculo_aps")
+  }
+  policy_all tenant_scope_secretaria {
+    target = Secretaria
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_unidade_organizacional {
+    target = UnidadeOrganizacional
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_alocacao_usuario {
+    target = AlocacaoUsuario
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_prefeitura_modulo {
+    target = PrefeituraModulo
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_unidade_modulo {
+    target = UnidadeModulo
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_versao_configuracao_municipal {
+    target = VersaoConfiguracaoMunicipal
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_compartilhamento_autorizado {
+    target = CompartilhamentoAutorizado
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_vinculo_usuario {
+    target = VinculoUsuario
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_papel {
+    target = Papel
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_concessao_papel {
+    target = ConcessaoPapel
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_papel_permissao {
+    target = PapelPermissao
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_unidade_territorial {
+    target = UnidadeTerritorial
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_bairro {
+    target = Bairro
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_quarteirao {
+    target = Quarteirao
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_versao_unidade_territorial {
+    target = VersaoUnidadeTerritorial
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_relacao_unidade_territorial {
+    target = RelacaoUnidadeTerritorial
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_imovel {
+    target = Imovel
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_versao_cadastro_imovel {
+    target = VersaoCadastroImovel
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_associacao_imovel_territorio {
+    target = AssociacaoImovelTerritorio
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_modalidade_versao {
+    target = ModalidadeVersao
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_ciclo {
+    target = Ciclo
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_planejamento {
+    target = Planejamento
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_atribuicao {
+    target = Atribuicao
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_item_planejamento {
+    target = ItemPlanejamento
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_expediente {
+    target = Expediente
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_visita {
+    target = Visita
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_pendencia_campo {
+    target = PendenciaCampo
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_observacao_deposito {
+    target = ObservacaoDeposito
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_catalogo_acoes_controle {
+    target = CatalogoAcoesControle
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_registro_acao_controle {
+    target = RegistroAcaoControle
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_alvo_controle {
+    target = AlvoControle
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_produto_insumo {
+    target = ProdutoInsumo
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_carga_produto {
+    target = CargaProduto
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_aplicacao_produto {
+    target = AplicacaoProduto
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_decisao_gerencial {
+    target = DecisaoGerencial
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_ocorrencia {
+    target = Ocorrencia
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_tarefa {
+    target = Tarefa
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_evento_tarefa {
+    target = EventoTarefa
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_encaminhamento_ocorrencia {
+    target = EncaminhamentoOcorrencia
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_evento_tratativa {
+    target = EventoTratativa
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_anexo {
+    target = Anexo
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_politica_visibilidade {
+    target = PoliticaVisibilidade
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_sync_operacoes {
+    target = SyncOperation
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_lote_sincronizacao {
+    target = SyncBatch
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_item_lote_sincronizacao {
+    target = SyncBatchItem
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_acao_ciclo {
+    target = CycleAction
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_movimentacao_estoque {
+    target = StockMovement
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_recipiente_coleta {
+    target = CollectionContainer
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_amostra {
+    target = LaboratorySample
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_movimento_amostra {
+    target = SampleMovement
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_resultado_analise {
+    target = AnalysisResult
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_contagem_especime {
+    target = SpecimenCount
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_revisao_relatorio {
+    target = ReportReview
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_evento_revisao_relatorio {
+    target = ReportReviewEvent
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_morador_responsavel {
+    target = ResidentResponsible
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_auditoria_privacidade {
+    target = PrivacyAudit
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_service_client {
+    target = ServiceClient
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_outbox_integracao {
+    target = IntegrationOutbox
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_configuracao_email_institucional {
+    target = InstitutionalEmailConfig
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
+
+  policy_all tenant_scope_outbox_email {
+    target = EmailOutbox
+    roles = [PUBLIC]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+
+  }
 
-model IntegrationOutbox {
-  id             String     @id @db.Uuid
-  prefeitura_id  String     @db.Uuid
-  event_type     String     @db.Text
-  aggregate_type String     @db.Text
-  aggregate_id   String     @db.Uuid
-  payload        Json       @db.JsonB
-  occurred_at    DateTime   @default(now()) @db.Timestamptz(6)
-  available_at   DateTime   @default(now()) @db.Timestamptz(6)
-  published_at   DateTime?  @db.Timestamptz(6)
-  attempts       Int        @default(0)
-  last_error     String?    @db.Text
-  prefeitura     Prefeitura @relation("tenant_integration_outbox", fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-  @@unique([prefeitura_id, id])
-  @@index([prefeitura_id, published_at, available_at])
-  @@map("outbox_integracao")
 }

@@ -9,6 +9,9 @@ import {
 } from "../../../database/prisma/prisma-client";
 import { prismaModel } from "../../../database/prisma/prisma-operations";
 import { translatePrismaError } from "../../../database/prisma/prisma-errors";
+import { resolveTestDatabaseUrl } from "../../../server/load-environment";
+
+const testDatabaseUrl = resolveTestDatabaseUrl(process.env);
 
 test("traduz conflitos PostgreSQL para códigos estáveis de persistência", () => {
   const unique = translatePrismaError({ code: "23505" });
@@ -28,7 +31,11 @@ test("traduz conflitos PostgreSQL para códigos estáveis de persistência", () 
 
 test(
   "PostgreSQL: role da aplicação sem BYPASSRLS, tabelas tenant com FORCE RLS e isolamento entre prefeituras",
-  { skip: !process.env.DATABASE_URL && "DATABASE_URL não configurada" },
+  {
+    skip:
+      !testDatabaseUrl &&
+      "Nenhuma URL de banco de teste Supabase/local foi configurada.",
+  },
   async () => {
     const firstTenant = randomUUID();
     const secondTenant = randomUUID();

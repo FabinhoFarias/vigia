@@ -42,6 +42,7 @@ yarn-error.log*
 .env.test.local
 .env.production
 .env.production.local
+.local-certs/
 !.env.example
 
 # vercel

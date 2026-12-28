@@ -1146,6 +1146,16 @@
                   "kind": "scalar"
                 }
               },
+              "geometria": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "geometry"
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1257,6 +1267,9 @@
               "fields": {
                 "codigo": {
                   "column": "codigo"
+                },
+                "geometria": {
+                  "column": "geometria"
                 },
                 "id": {
                   "column": "id"
@@ -4305,6 +4318,16 @@
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
+              },
+              "vigencia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "daterange"
+                  }
+                }
               }
             },
             "relations": {
@@ -4361,6 +4384,9 @@
                 },
                 "versao": {
                   "column": "versao"
+                },
+                "vigencia": {
+                  "column": "vigencia"
                 }
               },
               "namespaceId": "public",
@@ -4715,6 +4741,16 @@
                   "kind": "scalar"
                 }
               },
+              "geometria": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "geometry"
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -4828,6 +4864,9 @@
                 },
                 "descricao": {
                   "column": "descricao"
+                },
+                "geometria": {
+                  "column": "geometria"
                 },
                 "id": {
                   "column": "id"
@@ -5139,6 +5178,16 @@
                   "kind": "scalar"
                 }
               },
+              "periodo": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "daterange"
+                  }
+                }
+              },
               "prefeitura_id": {
                 "nullable": false,
                 "type": {
@@ -5220,6 +5269,9 @@
                 },
                 "modalidade_versao_id": {
                   "column": "modalidade_versao_id"
+                },
+                "periodo": {
+                  "column": "periodo"
                 },
                 "prefeitura_id": {
                   "column": "prefeitura_id"
@@ -7030,6 +7082,16 @@
                   "kind": "scalar"
                 }
               },
+              "geometria": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "geometry"
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -7115,6 +7177,9 @@
                 },
                 "codigo_numero": {
                   "column": "codigo_numero"
+                },
+                "geometria": {
+                  "column": "geometria"
                 },
                 "id": {
                   "column": "id"
@@ -10274,6 +10339,16 @@
                   "kind": "scalar"
                 }
               },
+              "vigencia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "daterange"
+                  }
+                }
+              },
               "zona": {
                 "nullable": true,
                 "type": {
@@ -10331,6 +10406,9 @@
                 },
                 "versao": {
                   "column": "versao"
+                },
+                "vigencia": {
+                  "column": "vigencia"
                 },
                 "zona": {
                   "column": "zona"
@@ -10403,6 +10481,16 @@
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
+                }
+              },
+              "vigencia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "tstzrange"
+                  }
                 }
               }
             },
@@ -10504,6 +10592,9 @@
                 },
                 "versao": {
                   "column": "versao"
+                },
+                "vigencia": {
+                  "column": "vigencia"
                 }
               },
               "namespaceId": "public",
@@ -10512,6 +10603,16 @@
           },
           "VersaoUnidadeTerritorial": {
             "fields": {
+              "geometria": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "geometry"
+                  }
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -10546,6 +10647,16 @@
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
+              },
+              "vigencia": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "daterange"
+                  }
+                }
               }
             },
             "relations": {
@@ -10568,6 +10679,9 @@
             },
             "storage": {
               "fields": {
+                "geometria": {
+                  "column": "geometria"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -10582,6 +10696,9 @@
                 },
                 "versao": {
                   "column": "versao"
+                },
+                "vigencia": {
+                  "column": "vigencia"
                 }
               },
               "namespaceId": "public",
@@ -11305,6 +11422,16 @@
                   "kind": "scalar"
                 }
               },
+              "datas_tentativas": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "date[]"
+                  }
+                }
+              },
               "desfecho": {
                 "nullable": true,
                 "type": {
@@ -11400,6 +11527,16 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "posicao": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/raw@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "sql": "geometry(Point,4326)"
+                  }
                 }
               },
               "precisao": {
@@ -11699,6 +11836,9 @@
                 "data_ultima_tentativa": {
                   "column": "data_ultima_tentativa"
                 },
+                "datas_tentativas": {
+                  "column": "datas_tentativas"
+                },
                 "desfecho": {
                   "column": "desfecho"
                 },
@@ -11737,6 +11877,9 @@
                 },
                 "origem_posicao": {
                   "column": "origem_posicao"
+                },
+                "posicao": {
+                  "column": "posicao"
                 },
                 "precisao": {
                   "column": "precisao"
@@ -11929,6 +12072,1150 @@
                 "TERRITORY_DIVERGENCE"
               ],
               "typeName": "tipo_origem_tarefa"
+            }
+          },
+          "policy": {
+            "tenant_scope_acao_ciclo": {
+              "kind": "policy",
+              "name": "tenant_scope_acao_ciclo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_acao_ciclo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "acao_ciclo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_alocacao_usuario": {
+              "kind": "policy",
+              "name": "tenant_scope_alocacao_usuario_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_alocacao_usuario",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "alocacao_usuario",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_alvo_controle": {
+              "kind": "policy",
+              "name": "tenant_scope_alvo_controle_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_alvo_controle",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "alvo_controle",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_amostra": {
+              "kind": "policy",
+              "name": "tenant_scope_amostra_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_amostra",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "amostra",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_anexo": {
+              "kind": "policy",
+              "name": "tenant_scope_anexo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_anexo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "anexo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_aplicacao_produto": {
+              "kind": "policy",
+              "name": "tenant_scope_aplicacao_produto_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_aplicacao_produto",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "aplicacao_produto",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_associacao_imovel_territorio": {
+              "kind": "policy",
+              "name": "tenant_scope_associacao_imovel_territorio_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_associacao_imovel_territorio",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "associacao_imovel_territorio",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_atribuicao": {
+              "kind": "policy",
+              "name": "tenant_scope_atribuicao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_atribuicao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "atribuicao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_auditoria_privacidade": {
+              "kind": "policy",
+              "name": "tenant_scope_auditoria_privacidade_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_auditoria_privacidade",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "auditoria_privacidade",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_bairro": {
+              "kind": "policy",
+              "name": "tenant_scope_bairro_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_bairro",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "bairro",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_carga_produto": {
+              "kind": "policy",
+              "name": "tenant_scope_carga_produto_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_carga_produto",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "carga_produto",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_catalogo_acoes_controle": {
+              "kind": "policy",
+              "name": "tenant_scope_catalogo_acoes_controle_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_catalogo_acoes_controle",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "catalogo_acoes_controle",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_ciclo": {
+              "kind": "policy",
+              "name": "tenant_scope_ciclo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_ciclo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "ciclo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_compartilhamento_autorizado": {
+              "kind": "policy",
+              "name": "tenant_scope_compartilhamento_autorizado_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_compartilhamento_autorizado",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "compartilhamento_autorizado",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_concessao_papel": {
+              "kind": "policy",
+              "name": "tenant_scope_concessao_papel_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_concessao_papel",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "concessao_papel",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_configuracao_email_institucional": {
+              "kind": "policy",
+              "name": "tenant_scope_configuracao_email_institucional_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_configuracao_email_institucional",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "configuracao_email_institucional",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_contagem_especime": {
+              "kind": "policy",
+              "name": "tenant_scope_contagem_especime_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_contagem_especime",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "contagem_especime",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_decisao_gerencial": {
+              "kind": "policy",
+              "name": "tenant_scope_decisao_gerencial_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_decisao_gerencial",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "decisao_gerencial",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_encaminhamento_ocorrencia": {
+              "kind": "policy",
+              "name": "tenant_scope_encaminhamento_ocorrencia_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_encaminhamento_ocorrencia",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "encaminhamento_ocorrencia",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_evento_revisao_relatorio": {
+              "kind": "policy",
+              "name": "tenant_scope_evento_revisao_relatorio_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_evento_revisao_relatorio",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "evento_revisao_relatorio",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_evento_tarefa": {
+              "kind": "policy",
+              "name": "tenant_scope_evento_tarefa_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_evento_tarefa",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "evento_tarefa",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_evento_tratativa": {
+              "kind": "policy",
+              "name": "tenant_scope_evento_tratativa_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_evento_tratativa",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "evento_tratativa",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_expediente": {
+              "kind": "policy",
+              "name": "tenant_scope_expediente_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_expediente",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "expediente",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_imovel": {
+              "kind": "policy",
+              "name": "tenant_scope_imovel_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_imovel",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "imovel",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_item_lote_sincronizacao": {
+              "kind": "policy",
+              "name": "tenant_scope_item_lote_sincronizacao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_item_lote_sincronizacao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "item_lote_sincronizacao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_item_planejamento": {
+              "kind": "policy",
+              "name": "tenant_scope_item_planejamento_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_item_planejamento",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "item_planejamento",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_lote_sincronizacao": {
+              "kind": "policy",
+              "name": "tenant_scope_lote_sincronizacao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_lote_sincronizacao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "lote_sincronizacao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_modalidade_versao": {
+              "kind": "policy",
+              "name": "tenant_scope_modalidade_versao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_modalidade_versao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "modalidade_versao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_morador_responsavel": {
+              "kind": "policy",
+              "name": "tenant_scope_morador_responsavel_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_morador_responsavel",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "morador_responsavel",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_movimentacao_estoque": {
+              "kind": "policy",
+              "name": "tenant_scope_movimentacao_estoque_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_movimentacao_estoque",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "movimentacao_estoque",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_movimento_amostra": {
+              "kind": "policy",
+              "name": "tenant_scope_movimento_amostra_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_movimento_amostra",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "movimento_amostra",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_observacao_deposito": {
+              "kind": "policy",
+              "name": "tenant_scope_observacao_deposito_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_observacao_deposito",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "observacao_deposito",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_ocorrencia": {
+              "kind": "policy",
+              "name": "tenant_scope_ocorrencia_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_ocorrencia",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "ocorrencia",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_outbox_email": {
+              "kind": "policy",
+              "name": "tenant_scope_outbox_email_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_outbox_email",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "outbox_email",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_outbox_integracao": {
+              "kind": "policy",
+              "name": "tenant_scope_outbox_integracao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_outbox_integracao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "outbox_integracao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_papel": {
+              "kind": "policy",
+              "name": "tenant_scope_papel_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_papel",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "papel",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_papel_permissao": {
+              "kind": "policy",
+              "name": "tenant_scope_papel_permissao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_papel_permissao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "papel_permissao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_pendencia_campo": {
+              "kind": "policy",
+              "name": "tenant_scope_pendencia_campo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_pendencia_campo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "pendencia_campo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_planejamento": {
+              "kind": "policy",
+              "name": "tenant_scope_planejamento_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_planejamento",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "planejamento",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_politica_visibilidade": {
+              "kind": "policy",
+              "name": "tenant_scope_politica_visibilidade_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_politica_visibilidade",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "politica_visibilidade",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_prefeitura_modulo": {
+              "kind": "policy",
+              "name": "tenant_scope_prefeitura_modulo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_prefeitura_modulo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "prefeitura_modulo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_produto_insumo": {
+              "kind": "policy",
+              "name": "tenant_scope_produto_insumo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_produto_insumo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "produto_insumo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_quarteirao": {
+              "kind": "policy",
+              "name": "tenant_scope_quarteirao_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_quarteirao",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "quarteirao",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_recipiente_coleta": {
+              "kind": "policy",
+              "name": "tenant_scope_recipiente_coleta_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_recipiente_coleta",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "recipiente_coleta",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_registro_acao_controle": {
+              "kind": "policy",
+              "name": "tenant_scope_registro_acao_controle_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_registro_acao_controle",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "registro_acao_controle",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_relacao_unidade_territorial": {
+              "kind": "policy",
+              "name": "tenant_scope_relacao_unidade_territorial_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_relacao_unidade_territorial",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "relacao_unidade_territorial",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_resultado_analise": {
+              "kind": "policy",
+              "name": "tenant_scope_resultado_analise_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_resultado_analise",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "resultado_analise",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_revisao_relatorio": {
+              "kind": "policy",
+              "name": "tenant_scope_revisao_relatorio_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_revisao_relatorio",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "revisao_relatorio",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_secretaria": {
+              "kind": "policy",
+              "name": "tenant_scope_secretaria_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_secretaria",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "secretaria",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_service_client": {
+              "kind": "policy",
+              "name": "tenant_scope_service_client_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_service_client",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "service_client",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_sync_operacoes": {
+              "kind": "policy",
+              "name": "tenant_scope_sync_operacoes_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_sync_operacoes",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "sync_operacoes",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_tarefa": {
+              "kind": "policy",
+              "name": "tenant_scope_tarefa_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_tarefa",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "tarefa",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_unidade_modulo": {
+              "kind": "policy",
+              "name": "tenant_scope_unidade_modulo_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_unidade_modulo",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "unidade_modulo",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_unidade_organizacional": {
+              "kind": "policy",
+              "name": "tenant_scope_unidade_organizacional_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_unidade_organizacional",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "unidade_organizacional",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_unidade_territorial": {
+              "kind": "policy",
+              "name": "tenant_scope_unidade_territorial_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_unidade_territorial",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "unidade_territorial",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_versao_cadastro_imovel": {
+              "kind": "policy",
+              "name": "tenant_scope_versao_cadastro_imovel_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_versao_cadastro_imovel",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "versao_cadastro_imovel",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_versao_configuracao_municipal": {
+              "kind": "policy",
+              "name": "tenant_scope_versao_configuracao_municipal_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_versao_configuracao_municipal",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "versao_configuracao_municipal",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_versao_unidade_territorial": {
+              "kind": "policy",
+              "name": "tenant_scope_versao_unidade_territorial_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_versao_unidade_territorial",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "versao_unidade_territorial",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_vinculo_usuario": {
+              "kind": "policy",
+              "name": "tenant_scope_vinculo_usuario_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_vinculo_usuario",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "vinculo_usuario",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            },
+            "tenant_scope_visita": {
+              "kind": "policy",
+              "name": "tenant_scope_visita_3f56d175",
+              "namespaceId": "public",
+              "operation": "all",
+              "permissive": true,
+              "prefix": "tenant_scope_visita",
+              "roles": [
+                "PUBLIC"
+              ],
+              "tableName": "visita",
+              "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
+              "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
+            }
+          },
+          "rls": {
+            "acao_ciclo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "acao_ciclo"
+            },
+            "alocacao_usuario": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "alocacao_usuario"
+            },
+            "alvo_controle": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "alvo_controle"
+            },
+            "amostra": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "amostra"
+            },
+            "anexo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "anexo"
+            },
+            "aplicacao_produto": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "aplicacao_produto"
+            },
+            "associacao_imovel_territorio": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "associacao_imovel_territorio"
+            },
+            "atribuicao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "atribuicao"
+            },
+            "auditoria_privacidade": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "auditoria_privacidade"
+            },
+            "bairro": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "bairro"
+            },
+            "carga_produto": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "carga_produto"
+            },
+            "catalogo_acoes_controle": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "catalogo_acoes_controle"
+            },
+            "ciclo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "ciclo"
+            },
+            "compartilhamento_autorizado": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "compartilhamento_autorizado"
+            },
+            "concessao_papel": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "concessao_papel"
+            },
+            "configuracao_email_institucional": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "configuracao_email_institucional"
+            },
+            "contagem_especime": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "contagem_especime"
+            },
+            "decisao_gerencial": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "decisao_gerencial"
+            },
+            "encaminhamento_ocorrencia": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "encaminhamento_ocorrencia"
+            },
+            "evento_revisao_relatorio": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "evento_revisao_relatorio"
+            },
+            "evento_tarefa": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "evento_tarefa"
+            },
+            "evento_tratativa": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "evento_tratativa"
+            },
+            "expediente": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "expediente"
+            },
+            "imovel": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "imovel"
+            },
+            "item_lote_sincronizacao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "item_lote_sincronizacao"
+            },
+            "item_planejamento": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "item_planejamento"
+            },
+            "lote_sincronizacao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "lote_sincronizacao"
+            },
+            "modalidade_versao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "modalidade_versao"
+            },
+            "morador_responsavel": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "morador_responsavel"
+            },
+            "movimentacao_estoque": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "movimentacao_estoque"
+            },
+            "movimento_amostra": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "movimento_amostra"
+            },
+            "observacao_deposito": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "observacao_deposito"
+            },
+            "ocorrencia": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "ocorrencia"
+            },
+            "outbox_email": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "outbox_email"
+            },
+            "outbox_integracao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "outbox_integracao"
+            },
+            "papel": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "papel"
+            },
+            "papel_permissao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "papel_permissao"
+            },
+            "pendencia_campo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "pendencia_campo"
+            },
+            "planejamento": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "planejamento"
+            },
+            "politica_visibilidade": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "politica_visibilidade"
+            },
+            "prefeitura_modulo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "prefeitura_modulo"
+            },
+            "produto_insumo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "produto_insumo"
+            },
+            "quarteirao": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "quarteirao"
+            },
+            "recipiente_coleta": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "recipiente_coleta"
+            },
+            "registro_acao_controle": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "registro_acao_controle"
+            },
+            "relacao_unidade_territorial": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "relacao_unidade_territorial"
+            },
+            "resultado_analise": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "resultado_analise"
+            },
+            "revisao_relatorio": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "revisao_relatorio"
+            },
+            "secretaria": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "secretaria"
+            },
+            "service_client": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "service_client"
+            },
+            "sync_operacoes": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "sync_operacoes"
+            },
+            "tarefa": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "tarefa"
+            },
+            "unidade_modulo": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "unidade_modulo"
+            },
+            "unidade_organizacional": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "unidade_organizacional"
+            },
+            "unidade_territorial": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "unidade_territorial"
+            },
+            "versao_cadastro_imovel": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "versao_cadastro_imovel"
+            },
+            "versao_configuracao_municipal": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "versao_configuracao_municipal"
+            },
+            "versao_unidade_territorial": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "versao_unidade_territorial"
+            },
+            "vinculo_usuario": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "vinculo_usuario"
+            },
+            "visita": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "visita"
             }
           },
           "table": {
@@ -20719,7 +22006,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "bfdd75d4d19c4226334395afe73fa302721b73b22e3178e9ca1f9245795d3de4"
+    "storageHash": "975cfe14d37ee0ff48c3c3a148cffd4a449baf547057ede742f5993f10c6ca02"
   },
   "execution": {
     "executionHash": "e587b86ed0bbc78662c75b35e63fb043ece989edc0548daa4cc97af26e4c1cc6",

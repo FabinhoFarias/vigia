@@ -39,9 +39,8 @@ export function loadApiEnvironment(
     dotenv.config({ path: path.join(root, ".env") });
   }
 
-  // Não conecte testes locais ao banco externo apenas porque POSTGRES_URL está
-  // em .env.local. O runtime normaliza as URLs; testes de banco exigem
-  // DATABASE_URL explícita e continuam recebendo as URLs configuradas pelo CI.
+  // Resolve nomes nativos Supabase/Vercel para os nomes internos do Prisma,
+  // inclusive em teste; o contrato RLS valida que o projeto é o de teste.
   normalizeDatabaseUrls(process.env);
 
   if (!process.env.NODE_ENV) {
@@ -52,24 +51,119 @@ export function loadApiEnvironment(
 }
 
 export function normalizeDatabaseUrls(environment: NodeJS.ProcessEnv) {
-  if (environment.NODE_ENV === "test") return;
-  const firstConfigured = (...values: Array<string | undefined>) =>
-    values.find((value) => Boolean(value?.trim()));
-  if (!environment.DATABASE_URL?.trim()) {
-    const databaseUrl = firstConfigured(
-      environment.POSTGRES_URL,
-      environment.POSTGRES_URL_NON_POOLING,
-    );
-    if (databaseUrl) environment.DATABASE_URL = databaseUrl;
+  // Testes comuns usam os adapters mockados. A suíte PostgreSQL só recebe as
+  // URLs internas quando o runner foi invocado com confirmação explícita.
+  if (
+    environment.NODE_ENV === "test" &&
+    environment.VIGIA_TEST_DATABASE_CONFIRMED !== "true"
+  )
+    return;
+  const resolved = resolveDatabaseUrls(environment);
+  if (resolved.databaseUrl) environment.DATABASE_URL = resolved.databaseUrl;
+  if (resolved.migrationDatabaseUrl)
+    environment.MIGRATION_DATABASE_URL = resolved.migrationDatabaseUrl;
+}
+
+function firstConfigured(...values: Array<string | undefined>) {
+  return values.find((value) => Boolean(value?.trim()))?.trim();
+}
+
+function validatePostgresUrl(value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("DATABASE_URL_INVALID");
   }
-  if (!environment.MIGRATION_DATABASE_URL?.trim()) {
-    const migrationUrl = firstConfigured(
-      environment.POSTGRES_URL_NON_POOLING,
-      environment.POSTGRES_URL,
-      environment.DATABASE_URL,
-    );
-    if (migrationUrl) environment.MIGRATION_DATABASE_URL = migrationUrl;
+  if (
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    !url.hostname ||
+    !/^[a-z0-9.:[\]-]+$/i.test(url.hostname) ||
+    url.pathname.length < 2 ||
+    url.hash
+  )
+    throw new Error("DATABASE_URL_INVALID");
+
+  // Supabase/Vercel pooler URLs retain their SSL and PgBouncer semantics.
+  if (/pooler/i.test(url.hostname)) {
+    if (!url.searchParams.has("sslmode"))
+      url.searchParams.set("sslmode", "require");
+    if (!url.searchParams.has("pgbouncer"))
+      url.searchParams.set("pgbouncer", "true");
   }
+  return url.toString();
+}
+
+export function resolveDatabaseUrls(environment: NodeJS.ProcessEnv) {
+  const databaseCandidate = firstConfigured(
+    environment.POSTGRES_PRISMA_URL,
+    environment.POSTGRES_URL,
+    environment.DATABASE_URL,
+    environment.POSTGRES_URL_NON_POOLING,
+  );
+  const migrationCandidate = firstConfigured(
+    environment.POSTGRES_URL_NON_POOLING,
+    environment.MIGRATION_DATABASE_URL,
+    environment.POSTGRES_PRISMA_URL,
+    environment.POSTGRES_URL,
+    environment.DATABASE_URL,
+  );
+  return {
+    ...(databaseCandidate
+      ? { databaseUrl: validatePostgresUrl(databaseCandidate) }
+      : {}),
+    ...(migrationCandidate
+      ? { migrationDatabaseUrl: validatePostgresUrl(migrationCandidate) }
+      : {}),
+  };
+}
+
+export function supabaseProjectRefFromConnectionString(raw: string) {
+  try {
+    const url = new URL(raw);
+    const directHost = url.hostname.match(/^db\.([a-z0-9]+)\.supabase\.co$/i);
+    if (directHost?.[1]) return directHost[1].toLowerCase();
+    const poolerUser = decodeURIComponent(url.username).match(
+      /^[^.]+\.([a-z0-9]+)$/i,
+    );
+    return poolerUser?.[1]?.toLowerCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function supabaseProjectRefFromUrl(raw: string | undefined) {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    const match = url.hostname.match(/^([a-z0-9]+)\.supabase\.co$/i);
+    return match?.[1]?.toLowerCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveTestDatabaseUrl(environment: NodeJS.ProcessEnv) {
+  if (environment.NODE_ENV !== "test")
+    throw new Error("DATABASE_TEST_ENV_REQUIRED");
+  if (environment.VIGIA_TEST_DATABASE_CONFIRMED !== "true") return undefined;
+  const { databaseUrl } = resolveDatabaseUrls(environment);
+  if (!databaseUrl) return undefined;
+
+  const expectedProjectRef =
+    environment.SUPABASE_PROJECT_REF?.trim().toLowerCase() ||
+    supabaseProjectRefFromUrl(environment.SUPABASE_URL);
+  const actualProjectRef = supabaseProjectRefFromConnectionString(databaseUrl);
+  const localHost = ["localhost", "127.0.0.1", "::1"].includes(
+    new URL(databaseUrl).hostname,
+  );
+  if (actualProjectRef) {
+    if (!expectedProjectRef || actualProjectRef !== expectedProjectRef)
+      throw new Error("DATABASE_TEST_PROJECT_MISMATCH");
+  } else if (!localHost) {
+    throw new Error("DATABASE_TEST_TARGET_UNVERIFIED");
+  }
+  return databaseUrl;
 }
 
 loadApiEnvironment();

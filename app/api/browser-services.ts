@@ -14,12 +14,17 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   });
   const payload = (await response.json().catch(() => ({}))) as {
     data?: T;
-    error?: string;
+    error?: string | { message?: unknown; code?: unknown };
   };
   if (!response.ok) {
-    throw new Error(
-      payload.error ?? "Não foi possível concluir a solicitação.",
-    );
+    const apiError = payload.error;
+    const errorMessage =
+      typeof apiError === "string"
+        ? apiError
+        : apiError && typeof apiError.message === "string"
+          ? apiError.message
+          : null;
+    throw new Error(errorMessage ?? "Não foi possível concluir a solicitação.");
   }
   return payload.data as T;
 }

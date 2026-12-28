@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { apiRequestHeaders } from "@/app/api/bff-client";
+import {
+  apiRequestHeaders,
+  sessionTokenFromCookie,
+} from "@/app/api/bff-client";
 import {
   classifyFrontendRequest,
   resolveShortRequestId,
@@ -66,5 +69,20 @@ describe("classificação e correlação de requisições do frontend", () => {
     assert.equal(headers.get("x-vigia-origin"), "next-bff");
     assert.equal(headers.get("cookie"), "session=demo");
     assert.equal(headers.get("content-type"), "application/json");
+  });
+
+  test("BFF extrai a sessão HttpOnly para a troca obrigatória de senha", () => {
+    assert.equal(
+      sessionTokenFromCookie(
+        "theme=light; vigia_access_token=header.payload.signature",
+      ),
+      "header.payload.signature",
+    );
+    assert.equal(
+      sessionTokenFromCookie("vigia_access_token=encoded%2Etoken"),
+      "encoded.token",
+    );
+    assert.equal(sessionTokenFromCookie("theme=light"), null);
+    assert.equal(sessionTokenFromCookie("vigia_access_token=%E0%A4%A"), null);
   });
 });

@@ -20,7 +20,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'bfdd75d4d19c4226334395afe73fa302721b73b22e3178e9ca1f9245795d3de4'>;
+  StorageHashBase<'975cfe14d37ee0ff48c3c3a148cffd4a449baf547057ede742f5993f10c6ca02'>;
 export type ExecutionHash =
   ExecutionHashBase<'e587b86ed0bbc78662c75b35e63fb043ece989edc0548daa4cc97af26e4c1cc6'>;
 export type ProfileHash =
@@ -838,6 +838,7 @@ export namespace Models {
   };
   export type public_Bairro = {
     codigo: FieldOutputTypes['public']['Bairro']['codigo'];
+    geometria: FieldOutputTypes['public']['Bairro']['geometria'];
     id: FieldOutputTypes['public']['Bairro']['id'];
     municipio_id: FieldOutputTypes['public']['Bairro']['municipio_id'];
     nome: FieldOutputTypes['public']['Bairro']['nome'];
@@ -1159,6 +1160,7 @@ export namespace Models {
     prefeitura_id: FieldOutputTypes['public']['ModalidadeVersao']['prefeitura_id'];
     regras_campos: FieldOutputTypes['public']['ModalidadeVersao']['regras_campos'];
     versao: FieldOutputTypes['public']['ModalidadeVersao']['versao'];
+    vigencia: FieldOutputTypes['public']['ModalidadeVersao']['vigencia'];
     inverse_REL_087: public_Visita[];
     prefeitura: public_Prefeitura;
     readonly [RelationKeys]?: 'inverse_REL_087' | 'prefeitura';
@@ -1202,6 +1204,7 @@ export namespace Models {
   export type public_Ocorrencia = {
     autor_id: FieldOutputTypes['public']['Ocorrencia']['autor_id'];
     descricao: FieldOutputTypes['public']['Ocorrencia']['descricao'];
+    geometria: FieldOutputTypes['public']['Ocorrencia']['geometria'];
     id: FieldOutputTypes['public']['Ocorrencia']['id'];
     local: FieldOutputTypes['public']['Ocorrencia']['local'];
     prefeitura_id: FieldOutputTypes['public']['Ocorrencia']['prefeitura_id'];
@@ -1250,6 +1253,7 @@ export namespace Models {
     ciclo_id: FieldOutputTypes['public']['Planejamento']['ciclo_id'];
     id: FieldOutputTypes['public']['Planejamento']['id'];
     modalidade_versao_id: FieldOutputTypes['public']['Planejamento']['modalidade_versao_id'];
+    periodo: FieldOutputTypes['public']['Planejamento']['periodo'];
     prefeitura_id: FieldOutputTypes['public']['Planejamento']['prefeitura_id'];
     status: FieldOutputTypes['public']['Planejamento']['status'];
     territorio_id: FieldOutputTypes['public']['Planejamento']['territorio_id'];
@@ -1469,6 +1473,7 @@ export namespace Models {
   export type public_Quarteirao = {
     bairro_id: FieldOutputTypes['public']['Quarteirao']['bairro_id'];
     codigo_numero: FieldOutputTypes['public']['Quarteirao']['codigo_numero'];
+    geometria: FieldOutputTypes['public']['Quarteirao']['geometria'];
     id: FieldOutputTypes['public']['Quarteirao']['id'];
     prefeitura_id: FieldOutputTypes['public']['Quarteirao']['prefeitura_id'];
     status: FieldOutputTypes['public']['Quarteirao']['status'];
@@ -1791,6 +1796,7 @@ export namespace Models {
     situacao: FieldOutputTypes['public']['VersaoCadastroImovel']['situacao'];
     tipo: FieldOutputTypes['public']['VersaoCadastroImovel']['tipo'];
     versao: FieldOutputTypes['public']['VersaoCadastroImovel']['versao'];
+    vigencia: FieldOutputTypes['public']['VersaoCadastroImovel']['vigencia'];
     zona: FieldOutputTypes['public']['VersaoCadastroImovel']['zona'];
     prefeitura: public_Prefeitura;
     readonly [RelationKeys]?: 'prefeitura';
@@ -1805,6 +1811,7 @@ export namespace Models {
     prefeitura_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['prefeitura_id'];
     unidade_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['unidade_id'];
     versao: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['versao'];
+    vigencia: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['vigencia'];
     prefeitura: public_Prefeitura;
     relation_REL_070: public_Modulo;
     relation_REL_071: public_VinculoUsuario;
@@ -1813,11 +1820,13 @@ export namespace Models {
       'prefeitura' | 'relation_REL_070' | 'relation_REL_071' | 'relation_REL_072';
   };
   export type public_VersaoUnidadeTerritorial = {
+    geometria: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['geometria'];
     id: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['id'];
     nome: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['nome'];
     prefeitura_id: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['prefeitura_id'];
     territorio_id: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['territorio_id'];
     versao: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['versao'];
+    vigencia: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['vigencia'];
     prefeitura: public_Prefeitura;
     readonly [RelationKeys]?: 'prefeitura';
   };
@@ -1903,6 +1912,7 @@ export namespace Models {
     autor_id: FieldOutputTypes['public']['Visita']['autor_id'];
     ciclo_id: FieldOutputTypes['public']['Visita']['ciclo_id'];
     data_ultima_tentativa: FieldOutputTypes['public']['Visita']['data_ultima_tentativa'];
+    datas_tentativas: FieldOutputTypes['public']['Visita']['datas_tentativas'];
     desfecho: FieldOutputTypes['public']['Visita']['desfecho'];
     digitador_id: FieldOutputTypes['public']['Visita']['digitador_id'];
     expediente_id: FieldOutputTypes['public']['Visita']['expediente_id'];
@@ -1916,6 +1926,7 @@ export namespace Models {
     operation_uuid: FieldOutputTypes['public']['Visita']['operation_uuid'];
     origem: FieldOutputTypes['public']['Visita']['origem'];
     origem_posicao: FieldOutputTypes['public']['Visita']['origem_posicao'];
+    posicao: FieldOutputTypes['public']['Visita']['posicao'];
     precisao: FieldOutputTypes['public']['Visita']['precisao'];
     prefeitura_id: FieldOutputTypes['public']['Visita']['prefeitura_id'];
     retorno_de_visita_id: FieldOutputTypes['public']['Visita']['retorno_de_visita_id'];
@@ -9814,6 +9825,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly geometria: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'geometry' };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -9892,6 +9911,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly codigo: { readonly column: 'codigo' };
+                readonly geometria: { readonly column: 'geometria' };
                 readonly id: { readonly column: 'id' };
                 readonly municipio_id: { readonly column: 'municipio_id' };
                 readonly nome: { readonly column: 'nome' };
@@ -11785,6 +11805,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly vigencia: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'daterange' };
+                };
+              };
             };
             readonly relations: {
               readonly inverse_REL_087: {
@@ -11821,6 +11849,7 @@ type ContractBase = Omit<
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly regras_campos: { readonly column: 'regras_campos' };
                 readonly versao: { readonly column: 'versao' };
+                readonly vigencia: { readonly column: 'vigencia' };
               };
             };
           };
@@ -12036,6 +12065,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly geometria: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'geometry' };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -12113,6 +12150,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly autor_id: { readonly column: 'autor_id' };
                 readonly descricao: { readonly column: 'descricao' };
+                readonly geometria: { readonly column: 'geometria' };
                 readonly id: { readonly column: 'id' };
                 readonly local: { readonly column: 'local' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
@@ -12305,6 +12343,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly periodo: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'daterange' };
+                };
+              };
               readonly prefeitura_id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -12360,6 +12406,7 @@ type ContractBase = Omit<
                 readonly ciclo_id: { readonly column: 'ciclo_id' };
                 readonly id: { readonly column: 'id' };
                 readonly modalidade_versao_id: { readonly column: 'modalidade_versao_id' };
+                readonly periodo: { readonly column: 'periodo' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly status: { readonly column: 'status' };
                 readonly territorio_id: { readonly column: 'territorio_id' };
@@ -13590,6 +13637,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly geometria: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'geometry' };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -13650,6 +13705,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly bairro_id: { readonly column: 'bairro_id' };
                 readonly codigo_numero: { readonly column: 'codigo_numero' };
+                readonly geometria: { readonly column: 'geometria' };
                 readonly id: { readonly column: 'id' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly status: { readonly column: 'status' };
@@ -15638,6 +15694,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly vigencia: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'daterange' };
+                };
+              };
               readonly zona: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -15671,6 +15735,7 @@ type ContractBase = Omit<
                 readonly situacao: { readonly column: 'situacao' };
                 readonly tipo: { readonly column: 'tipo' };
                 readonly versao: { readonly column: 'versao' };
+                readonly vigencia: { readonly column: 'vigencia' };
                 readonly zona: { readonly column: 'zona' };
               };
             };
@@ -15712,6 +15777,14 @@ type ContractBase = Omit<
               readonly versao: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly vigencia: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'tstzrange' };
+                };
               };
             };
             readonly relations: {
@@ -15777,11 +15850,20 @@ type ContractBase = Omit<
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly unidade_id: { readonly column: 'unidade_id' };
                 readonly versao: { readonly column: 'versao' };
+                readonly vigencia: { readonly column: 'vigencia' };
               };
             };
           };
           readonly VersaoUnidadeTerritorial: {
             readonly fields: {
+              readonly geometria: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'geometry' };
+                };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -15802,6 +15884,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly vigencia: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'daterange' };
+                };
+              };
             };
             readonly relations: {
               readonly prefeitura: {
@@ -15821,11 +15911,13 @@ type ContractBase = Omit<
               readonly table: 'versao_unidade_territorial';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly geometria: { readonly column: 'geometria' };
                 readonly id: { readonly column: 'id' };
                 readonly nome: { readonly column: 'nome' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly territorio_id: { readonly column: 'territorio_id' };
                 readonly versao: { readonly column: 'versao' };
+                readonly vigencia: { readonly column: 'vigencia' };
               };
             };
           };
@@ -16287,6 +16379,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-string@1' };
               };
+              readonly datas_tentativas: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'date[]' };
+                };
+              };
               readonly desfecho: {
                 readonly nullable: true;
                 readonly type: {
@@ -16346,6 +16446,14 @@ type ContractBase = Omit<
               readonly origem_posicao: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly posicao: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/raw@1';
+                  readonly typeParams: { readonly sql: 'geometry(Point,4326)' };
+                };
               };
               readonly precisao: {
                 readonly nullable: true;
@@ -16545,6 +16653,7 @@ type ContractBase = Omit<
                 readonly autor_id: { readonly column: 'autor_id' };
                 readonly ciclo_id: { readonly column: 'ciclo_id' };
                 readonly data_ultima_tentativa: { readonly column: 'data_ultima_tentativa' };
+                readonly datas_tentativas: { readonly column: 'datas_tentativas' };
                 readonly desfecho: { readonly column: 'desfecho' };
                 readonly digitador_id: { readonly column: 'digitador_id' };
                 readonly expediente_id: { readonly column: 'expediente_id' };
@@ -16558,6 +16667,7 @@ type ContractBase = Omit<
                 readonly operation_uuid: { readonly column: 'operation_uuid' };
                 readonly origem: { readonly column: 'origem' };
                 readonly origem_posicao: { readonly column: 'origem_posicao' };
+                readonly posicao: { readonly column: 'posicao' };
                 readonly precisao: { readonly column: 'precisao' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly retorno_de_visita_id: { readonly column: 'retorno_de_visita_id' };

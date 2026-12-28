@@ -14,10 +14,13 @@ test("migrações Prisma 8 cobrem schema, PostGIS, checks e RLS", async () => {
     apiRoot,
     "database/prisma/migrations-v8/app",
   );
-  const [schema, migrationDirectories] = await Promise.all([
+  const [schema, migrationEntries] = await Promise.all([
     readFile(path.join(apiRoot, "database/prisma/schema.prisma"), "utf8"),
-    readdir(migrationsDirectory),
+    readdir(migrationsDirectory, { withFileTypes: true }),
   ]);
+  const migrationDirectories = migrationEntries
+    .filter((entry) => entry.isDirectory() && /^\d{8}T\d{4}_/.test(entry.name))
+    .map((entry) => entry.name);
   const migration = (
     await Promise.all(
       migrationDirectories.sort().map(async (directory) => {
@@ -36,15 +39,17 @@ test("migrações Prisma 8 cobrem schema, PostGIS, checks e RLS", async () => {
     .flatMap((operation) => operation.execute.map(({ sql }) => sql))
     .join("\n");
 
-  const enums = [...schema.matchAll(/enum\s+(\w+)\s*\{([\s\S]*?)\n\}/g)];
+  const enums = [
+    ...schema.matchAll(/^[ \t]*enum[ \t]+(\w+)[ \t]*\{([\s\S]*?)^[ \t]*\}/gm),
+  ];
   const enumNames = new Set(enums.map(([, name]) => name));
-  const models = [...schema.matchAll(/model\s+(\w+)\s*\{([\s\S]*?)\n\}/g)].map(
-    ([, model, body]) => ({
-      model,
-      body,
-      table: body.match(/@@map\("([^"]+)"\)/)?.[1] ?? model,
-    }),
-  );
+  const models = [
+    ...schema.matchAll(/^[ \t]*model[ \t]+(\w+)[ \t]*\{([\s\S]*?)^[ \t]*\}/gm),
+  ].map(([, model, body]) => ({
+    model,
+    body,
+    table: body.match(/@@map\("([^"]+)"\)/)?.[1] ?? model,
+  }));
   const scalarTypes = new Set([
     ...enumNames,
     "String",
@@ -118,7 +123,15 @@ test("migrações Prisma 8 cobrem schema, PostGIS, checks e RLS", async () => {
         `${table} precisa forçar RLS`,
       );
       assert.ok(
-        migrationText.includes(`CREATE POLICY "tenant_scope_${table}"`),
+        migration.some(
+          (operation) =>
+            operation.label.startsWith(
+              `Create RLS policy "tenant_scope_${table}_`,
+            ) &&
+            operation.execute.some(({ sql }) =>
+              sql.includes(`CREATE POLICY "tenant_scope_${table}_`),
+            ),
+        ),
         `${table} precisa de política tenant_scope`,
       );
     }

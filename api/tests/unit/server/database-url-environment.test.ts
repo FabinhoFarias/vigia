@@ -1,37 +1,120 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import {
+  normalizeDatabaseUrls,
+  resolveDatabaseUrls,
+  resolveTestDatabaseUrl,
+} from "../../../server/load-environment";
 
-(process.env as Record<string, string | undefined>).NODE_ENV = "test";
+const projectRef = "abcdefghijklmnopqrst";
+const prismaPoolerUrl = `postgresql://vigia_app.${projectRef}:test@aws-0-sa-east-1.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true`;
+const poolerUrl = `postgresql://vigia_app.${projectRef}:test@aws-0-sa-east-1.pooler.supabase.com:6543/postgres`;
+const directUrl = `postgresql://vigia_app:test@db.${projectRef}.supabase.co:5432/postgres?sslmode=verify-full`;
 
-test("normaliza URLs Postgres sem herdar URLs nos testes de banco", async () => {
-  const { normalizeDatabaseUrls } = await import(
-    "../../../server/load-environment"
-  );
-  const local = {
+test("usa precedência nativa Supabase/Vercel para runtime e migração", () => {
+  const resolved = resolveDatabaseUrls({
     NODE_ENV: "development",
-    DATABASE_URL: "",
-    POSTGRES_URL: "postgres-pool-placeholder",
-    POSTGRES_URL_NON_POOLING: "postgres-direct-placeholder",
-    MIGRATION_DATABASE_URL: "",
-  } as NodeJS.ProcessEnv;
-  normalizeDatabaseUrls(local);
-  assert.equal(local.DATABASE_URL, "postgres-pool-placeholder");
-  assert.equal(local.MIGRATION_DATABASE_URL, "postgres-direct-placeholder");
+    POSTGRES_PRISMA_URL: prismaPoolerUrl,
+    POSTGRES_URL: poolerUrl,
+    POSTGRES_URL_NON_POOLING: directUrl,
+    DATABASE_URL: "postgresql://legacy:legacy@legacy.example/postgres",
+    MIGRATION_DATABASE_URL:
+      "postgresql://legacy:legacy@legacy.example/migrations",
+  } as unknown as NodeJS.ProcessEnv);
+  assert.equal(resolved.databaseUrl, prismaPoolerUrl);
+  assert.equal(resolved.migrationDatabaseUrl, directUrl);
+});
 
-  const explicitTestDatabase = {
-    NODE_ENV: "test",
-    DATABASE_URL: "postgres-test-placeholder",
-    POSTGRES_URL: "postgres-pool-placeholder",
-    POSTGRES_URL_NON_POOLING: "postgres-direct-placeholder",
-  } as NodeJS.ProcessEnv;
-  normalizeDatabaseUrls(explicitTestDatabase);
-  assert.equal(explicitTestDatabase.DATABASE_URL, "postgres-test-placeholder");
-  assert.equal(explicitTestDatabase.MIGRATION_DATABASE_URL, undefined);
+test("preserva sslmode/pgbouncer do pooler e completa parâmetros ausentes", () => {
+  const resolved = resolveDatabaseUrls({
+    POSTGRES_PRISMA_URL: poolerUrl,
+    POSTGRES_URL_NON_POOLING: directUrl,
+  } as unknown as NodeJS.ProcessEnv);
+  const runtime = new URL(resolved.databaseUrl!);
+  assert.equal(runtime.searchParams.get("sslmode"), "require");
+  assert.equal(runtime.searchParams.get("pgbouncer"), "true");
+  assert.equal(resolved.migrationDatabaseUrl, directUrl);
 
-  const missingTestDatabase = {
+  const preserved = new URL(
+    resolveDatabaseUrls({
+      POSTGRES_PRISMA_URL: prismaPoolerUrl,
+    } as unknown as NodeJS.ProcessEnv).databaseUrl!,
+  );
+  assert.equal(preserved.searchParams.get("sslmode"), "require");
+  assert.equal(preserved.searchParams.get("pgbouncer"), "true");
+});
+
+test("resolve URLs em NODE_ENV=test sem exigir DATABASE_URL manual e protege alvo Supabase", () => {
+  const unconfirmedEnvironment = {
     NODE_ENV: "test",
-    POSTGRES_URL: "postgres-pool-placeholder",
-  } as NodeJS.ProcessEnv;
-  normalizeDatabaseUrls(missingTestDatabase);
-  assert.equal(missingTestDatabase.DATABASE_URL, undefined);
+    POSTGRES_PRISMA_URL: prismaPoolerUrl,
+    POSTGRES_URL_NON_POOLING: directUrl,
+  } as unknown as NodeJS.ProcessEnv;
+  normalizeDatabaseUrls(unconfirmedEnvironment);
+  assert.equal(unconfirmedEnvironment.DATABASE_URL, undefined);
+  assert.equal(unconfirmedEnvironment.MIGRATION_DATABASE_URL, undefined);
+
+  const environment = {
+    NODE_ENV: "test",
+    POSTGRES_PRISMA_URL: prismaPoolerUrl,
+    POSTGRES_URL_NON_POOLING: directUrl,
+    SUPABASE_PROJECT_REF: projectRef,
+    VIGIA_TEST_DATABASE_CONFIRMED: "true",
+  } as unknown as NodeJS.ProcessEnv;
+  normalizeDatabaseUrls(environment);
+  assert.equal(environment.DATABASE_URL, prismaPoolerUrl);
+  assert.equal(environment.MIGRATION_DATABASE_URL, directUrl);
+  assert.equal(resolveTestDatabaseUrl(environment), prismaPoolerUrl);
+  assert.equal(
+    resolveTestDatabaseUrl({
+      ...environment,
+      VIGIA_TEST_DATABASE_CONFIRMED: undefined,
+    } as unknown as NodeJS.ProcessEnv),
+    undefined,
+  );
+});
+
+test("prioriza DATABASE_URL e MIGRATION_DATABASE_URL como fallbacks legados", () => {
+  const resolved = resolveDatabaseUrls({
+    DATABASE_URL: directUrl,
+    MIGRATION_DATABASE_URL: directUrl,
+  } as unknown as NodeJS.ProcessEnv);
+  assert.equal(resolved.databaseUrl, directUrl);
+  assert.equal(resolved.migrationDatabaseUrl, directUrl);
+});
+
+test("rejeita fragments/strings inválidas sem imprimir URL e bloqueia projeto diferente em teste", () => {
+  assert.throws(
+    () =>
+      resolveDatabaseUrls({
+        POSTGRES_PRISMA_URL: "supa=base-pooler.x",
+      } as unknown as NodeJS.ProcessEnv),
+    { message: "DATABASE_URL_INVALID" },
+  );
+  assert.throws(
+    () =>
+      resolveDatabaseUrls({
+        POSTGRES_URL: `${directUrl}#invalid-fragment`,
+      } as unknown as NodeJS.ProcessEnv),
+    { message: "DATABASE_URL_INVALID" },
+  );
+  assert.throws(
+    () =>
+      resolveTestDatabaseUrl({
+        NODE_ENV: "test",
+        POSTGRES_URL: directUrl,
+        SUPABASE_PROJECT_REF: "differentproject1234",
+        VIGIA_TEST_DATABASE_CONFIRMED: "true",
+      } as unknown as NodeJS.ProcessEnv),
+    { message: "DATABASE_TEST_PROJECT_MISMATCH" },
+  );
+  assert.throws(
+    () =>
+      resolveTestDatabaseUrl({
+        NODE_ENV: "production",
+        POSTGRES_URL: directUrl,
+        SUPABASE_PROJECT_REF: projectRef,
+      } as unknown as NodeJS.ProcessEnv),
+    { message: "DATABASE_TEST_ENV_REQUIRED" },
+  );
 });

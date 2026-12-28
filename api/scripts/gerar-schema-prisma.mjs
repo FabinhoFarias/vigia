@@ -10,6 +10,12 @@ const apiRoot = path.resolve(
 const modelPath = path.join(apiRoot, "database/schema/modelo-relacional.json");
 const model = JSON.parse(await readFile(modelPath, "utf8"));
 const outputSchema = path.join(apiRoot, "database/prisma/schema.prisma");
+const existingSchema = await readFile(outputSchema, "utf8").catch(() => "");
+if (existingSchema.startsWith("// use prisma-8")) {
+  throw new Error(
+    "schema.prisma agora é o contrato Prisma 8 canônico. Use `npm run prisma:generate`; não regenere o arquivo a partir do modelo legado.",
+  );
+}
 
 const snakeToPascal = (value) =>
   value

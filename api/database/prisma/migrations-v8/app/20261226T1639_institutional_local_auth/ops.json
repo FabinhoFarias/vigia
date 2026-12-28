@@ -1245,48 +1245,48 @@
     "postcheck": []
   },
   {
-    "id": "rlsPolicy.public.configuracao_email_institucional.tenant_scope_configuracao_email_institucional",
-    "label": "Create RLS policy \"tenant_scope_configuracao_email_institucional\" on \"configuracao_email_institucional\"",
+    "id": "rlsPolicy.public.configuracao_email_institucional.tenant_scope_configuracao_email_institucional_3f56d175",
+    "label": "Create RLS policy \"tenant_scope_configuracao_email_institucional_3f56d175\" on \"configuracao_email_institucional\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "rlsPolicy",
-        "name": "tenant_scope_configuracao_email_institucional",
+        "name": "tenant_scope_configuracao_email_institucional_3f56d175",
         "table": "configuracao_email_institucional"
       }
     },
     "precheck": [
       {
-        "description": "ensure RLS policy \"tenant_scope_configuracao_email_institucional\" does not exist",
+        "description": "ensure RLS policy \"tenant_scope_configuracao_email_institucional_3f56d175\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
         "params": [
           "public",
           "configuracao_email_institucional",
-          "tenant_scope_configuracao_email_institucional"
+          "tenant_scope_configuracao_email_institucional_3f56d175"
         ],
         "expectation": {
           "expects": "absent",
-          "object": "RLS policy \"tenant_scope_configuracao_email_institucional\" on \"configuracao_email_institucional\""
+          "object": "RLS policy \"tenant_scope_configuracao_email_institucional_3f56d175\" on \"configuracao_email_institucional\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create RLS policy \"tenant_scope_configuracao_email_institucional\"",
-        "sql": "CREATE POLICY \"tenant_scope_configuracao_email_institucional\" ON \"public\".\"configuracao_email_institucional\" AS PERMISSIVE FOR ALL TO PUBLIC USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
+        "description": "create RLS policy \"tenant_scope_configuracao_email_institucional_3f56d175\"",
+        "sql": "CREATE POLICY \"tenant_scope_configuracao_email_institucional_3f56d175\" ON \"public\".\"configuracao_email_institucional\" AS PERMISSIVE FOR ALL TO PUBLIC USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify RLS policy \"tenant_scope_configuracao_email_institucional\" exists with the planned command, roles and permissiveness",
+        "description": "verify RLS policy \"tenant_scope_configuracao_email_institucional_3f56d175\" exists with the planned command, roles and permissiveness",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
         "params": [
           "public",
           "configuracao_email_institucional",
-          "tenant_scope_configuracao_email_institucional",
+          "tenant_scope_configuracao_email_institucional_3f56d175",
           "ALL",
           "PERMISSIVE",
           "[\"public\"]"
@@ -1376,48 +1376,48 @@
     "postcheck": []
   },
   {
-    "id": "rlsPolicy.public.outbox_email.tenant_scope_outbox_email",
-    "label": "Create RLS policy \"tenant_scope_outbox_email\" on \"outbox_email\"",
+    "id": "rlsPolicy.public.outbox_email.tenant_scope_outbox_email_3f56d175",
+    "label": "Create RLS policy \"tenant_scope_outbox_email_3f56d175\" on \"outbox_email\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "rlsPolicy",
-        "name": "tenant_scope_outbox_email",
+        "name": "tenant_scope_outbox_email_3f56d175",
         "table": "outbox_email"
       }
     },
     "precheck": [
       {
-        "description": "ensure RLS policy \"tenant_scope_outbox_email\" does not exist",
+        "description": "ensure RLS policy \"tenant_scope_outbox_email_3f56d175\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
         "params": [
           "public",
           "outbox_email",
-          "tenant_scope_outbox_email"
+          "tenant_scope_outbox_email_3f56d175"
         ],
         "expectation": {
           "expects": "absent",
-          "object": "RLS policy \"tenant_scope_outbox_email\" on \"outbox_email\""
+          "object": "RLS policy \"tenant_scope_outbox_email_3f56d175\" on \"outbox_email\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create RLS policy \"tenant_scope_outbox_email\"",
-        "sql": "CREATE POLICY \"tenant_scope_outbox_email\" ON \"public\".\"outbox_email\" AS PERMISSIVE FOR ALL TO PUBLIC USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
+        "description": "create RLS policy \"tenant_scope_outbox_email_3f56d175\"",
+        "sql": "CREATE POLICY \"tenant_scope_outbox_email_3f56d175\" ON \"public\".\"outbox_email\" AS PERMISSIVE FOR ALL TO PUBLIC USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify RLS policy \"tenant_scope_outbox_email\" exists with the planned command, roles and permissiveness",
+        "description": "verify RLS policy \"tenant_scope_outbox_email_3f56d175\" exists with the planned command, roles and permissiveness",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
         "params": [
           "public",
           "outbox_email",
-          "tenant_scope_outbox_email",
+          "tenant_scope_outbox_email_3f56d175",
           "ALL",
           "PERMISSIVE",
           "[\"public\"]"

@@ -8,7 +8,11 @@ const apiRoot = path.resolve(
   "..",
 );
 const projectRoot = path.resolve(apiRoot, "..");
-const [profile, command, ...args] = process.argv.slice(2);
+const invocation = process.argv.slice(2);
+const profile = invocation.shift();
+const confirmedTest = invocation[0] === "--confirm-test";
+if (confirmedTest) invocation.shift();
+const [command, ...args] = invocation;
 
 if (!["local", "test", "production"].includes(profile) || !command) {
   throw new Error(
@@ -16,30 +20,108 @@ if (!["local", "test", "production"].includes(profile) || !command) {
   );
 }
 
-if (profile === "production") process.env.NODE_ENV ??= "production";
-if (profile === "test") process.env.NODE_ENV ??= "test";
+if (profile === "production") process.env.NODE_ENV = "production";
+if (profile === "test") {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("O perfil test não pode usar NODE_ENV=production.");
+  }
+  process.env.NODE_ENV = "test";
+  if (confirmedTest) process.env.VIGIA_TEST_DATABASE_CONFIRMED = "true";
+}
 
 const profileFile = profile === "production" ? ".env.production" : ".env.local";
 dotenv.config({ path: path.join(projectRoot, profileFile) });
 dotenv.config({ path: path.join(projectRoot, ".env") });
 
-if (process.env.NODE_ENV !== "test") {
-  const firstConfigured = (...values) =>
-    values.find((value) => typeof value === "string" && value.trim());
-  if (!process.env.DATABASE_URL?.trim()) {
-    const databaseUrl = firstConfigured(
-      process.env.POSTGRES_URL,
-      process.env.POSTGRES_URL_NON_POOLING,
-    );
-    if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
+const firstConfigured = (...values) =>
+  values.find((value) => typeof value === "string" && value.trim())?.trim();
+const normalizePostgresUrl = (value) => {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("DATABASE_URL_INVALID");
   }
-  if (!process.env.MIGRATION_DATABASE_URL?.trim()) {
-    const migrationUrl = firstConfigured(
-      process.env.POSTGRES_URL_NON_POOLING,
-      process.env.POSTGRES_URL,
-      process.env.DATABASE_URL,
+  if (
+    !["postgres:", "postgresql:"].includes(url.protocol) ||
+    !url.hostname ||
+    !/^[a-z0-9.:[\]-]+$/i.test(url.hostname) ||
+    url.pathname.length < 2 ||
+    url.hash
+  )
+    throw new Error("DATABASE_URL_INVALID");
+  if (/pooler/i.test(url.hostname)) {
+    if (!url.searchParams.has("sslmode"))
+      url.searchParams.set("sslmode", "require");
+    if (!url.searchParams.has("pgbouncer"))
+      url.searchParams.set("pgbouncer", "true");
+  }
+  return url.toString();
+};
+const databaseUrl = firstConfigured(
+  process.env.POSTGRES_PRISMA_URL,
+  process.env.POSTGRES_URL,
+  process.env.DATABASE_URL,
+  process.env.POSTGRES_URL_NON_POOLING,
+);
+const migrationDatabaseUrl = firstConfigured(
+  process.env.POSTGRES_URL_NON_POOLING,
+  process.env.MIGRATION_DATABASE_URL,
+  process.env.POSTGRES_PRISMA_URL,
+  process.env.POSTGRES_URL,
+  process.env.DATABASE_URL,
+);
+if (databaseUrl) process.env.DATABASE_URL = normalizePostgresUrl(databaseUrl);
+if (migrationDatabaseUrl)
+  process.env.MIGRATION_DATABASE_URL =
+    normalizePostgresUrl(migrationDatabaseUrl);
+
+function projectRefFromConnectionString(raw) {
+  try {
+    const url = new URL(raw);
+    const direct = url.hostname.match(/^db\.([a-z0-9]+)\.supabase\.co$/i);
+    if (direct?.[1]) return direct[1].toLowerCase();
+    const pooler = decodeURIComponent(url.username).match(
+      /^[^.]+\.([a-z0-9]+)$/i,
     );
-    if (migrationUrl) process.env.MIGRATION_DATABASE_URL = migrationUrl;
+    return pooler?.[1]?.toLowerCase() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function supabaseRefFromUrl(raw) {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return (
+      url.hostname.match(/^([a-z0-9]+)\.supabase\.co$/i)?.[1]?.toLowerCase() ??
+      null
+    );
+  } catch {
+    return null;
+  }
+}
+
+if (profile === "test" && command === "prisma") {
+  if (!confirmedTest) throw new Error("DATABASE_TEST_CONFIRMATION_REQUIRED");
+  const expectedProjectRef =
+    process.env.SUPABASE_PROJECT_REF?.trim().toLowerCase() ||
+    supabaseRefFromUrl(process.env.SUPABASE_URL);
+  const selectedRefs = [
+    process.env.DATABASE_URL
+      ? projectRefFromConnectionString(process.env.DATABASE_URL)
+      : null,
+    process.env.MIGRATION_DATABASE_URL
+      ? projectRefFromConnectionString(process.env.MIGRATION_DATABASE_URL)
+      : null,
+  ];
+  if (
+    !expectedProjectRef ||
+    selectedRefs.some((ref) => ref !== expectedProjectRef) ||
+    selectedRefs.some((ref) => !ref)
+  ) {
+    throw new Error("DATABASE_TEST_PROJECT_MISMATCH");
   }
 }
 

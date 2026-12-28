@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from "../../snapshots/9f9b4f8f0770b5bc54716f1e472a6476da6e01aa1bb79889f88b9b4f2ef28edb/contract";
-import endContract from "../../snapshots/9f9b4f8f0770b5bc54716f1e472a6476da6e01aa1bb79889f88b9b4f2ef28edb/contract.json" with { type: "json" };
+import type { Contract as End } from "../../snapshots/6013e554762a0aed5ff8eef58f30fbfde64c02df794db476d597b15f5fe1b39c/contract";
+import endContract from "../../snapshots/6013e554762a0aed5ff8eef58f30fbfde64c02df794db476d597b15f5fe1b39c/contract.json" with { type: "json" };
 import {
   Migration,
   MigrationCLI,
@@ -5778,7 +5778,11 @@ export default class M extends Migration<never, End> {
           schema: "public",
           table,
           policy: {
-            naming: { kind: "exact", name: `tenant_scope_${table}` },
+            naming: {
+              kind: "wire",
+              prefix: `tenant_scope_${table}`,
+              hash: "3f56d175",
+            },
             namespaceId: "public",
             tableName: table,
             operation: "all",

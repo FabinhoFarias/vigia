@@ -1,4 +1,35 @@
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const projectRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+const requireFromApi = createRequire(
+  path.join(projectRoot, "api", "package.json"),
+);
+const dotenv = requireFromApi("dotenv");
+
+// Carrega o mesmo conjunto local usado pelos comandos individuais. dotenv não
+// sobrescreve variáveis já recebidas do shell, e .env.local tem precedência
+// sobre .env por ser carregado primeiro.
+dotenv.config({ path: path.join(projectRoot, ".env.local") });
+dotenv.config({ path: path.join(projectRoot, ".env") });
+
+// Add the local database CA before child Node processes start. An explicit
+// shell-provided NODE_EXTRA_CA_CERTS keeps precedence over this local default.
+const localDatabaseCa = path.join(
+  projectRoot,
+  ".local-certs",
+  "supabase-test-ca.crt",
+);
+if (!process.env.NODE_EXTRA_CA_CERTS && existsSync(localDatabaseCa)) {
+  process.env.NODE_EXTRA_CA_CERTS = localDatabaseCa;
+  process.stdout.write("[DEV] CA local do PostgreSQL habilitada.\n");
+}
 
 const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
 const useColor = Boolean(process.stdout.isTTY && !process.env.NO_COLOR);

@@ -17,6 +17,20 @@ export function apiRequestHeaders(request: Request, json = false) {
   return headers;
 }
 
+export function sessionTokenFromCookie(cookieHeader: string | null) {
+  const rawToken = cookieHeader
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("vigia_access_token="))
+    ?.slice("vigia_access_token=".length);
+  if (!rawToken) return null;
+  try {
+    return decodeURIComponent(rawToken);
+  } catch {
+    return null;
+  }
+}
+
 export async function callApi(
   request: Request,
   path: string,

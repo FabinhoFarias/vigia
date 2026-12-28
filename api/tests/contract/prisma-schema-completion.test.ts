@@ -33,9 +33,12 @@ test("schema operacional declara os fluxos de domínio adicionados", async () =>
     /enum STATUS_TAREFA\s*\{[\s\S]*?AWAITING_APPROVAL[\s\S]*?APPROVED/,
   );
   assert.match(schema, /enum PRIORIDADE_TAREFA\s*\{[\s\S]*?LOW[\s\S]*?URGENT/);
-  assert.match(schema, /@@unique\(\[prefeitura_id, operation_uuid\]\)/);
+  assert.match(
+    schema,
+    /@@(?:unique\(\[prefeitura_id, operation_uuid\]\)|index\(\[prefeitura_id, operation_uuid\][^\n]*unique:\s*true\))/,
+  );
   assert.match(schema, /cpf_blind_index/);
-  assert.match(schema, /Unsupported\("geometry"\)/);
+  assert.match(schema, /posicao\s+Raw\(sql`geometry\(Point,4326\)`\)/);
 });
 
 test("seed cobre delegates fora do catálogo e deriva sync de visitas existentes", async () => {
