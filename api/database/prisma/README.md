@@ -38,8 +38,8 @@ O seed imprime `API_DATABASE_TENANT_IDS_JSON`, um mapa de slugs públicos para U
 - `npm --prefix api run prisma:db:update`: reconcilia o banco local com o contrato emitido; revise o dry-run antes.
 - `npm --prefix api run prisma:migration:plan -- --name nome_da_mudanca`: cria um pacote revisável no grafo Prisma 8.
 - `npm --prefix api run prisma:migrate` e `prisma:migrate:production`: aplicam o grafo Prisma 8 local ou de produção.
-- `npm --prefix api run prisma:seed`: faz upsert das fixtures relacionais de `api/database/mock/data/` com o perfil local, via Prisma 8.
-- `npm --prefix api run prisma:seed:production`: executa o seed explicitamente com o perfil de produção.
+- `npm --prefix api run prisma:seed`: faz upsert das fixtures relacionais de `api/database/mock/data/` via Prisma 8 quando há URL de banco de runtime configurada; sem URL, encerra sem conectar e informa que o runtime seguirá mock.
+- `npm --prefix api run prisma:seed:production`: aplica a mesma regra no perfil de produção: sem URL de runtime, o seed Prisma é ignorado; com URL, executa no banco configurado.
 - `npm --prefix api run test:contract:prisma` (ou `npm run test:security:postgres` na raiz): executa os contratos de tradução de erros e, se `DATABASE_URL` estiver definida, exige a role `vigia_app`, verifica `FORCE ROW LEVEL SECURITY` nas tabelas com `prefeitura_id` e testa isolamento com duas prefeituras. Os TODOs de Data API do Supabase e da tabela raiz `prefeitura` ficam em `api/tests/integration/security/external-database-boundaries.todo.test.ts`.
 
 ## Limites de integração conhecidos

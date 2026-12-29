@@ -4,6 +4,7 @@ import modelo from "../../database/schema/modelo-relacional.json";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
 import {
   prismaNumericFromSeed,
+  prismaUuidFromSeed,
   prismaTimestampFromSeed,
 } from "../../database/prisma/seed-value-normalization";
 
@@ -29,6 +30,29 @@ test("seed relacional fornece todos os campos obrigatórios do modelo Prisma", (
   }
 
   assert.deepEqual(missing, []);
+});
+
+test("seed converte IDs de vínculo textual para UUID estável do PostgreSQL", () => {
+  const sourceId = "vinculo:u-4";
+  const databaseId = prismaUuidFromSeed(sourceId);
+  assert.match(
+    databaseId,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+  );
+  assert.equal(prismaUuidFromSeed(sourceId), databaseId);
+  assert.equal(prismaUuidFromSeed(databaseId), databaseId);
+});
+
+test("seed encontra gestor/admin com unidade por vínculo relacional", () => {
+  const links = createMockDatabase().relational.exportSeed().vinculo_usuario;
+  assert.ok(
+    links?.some(
+      (link) =>
+        ["GESTOR", "ADMIN"].includes(String(link.vinculo_institucional)) &&
+        typeof link.unidade_id === "string" &&
+        link.unidade_id.length > 0,
+    ),
+  );
 });
 
 test("aplicações e cargas de produto usam os nomes canônicos das chaves", () => {
@@ -92,11 +116,15 @@ test("seed Prisma converte timestamps de sincronização para Date válido", () 
   assert.ok(timestamp instanceof Date);
   assert.equal(timestamp.toISOString(), "2026-12-24T14:31:00.000Z");
   assert.equal(
-    prismaTimestampFromSeed(timestamp, "sync_operacoes.processado_em").getTime(),
+    prismaTimestampFromSeed(
+      timestamp,
+      "sync_operacoes.processado_em",
+    ).getTime(),
     timestamp.getTime(),
   );
   assert.throws(
-    () => prismaTimestampFromSeed("data inválida", "sync_operacoes.recebido_em"),
+    () =>
+      prismaTimestampFromSeed("data inválida", "sync_operacoes.recebido_em"),
     /sync_operacoes\.recebido_em é inválido/,
   );
 });

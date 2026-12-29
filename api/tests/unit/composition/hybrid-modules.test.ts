@@ -36,7 +36,7 @@ const emptyUseCases = {
 } as unknown as ApiUseCases;
 const emptyAceOperations = {} as unknown as ApiUseCases["aceOperations"];
 
-test("modo mock implícito exige teste/demo explícito e aceita modo explícito", () => {
+test("modo mock é automático sem URL e drivers reais exigem uma URL", () => {
   assert.deepEqual(readModuleDriverModes({ NODE_ENV: "test" }), {
     territorios: "mock",
     campo: "mock",
@@ -44,10 +44,13 @@ test("modo mock implícito exige teste/demo explícito e aceita modo explícito"
     laboratorio: "mock",
     gestao: "mock",
   });
-  assert.throws(
-    () => readModuleDriverModes({ NODE_ENV: "development" }),
-    /API_DEMO_MODE=true deve habilitar explicitamente o runtime mock/,
-  );
+  assert.deepEqual(readModuleDriverModes({ NODE_ENV: "development" }), {
+    territorios: "mock",
+    campo: "mock",
+    estoque: "mock",
+    laboratorio: "mock",
+    gestao: "mock",
+  });
   assert.deepEqual(
     readModuleDriverModes({ NODE_ENV: "development", API_DEMO_MODE: "true" }),
     {
@@ -58,17 +61,22 @@ test("modo mock implícito exige teste/demo explícito e aceita modo explícito"
       gestao: "mock",
     },
   );
-  assert.throws(
-    () =>
-      readModuleDriverModes({
-        NODE_ENV: "production",
-        MODULE_MODE_TERRITORIOS: "real",
-        MODULE_MODE_CAMPO: "mock",
-        MODULE_MODE_ESTOQUE: "real",
-        MODULE_MODE_LABORATORIO: "real",
-        MODULE_MODE_GESTAO: "real",
-      }),
-    /MODULE_MODE_CAMPO=mock exige API_DEMO_MODE=true em produção/,
+  assert.deepEqual(
+    readModuleDriverModes({
+      NODE_ENV: "production",
+      MODULE_MODE_TERRITORIOS: "real",
+      MODULE_MODE_CAMPO: "mock",
+      MODULE_MODE_ESTOQUE: "real",
+      MODULE_MODE_LABORATORIO: "real",
+      MODULE_MODE_GESTAO: "real",
+    }),
+    {
+      territorios: "mock",
+      campo: "mock",
+      estoque: "mock",
+      laboratorio: "mock",
+      gestao: "mock",
+    },
   );
   assert.deepEqual(
     readModuleDriverModes({
@@ -83,13 +91,19 @@ test("modo mock implícito exige teste/demo explícito e aceita modo explícito"
       gestao: "mock",
     },
   );
-  assert.throws(
-    () => readModuleDriverModes({ NODE_ENV: "production" }),
-    /API_DEMO_MODE=true deve habilitar explicitamente o runtime mock/,
-  );
+  assert.deepEqual(readModuleDriverModes({ NODE_ENV: "production" }), {
+    territorios: "mock",
+    campo: "mock",
+    estoque: "mock",
+    laboratorio: "mock",
+    gestao: "mock",
+  });
   assert.equal(
-    readModuleDriverModes({ NODE_ENV: "test", MODULE_MODE_CAMPO: "REAL" })
-      .campo,
+    readModuleDriverModes({
+      NODE_ENV: "test",
+      MODULE_MODE_CAMPO: "REAL",
+      POSTGRES_URL: "postgresql://example:example@localhost:5432/example",
+    }).campo,
     "real",
   );
 });
@@ -390,7 +404,11 @@ test("Campo real preserva as portas mockadas dos outros módulos", () => {
         createDependencies: () => ({ aceOperations: campoReal }),
       },
     ],
-    readModuleDriverModes({ NODE_ENV: "test", MODULE_MODE_CAMPO: "real" }),
+    readModuleDriverModes({
+      NODE_ENV: "test",
+      MODULE_MODE_CAMPO: "real",
+      DATABASE_URL: "postgresql://example:example@localhost:5432/example",
+    }),
   );
 
   assert.equal(dependencies.aceOperations, campoReal);

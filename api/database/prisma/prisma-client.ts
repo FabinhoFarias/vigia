@@ -45,6 +45,49 @@ const transactionContext = new AsyncLocalStorage<TransactionContext>();
 
 export type PrismaExecutor = PrismaClient | PrismaTransaction;
 
+const uuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+/** Central, validated view of public municipality IDs mapped to database IDs. */
+export function configuredDatabaseTenantMappings(): Readonly<
+  Record<string, string>
+> {
+  const raw = process.env.API_DATABASE_TENANT_IDS_JSON;
+  if (!raw) return {};
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new PrismaPersistenceError(
+      "API_DATABASE_TENANT_IDS_JSON deve conter um objeto JSON válido.",
+      "PERSISTENCE_UNAVAILABLE",
+      503,
+    );
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new PrismaPersistenceError(
+      "API_DATABASE_TENANT_IDS_JSON deve conter um objeto de municípios.",
+      "PERSISTENCE_UNAVAILABLE",
+      503,
+    );
+  }
+  const mappings = value as Record<string, unknown>;
+  for (const [municipalityId, prefeituraId] of Object.entries(mappings)) {
+    if (
+      !municipalityId.trim() ||
+      typeof prefeituraId !== "string" ||
+      !uuidPattern.test(prefeituraId)
+    ) {
+      throw new PrismaPersistenceError(
+        "O mapeamento de uma prefeitura para o banco Prisma é inválido.",
+        "PERSISTENCE_UNAVAILABLE",
+        503,
+      );
+    }
+  }
+  return mappings as Record<string, string>;
+}
+
 function configuredTenantId(municipalityId: string): string {
   if (typeof municipalityId !== "string" || !municipalityId.trim()) {
     throw new PrismaPersistenceError(
@@ -53,22 +96,8 @@ function configuredTenantId(municipalityId: string): string {
       400,
     );
   }
-  const uuidPattern =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   if (uuidPattern.test(municipalityId)) return municipalityId;
-
-  let tenantMap: Record<string, string>;
-  try {
-    tenantMap = JSON.parse(
-      process.env.API_DATABASE_TENANT_IDS_JSON ?? "{}",
-    ) as Record<string, string>;
-  } catch {
-    throw new PrismaPersistenceError(
-      "API_DATABASE_TENANT_IDS_JSON deve conter um objeto JSON válido.",
-      "PERSISTENCE_UNAVAILABLE",
-      503,
-    );
-  }
+  const tenantMap = configuredDatabaseTenantMappings();
   const prefeituraId = tenantMap[municipalityId];
   if (!prefeituraId || !uuidPattern.test(prefeituraId)) {
     throw new PrismaPersistenceError(

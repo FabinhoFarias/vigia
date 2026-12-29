@@ -5,6 +5,7 @@ import {
   mockApiPlugin,
 } from "../hosts/api-dependencies";
 import { assertResidentDataProtectionKeyConfigured } from "../core/adapters/security/field-cipher";
+import { hasRuntimeDatabaseConnection } from "./module-driver-config";
 
 const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4000);
 
@@ -19,6 +20,11 @@ async function iniciarApi() {
       "API_JWT_SECRET deve ter pelo menos 32 caracteres em produção.",
     );
   assertResidentDataProtectionKeyConfigured();
+  if (!hasRuntimeDatabaseConnection()) {
+    console.info(
+      "Nenhuma URL de banco de runtime configurada; API iniciará com adapters mock.",
+    );
+  }
   const app = await createHybridApiRuntime(() =>
     buildHostWithPlugins([mockApiPlugin]),
   );

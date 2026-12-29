@@ -12,6 +12,7 @@ import {
   withPrismaTenant,
 } from "../prisma/prisma-client";
 import { prismaFindMany, prismaModel } from "../prisma/prisma-operations";
+import { PrismaPersistenceError } from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
 
@@ -33,20 +34,35 @@ function stringArray(value: unknown): string[] | null {
     : null;
 }
 
+function policyStart(row: Row): number {
+  if (!(row.inicio instanceof Date) || !Number.isFinite(row.inicio.getTime()))
+    throw new PrismaPersistenceError(
+      "Uma política de privacidade possui início de vigência inválido.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  return row.inicio.getTime();
+}
+
 function policyConfiguration(
   row: Row | undefined,
   timezone: unknown,
 ): MunicipalResidentPrivacyConfiguration | null {
+  if (!row) return null;
   if (
-    !row ||
     typeof row.exibir_dados_morador_para_ace !== "boolean" ||
     typeof row.mascarar_cpf_para_ace !== "boolean" ||
     typeof row.horario_inicio !== "string" ||
     typeof row.horario_fim !== "string" ||
     typeof row.vigencia_ativa !== "boolean" ||
-    typeof timezone !== "string"
+    typeof timezone !== "string" ||
+    !timezone.trim()
   )
-    return null;
+    throw new PrismaPersistenceError(
+      "A política municipal de privacidade está incompleta.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
   const days = stringArray(row.dias_permitidos);
   const exceptions = stringArray(row.excecoes_ace_ids);
   if (
@@ -54,7 +70,31 @@ function policyConfiguration(
     !days.every((day) => validDays.has(day as WorkWeekDay)) ||
     !exceptions
   )
-    return null;
+    throw new PrismaPersistenceError(
+      "A política municipal possui dias ou exceções inválidos.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  if (
+    !/^\d{2}:\d{2}$/.test(row.horario_inicio) ||
+    !/^\d{2}:\d{2}$/.test(row.horario_fim) ||
+    !Number.isFinite(Date.parse(`2000-01-01T${row.horario_inicio}:00Z`)) ||
+    !Number.isFinite(Date.parse(`2000-01-01T${row.horario_fim}:00Z`))
+  )
+    throw new PrismaPersistenceError(
+      "Os horários persistidos na política municipal são inválidos.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+  } catch {
+    throw new PrismaPersistenceError(
+      "O fuso horário persistido na política municipal é inválido.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  }
   return {
     exibirDadosMoradorParaAce: row.exibir_dados_morador_para_ace,
     mascararCpfParaAce: row.mascarar_cpf_para_ace,
@@ -84,19 +124,20 @@ export class PrismaResidentPrivacyRepository
       const policies = await prismaFindMany(client, "politica_visibilidade", {
         where: { prefeitura_id: prefeituraId, territorio_id: null },
       });
-      const current = [...policies].sort((left, right) => {
-        const leftStart =
-          left.inicio instanceof Date ? left.inicio.getTime() : 0;
-        const rightStart =
-          right.inicio instanceof Date ? right.inicio.getTime() : 0;
-        return rightStart - leftStart;
-      })[0];
+      const current = [...policies].sort(
+        (left, right) => policyStart(right) - policyStart(left),
+      )[0];
       return policyConfiguration(current, prefeitura.fuso_horario);
     });
   }
 
   async residents(propertyId: string, municipalityId: string) {
-    if (!propertyId || !uuidPattern.test(propertyId)) return [];
+    if (!propertyId || !uuidPattern.test(propertyId))
+      throw new PrismaPersistenceError(
+        "O identificador do imóvel é inválido.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     return withPrismaTenant(municipalityId, async (client) => {
       const property = (
@@ -105,11 +146,16 @@ export class PrismaResidentPrivacyRepository
           take: 1,
         })
       )[0];
-      if (!property) return [];
+      if (!property)
+        throw new PrismaPersistenceError(
+          "O imóvel solicitado não existe nesta prefeitura.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
       const residents = await prismaFindMany(client, "morador_responsavel", {
         where: { prefeitura_id: prefeituraId, imovel_id: propertyId },
       });
-      return residents.flatMap((resident): EncryptedResidentRecord[] => {
+      return residents.map((resident): EncryptedResidentRecord => {
         const status = resident.status_vinculo_aps;
         if (
           (status !== "CONFIRMADO" &&
@@ -118,15 +164,17 @@ export class PrismaResidentPrivacyRepository
           typeof resident.nome_ciphertext !== "string" ||
           typeof resident.cpf_ciphertext !== "string"
         )
-          return [];
-        return [
-          {
-            imovelId: propertyId,
-            statusVinculoAps: status,
-            nomeCompletoCifrado: resident.nome_ciphertext,
-            cpfCifrado: resident.cpf_ciphertext,
-          },
-        ];
+          throw new PrismaPersistenceError(
+            "Um responsável do imóvel possui vínculo ou dados cifrados inválidos.",
+            "PERSISTENCE_CHECK_CONFLICT",
+            409,
+          );
+        return {
+          imovelId: propertyId,
+          statusVinculoAps: status,
+          nomeCompletoCifrado: resident.nome_ciphertext,
+          cpfCifrado: resident.cpf_ciphertext,
+        };
       });
     });
   }
@@ -136,7 +184,12 @@ export class PrismaResidentPrivacyRepository
     configuration: MunicipalResidentPrivacyConfiguration,
     actorId?: string,
   ) {
-    if (!actorId || !uuidPattern.test(actorId)) return null;
+    if (!actorId || !uuidPattern.test(actorId))
+      throw new PrismaPersistenceError(
+        "O identificador do administrador é obrigatório e deve ser válido.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     const updated = await withPrismaTenant(municipalityId, async (client) => {
       const actorLink = (
@@ -150,47 +203,37 @@ export class PrismaResidentPrivacyRepository
           take: 1,
         })
       )[0];
-      // A platform ADMIN authenticated through another institution has no
-      // tenant-local VinculoUsuario. PolíticaVisibilidade requires a
-      // tenant-scoped responsible link, so use an existing active local ADMIN
-      // as the policy owner while the HTTP audit records the global actor.
-      const policyOwnerLink =
-        actorLink ??
-        (
-          await prismaFindMany(client, "vinculo_usuario", {
-            where: {
-              prefeitura_id: prefeituraId,
-              status: "ATIVO",
-              vinculo_institucional: "ADMIN",
-            },
-            take: 1,
-          })
-        )[0];
-      if (!policyOwnerLink) return false;
+      if (!actorLink)
+        throw new PrismaPersistenceError(
+          "O administrador não possui vínculo ativo nesta prefeitura para registrar a política.",
+          "PERSISTENCE_TENANT_MISMATCH",
+          409,
+        );
       const allocation = (
         await prismaFindMany(client, "alocacao_usuario", {
           where: {
             prefeitura_id: prefeituraId,
-            vinculo_usuario_id: policyOwnerLink.id,
+            vinculo_usuario_id: actorLink.id,
             status: "ATIVO",
           },
           take: 1,
         })
       )[0];
       const unitId = allocation?.unidade_id;
-      if (typeof unitId !== "string") return false;
+      if (typeof unitId !== "string" || !uuidPattern.test(unitId))
+        throw new PrismaPersistenceError(
+          "O administrador não possui alocação ativa em uma unidade desta prefeitura.",
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
       const existingPolicies = await prismaFindMany(
         client,
         "politica_visibilidade",
         { where: { prefeitura_id: prefeituraId, territorio_id: null } },
       );
-      const existing = [...existingPolicies].sort((left, right) => {
-        const leftStart =
-          left.inicio instanceof Date ? left.inicio.getTime() : 0;
-        const rightStart =
-          right.inicio instanceof Date ? right.inicio.getTime() : 0;
-        return rightStart - leftStart;
-      })[0];
+      const existing = [...existingPolicies].sort(
+        (left, right) => policyStart(right) - policyStart(left),
+      )[0];
       const fields = {
         exibir_dados_morador_para_ace: configuration.exibirDadosMoradorParaAce,
         mascarar_cpf_para_ace: configuration.mascararCpfParaAce,
@@ -211,7 +254,7 @@ export class PrismaResidentPrivacyRepository
           id: crypto.randomUUID(),
           prefeitura_id: prefeituraId,
           unidade_responsavel_id: unitId,
-          responsavel_id: policyOwnerLink.id,
+          responsavel_id: actorLink.id,
           modo: "MUNICIPAL",
           versao: 1,
           inicio: new Date(),
@@ -225,7 +268,12 @@ export class PrismaResidentPrivacyRepository
           take: 1,
         })
       )[0];
-      if (!prefeitura) return false;
+      if (!prefeitura)
+        throw new PrismaPersistenceError(
+          "A prefeitura da política não foi encontrada.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
       await prismaModel(client, "prefeitura").upsert({
         create: { ...prefeitura, fuso_horario: configuration.fusoHorario },
         update: { fuso_horario: configuration.fusoHorario },
@@ -237,38 +285,80 @@ export class PrismaResidentPrivacyRepository
   }
 
   async record(event: ResidentAccessAuditEvent) {
+    if (
+      !uuidPattern.test(event.actorId) ||
+      !uuidPattern.test(event.propertyId) ||
+      !event.municipalityId.trim() ||
+      !event.purpose.trim() ||
+      !event.role.trim()
+    )
+      throw new PrismaPersistenceError(
+        "O evento de auditoria de privacidade possui identificadores inválidos.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
+    const occurredAt = new Date(event.occurredAt);
+    if (!Number.isFinite(occurredAt.getTime()))
+      throw new PrismaPersistenceError(
+        "A data do evento de auditoria de privacidade é inválida.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
     const prefeituraId = resolveDatabasePrefeituraId(event.municipalityId);
     await withPrismaTenant(event.municipalityId, async (client) => {
-      const actorLink = uuidPattern.test(event.actorId)
-        ? (
-            await prismaFindMany(client, "vinculo_usuario", {
-              where: {
-                prefeitura_id: prefeituraId,
-                usuario_id: event.actorId,
-              },
-              take: 1,
-            })
-          )[0]
-        : undefined;
-      const property = uuidPattern.test(event.propertyId)
-        ? (
-            await prismaFindMany(client, "imovel", {
-              where: { prefeitura_id: prefeituraId, id: event.propertyId },
-              take: 1,
-            })
-          )[0]
-        : undefined;
+      const actorLink = (
+        await prismaFindMany(client, "vinculo_usuario", {
+          where: {
+            prefeitura_id: prefeituraId,
+            usuario_id: event.actorId,
+          },
+          take: 1,
+        })
+      )[0];
+      const actor = (
+        await prismaFindMany(client, "usuario", {
+          where: { id: event.actorId },
+          take: 1,
+        })
+      )[0];
+      if (!actor)
+        throw new PrismaPersistenceError(
+          "O ator do evento de privacidade não existe.",
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
+      if (!actorLink && actor.is_platform_admin !== true)
+        throw new PrismaPersistenceError(
+          "O ator do evento não possui vínculo com a prefeitura autenticada.",
+          "PERSISTENCE_TENANT_MISMATCH",
+          409,
+        );
+      const property = (
+        await prismaFindMany(client, "imovel", {
+          where: { prefeitura_id: prefeituraId, id: event.propertyId },
+          take: 1,
+        })
+      )[0];
+      if (!property)
+        throw new PrismaPersistenceError(
+          "O imóvel do evento de privacidade não existe nesta prefeitura.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
       await prismaModel(client, "auditoria_privacidade").create({
         id: crypto.randomUUID(),
         prefeitura_id: prefeituraId,
         actor_id: actorLink?.id ?? null,
-        imovel_id: property?.id ?? null,
+        imovel_id: property.id,
         action: event.purpose,
         outcome: event.outcome,
         reason_code: event.reason ?? null,
         request_id: null,
-        occurred_at: new Date(event.occurredAt),
-        metadata: { role: event.role },
+        occurred_at: occurredAt,
+        metadata: {
+          role: event.role,
+          ...(actorLink ? {} : { actorPlatformAdminId: event.actorId }),
+        },
       });
     });
   }

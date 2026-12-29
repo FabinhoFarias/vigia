@@ -266,7 +266,6 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
         return response.json({
           data: {
             ...configuration,
-            state: configuration.state || "Não informado",
             parameters: configuration.parameters,
             residentPrivacy,
             origem: "POSTGRESQL_PRISMA",

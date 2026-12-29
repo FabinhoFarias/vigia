@@ -1,5 +1,8 @@
-import { closePrismaClient } from "../database/prisma/prisma-client";
-import { PrismaInstitutionalIdentityStore } from "../database/prisma-adapters/prisma-institutional-identity-store";
+import {
+  closePrismaClient,
+  configuredDatabaseTenantMappings,
+} from "../database/prisma/prisma-client";
+import { enableTestTenantModules } from "./support/prisma-test-tenant-bootstrap";
 import {
   resolveDatabaseUrls,
   supabaseProjectRefFromConnectionString,
@@ -38,15 +41,11 @@ async function main() {
   if (!municipalityId || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(municipalityId))
     throw new Error("TEST_TENANT_ID_REQUIRED");
 
-  const mapping = JSON.parse(
-    process.env.API_DATABASE_TENANT_IDS_JSON ?? "{}",
-  ) as Record<string, string>;
-  if (!mapping[municipalityId]) throw new Error("TEST_TENANT_NOT_MAPPED");
+  const urls = resolveDatabaseUrls(process.env);
+  if (!configuredDatabaseTenantMappings()[municipalityId] || !urls.databaseUrl)
+    throw new Error("TEST_TENANT_NOT_MAPPED");
 
-  const enabledModules =
-    await new PrismaInstitutionalIdentityStore().enableTestTenantModules(
-      municipalityId,
-    );
+  const enabledModules = await enableTestTenantModules(municipalityId);
   console.info("Módulos de teste habilitados para o tenant informado", {
     municipalityId,
     enabledModules,

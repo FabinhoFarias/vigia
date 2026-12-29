@@ -265,7 +265,7 @@ export class TerritoryReadModels {
         const assignedProperties = properties.filter(
           (item) => item.assignedAceId === assignment?.aceId,
         );
-        const oneValue = (values: readonly (string | undefined)[]) => {
+        const oneValue = (values: readonly (string | null | undefined)[]) => {
           const distinct = [
             ...new Set(
               values.filter((value): value is string => Boolean(value)),

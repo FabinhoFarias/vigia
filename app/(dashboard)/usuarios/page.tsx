@@ -14,7 +14,7 @@ export default async function UsersPage() {
   const users = await apiServerFetch<ApiUser[]>("/v1/usuarios");
   const configuration = await apiServerFetch<{
     municipio: string;
-    state: string;
+    state: string | null;
     secretariats?: Array<{ name: string }>;
     units?: Array<{ id: string; name: string; secretariaId: string }>;
   }>("/v1/configuracao-municipal");
@@ -26,7 +26,7 @@ export default async function UsersPage() {
     <UsersDashboard
       initialUsers={normalized}
       municipalityName={configuration.municipio}
-      municipalityState={configuration.state}
+      municipalityState={configuration.state ?? "UF não cadastrada"}
       unitOptions={configuration.units ?? []}
     />
   );

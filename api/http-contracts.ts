@@ -59,9 +59,9 @@ export interface ApiRouteServices extends ApiUseCases, RouteUtilities {
   resourceInScope(
     request: Request,
     resource: {
-      municipalityId?: string;
-      secretariaId?: string;
-      unidadeId?: string;
+      municipalityId?: string | null;
+      secretariaId?: string | null;
+      unidadeId?: string | null;
     },
   ): boolean;
   userInScope(

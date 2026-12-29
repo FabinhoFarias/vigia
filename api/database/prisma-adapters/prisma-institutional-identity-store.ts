@@ -4,19 +4,37 @@ import type {
   InstitutionalAccountStorePort,
 } from "../../core/application/ports/institutional-identity-store";
 import type { ModuleEntitlementReader } from "../../core/application/module-entitlement-guard";
+import { type PlatformModuleCode } from "../../core/domain/module-entitlement";
 import {
-  platformModuleCodes,
-  type PlatformModuleCode,
-} from "../../core/domain/module-entitlement";
-import {
-  currentPrismaTransaction,
+  configuredDatabaseTenantMappings,
   resolveDatabasePrefeituraId,
-  withPrismaTransaction,
   withPrismaTenant,
 } from "../prisma/prisma-client";
 import { prismaFindMany, prismaModel } from "../prisma/prisma-operations";
+import { PrismaPersistenceError } from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
+const accountRoles = new Set([
+  "ADMIN",
+  "GESTOR",
+  "EPIDEMIOLOGISTA",
+  "AGENTE_CAMPO",
+  "DIGITADOR",
+]);
+
+function invalidAccountRecord(): never {
+  throw new PrismaPersistenceError(
+    "O vínculo institucional contém dados obrigatórios ausentes ou inválidos.",
+    "PERSISTENCE_CHECK_CONFLICT",
+    409,
+  );
+}
+
+function nullableDate(value: unknown): Date | null {
+  if (value === null || typeof value === "undefined") return null;
+  if (value instanceof Date && Number.isFinite(value.getTime())) return value;
+  return invalidAccountRecord();
+}
 
 function toAccount(
   municipalityId: string,
@@ -24,52 +42,62 @@ function toAccount(
   user: Row | undefined,
   allocation: Row | undefined,
 ): InstitutionalAccountRecord | null {
+  const credentialFields = [
+    link.email_encrypted,
+    link.email_lookup_hash,
+    link.password_hash,
+  ];
+  if (credentialFields.every((value) => value === null || value === undefined))
+    return null;
   if (
     !user ||
-    !allocation?.unidade_id ||
-    !allocation.secretaria_id ||
+    typeof user.nome !== "string" ||
+    !user.nome.trim() ||
+    typeof user.ativo !== "boolean" ||
+    typeof user.is_platform_admin !== "boolean" ||
+    typeof allocation?.unidade_id !== "string" ||
+    typeof allocation.secretaria_id !== "string" ||
     typeof link.email_encrypted !== "string" ||
-    typeof link.password_hash !== "string"
+    !link.email_encrypted ||
+    typeof link.email_lookup_hash !== "string" ||
+    !link.email_lookup_hash ||
+    typeof link.password_hash !== "string" ||
+    !link.password_hash ||
+    typeof link.vinculo_institucional !== "string" ||
+    !accountRoles.has(link.vinculo_institucional) ||
+    typeof link.status !== "string" ||
+    !["ATIVO", "INATIVO", "SUSPENSO", "ENCERRADO", "PENDENTE"].includes(
+      link.status,
+    ) ||
+    !Number.isSafeInteger(link.failed_login_attempts) ||
+    Number(link.failed_login_attempts) < 0 ||
+    !Number.isSafeInteger(link.auth_version) ||
+    Number(link.auth_version) < 1
   )
-    return null;
+    return invalidAccountRecord();
   return {
     id: String(link.usuario_id),
     linkId: String(link.id),
     municipalityId,
-    name: String(user.nome ?? ""),
-    role: String(link.vinculo_institucional ?? "AGENTE_CAMPO"),
+    name: user.nome,
+    role: link.vinculo_institucional,
     unitId: String(allocation.unidade_id),
     secretariaId: String(allocation.secretaria_id),
     emailEncrypted: link.email_encrypted,
-    emailLookupHash: String(link.email_lookup_hash ?? ""),
+    emailLookupHash: link.email_lookup_hash,
     passwordHash: link.password_hash,
-    mustChangePassword: link.must_change_password === true,
-    tempPasswordExpiresAt:
-      link.temp_password_expires_at instanceof Date
-        ? link.temp_password_expires_at
-        : null,
-    passwordChangedAt:
-      link.password_changed_at instanceof Date
-        ? link.password_changed_at
-        : null,
-    failedLoginAttempts: Number(link.failed_login_attempts ?? 0),
-    lockedUntil: link.locked_until instanceof Date ? link.locked_until : null,
-    authVersion: Number(link.auth_version ?? 1),
-    isPlatformAdmin: user.is_platform_admin === true,
-    active: link.status === "ATIVO" && user.ativo !== false,
+    mustChangePassword:
+      typeof link.must_change_password === "boolean"
+        ? link.must_change_password
+        : invalidAccountRecord(),
+    tempPasswordExpiresAt: nullableDate(link.temp_password_expires_at),
+    passwordChangedAt: nullableDate(link.password_changed_at),
+    failedLoginAttempts: Number(link.failed_login_attempts),
+    lockedUntil: nullableDate(link.locked_until),
+    authVersion: Number(link.auth_version),
+    isPlatformAdmin: user.is_platform_admin,
+    active: link.status === "ATIVO" && user.ativo,
   };
-}
-
-function configuredMunicipalityIds() {
-  let mapping: Record<string, string>;
-  try {
-    mapping = JSON.parse(
-      process.env.API_DATABASE_TENANT_IDS_JSON ?? "{}",
-    ) as Record<string, string>;
-  } catch {
-    return [];
-  }
-  return Object.keys(mapping);
 }
 
 function normalizedHost(value: string) {
@@ -84,57 +112,6 @@ function normalizedHost(value: string) {
 export class PrismaInstitutionalIdentityStore
   implements InstitutionalAccountStorePort, ModuleEntitlementReader
 {
-  async enableTestTenantModules(municipalityId: string) {
-    const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
-    const moduleNames: Record<PlatformModuleCode, string> = {
-      TERRITORIOS: "Territórios",
-      CAMPO: "Campo",
-      LABORATORIO: "Laboratório",
-      ESTOQUE: "Estoque",
-      GESTAO: "Gestão",
-    };
-
-    return withPrismaTenant(municipalityId, async (client) => {
-      for (const moduleCode of platformModuleCodes) {
-        let moduleRecord = (
-          await prismaFindMany(client, "modulo", {
-            where: { codigo: moduleCode },
-            take: 1,
-          })
-        )[0];
-        if (!moduleRecord) {
-          moduleRecord = await prismaModel(client, "modulo").create({
-            id: crypto.randomUUID(),
-            codigo: moduleCode,
-            nome: moduleNames[moduleCode],
-            versao_contrato: "v1",
-          });
-        }
-
-        const entitlement = (
-          await prismaFindMany(client, "prefeitura_modulo", {
-            where: {
-              prefeitura_id: prefeituraId,
-              modulo_id: moduleRecord.id,
-              status: "ATIVO",
-            },
-            take: 1,
-          })
-        )[0];
-        if (!entitlement) {
-          await prismaModel(client, "prefeitura_modulo").create({
-            id: crypto.randomUUID(),
-            prefeitura_id: prefeituraId,
-            modulo_id: moduleRecord.id,
-            status: "ATIVO",
-            inicio: new Date(),
-          });
-        }
-      }
-      return [...platformModuleCodes];
-    });
-  }
-
   async isLicensed(municipalityId: string, moduleCode: PlatformModuleCode) {
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     return withPrismaTenant(municipalityId, async (client) => {
@@ -162,7 +139,9 @@ export class PrismaInstitutionalIdentityStore
   async resolveMunicipalityByHost(host: string) {
     const targetHost = normalizedHost(host);
     if (!targetHost) return null;
-    for (const municipalityId of configuredMunicipalityIds()) {
+    for (const municipalityId of Object.keys(
+      configuredDatabaseTenantMappings(),
+    )) {
       const config = await this.getEmailConfig(municipalityId);
       if (!config || normalizedHost(config.appUrl) !== targetHost) continue;
       const platformId = await this.resolvePlatformId(municipalityId);
@@ -172,7 +151,7 @@ export class PrismaInstitutionalIdentityStore
   }
 
   async listMunicipalityIds() {
-    return configuredMunicipalityIds();
+    return Object.keys(configuredDatabaseTenantMappings());
   }
 
   async findPlatformAdminByEmailHashes(
@@ -206,132 +185,6 @@ export class PrismaInstitutionalIdentityStore
     });
   }
 
-  /** CLI-only initialization of the first test tenant. Never exposed over HTTP. */
-  async bootstrapInitialTestTenant(input: {
-    municipalityId: string;
-    municipalityName: string;
-    unitName: string;
-  }) {
-    const { municipalityId, municipalityName, unitName } = input;
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(municipalityId))
-      throw new Error("BOOTSTRAP_TENANT_SLUG_INVALID");
-
-    const institutionCode = `VIGIA-TEST-${municipalityId.toUpperCase()}`;
-    return withPrismaTransaction(async () => {
-      const transaction = currentPrismaTransaction();
-      if (!transaction) throw new Error("BOOTSTRAP_TRANSACTION_UNAVAILABLE");
-
-      const existingPrefeitura = (
-        await prismaFindMany(transaction, "prefeitura", {
-          where: { identificador_institucional: institutionCode },
-          take: 1,
-        })
-      )[0];
-
-      const configuredMap = JSON.parse(
-        process.env.API_DATABASE_TENANT_IDS_JSON ?? "{}",
-      ) as Record<string, string>;
-      const existingMapping = configuredMap[municipalityId];
-      let prefeituraId: string;
-      let platformId: string;
-      let municipalityRecordId: string;
-
-      if (existingPrefeitura) {
-        prefeituraId = String(existingPrefeitura.id);
-        platformId = String(existingPrefeitura.plataforma_id);
-        municipalityRecordId = String(existingPrefeitura.municipio_id);
-        if (existingMapping && existingMapping !== prefeituraId)
-          throw new Error("BOOTSTRAP_TENANT_MAPPING_MISMATCH");
-      } else {
-        if (existingMapping)
-          throw new Error("BOOTSTRAP_TENANT_MAPPING_MISMATCH");
-
-        prefeituraId = crypto.randomUUID();
-        platformId = crypto.randomUUID();
-        municipalityRecordId = crypto.randomUUID();
-        await prismaModel(transaction, "plataforma").create({
-          id: platformId,
-          codigo: institutionCode,
-          nome: "VIGIA+ Teste",
-          status: "ATIVO",
-          criado_em: new Date(),
-        });
-        await prismaModel(transaction, "municipio").create({
-          id: municipalityRecordId,
-          nome: municipalityName,
-        });
-        await prismaModel(transaction, "prefeitura").create({
-          id: prefeituraId,
-          plataforma_id: platformId,
-          municipio_id: municipalityRecordId,
-          nome_oficial: municipalityName,
-          identificador_institucional: institutionCode,
-          status: "ATIVO",
-          fuso_horario: "America/Recife",
-          criado_em: new Date(),
-        });
-      }
-
-      process.env.API_DATABASE_TENANT_IDS_JSON = JSON.stringify({
-        ...configuredMap,
-        [municipalityId]: prefeituraId,
-      });
-
-      const tenant = await withPrismaTenant(municipalityId, async (client) => {
-        let secretaria = (
-          await prismaFindMany(client, "secretaria", {
-            where: { prefeitura_id: prefeituraId, codigo: "BOOTSTRAP-ADMIN" },
-            take: 1,
-          })
-        )[0];
-        if (!secretaria) {
-          secretaria = await prismaModel(client, "secretaria").create({
-            id: crypto.randomUUID(),
-            prefeitura_id: prefeituraId,
-            nome: "Administração de plataforma",
-            identificador_institucional: institutionCode,
-            codigo: "BOOTSTRAP-ADMIN",
-            status: "ATIVO",
-            criado_em: new Date(),
-          });
-        }
-
-        let unit = (
-          await prismaFindMany(client, "unidade_organizacional", {
-            where: {
-              prefeitura_id: prefeituraId,
-              codigo: "BOOTSTRAP-ADMIN",
-            },
-            take: 1,
-          })
-        )[0];
-        if (!unit) {
-          unit = await prismaModel(client, "unidade_organizacional").create({
-            id: crypto.randomUUID(),
-            prefeitura_id: prefeituraId,
-            secretaria_id: String(secretaria.id),
-            codigo: "BOOTSTRAP-ADMIN",
-            nome: unitName,
-            tipo: "ADMINISTRATIVA",
-            status: "ATIVO",
-            inicio: new Date(),
-          });
-        }
-        return {
-          prefeituraId,
-          platformId,
-          municipalityRecordId,
-          secretariaId: String(unit.secretaria_id ?? secretaria.id),
-          unitId: String(unit.id),
-        };
-      });
-
-      await this.enableTestTenantModules(municipalityId);
-
-      return { municipalityId, ...tenant };
-    });
-  }
-
   platformIdForMunicipality(municipalityId: string) {
     return this.resolvePlatformId(municipalityId);
   }
@@ -349,11 +202,15 @@ export class PrismaInstitutionalIdentityStore
           take: 1,
         })
       )[0];
-      return Boolean(
-        link &&
-          link.status === "ATIVO" &&
-          Number(link.auth_version ?? 1) === authVersion,
-      );
+      if (!link) return false;
+      const storedVersion = link.auth_version;
+      if (!Number.isSafeInteger(storedVersion) || Number(storedVersion) < 1)
+        throw new PrismaPersistenceError(
+          "A versão de autenticação persistida é inválida.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
+      return link.status === "ATIVO" && Number(storedVersion) === authVersion;
     });
   }
 
@@ -548,16 +405,32 @@ export class PrismaInstitutionalIdentityStore
           take: 1,
         })
       )[0];
-      if (!row || typeof row.sender_email_encrypted !== "string") return null;
+      if (!row) return null;
+      if (
+        typeof row.sender_name !== "string" ||
+        !row.sender_name.trim() ||
+        typeof row.sender_email_encrypted !== "string" ||
+        !row.sender_email_encrypted ||
+        typeof row.brand_name !== "string" ||
+        !row.brand_name.trim() ||
+        typeof row.brand_color !== "string" ||
+        !/^#[\da-f]{6}$/i.test(row.brand_color) ||
+        typeof row.app_url !== "string"
+      )
+        throw new PrismaPersistenceError(
+          "A configuração institucional de e-mail e marca está incompleta.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
       return {
-        senderName: String(row.sender_name ?? "VIGIA+"),
+        senderName: row.sender_name,
         senderEmailEncrypted: row.sender_email_encrypted,
         ...(typeof row.provider_secret_ciphertext === "string"
           ? { providerSecretCiphertext: row.provider_secret_ciphertext }
           : {}),
-        brandName: String(row.brand_name ?? "VIGIA+"),
-        brandColor: String(row.brand_color ?? "#006B4F"),
-        appUrl: String(row.app_url ?? ""),
+        brandName: row.brand_name,
+        brandColor: row.brand_color,
+        appUrl: row.app_url,
       };
     });
   }
@@ -628,11 +501,9 @@ export class PrismaInstitutionalIdentityStore
   async listAccounts(municipalityId: string) {
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     return withPrismaTenant(municipalityId, async (client) => {
-      const links = (
-        await prismaFindMany(client, "vinculo_usuario", {
-          where: { prefeitura_id: prefeituraId },
-        })
-      ).filter((link) => typeof link.email_encrypted === "string");
+      const links = await prismaFindMany(client, "vinculo_usuario", {
+        where: { prefeitura_id: prefeituraId },
+      });
       const accounts = await Promise.all(
         links.map(async (link) => {
           const user = (
@@ -729,7 +600,12 @@ export class PrismaInstitutionalIdentityStore
           take: 1,
         })
       )[0];
-      if (!existing) throw new Error("EMAIL_OUTBOX_NOT_FOUND");
+      if (!existing)
+        throw new PrismaPersistenceError(
+          "O registro de envio de e-mail não foi encontrado.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
       await prismaModel(client, "outbox_email").upsert({
         create: { ...existing, status: update.status },
         update: {

@@ -8,6 +8,7 @@ import {
   withPrismaTenant,
 } from "../prisma/prisma-client";
 import { prismaFindMany } from "../prisma/prisma-operations";
+import { PrismaPersistenceError } from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
 
@@ -32,18 +33,53 @@ function mapVisit(
   municipalityId: string,
   userIdByLink: Map<string, string>,
 ) {
+  const actorId = userIdByLink.get(String(row.autor_id));
+  if (!actorId)
+    throw new PrismaPersistenceError(
+      "Uma visita referencia um vínculo de usuário inexistente.",
+      "PERSISTENCE_FK_CONFLICT",
+      409,
+    );
+  if (
+    typeof row.id !== "string" ||
+    typeof row.imovel_id !== "string" ||
+    typeof row.ciclo_id !== "string" ||
+    !(row.data_ultima_tentativa instanceof Date) ||
+    !Number.isFinite(row.data_ultima_tentativa.getTime()) ||
+    typeof row.acesso !== "string"
+  )
+    throw new PrismaPersistenceError(
+      "Uma visita possui campos operacionais obrigatórios inválidos.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  if (
+    (row.lancada_em !== null &&
+      typeof row.lancada_em !== "undefined" &&
+      (!(row.lancada_em instanceof Date) ||
+        !Number.isFinite(row.lancada_em.getTime()))) ||
+    (row.desfecho !== null &&
+      typeof row.desfecho !== "undefined" &&
+      typeof row.desfecho !== "string")
+  )
+    throw new PrismaPersistenceError(
+      "Uma visita possui metadados operacionais inválidos.",
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
   return {
-    ...row,
-    id: String(row.id),
-    imovelId: String(row.imovel_id),
+    id: row.id,
+    imovelId: row.imovel_id,
     municipalityId,
-    aceId: userIdByLink.get(String(row.autor_id)) ?? String(row.autor_id),
-    cicloId: String(row.ciclo_id),
-    dataAtividade:
-      row.data_ultima_tentativa instanceof Date
-        ? row.data_ultima_tentativa.toISOString().slice(0, 10)
-        : undefined,
+    aceId: actorId,
+    cicloId: row.ciclo_id,
+    dataAtividade: row.data_ultima_tentativa.toISOString().slice(0, 10),
     acesso: row.acesso,
+    ...(row.lancada_em instanceof Date &&
+    Number.isFinite(row.lancada_em.getTime())
+      ? { createdAt: row.lancada_em.toISOString() }
+      : {}),
+    ...(typeof row.desfecho === "string" ? { situacao: row.desfecho } : {}),
   };
 }
 
@@ -60,11 +96,16 @@ export class PrismaOperationalReportRepository
     municipalityId: string;
     cycleId?: string;
   }): Promise<OperationalReportSnapshot> {
+    if (cycleId !== undefined && !cycleId.trim())
+      throw new PrismaPersistenceError(
+        "O identificador do ciclo não pode ser vazio.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        400,
+      );
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
-    const properties = await this.properties.list({ municipalityId });
-    const propertyIds = new Set(properties.map((property) => property.id));
-
     return withPrismaTenant(municipalityId, async (client) => {
+      const properties = await this.properties.list({ municipalityId });
+      const propertyIds = new Set(properties.map((property) => property.id));
       const [cycles, storedVisits, storedReturns, userLinks] =
         await Promise.all([
           prismaFindMany(client, "ciclo", {
@@ -83,6 +124,18 @@ export class PrismaOperationalReportRepository
       const selectedCycle = cycleId
         ? cycles.find((cycle) => publicCycleMatchesStoredCycle(cycleId, cycle))
         : undefined;
+      if (cycleId && !selectedCycle)
+        throw new PrismaPersistenceError(
+          "O ciclo solicitado não existe nesta prefeitura.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
+      if (selectedCycle && typeof selectedCycle.id !== "string")
+        throw new PrismaPersistenceError(
+          "O ciclo selecionado possui identificador inválido.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
       const selectedCycleId = cycleId ? selectedCycle?.id : undefined;
       const visitsById = new Map(
         storedVisits.map((visit) => [String(visit.id), visit]),
@@ -93,31 +146,71 @@ export class PrismaOperationalReportRepository
       const visits = storedVisits
         .filter(
           (visit) =>
-            propertyIds.has(String(visit.imovel_id)) &&
-            (!cycleId ||
-              (selectedCycleId && visit.ciclo_id === selectedCycleId)),
+            !cycleId || (selectedCycleId && visit.ciclo_id === selectedCycleId),
         )
-        .map((visit) => mapVisit(visit, municipalityId, userIdByLink));
-      const returns = storedReturns.flatMap((pending) => {
+        .map((visit) => {
+          if (!propertyIds.has(String(visit.imovel_id)))
+            throw new PrismaPersistenceError(
+              "Uma visita referencia um imóvel inexistente nesta prefeitura.",
+              "PERSISTENCE_FK_CONFLICT",
+              409,
+            );
+          return mapVisit(visit, municipalityId, userIdByLink);
+        });
+      const returns = storedReturns.map((pending) => {
         const origin = visitsById.get(String(pending.visita_origem_id));
-        if (!origin || !propertyIds.has(String(origin.imovel_id))) return [];
+        if (!origin)
+          throw new PrismaPersistenceError(
+            "Uma devolução referencia uma visita inexistente.",
+            "PERSISTENCE_FK_CONFLICT",
+            409,
+          );
+        if (cycleId && origin.ciclo_id !== selectedCycleId) return null;
+        if (!propertyIds.has(String(origin.imovel_id)))
+          throw new PrismaPersistenceError(
+            "A visita de origem da devolução referencia um imóvel inexistente.",
+            "PERSISTENCE_FK_CONFLICT",
+            409,
+          );
+        const actorId = userIdByLink.get(String(origin.autor_id));
+        if (!actorId)
+          throw new PrismaPersistenceError(
+            "A visita de origem da devolução referencia um vínculo inexistente.",
+            "PERSISTENCE_FK_CONFLICT",
+            409,
+          );
         if (
-          cycleId &&
-          (!selectedCycleId || origin.ciclo_id !== selectedCycleId)
+          typeof pending.id !== "string" ||
+          (pending.estado !== null && typeof pending.estado !== "string") ||
+          (pending.motivo !== null && typeof pending.motivo !== "string") ||
+          (pending.prazo !== null &&
+            typeof pending.prazo !== "undefined" &&
+            (!(pending.prazo instanceof Date) ||
+              !Number.isFinite(pending.prazo.getTime()))) ||
+          typeof origin.ciclo_id !== "string"
         )
-          return [];
-        return [
-          {
-            ...pending,
-            id: String(pending.id),
-            imovelId: String(origin.imovel_id),
-            municipalityId,
-            aceId:
-              userIdByLink.get(String(origin.autor_id)) ??
-              String(origin.autor_id),
-            cicloId: String(origin.ciclo_id),
-          },
-        ];
+          throw new PrismaPersistenceError(
+            "Uma devolução possui campos obrigatórios inválidos.",
+            "PERSISTENCE_CHECK_CONFLICT",
+            409,
+          );
+        return {
+          id: pending.id,
+          imovelId: origin.imovel_id,
+          municipalityId,
+          aceId: actorId,
+          cicloId: origin.ciclo_id,
+          ...(typeof pending.motivo === "string"
+            ? { motivo: pending.motivo }
+            : {}),
+          ...(typeof pending.estado === "string"
+            ? { status: pending.estado }
+            : {}),
+          ...(pending.prazo instanceof Date &&
+          Number.isFinite(pending.prazo.getTime())
+            ? { dataPrevista: pending.prazo.toISOString().slice(0, 10) }
+            : {}),
+        };
       });
 
       return {
@@ -125,7 +218,9 @@ export class PrismaOperationalReportRepository
           propertyIds.has(property.id),
         ),
         visits: visits as OperationalReportSnapshot["visits"],
-        returns: returns as OperationalReportSnapshot["returns"],
+        returns: returns.filter(
+          (entry) => entry !== null,
+        ) as OperationalReportSnapshot["returns"],
       };
     });
   }

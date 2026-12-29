@@ -34,14 +34,14 @@ type MunicipalConfigurationData = {
   origem?: string;
   municipalityId: string;
   municipio: string;
-  ibgeCode: string;
-  state: string;
+  ibgeCode: string | null;
+  state: string | null;
   status: string;
   secretariats: Array<{ id: string; name: string }>;
   units: Array<{
     id: string;
     name: string;
-    type: string;
+    type: string | null;
     active: boolean;
     secretariaId: string;
   }>;
@@ -52,12 +52,7 @@ type MunicipalConfigurationData = {
     description: string;
     enabled: boolean;
   }>;
-  branding: {
-    shortName: string;
-    primaryColor: string;
-    secondaryColor: string;
-    logoLabel: string;
-  };
+  branding: { shortName: string; primaryColor: string } | null;
   parameters: {
     cycleDays: number;
     strategicInspectionDays: number;
@@ -191,7 +186,7 @@ export function MunicipalConfiguration({
           <div>
             <p className="text-xs font-semibold text-slate-500">Código IBGE</p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
-              {configuration.ibgeCode}
+              {configuration.ibgeCode ?? "Não cadastrado"}
             </p>
           </div>
           <div>
@@ -431,7 +426,8 @@ export function MunicipalConfiguration({
                     {unit.name}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {unit.type.toLocaleLowerCase("pt-BR")}
+                    {unit.type?.toLocaleLowerCase("pt-BR") ??
+                      "Tipo não cadastrado"}
                   </p>
                 </div>
                 <button
@@ -551,94 +547,69 @@ export function MunicipalConfiguration({
             <Palette className="h-5 w-5 text-blue-700" aria-hidden="true" />
           }
         >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
-              Nome curto
-              <input
-                value={configuration.branding.shortName}
-                readOnly={persistedConfiguration}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    branding: {
-                      ...current.branding,
-                      shortName: event.target.value,
-                    },
-                  }))
-                }
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">
-              Cor principal
-              <input
-                type="color"
-                value={configuration.branding.primaryColor}
-                disabled={persistedConfiguration}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    branding: {
-                      ...current.branding,
-                      primaryColor: event.target.value,
-                    },
-                  }))
-                }
-                className={`${fieldClass} p-1`}
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">
-              Cor secundária
-              <input
-                type="color"
-                value={configuration.branding.secondaryColor}
-                disabled={persistedConfiguration}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    branding: {
-                      ...current.branding,
-                      secondaryColor: event.target.value,
-                    },
-                  }))
-                }
-                className={`${fieldClass} p-1`}
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
-              Identificação da logo
-              <input
-                value={configuration.branding.logoLabel}
-                readOnly={persistedConfiguration}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    branding: {
-                      ...current.branding,
-                      logoLabel: event.target.value,
-                    },
-                  }))
-                }
-                className={fieldClass}
-              />
-            </label>
-          </div>
-          <div className="mt-4 flex items-center gap-3 border border-slate-200 p-3">
-            <span
-              className="grid h-12 w-12 place-items-center rounded-full text-xs font-bold text-white"
-              style={{ backgroundColor: configuration.branding.primaryColor }}
-            >
-              {configuration.branding.shortName.slice(0, 2).toUpperCase()}
-            </span>
-            <div>
-              <p className="text-sm font-bold text-slate-900">
-                {configuration.branding.shortName}
-              </p>
-              <p className="text-xs text-slate-500">
-                {configuration.branding.logoLabel}
-              </p>
-            </div>
-          </div>
+          {configuration.branding ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
+                  Nome curto
+                  <input
+                    value={configuration.branding.shortName}
+                    readOnly={persistedConfiguration}
+                    onChange={(event) =>
+                      update((current) => ({
+                        ...current,
+                        branding: {
+                          ...current.branding!,
+                          shortName: event.target.value,
+                        },
+                      }))
+                    }
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">
+                  Cor principal
+                  <input
+                    type="color"
+                    value={configuration.branding.primaryColor}
+                    disabled={persistedConfiguration}
+                    onChange={(event) =>
+                      update((current) => ({
+                        ...current,
+                        branding: {
+                          ...current.branding!,
+                          primaryColor: event.target.value,
+                        },
+                      }))
+                    }
+                    className={`${fieldClass} p-1`}
+                  />
+                </label>
+              </div>
+              <div className="mt-4 flex items-center gap-3 border border-slate-200 p-3">
+                <span
+                  className="grid h-12 w-12 place-items-center rounded-full text-xs font-bold text-white"
+                  style={{
+                    backgroundColor: configuration.branding.primaryColor,
+                  }}
+                >
+                  {configuration.branding.shortName.slice(0, 2).toUpperCase()}
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    {configuration.branding.shortName}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Identidade visual municipal
+                  </p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">
+              A prefeitura ainda não possui identidade visual persistida.
+            </p>
+          )}
         </Panel>
         {configuration.parameters && (
           <Panel
@@ -756,7 +727,7 @@ export function MunicipalConfiguration({
                     {catalog.name}
                   </td>
                   <td className="px-3 py-3 text-slate-600">
-                    {catalog.version}
+                    {catalog.version ?? "Versão não cadastrada"}
                   </td>
                   <td className="px-3 py-3 text-right font-semibold text-slate-900">
                     {catalog.items}

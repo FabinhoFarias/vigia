@@ -16,6 +16,7 @@ import {
 import type { InstitutionalAccountRecord } from "../core/application/ports/institutional-identity-store";
 import { closePrismaClient } from "../database/prisma/prisma-client";
 import { PrismaInstitutionalIdentityStore } from "../database/prisma-adapters/prisma-institutional-identity-store";
+import { bootstrapInitialTestTenant } from "./support/prisma-test-tenant-bootstrap";
 import {
   resolveDatabaseUrls,
   supabaseProjectRefFromConnectionString,
@@ -208,7 +209,7 @@ async function bootstrap() {
   let unitId = input.unitId;
   let municipalityName = input.municipalityId;
   if (input.createTestTenant) {
-    const tenant = await store.bootstrapInitialTestTenant({
+    const tenant = await bootstrapInitialTestTenant({
       municipalityId: input.municipalityId,
       municipalityName: input.municipalityName!,
       unitName: input.unitName ?? "Administração da plataforma",

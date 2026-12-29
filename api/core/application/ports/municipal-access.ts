@@ -8,9 +8,9 @@ export interface MunicipalAccessPrincipal {
 }
 
 export interface MunicipalResourceScope {
-  municipalityId?: string;
-  secretariaId?: string;
-  unidadeId?: string;
+  municipalityId?: string | null;
+  secretariaId?: string | null;
+  unidadeId?: string | null;
 }
 
 export interface MunicipalUserScope extends MunicipalResourceScope {

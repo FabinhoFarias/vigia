@@ -12,6 +12,27 @@ import { prismaFindMany } from "../prisma/prisma-operations";
 import { PrismaPersistenceError } from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
+function requiredText(value: unknown, label: string): string {
+  if (typeof value !== "string" || !value.trim())
+    throw new PrismaPersistenceError(
+      `O campo persistido ${label} está ausente ou inválido.`,
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  return value;
+}
+
+function nullableText(value: unknown, label: string): string | null {
+  if (value === null || typeof value === "undefined") return null;
+  if (typeof value !== "string")
+    throw new PrismaPersistenceError(
+      `O campo persistido ${label} é inválido.`,
+      "PERSISTENCE_CHECK_CONFLICT",
+      409,
+    );
+  return value;
+}
+
 const propertyTypes = new Set([
   "RESIDENCIAL",
   "PREDIO",
@@ -24,9 +45,6 @@ const propertyTypes = new Set([
   "PONTO_ESTRATEGICO",
   "OUTRO",
 ]);
-function text(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
-}
 
 async function queryProperties(
   client: PrismaExecutor,
@@ -133,35 +151,103 @@ async function queryProperties(
   );
   const sectorByPropertyVersion = new Map<string, string>();
   for (const association of associations) {
+    const propertyVersionId = requiredText(
+      association.imovel_versao_id,
+      "versão do imóvel associada ao território",
+    );
     const territoryVersion = territoryVersionById.get(
       String(association.territorio_versao_id),
     );
+    if (!territoryVersion)
+      throw new PrismaPersistenceError(
+        "Uma associação territorial referencia uma versão inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    const propertyVersionExists = versions.some(
+      (version) => String(version.id) === propertyVersionId,
+    );
+    if (!propertyVersionExists)
+      throw new PrismaPersistenceError(
+        "Uma associação territorial referencia uma versão de imóvel inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
     const territory = territoryVersion
       ? territoryById.get(String(territoryVersion.territorio_id))
       : undefined;
-    if (territory?.tipo === "SETOR")
-      sectorByPropertyVersion.set(
-        String(association.imovel_versao_id),
-        text(
-          territoryVersion?.nome,
-          text(territory.codigo_local, "Setor não informado"),
-        ),
+    if (!territory)
+      throw new PrismaPersistenceError(
+        "Uma versão territorial referencia um território inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
       );
+    if (territory.tipo === "SETOR") {
+      const sectorName =
+        nullableText(territoryVersion.nome, "nome da versão territorial") ??
+        nullableText(territory.codigo_local, "código local do setor");
+      if (!sectorName?.trim())
+        throw new PrismaPersistenceError(
+          "Um setor associado ao imóvel não possui nome ou código persistido.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
+      if (sectorByPropertyVersion.has(propertyVersionId))
+        throw new PrismaPersistenceError(
+          "Uma versão de imóvel está associada a mais de um setor.",
+          "PERSISTENCE_CHECK_CONFLICT",
+          409,
+        );
+      sectorByPropertyVersion.set(propertyVersionId, sectorName);
+    }
   }
   const planningById = new Map(planning.map((row) => [String(row.id), row]));
-  const planningByProperty = new Map(
-    items.map((row) => [String(row.imovel_id), String(row.planejamento_id)]),
-  );
+  const planningByProperty = new Map<string, string>();
+  for (const item of items) {
+    const propertyId = requiredText(item.imovel_id, "imóvel planejado");
+    const planningId = requiredText(
+      item.planejamento_id,
+      "planejamento do imóvel",
+    );
+    if (!planningById.has(planningId))
+      throw new PrismaPersistenceError(
+        "Um item de planejamento referencia um planejamento inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    if (planningByProperty.has(propertyId))
+      throw new PrismaPersistenceError(
+        "O imóvel aparece mais de uma vez no planejamento vigente.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
+    planningByProperty.set(propertyId, planningId);
+  }
   const linkById = new Map(links.map((row) => [String(row.id), row]));
   const unitById = new Map(units.map((row) => [String(row.id), row]));
   const aceByPlanning = new Map<string, string>();
   for (const assignment of assignments) {
     const link = linkById.get(String(assignment.responsavel_id));
-    if (link)
-      aceByPlanning.set(
-        String(assignment.planejamento_id),
-        String(link.usuario_id),
+    const assignmentPlanId = requiredText(
+      assignment.planejamento_id,
+      "planejamento da atribuição",
+    );
+    if (!planningById.has(assignmentPlanId) || !link)
+      throw new PrismaPersistenceError(
+        "Uma atribuição referencia um planejamento ou vínculo de usuário inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
       );
+    if (aceByPlanning.has(assignmentPlanId))
+      throw new PrismaPersistenceError(
+        "O planejamento vigente possui mais de um ACE responsável.",
+        "PERSISTENCE_CHECK_CONFLICT",
+        409,
+      );
+    aceByPlanning.set(
+      assignmentPlanId,
+      requiredText(link.usuario_id, "usuário do vínculo atribuído"),
+    );
   }
 
   return properties.map((property) => {
@@ -185,23 +271,58 @@ async function queryProperties(
       );
     const planId = planningByProperty.get(String(property.id));
     const plan = planId ? planningById.get(planId) : undefined;
+    if (planId && !plan)
+      throw new PrismaPersistenceError(
+        "O imóvel referencia um planejamento vigente inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
     const unit = plan
       ? unitById.get(String(plan.unidade_responsavel_id))
       : undefined;
+    if (plan && !unit)
+      throw new PrismaPersistenceError(
+        "O planejamento do imóvel referencia uma unidade inexistente.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
+    const assignedAceId = plan ? aceByPlanning.get(String(plan.id)) : undefined;
+    if (
+      plan &&
+      assignments.some(
+        (assignment) => assignment.planejamento_id === plan.id,
+      ) &&
+      !assignedAceId
+    )
+      throw new PrismaPersistenceError(
+        "A atribuição do imóvel não possui ACE válido.",
+        "PERSISTENCE_FK_CONFLICT",
+        409,
+      );
     return {
       id: String(property.id),
       municipalityId: publicMunicipalityId,
-      secretariaId: text(unit?.secretaria_id, ""),
-      unidadeId: text(plan?.unidade_responsavel_id, ""),
-      number: text(version?.numero),
-      street: text(version?.logradouro),
-      neighborhood: text(neighborhood.nome),
+      secretariaId: unit
+        ? requiredText(
+            unit.secretaria_id,
+            "secretaria da unidade do planejamento",
+          )
+        : null,
+      unidadeId: plan
+        ? requiredText(plan.unidade_responsavel_id, "unidade do planejamento")
+        : null,
+      number: requiredText(version?.numero, "número do imóvel"),
+      street: requiredText(version?.logradouro, "logradouro do imóvel"),
+      neighborhood: requiredText(neighborhood.nome, "nome do bairro"),
       sector: version
-        ? (sectorByPropertyVersion.get(String(version.id)) ?? "")
-        : "",
+        ? (sectorByPropertyVersion.get(String(version.id)) ?? null)
+        : null,
       block: block.codigo_numero,
-      type: text(version.tipo) as PropertyRecord["type"],
-      assignedAceId: plan ? (aceByPlanning.get(String(plan.id)) ?? null) : null,
+      type: requiredText(
+        version.tipo,
+        "tipo do imóvel",
+      ) as PropertyRecord["type"],
+      assignedAceId: assignedAceId ?? null,
     };
   });
 }

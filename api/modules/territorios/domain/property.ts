@@ -24,12 +24,12 @@ export function normalizePropertyReference(rawId: string): string {
 export interface PropertyRecord {
   id: string;
   municipalityId: string;
-  secretariaId: string;
-  unidadeId: string;
+  secretariaId: string | null;
+  unidadeId: string | null;
   number: string;
   street: string;
   neighborhood: string;
-  sector: string;
+  sector: string | null;
   block: number;
   type: PropertyType;
   assignedAceId: string | null;
@@ -49,12 +49,12 @@ export interface AceAssignmentTarget {
 export class Property extends AggregateRoot<string> implements PropertyRecord {
   readonly id: string;
   readonly municipalityId: string;
-  readonly secretariaId: string;
-  readonly unidadeId: string;
+  readonly secretariaId: string | null;
+  readonly unidadeId: string | null;
   readonly number: string;
   readonly street: string;
   readonly neighborhood: string;
-  readonly sector: string;
+  readonly sector: string | null;
   readonly block: number;
   readonly type: PropertyType;
   readonly latitude?: number;
@@ -111,12 +111,15 @@ export class Property extends AggregateRoot<string> implements PropertyRecord {
         "O ACE e o imóvel devem pertencer à mesma prefeitura.",
         "CROSS_MUNICIPALITY_ASSIGNMENT",
       );
-    if (ace.secretariaId && ace.secretariaId !== this.secretariaId)
+    if (
+      ace.secretariaId &&
+      (!this.secretariaId || ace.secretariaId !== this.secretariaId)
+    )
       throw new DomainError(
         "O ACE não pertence à secretaria responsável pelo imóvel.",
         "CROSS_SECRETARIAT_ASSIGNMENT",
       );
-    if (ace.unidadeId && ace.unidadeId !== this.unidadeId)
+    if (ace.unidadeId && (!this.unidadeId || ace.unidadeId !== this.unidadeId))
       throw new DomainError(
         "O ACE não pertence à unidade responsável pelo imóvel.",
         "CROSS_UNIT_ASSIGNMENT",

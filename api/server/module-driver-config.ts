@@ -13,14 +13,31 @@ const environmentKeys: Record<PlatformModuleCode, keyof NodeJS.ProcessEnv> = {
   GESTAO: "MODULE_MODE_GESTAO",
 };
 
+const runtimeDatabaseUrlKeys = [
+  "POSTGRES_PRISMA_URL",
+  "POSTGRES_URL",
+  "DATABASE_URL",
+  "POSTGRES_URL_NON_POOLING",
+] as const;
+
+export function hasRuntimeDatabaseConnection(
+  environment: Partial<NodeJS.ProcessEnv> = process.env,
+) {
+  return runtimeDatabaseUrlKeys.some((key) =>
+    Boolean(environment[key]?.trim()),
+  );
+}
+
 export function readModuleDriverModes(
   environment: Partial<NodeJS.ProcessEnv> = process.env,
 ): ModuleDriverModes {
+  const databaseConfigured = hasRuntimeDatabaseConnection(environment);
   const demoOrTest = allowsDemoFallbacks(environment);
   const explicitProductionDemo =
     environment.NODE_ENV === "production" &&
     environment.API_DEMO_MODE === "true";
-  const mockDefaultsAllowed = demoOrTest || explicitProductionDemo;
+  const mockDefaultsAllowed =
+    !databaseConfigured || demoOrTest || explicitProductionDemo;
   const modes = {} as ModuleDriverModes;
   for (const code of platformModuleCodes) {
     const key = code.toLocaleLowerCase(
@@ -37,12 +54,13 @@ export function readModuleDriverModes(
     if (
       configured === "mock" &&
       environment.NODE_ENV === "production" &&
-      !explicitProductionDemo
+      !explicitProductionDemo &&
+      databaseConfigured
     )
       throw new Error(
         `${environmentKeys[code]}=mock exige API_DEMO_MODE=true em produção.`,
       );
-    modes[key] = configured === "real" ? "real" : "mock";
+    modes[key] = configured === "real" && databaseConfigured ? "real" : "mock";
   }
   return modes;
 }

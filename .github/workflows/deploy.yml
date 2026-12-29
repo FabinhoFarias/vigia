@@ -19,7 +19,6 @@ jobs:
       - name: Atualizar código, ambiente de produção e reiniciar API via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
-          API_DEMO_MODE: ${{ secrets.API_DEMO_MODE }}
           API_JWT_SECRET: ${{ secrets.API_JWT_SECRET }}
           API_PORT: ${{ secrets.API_PORT }}
           SENHA_DEMO: ${{ secrets.SENHA_DEMO }}
@@ -28,23 +27,18 @@ jobs:
           host: 18.229.97.67
           username: ubuntu
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          envs: API_DEMO_MODE,API_JWT_SECRET,API_PORT,SENHA_DEMO,VIGIA_RESIDENT_DATA_PROTECTION_KEY
+          envs: API_JWT_SECRET,API_PORT,SENHA_DEMO,VIGIA_RESIDENT_DATA_PROTECTION_KEY
           script: |
             set -e
             cd /opt/vigia
             git -C app fetch origin main
             git -C app reset --hard origin/main
-            if [[ "$API_DEMO_MODE" != "true" ]]; then
-              echo "API_DEMO_MODE=true é obrigatório para o runtime demonstrativo atual"
-              exit 1
-            fi
             cat <<EOF > /opt/vigia/app/.env.production
             NODE_ENV=production
             PORT=${API_PORT:-4000}
             API_PORT=${API_PORT:-4000}
             TRUST_PROXY=true
             TRUST_PROXY_HOPS=1
-            API_DEMO_MODE=$API_DEMO_MODE
             API_JWT_SECRET=$API_JWT_SECRET
             SENHA_DEMO=$SENHA_DEMO
             VIGIA_RESIDENT_DATA_PROTECTION_KEY=$VIGIA_RESIDENT_DATA_PROTECTION_KEY

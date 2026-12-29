@@ -1,5 +1,4 @@
 import "../../server/load-environment";
-import { createHash } from "node:crypto";
 import {
   closePrismaClient,
   getPrismaClient,
@@ -9,13 +8,12 @@ import {
 import { prismaModel } from "./prisma-operations";
 import {
   prismaNumericFromSeed,
+  prismaUuidFromSeed,
   prismaTimestampFromSeed,
 } from "./seed-value-normalization";
 import { createMockDatabase } from "../mock/create-mock-database";
 import modelo from "../schema/modelo-relacional.json";
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const unsupportedTypes = new Set([
   "GEOMETRY",
   "GEOMETRY(Point, 4326)",
@@ -357,7 +355,7 @@ async function normalizeSupplementalRow(
       field.endsWith("_id") ||
       field.endsWith("_uuid")
     ) {
-      row[field] = deterministicUuid(String(raw));
+      row[field] = prismaUuidFromSeed(String(raw));
     } else if (dateFields.has(field)) {
       row[field] = prismaTimestampFromSeed(raw, `${table}.${field}`);
     } else if (supplementalNumericFields[table]?.has(field)) {
@@ -367,18 +365,6 @@ async function normalizeSupplementalRow(
     }
   }
   return row;
-}
-
-function deterministicUuid(value: string): string {
-  if (uuidPattern.test(value)) return value;
-  const bytes = createHash("sha256")
-    .update(`vigia-demo:${value}`)
-    .digest()
-    .subarray(0, 16);
-  bytes[6] = (bytes[6]! & 0x0f) | 0x50;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = bytes.toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 async function normalizeRow(
@@ -394,8 +380,13 @@ async function normalizeRow(
       result[attribute.name] = null;
       continue;
     }
-    if (attribute.sourceType === "UUID") {
-      result[attribute.name] = deterministicUuid(String(raw));
+    if (
+      attribute.sourceType === "UUID" ||
+      attribute.name === "id" ||
+      attribute.name.endsWith("_id") ||
+      attribute.name.endsWith("_uuid")
+    ) {
+      result[attribute.name] = prismaUuidFromSeed(String(raw));
       continue;
     }
     if (enumValues.has(attribute.sourceType)) {
@@ -420,7 +411,7 @@ async function normalizeRow(
     result[attribute.name] = raw;
   }
   if (entity.name === "visita" && typeof source.operation_uuid === "string")
-    result.operation_uuid = deterministicUuid(source.operation_uuid);
+    result.operation_uuid = prismaUuidFromSeed(source.operation_uuid);
   return result;
 }
 
@@ -480,7 +471,7 @@ async function seed() {
   const tenantMap = Object.fromEntries(
     municipalityIds.map((municipalityId) => [
       municipalityId,
-      deterministicUuid(municipalityId),
+      prismaUuidFromSeed(municipalityId),
     ]),
   );
   const configuredTenantMap = JSON.parse(
@@ -605,22 +596,25 @@ async function seed() {
     if (definition.table === "politica_visibilidade") {
       rows = (relationalRows.prefeitura ?? []).map((municipality) => {
         const municipalityId = String(municipality.prefeitura_id ?? "");
-        const manager = database.api.usuarios.find(
-          (user) =>
-            user.municipalityId === municipalityId &&
-            (user.role === "GESTOR" || user.role === "ADMIN") &&
-            user.unidadeIds.length > 0,
+        const managerLink = (relationalRows.vinculo_usuario ?? []).find(
+          (link) =>
+            String(link.prefeitura_id) === municipalityId &&
+            ["GESTOR", "ADMIN"].includes(
+              String(link.vinculo_institucional ?? ""),
+            ) &&
+            typeof link.unidade_id === "string" &&
+            link.unidade_id.length > 0,
         );
-        if (!manager)
+        if (!managerLink)
           throw new Error(
-            `Não há gestor/admin com unidade definida para semear a política municipal de ${municipalityId}.`,
+            `Não há vínculo de gestor/admin com unidade definida para semear a política municipal de ${municipalityId}.`,
           );
         return {
           id: `politica-visibilidade:${municipalityId}:ace`,
           prefeitura_id: municipalityId,
-          unidade_responsavel_id: manager.unidadeIds[0],
+          unidade_responsavel_id: managerLink.unidade_id,
           territorio_id: null,
-          responsavel_id: `vinculo:${manager.id}`,
+          responsavel_id: prismaUuidFromSeed(String(managerLink.id)),
           exibirDadosMoradorParaAce: municipality.exibirDadosMoradorParaAce,
           mascararCpfParaAce: municipality.mascararCpfParaAce,
           horarioInicio: municipality.horarioInicio,

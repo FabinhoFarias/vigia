@@ -2,12 +2,12 @@
 export interface PropertyProjection {
   id: string;
   municipalityId: string;
-  secretariaId: string;
-  unidadeId: string;
+  secretariaId: string | null;
+  unidadeId: string | null;
   number: string;
   street: string;
   neighborhood: string;
-  sector: string;
+  sector: string | null;
   block: number;
   type:
     | "RESIDENCIAL"
@@ -39,12 +39,12 @@ export interface PropertyProjection {
 export interface PropertyProjectionRecord {
   id: string;
   municipalityId: string;
-  secretariaId: string;
-  unidadeId: string;
+  secretariaId: string | null;
+  unidadeId: string | null;
   number: string;
   street: string;
   neighborhood: string;
-  sector: string;
+  sector: string | null;
   block: number;
   type: PropertyProjection["type"];
   assignedAceId: string | null;
