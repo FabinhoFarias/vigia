@@ -1027,6 +1027,53 @@
         "description": "Atualiza configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
       }
     },
+    "/v1/{municipalityId}/configuracao-municipal/dominio": {
+      "put": {
+        "operationId": "putV1MunicipalityIdConfiguracaoMunicipalDominio",
+        "summary": "Atualizar domínio institucional da prefeitura",
+        "tags": ["CorePlataforma", "Configuração municipal"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Prefeitura resolvida pela sessão; ADMIN global pode configurar o tenant indicado pela rota."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["appUrl"],
+                "properties": {
+                  "appUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 512
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Domínio institucional atualizado." },
+          "400": { "$ref": "#/components/responses/ApiError" },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" },
+          "409": { "$ref": "#/components/responses/ApiError" },
+          "500": { "$ref": "#/components/responses/ApiError" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-required-permissions": ["territory:manage"],
+        "x-integration-scopes": ["gestao:write"],
+        "description": "Atualiza app_url em configuracao_email_institucional para o tenant efetivo da sessão. O domínio precisa ser único entre prefeituras."
+      }
+    },
     "/v1/{municipalityId}/territorios": {
       "get": {
         "operationId": "getV1MunicipalityIdTerritorios",

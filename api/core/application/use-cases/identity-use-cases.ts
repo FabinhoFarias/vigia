@@ -59,6 +59,16 @@ export class IdentityUseCases implements IdentityOperationsPort {
     return this.institutional.configureEmail(actor, config);
   }
 
+  institutionalAppUrl(municipalityId: string) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.institutionalAppUrl(municipalityId);
+  }
+
+  configureInstitutionalAppUrl(actor: IdentityPrincipal, appUrl: string) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.configureInstitutionalAppUrl(actor, appUrl);
+  }
+
   reissueInstitutionalTemporaryPassword(
     actor: IdentityPrincipal,
     userId: string,
@@ -73,15 +83,6 @@ export class IdentityUseCases implements IdentityOperationsPort {
   ) {
     if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
     return this.institutional.createUser(actor, input);
-  }
-
-  async authenticateInstitutionalUser(
-    input: Parameters<InstitutionalIdentityOperationsPort["authenticate"]>[0],
-  ) {
-    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
-    const principal = await this.institutional.authenticate(input);
-    if (!principal) return null;
-    return this.identity.issueSession(principal);
   }
 
   async authenticateInstitutionalUserByHost(

@@ -45,10 +45,19 @@ describe("configuração municipal do expediente do ACE", () => {
           territoryCount: 0,
           productCount: 0,
           residentPrivacy: schedule,
+          institutionalAppUrl: "https://prefeitura.exemplo.test",
         },
         updateWorkScheduleAction: async (configuration) => ({
           ok: true,
           configuration,
+        }),
+        updateInstitutionalDomainAction: async (appUrl) => ({
+          ok: true,
+          appUrl,
+        }),
+        createInstitutionalEmailConfigurationAction: async (configuration) => ({
+          ok: true,
+          appUrl: configuration.appUrl,
         }),
       }),
     );
@@ -58,12 +67,23 @@ describe("configuração municipal do expediente do ACE", () => {
     assert.match(markup, /value="07:00"/);
     assert.match(markup, /value="17:00"/);
     assert.match(markup, /America\/Recife/);
-    assert.match(markup, /Dias permitidos/);
-    assert.match(markup, /Permitir consulta dos dados do morador pelo ACE/);
+    assert.match(
+      markup,
+      /Dias da semana em que o ACE pode consultar dados do morador/,
+    );
+    assert.match(markup, /Autorizar ACE a consultar nome e CPF dos moradores/);
+    assert.match(markup, /Ocultar parte do CPF para o ACE/);
+    assert.match(
+      markup,
+      /Depois deste horário a consulta de dados do morador é bloqueada/,
+    );
     assert.match(markup, /O envio de visitas segue as regras próprias/);
     assert.match(markup, /Salvar expediente/);
     assert.match(markup, /Aplicar expediente de demonstração/);
     assert.match(markup, /Restaurar 07:00/);
+    assert.match(markup, /Domínio de acesso institucional/);
+    assert.match(markup, /https:\/\/prefeitura\.exemplo\.test/);
+    assert.match(markup, /Salvar domínio/);
   });
 
   test("na fonte PostgreSQL deixa somente a política persistida disponível para edição", () => {
@@ -90,10 +110,19 @@ describe("configuração municipal do expediente do ACE", () => {
           territoryCount: 0,
           productCount: 0,
           residentPrivacy: schedule,
+          institutionalAppUrl: "https://vigia-teste.example.test",
         },
         updateWorkScheduleAction: async (configuration) => ({
           ok: true,
           configuration,
+        }),
+        updateInstitutionalDomainAction: async (appUrl) => ({
+          ok: true,
+          appUrl,
+        }),
+        createInstitutionalEmailConfigurationAction: async (configuration) => ({
+          ok: true,
+          appUrl: configuration.appUrl,
         }),
       }),
     );
@@ -102,5 +131,45 @@ describe("configuração municipal do expediente do ACE", () => {
     assert.doesNotMatch(markup, /Parâmetros municipais/);
     assert.match(markup, /disabled/);
     assert.match(markup, /Salvar expediente/);
+  });
+
+  test("permite cadastrar domínio, marca e e-mail quando não há configuração institucional", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(MunicipalConfiguration, {
+        apiData: {
+          municipalityId: "vigia-teste",
+          municipio: "Prefeitura de Teste",
+          ibgeCode: null,
+          state: null,
+          status: "ATIVO",
+          secretariats: [],
+          units: [],
+          modules: [],
+          branding: null,
+          parameters: null,
+          catalogs: [],
+          territoryCount: 0,
+          productCount: 0,
+          residentPrivacy: null,
+          institutionalAppUrl: null,
+        },
+        updateWorkScheduleAction: async (configuration) => ({
+          ok: true,
+          configuration,
+        }),
+        updateInstitutionalDomainAction: async (appUrl) => ({
+          ok: true,
+          appUrl,
+        }),
+        createInstitutionalEmailConfigurationAction: async (configuration) => ({
+          ok: true,
+          appUrl: configuration.appUrl,
+        }),
+      }),
+    );
+    assert.match(markup, /Nome do remetente/);
+    assert.match(markup, /Endereço de e-mail do remetente/);
+    assert.match(markup, /URL principal da instituição/);
+    assert.match(markup, /Salvar configuração institucional/);
   });
 });

@@ -67,7 +67,7 @@ export const relationalEntityNames = [
   "outbox_integracao",
   "morador_responsavel",
   "auditoria_privacidade",
-  "configuracao_email_institucional",
+  "configuracao_institucional_prefeitura",
   "outbox_email",
 ] as const;
 
@@ -82,7 +82,7 @@ export interface ForeignKeyDefinition {
 
 export const relationalForeignKeys: readonly ForeignKeyDefinition[] = [
   {
-    table: "configuracao_email_institucional",
+    table: "configuracao_institucional_prefeitura",
     field: "prefeitura_id",
     target: "prefeitura",
   },
@@ -486,7 +486,7 @@ export const relationalUniqueKeys: Partial<
     ["prefeitura_id", "usuario_id"],
     ["prefeitura_id", "email_lookup_hash"],
   ],
-  configuracao_email_institucional: [["prefeitura_id"]],
+  configuracao_institucional_prefeitura: [["prefeitura_id"]],
   outbox_email: [],
   bairro: [["prefeitura_id", "codigo"]],
   quarteirao: [["prefeitura_id", "bairro_id", "codigo_numero"]],

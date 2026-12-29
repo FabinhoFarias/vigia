@@ -20,9 +20,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'975cfe14d37ee0ff48c3c3a148cffd4a449baf547057ede742f5993f10c6ca02'>;
+  StorageHashBase<'0186d907105bd8aa4ee3066966f9eecffaf07c3c3928bf72744b73b8f45711d9'>;
 export type ExecutionHash =
-  ExecutionHashBase<'e587b86ed0bbc78662c75b35e63fb043ece989edc0548daa4cc97af26e4c1cc6'>;
+  ExecutionHashBase<'d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -942,6 +942,23 @@ export namespace Models {
     relation_REL_076: public_Secretaria;
     readonly [RelationKeys]?: 'prefeitura' | 'relation_REL_076';
   };
+  export type public_ConfiguracaoInstitucionalPrefeitura = {
+    app_url: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['app_url'];
+    brand_color: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['brand_color'];
+    brand_name: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['brand_name'];
+    configuracao_email_id: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['configuracao_email_id'];
+    created_at: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['created_at'];
+    prefeitura_id: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['prefeitura_id'];
+    provider: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['provider'];
+    provider_secret_ciphertext: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['provider_secret_ciphertext'];
+    sender_email_encrypted: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['sender_email_encrypted'];
+    sender_email_lookup_hash: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['sender_email_lookup_hash'];
+    sender_name: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['sender_name'];
+    support_email_encrypted: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['support_email_encrypted'];
+    updated_at: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['updated_at'];
+    prefeitura: public_Prefeitura;
+    readonly [RelationKeys]?: 'prefeitura';
+  };
   export type public_CycleAction = {
     atualizada_em: FieldOutputTypes['public']['CycleAction']['atualizada_em'];
     autor_id: FieldOutputTypes['public']['CycleAction']['autor_id'];
@@ -1069,23 +1086,6 @@ export namespace Models {
       | 'relation_REL_081'
       | 'residents'
       | 'samples';
-  };
-  export type public_InstitutionalEmailConfig = {
-    app_url: FieldOutputTypes['public']['InstitutionalEmailConfig']['app_url'];
-    brand_color: FieldOutputTypes['public']['InstitutionalEmailConfig']['brand_color'];
-    brand_name: FieldOutputTypes['public']['InstitutionalEmailConfig']['brand_name'];
-    created_at: FieldOutputTypes['public']['InstitutionalEmailConfig']['created_at'];
-    id: FieldOutputTypes['public']['InstitutionalEmailConfig']['id'];
-    prefeitura_id: FieldOutputTypes['public']['InstitutionalEmailConfig']['prefeitura_id'];
-    provider: FieldOutputTypes['public']['InstitutionalEmailConfig']['provider'];
-    provider_secret_ciphertext: FieldOutputTypes['public']['InstitutionalEmailConfig']['provider_secret_ciphertext'];
-    sender_email_encrypted: FieldOutputTypes['public']['InstitutionalEmailConfig']['sender_email_encrypted'];
-    sender_email_lookup_hash: FieldOutputTypes['public']['InstitutionalEmailConfig']['sender_email_lookup_hash'];
-    sender_name: FieldOutputTypes['public']['InstitutionalEmailConfig']['sender_name'];
-    support_email_encrypted: FieldOutputTypes['public']['InstitutionalEmailConfig']['support_email_encrypted'];
-    updated_at: FieldOutputTypes['public']['InstitutionalEmailConfig']['updated_at'];
-    prefeitura: public_Prefeitura;
-    readonly [RelationKeys]?: 'prefeitura';
   };
   export type public_IntegrationOutbox = {
     aggregate_id: FieldOutputTypes['public']['IntegrationOutbox']['aggregate_id'];
@@ -1321,7 +1321,7 @@ export namespace Models {
     tenant_concessao_papel: public_ConcessaoPapel[];
     tenant_cycle_action: public_CycleAction[];
     tenant_decisao_gerencial: public_DecisaoGerencial[];
-    tenant_email_config: public_InstitutionalEmailConfig | null;
+    tenant_email_config: public_ConfiguracaoInstitucionalPrefeitura | null;
     tenant_email_outbox: public_EmailOutbox[];
     tenant_encaminhamento_ocorrencia: public_EncaminhamentoOcorrencia[];
     tenant_evento_tarefa: public_EventoTarefa[];
@@ -1979,6 +1979,7 @@ export declare const models: {
     CollectionContainer: Models.public_CollectionContainer;
     CompartilhamentoAutorizado: Models.public_CompartilhamentoAutorizado;
     ConcessaoPapel: Models.public_ConcessaoPapel;
+    ConfiguracaoInstitucionalPrefeitura: Models.public_ConfiguracaoInstitucionalPrefeitura;
     CycleAction: Models.public_CycleAction;
     DecisaoGerencial: Models.public_DecisaoGerencial;
     EmailOutbox: Models.public_EmailOutbox;
@@ -1987,7 +1988,6 @@ export declare const models: {
     EventoTratativa: Models.public_EventoTratativa;
     Expediente: Models.public_Expediente;
     Imovel: Models.public_Imovel;
-    InstitutionalEmailConfig: Models.public_InstitutionalEmailConfig;
     IntegrationOutbox: Models.public_IntegrationOutbox;
     ItemPlanejamento: Models.public_ItemPlanejamento;
     LaboratorySample: Models.public_LaboratorySample;
@@ -3696,7 +3696,7 @@ type ContractBase = Omit<
                 },
               ];
             };
-            readonly configuracao_email_institucional: {
+            readonly configuracao_institucional_prefeitura: {
               columns: {
                 readonly app_url: {
                   readonly dataType: 'pg/text';
@@ -3720,18 +3720,22 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly configuracao_email_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'gen_random_uuid()';
+                  };
+                  readonly many: false;
+                };
                 readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 6 };
-                  readonly many: false;
-                };
-                readonly id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly prefeitura_id: {
@@ -3789,16 +3793,11 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
               };
-              primaryKey: { readonly columns: readonly ['id'] };
+              primaryKey: { readonly columns: readonly ['configuracao_email_id'] };
               uniques: readonly [];
               indexes: readonly [
                 {
-                  readonly name: 'configuracao_email_institucional_prefeitura_id_id_key';
-                  readonly columns: readonly ['prefeitura_id', 'id'];
-                  readonly unique: true;
-                },
-                {
-                  readonly name: 'configuracao_email_institucional_prefeitura_id_key';
+                  readonly name: 'configuracao_institucional_prefeitura_prefeitura_id_key';
                   readonly columns: readonly ['prefeitura_id'];
                   readonly unique: true;
                 },
@@ -3807,7 +3806,7 @@ type ContractBase = Omit<
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'configuracao_email_institucional';
+                    readonly tableName: 'configuracao_institucional_prefeitura';
                     readonly columns: readonly ['prefeitura_id'];
                   };
                   readonly target: {
@@ -9093,9 +9092,9 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ConcessaoPapel';
     };
-    readonly configuracao_email_institucional: {
+    readonly configuracao_institucional_prefeitura: {
       readonly namespace: 'public' & NamespaceId;
-      readonly model: 'InstitutionalEmailConfig';
+      readonly model: 'ConfiguracaoInstitucionalPrefeitura';
     };
     readonly contagem_especime: {
       readonly namespace: 'public' & NamespaceId;
@@ -10499,6 +10498,105 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ConfiguracaoInstitucionalPrefeitura: {
+            readonly fields: {
+              readonly app_url: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly brand_color: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly brand_name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly configuracao_email_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly created_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+              readonly prefeitura_id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly provider: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly provider_secret_ciphertext: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sender_email_encrypted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sender_email_lookup_hash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sender_name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly support_email_encrypted: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updated_at: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 6 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly prefeitura: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Prefeitura';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['prefeitura_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'configuracao_institucional_prefeitura';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly app_url: { readonly column: 'app_url' };
+                readonly brand_color: { readonly column: 'brand_color' };
+                readonly brand_name: { readonly column: 'brand_name' };
+                readonly configuracao_email_id: { readonly column: 'configuracao_email_id' };
+                readonly created_at: { readonly column: 'created_at' };
+                readonly prefeitura_id: { readonly column: 'prefeitura_id' };
+                readonly provider: { readonly column: 'provider' };
+                readonly provider_secret_ciphertext: {
+                  readonly column: 'provider_secret_ciphertext';
+                };
+                readonly sender_email_encrypted: { readonly column: 'sender_email_encrypted' };
+                readonly sender_email_lookup_hash: { readonly column: 'sender_email_lookup_hash' };
+                readonly sender_name: { readonly column: 'sender_name' };
+                readonly support_email_encrypted: { readonly column: 'support_email_encrypted' };
+                readonly updated_at: { readonly column: 'updated_at' };
+              };
+            };
+          };
           readonly CycleAction: {
             readonly fields: {
               readonly atualizada_em: {
@@ -11289,105 +11387,6 @@ type ContractBase = Omit<
                 readonly origem_cadastro: { readonly column: 'origem_cadastro' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly quarteirao_id: { readonly column: 'quarteirao_id' };
-              };
-            };
-          };
-          readonly InstitutionalEmailConfig: {
-            readonly fields: {
-              readonly app_url: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly brand_color: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly brand_name: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly created_at: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 6 };
-                };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly prefeitura_id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly provider: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly provider_secret_ciphertext: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly sender_email_encrypted: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly sender_email_lookup_hash: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly sender_name: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly support_email_encrypted: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly updated_at: {
-                readonly nullable: false;
-                readonly type: {
-                  readonly kind: 'scalar';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly typeParams: { readonly precision: 6 };
-                };
-              };
-            };
-            readonly relations: {
-              readonly prefeitura: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Prefeitura';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['prefeitura_id'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
-            readonly storage: {
-              readonly table: 'configuracao_email_institucional';
-              readonly namespaceId: 'public';
-              readonly fields: {
-                readonly app_url: { readonly column: 'app_url' };
-                readonly brand_color: { readonly column: 'brand_color' };
-                readonly brand_name: { readonly column: 'brand_name' };
-                readonly created_at: { readonly column: 'created_at' };
-                readonly id: { readonly column: 'id' };
-                readonly prefeitura_id: { readonly column: 'prefeitura_id' };
-                readonly provider: { readonly column: 'provider' };
-                readonly provider_secret_ciphertext: {
-                  readonly column: 'provider_secret_ciphertext';
-                };
-                readonly sender_email_encrypted: { readonly column: 'sender_email_encrypted' };
-                readonly sender_email_lookup_hash: { readonly column: 'sender_email_lookup_hash' };
-                readonly sender_name: { readonly column: 'sender_name' };
-                readonly support_email_encrypted: { readonly column: 'support_email_encrypted' };
-                readonly updated_at: { readonly column: 'updated_at' };
               };
             };
           };
@@ -12866,7 +12865,7 @@ type ContractBase = Omit<
               readonly tenant_email_config: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'InstitutionalEmailConfig';
+                  readonly model: 'ConfiguracaoInstitucionalPrefeitura';
                 };
                 readonly cardinality: '1:1';
                 readonly nullable: true;
@@ -16790,7 +16789,7 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 6 };
           };
           readonly ref: {
-            readonly entry: 'configuracao_email_institucional';
+            readonly entry: 'configuracao_institucional_prefeitura';
             readonly field: 'created_at';
             readonly namespace: 'public';
           };
@@ -16802,7 +16801,7 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 6 };
           };
           readonly ref: {
-            readonly entry: 'configuracao_email_institucional';
+            readonly entry: 'configuracao_institucional_prefeitura';
             readonly field: 'updated_at';
             readonly namespace: 'public';
           };

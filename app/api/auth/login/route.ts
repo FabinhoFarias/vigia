@@ -2,22 +2,23 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { callApi } from "@/app/api/bff-client";
 
-const loginSchema = z.object({
-  email: z.string().email().max(254),
-  password: z.string().min(8).max(256),
-  role: z
-    .enum([
-      "ADMIN",
-      "GESTOR",
-      "AGENTE_CAMPO",
-      "LABORATORISTA",
-      "DIGITADOR",
-      "EPIDEMIOLOGISTA",
-      "PROFISSIONAL_APS",
-    ])
-    .optional(),
-  municipalityId: z.string().min(2).max(100).optional(),
-});
+const loginSchema = z
+  .object({
+    email: z.string().email().max(254),
+    password: z.string().min(8).max(256),
+    role: z
+      .enum([
+        "ADMIN",
+        "GESTOR",
+        "AGENTE_CAMPO",
+        "LABORATORISTA",
+        "DIGITADOR",
+        "EPIDEMIOLOGISTA",
+        "PROFISSIONAL_APS",
+      ])
+      .optional(),
+  })
+  .strict();
 
 function sameOrigin(request: Request) {
   const origin = request.headers.get("origin");
@@ -64,13 +65,7 @@ export async function POST(request: Request) {
       method: "POST",
       body: JSON.stringify(
         usesPersistedIdentity
-          ? {
-              email: parsed.data.email,
-              password: parsed.data.password,
-              ...(parsed.data.municipalityId
-                ? { municipalityId: parsed.data.municipalityId }
-                : {}),
-            }
+          ? { email: parsed.data.email, password: parsed.data.password }
           : parsed.data,
       ),
       headers: {

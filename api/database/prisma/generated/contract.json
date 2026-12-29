@@ -64,8 +64,8 @@
       "model": "ConcessaoPapel",
       "namespace": "public"
     },
-    "configuracao_email_institucional": {
-      "model": "InstitutionalEmailConfig",
+    "configuracao_institucional_prefeitura": {
+      "model": "ConfiguracaoInstitucionalPrefeitura",
       "namespace": "public"
     },
     "contagem_especime": {
@@ -2224,6 +2224,170 @@
               "table": "concessao_papel"
             }
           },
+          "ConfiguracaoInstitucionalPrefeitura": {
+            "fields": {
+              "app_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "brand_color": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "brand_name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "configuracao_email_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "created_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              },
+              "prefeitura_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "provider_secret_ciphertext": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sender_email_encrypted": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sender_email_lookup_hash": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sender_name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "support_email_encrypted": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updated_at": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 6
+                  }
+                }
+              }
+            },
+            "relations": {
+              "prefeitura": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "prefeitura_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Prefeitura",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "app_url": {
+                  "column": "app_url"
+                },
+                "brand_color": {
+                  "column": "brand_color"
+                },
+                "brand_name": {
+                  "column": "brand_name"
+                },
+                "configuracao_email_id": {
+                  "column": "configuracao_email_id"
+                },
+                "created_at": {
+                  "column": "created_at"
+                },
+                "prefeitura_id": {
+                  "column": "prefeitura_id"
+                },
+                "provider": {
+                  "column": "provider"
+                },
+                "provider_secret_ciphertext": {
+                  "column": "provider_secret_ciphertext"
+                },
+                "sender_email_encrypted": {
+                  "column": "sender_email_encrypted"
+                },
+                "sender_email_lookup_hash": {
+                  "column": "sender_email_lookup_hash"
+                },
+                "sender_name": {
+                  "column": "sender_name"
+                },
+                "support_email_encrypted": {
+                  "column": "support_email_encrypted"
+                },
+                "updated_at": {
+                  "column": "updated_at"
+                }
+              },
+              "namespaceId": "public",
+              "table": "configuracao_institucional_prefeitura"
+            }
+          },
           "CycleAction": {
             "fields": {
               "atualizada_em": {
@@ -3486,170 +3650,6 @@
               },
               "namespaceId": "public",
               "table": "imovel"
-            }
-          },
-          "InstitutionalEmailConfig": {
-            "fields": {
-              "app_url": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "brand_color": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "brand_name": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "created_at": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6
-                  }
-                }
-              },
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "prefeitura_id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "provider": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "provider_secret_ciphertext": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "sender_email_encrypted": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "sender_email_lookup_hash": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "sender_name": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "support_email_encrypted": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "updated_at": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/timestamptz-date@1",
-                  "kind": "scalar",
-                  "typeParams": {
-                    "precision": 6
-                  }
-                }
-              }
-            },
-            "relations": {
-              "prefeitura": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "prefeitura_id"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "Prefeitura",
-                  "namespace": "public"
-                }
-              }
-            },
-            "storage": {
-              "fields": {
-                "app_url": {
-                  "column": "app_url"
-                },
-                "brand_color": {
-                  "column": "brand_color"
-                },
-                "brand_name": {
-                  "column": "brand_name"
-                },
-                "created_at": {
-                  "column": "created_at"
-                },
-                "id": {
-                  "column": "id"
-                },
-                "prefeitura_id": {
-                  "column": "prefeitura_id"
-                },
-                "provider": {
-                  "column": "provider"
-                },
-                "provider_secret_ciphertext": {
-                  "column": "provider_secret_ciphertext"
-                },
-                "sender_email_encrypted": {
-                  "column": "sender_email_encrypted"
-                },
-                "sender_email_lookup_hash": {
-                  "column": "sender_email_lookup_hash"
-                },
-                "sender_name": {
-                  "column": "sender_name"
-                },
-                "support_email_encrypted": {
-                  "column": "support_email_encrypted"
-                },
-                "updated_at": {
-                  "column": "updated_at"
-                }
-              },
-              "namespaceId": "public",
-              "table": "configuracao_email_institucional"
             }
           },
           "IntegrationOutbox": {
@@ -5968,7 +5968,7 @@
                   ]
                 },
                 "to": {
-                  "model": "InstitutionalEmailConfig",
+                  "model": "ConfiguracaoInstitucionalPrefeitura",
                   "namespace": "public"
                 }
               },
@@ -12285,17 +12285,17 @@
               "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
               "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
             },
-            "tenant_scope_configuracao_email_institucional": {
+            "tenant_scope_configuracao_institucional_prefeitura": {
               "kind": "policy",
-              "name": "tenant_scope_configuracao_email_institucional_3f56d175",
+              "name": "tenant_scope_configuracao_institucional_prefeitura_3f56d175",
               "namespaceId": "public",
               "operation": "all",
               "permissive": true,
-              "prefix": "tenant_scope_configuracao_email_institucional",
+              "prefix": "tenant_scope_configuracao_institucional_prefeitura",
               "roles": [
                 "PUBLIC"
               ],
-              "tableName": "configuracao_email_institucional",
+              "tableName": "configuracao_institucional_prefeitura",
               "using": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid",
               "withCheck": "prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid"
             },
@@ -12992,10 +12992,10 @@
               "namespaceId": "public",
               "tableName": "concessao_papel"
             },
-            "configuracao_email_institucional": {
+            "configuracao_institucional_prefeitura": {
               "kind": "rls",
               "namespaceId": "public",
-              "tableName": "configuracao_email_institucional"
+              "tableName": "configuracao_institucional_prefeitura"
             },
             "contagem_especime": {
               "kind": "rls",
@@ -15278,7 +15278,7 @@
               },
               "uniques": []
             },
-            "configuracao_email_institucional": {
+            "configuracao_institucional_prefeitura": {
               "columns": {
                 "app_url": {
                   "codecId": "pg/text@1",
@@ -15299,6 +15299,15 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "configuracao_email_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "default": {
+                    "expression": "gen_random_uuid()",
+                    "kind": "function"
+                  },
+                  "nullable": false
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -15310,11 +15319,6 @@
                   "typeParams": {
                     "precision": 6
                   }
-                },
-                "id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
                 },
                 "prefeitura_id": {
                   "codecId": "pg/uuid@1",
@@ -15371,7 +15375,7 @@
               "foreignKeys": [
                 {
                   "index": {
-                    "name": "configuracao_email_institucional_prefeitura_id_key"
+                    "name": "configuracao_institucional_prefeitura_prefeitura_id_key"
                   },
                   "onDelete": "restrict",
                   "onUpdate": "restrict",
@@ -15380,7 +15384,7 @@
                       "prefeitura_id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "configuracao_email_institucional"
+                    "tableName": "configuracao_institucional_prefeitura"
                   },
                   "target": {
                     "columns": [
@@ -15394,23 +15398,15 @@
               "indexes": [
                 {
                   "columns": [
-                    "prefeitura_id",
-                    "id"
-                  ],
-                  "name": "configuracao_email_institucional_prefeitura_id_id_key",
-                  "unique": true
-                },
-                {
-                  "columns": [
                     "prefeitura_id"
                   ],
-                  "name": "configuracao_email_institucional_prefeitura_id_key",
+                  "name": "configuracao_institucional_prefeitura_prefeitura_id_key",
                   "unique": true
                 }
               ],
               "primaryKey": {
                 "columns": [
-                  "id"
+                  "configuracao_email_id"
                 ]
               },
               "uniques": []
@@ -22006,10 +22002,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "975cfe14d37ee0ff48c3c3a148cffd4a449baf547057ede742f5993f10c6ca02"
+    "storageHash": "0186d907105bd8aa4ee3066966f9eecffaf07c3c3928bf72744b73b8f45711d9"
   },
   "execution": {
-    "executionHash": "e587b86ed0bbc78662c75b35e63fb043ece989edc0548daa4cc97af26e4c1cc6",
+    "executionHash": "d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107",
     "mutations": {
       "defaults": [
         {
@@ -22070,7 +22066,7 @@
             }
           },
           "ref": {
-            "entry": "configuracao_email_institucional",
+            "entry": "configuracao_institucional_prefeitura",
             "field": "created_at",
             "namespace": "public"
           }
@@ -22084,7 +22080,7 @@
             }
           },
           "ref": {
-            "entry": "configuracao_email_institucional",
+            "entry": "configuracao_institucional_prefeitura",
             "field": "updated_at",
             "namespace": "public"
           }

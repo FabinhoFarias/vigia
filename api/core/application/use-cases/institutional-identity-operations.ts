@@ -121,6 +121,7 @@ export class InstitutionalIdentityOperations
       !/^https?:\/\//i.test(input.appUrl)
     )
       throw new Error("INSTITUTIONAL_EMAIL_CONFIG_INVALID");
+    await this.assertAppUrlAvailable(actor.municipalityId, input.appUrl);
     await this.store.saveEmailConfig(actor.municipalityId, {
       senderName: input.senderName.trim().slice(0, 120),
       senderEmailEncrypted: encryptInstitutionalEmail(
@@ -143,6 +144,51 @@ export class InstitutionalIdentityOperations
       brandColor: input.brandColor,
       appUrl: input.appUrl,
     });
+  }
+
+  async institutionalAppUrl(municipalityId: string) {
+    const config = await this.store.getEmailConfig(municipalityId);
+    return config?.appUrl || null;
+  }
+
+  async configureInstitutionalAppUrl(actor: IdentityPrincipal, appUrl: string) {
+    if (actor.role !== "ADMIN") throw new Error("INSTITUTIONAL_USER_FORBIDDEN");
+    let parsed: URL;
+    try {
+      parsed = new URL(appUrl);
+    } catch {
+      throw new Error("INSTITUTIONAL_APP_URL_INVALID");
+    }
+    if (!/^https?:$/.test(parsed.protocol) || !parsed.hostname)
+      throw new Error("INSTITUTIONAL_APP_URL_INVALID");
+    await this.assertAppUrlAvailable(actor.municipalityId, parsed.toString());
+    const updated = await this.store.updateInstitutionalAppUrl(
+      actor.municipalityId,
+      parsed.toString().replace(/\/$/, ""),
+    );
+    if (!updated) throw new Error("INSTITUTIONAL_EMAIL_CONFIG_NOT_FOUND");
+  }
+
+  private async assertAppUrlAvailable(municipalityId: string, appUrl: string) {
+    const normalizedHost = new URL(appUrl).host.toLocaleLowerCase("en-US");
+    for (const candidateMunicipalityId of await this.store.listMunicipalityIds()) {
+      if (candidateMunicipalityId === municipalityId) continue;
+      const config = await this.store.getEmailConfig(candidateMunicipalityId);
+      if (!config?.appUrl) continue;
+      try {
+        if (
+          new URL(config.appUrl).host.toLocaleLowerCase("en-US") ===
+          normalizedHost
+        )
+          throw new Error("INSTITUTIONAL_APP_URL_ALREADY_REGISTERED");
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          error.message === "INSTITUTIONAL_APP_URL_ALREADY_REGISTERED"
+        )
+          throw error;
+      }
+    }
   }
 
   async createUser(
@@ -367,51 +413,67 @@ export class InstitutionalIdentityOperations
         input.municipalityId,
         targetPlatformId,
       );
-
-    const municipalityIds = await this.store.listMunicipalityIds();
-    const candidates = municipalityIds.map((municipalityId) => ({
-      municipalityId,
-      emailLookupHash: computeInstitutionalEmailLookupHash(
-        input.email,
-        municipalityId,
-      ),
-    }));
-    const platformAdmins =
-      await this.store.findPlatformAdminByEmailHashes(candidates);
-    for (const account of platformAdmins) {
-      if (!account.isPlatformAdmin || account.role !== "ADMIN") continue;
-      const accountPlatformId = await this.store.resolvePlatformId(
-        account.municipalityId,
-      );
-      if (accountPlatformId !== targetPlatformId) continue;
-      return this.authenticateAccount(
-        account,
-        input.password,
-        input.clientType,
-        input.municipalityId,
-        targetPlatformId,
-      );
-    }
     await this.hasher.verify(input.password, await this.dummyPasswordHash);
     return null;
   }
 
   async authenticateByHost(input: {
     host: string;
-    municipalityId?: string;
     email: string;
     password: string;
     clientType: "WEB" | "MOBILE";
   }) {
     const tenant = await this.store.resolveMunicipalityByHost(input.host);
-    const municipalityId = tenant?.municipalityId ?? input.municipalityId;
-    // Non-production local setups may explicitly identify a tenant when they
-    // use localhost and therefore have no institutional host mapping. In
-    // production the host registry is authoritative and this path is closed.
-    if (!tenant && process.env.NODE_ENV === "production") return null;
-    if (!municipalityId) return null;
-    if (tenant && !tenant.platformId) return null;
-    return this.authenticate({ ...input, municipalityId });
+    if (!tenant || !tenant.platformId) {
+      await this.hasher.verify(input.password, await this.dummyPasswordHash);
+      return null;
+    }
+    const tenantEmailHash = computeInstitutionalEmailLookupHash(
+      input.email,
+      tenant.municipalityId,
+    );
+    const tenantAccount = await this.store.findByEmailHash(
+      tenant.municipalityId,
+      tenantEmailHash,
+    );
+    if (tenantAccount)
+      return this.authenticateAccount(
+        tenantAccount,
+        input.password,
+        input.clientType,
+        tenant.municipalityId,
+        tenant.platformId,
+      );
+
+    // A platform ADMIN's institutional link is only a relational anchor. Its
+    // credentials are resolved in that anchor tenant, while the issued session
+    // is scoped to the tenant identified by the requested host.
+    for (const credentialMunicipalityId of await this.store.listMunicipalityIds()) {
+      if (credentialMunicipalityId === tenant.municipalityId) continue;
+      const platformId = await this.store.resolvePlatformId(
+        credentialMunicipalityId,
+      );
+      if (platformId !== tenant.platformId) continue;
+      const emailLookupHash = computeInstitutionalEmailLookupHash(
+        input.email,
+        credentialMunicipalityId,
+      );
+      const account = await this.store.findByEmailHash(
+        credentialMunicipalityId,
+        emailLookupHash,
+      );
+      if (!account || account.role !== "ADMIN" || !account.isPlatformAdmin)
+        continue;
+      return this.authenticateAccount(
+        account,
+        input.password,
+        input.clientType,
+        tenant.municipalityId,
+        tenant.platformId,
+      );
+    }
+    await this.hasher.verify(input.password, await this.dummyPasswordHash);
+    return null;
   }
 
   private async authenticateAccount(

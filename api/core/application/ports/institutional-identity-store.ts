@@ -42,16 +42,14 @@ export interface InstitutionalAccountStorePort {
     brandColor: string;
     appUrl: string;
   } | null>;
+  updateInstitutionalAppUrl(
+    municipalityId: string,
+    appUrl: string,
+  ): Promise<boolean>;
   createAccount(account: InstitutionalAccountRecord): Promise<void>;
   resolveMunicipalityByHost(
     host: string,
   ): Promise<{ municipalityId: string; platformId: string } | null>;
-  findPlatformAdminByEmailHashes(
-    candidates: readonly {
-      municipalityId: string;
-      emailLookupHash: string;
-    }[],
-  ): Promise<InstitutionalAccountRecord[]>;
   listMunicipalityIds(): Promise<string[]>;
   resolvePlatformId(municipalityId: string): Promise<string | null>;
   isSessionCurrent(
@@ -129,6 +127,11 @@ export interface InstitutionalIdentityOperationsPort {
       appUrl: string;
     },
   ): Promise<void>;
+  institutionalAppUrl(municipalityId: string): Promise<string | null>;
+  configureInstitutionalAppUrl(
+    actor: IdentityPrincipal,
+    appUrl: string,
+  ): Promise<void>;
   createUser(
     actor: IdentityPrincipal,
     input: InstitutionalUserCreationInput,
@@ -145,7 +148,6 @@ export interface InstitutionalIdentityOperationsPort {
   }): Promise<IdentityPrincipal | null>;
   authenticateByHost(input: {
     host: string;
-    municipalityId?: string;
     email: string;
     password: string;
     clientType: "WEB" | "MOBILE";

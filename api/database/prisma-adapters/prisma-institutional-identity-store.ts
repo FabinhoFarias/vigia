@@ -139,35 +139,22 @@ export class PrismaInstitutionalIdentityStore
   async resolveMunicipalityByHost(host: string) {
     const targetHost = normalizedHost(host);
     if (!targetHost) return null;
+    const matches: Array<{ municipalityId: string; platformId: string }> = [];
+    // The tenant map only lets the adapter establish RLS scope. The hostname
+    // itself is matched against the persisted institutional app_url.
     for (const municipalityId of Object.keys(
       configuredDatabaseTenantMappings(),
     )) {
       const config = await this.getEmailConfig(municipalityId);
       if (!config || normalizedHost(config.appUrl) !== targetHost) continue;
       const platformId = await this.resolvePlatformId(municipalityId);
-      if (platformId) return { municipalityId, platformId };
+      if (platformId) matches.push({ municipalityId, platformId });
     }
-    return null;
+    return matches.length === 1 ? matches[0]! : null;
   }
 
   async listMunicipalityIds() {
     return Object.keys(configuredDatabaseTenantMappings());
-  }
-
-  async findPlatformAdminByEmailHashes(
-    candidates: Parameters<
-      InstitutionalAccountStorePort["findPlatformAdminByEmailHashes"]
-    >[0],
-  ) {
-    const accounts: InstitutionalAccountRecord[] = [];
-    for (const candidate of candidates) {
-      const account = await this.findByEmailHash(
-        candidate.municipalityId,
-        candidate.emailLookupHash,
-      );
-      if (account?.isPlatformAdmin) accounts.push(account);
-    }
-    return accounts;
   }
 
   async resolvePlatformId(municipalityId: string) {
@@ -367,14 +354,7 @@ export class PrismaInstitutionalIdentityStore
   ) {
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     await withPrismaTenant(municipalityId, async (client) => {
-      const existing = (
-        await prismaFindMany(client, "configuracao_email_institucional", {
-          where: { prefeitura_id: prefeituraId },
-          take: 1,
-        })
-      )[0];
       const row = {
-        id: existing?.id ?? crypto.randomUUID(),
         prefeitura_id: prefeituraId,
         provider: "BREVO",
         sender_name: config.senderName,
@@ -388,11 +368,13 @@ export class PrismaInstitutionalIdentityStore
         app_url: config.appUrl,
         updated_at: new Date(),
       };
-      await prismaModel(client, "configuracao_email_institucional").upsert({
-        create: { ...row, created_at: new Date() },
-        update: row,
-        conflictOn: ["prefeitura_id"],
-      });
+      await prismaModel(client, "configuracao_institucional_prefeitura").upsert(
+        {
+          create: { ...row, created_at: new Date() },
+          update: row,
+          conflictOn: ["prefeitura_id"],
+        },
+      );
     });
   }
 
@@ -400,7 +382,7 @@ export class PrismaInstitutionalIdentityStore
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     return withPrismaTenant(municipalityId, async (client) => {
       const row = (
-        await prismaFindMany(client, "configuracao_email_institucional", {
+        await prismaFindMany(client, "configuracao_institucional_prefeitura", {
           where: { prefeitura_id: prefeituraId },
           take: 1,
         })
@@ -432,6 +414,27 @@ export class PrismaInstitutionalIdentityStore
         brandColor: row.brand_color,
         appUrl: row.app_url,
       };
+    });
+  }
+
+  async updateInstitutionalAppUrl(municipalityId: string, appUrl: string) {
+    const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    return withPrismaTenant(municipalityId, async (client) => {
+      const existing = (
+        await prismaFindMany(client, "configuracao_institucional_prefeitura", {
+          where: { prefeitura_id: prefeituraId },
+          take: 1,
+        })
+      )[0];
+      if (!existing) return false;
+      await prismaModel(client, "configuracao_institucional_prefeitura").upsert(
+        {
+          create: existing,
+          update: { app_url: appUrl, updated_at: new Date() },
+          conflictOn: ["prefeitura_id"],
+        },
+      );
+      return true;
     });
   }
 

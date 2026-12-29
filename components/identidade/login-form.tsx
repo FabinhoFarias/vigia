@@ -19,7 +19,6 @@ export function LoginForm({
   const searchParams = useSearchParams();
   const [password, setPassword] = useState("");
   const [email, setEmail] = useState("");
-  const [municipalityId, setMunicipalityId] = useState("");
   const [role, setRole] = useState<Role>(() =>
     searchParams.get("redirect") === "/simulacao" ? "ADMIN" : "GESTOR",
   );
@@ -34,10 +33,7 @@ export function LoginForm({
       const session = await browserApi.login({
         email,
         password,
-        ...(municipalityId.trim()
-          ? { municipalityId: municipalityId.trim() }
-          : {}),
-        ...(allowDemoRoleSelection && !municipalityId.trim() ? { role } : {}),
+        ...(allowDemoRoleSelection ? { role } : {}),
       });
       if (session.user.mustChangePassword) {
         router.replace(
@@ -72,6 +68,22 @@ export function LoginForm({
             ? "Entre com sua conta institucional ou use o acesso demonstrativo."
             : "Entre com sua conta institucional. Seu perfil e suas permissões são carregados da instituição."}
         </p>
+        {searchParams.get("sessao") === "expirada" && (
+          <p
+            role="status"
+            className="mt-4 rounded-[var(--radius-default)] border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+          >
+            Sua sessão expirou. Entre novamente para continuar.
+          </p>
+        )}
+        {searchParams.get("sessao") === "necessaria" && (
+          <p
+            role="status"
+            className="mt-4 rounded-[var(--radius-default)] border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950"
+          >
+            Entre com sua conta para acessar essa página.
+          </p>
+        )}
         <form onSubmit={submit} className="mt-7 space-y-4">
           <label className="block text-sm font-semibold text-slate-700">
             E-mail
@@ -84,20 +96,7 @@ export function LoginForm({
               className="mt-1 h-11 w-full border border-slate-300 bg-white px-3 text-slate-700"
             />
           </label>
-          <label className="block text-sm font-semibold text-slate-700">
-            Identificador da instituição{" "}
-            <span className="font-normal text-slate-500">
-              (necessário somente em endereço local sem domínio institucional)
-            </span>
-            <input
-              value={municipalityId}
-              onChange={(event) => setMunicipalityId(event.target.value)}
-              placeholder="Ex.: vigia-teste"
-              className="mt-1 h-11 w-full border border-slate-300 px-3"
-              autoComplete="organization"
-            />
-          </label>
-          {allowDemoRoleSelection && !municipalityId.trim() && (
+          {allowDemoRoleSelection && (
             <label className="block text-sm font-semibold text-slate-700">
               Perfil demonstrativo
               <select

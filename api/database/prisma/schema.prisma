@@ -77,7 +77,7 @@ namespace public {
     tenant_concessao_papel               ConcessaoPapel[]
     tenant_cycle_action                  CycleAction[]
     tenant_decisao_gerencial             DecisaoGerencial[]
-    tenant_email_config                  InstitutionalEmailConfig?
+    tenant_email_config                  ConfiguracaoInstitucionalPrefeitura?
     tenant_email_outbox                  EmailOutbox[]
     tenant_encaminhamento_ocorrencia     EncaminhamentoOcorrencia[]
     tenant_evento_tarefa                 EventoTarefa[]
@@ -878,8 +878,8 @@ namespace public {
     @@map("evento_tratativa")
   }
 
-  model InstitutionalEmailConfig {
-    id                         Uuid                   @id
+  model ConfiguracaoInstitucionalPrefeitura {
+    configuracao_email_id      Uuid                   @id @default(sql`gen_random_uuid()`)
     prefeitura_id              Uuid
     provider                   String                 @default("BREVO")
     sender_name                String
@@ -894,10 +894,9 @@ namespace public {
     updated_at                 DateTime(precision: 6) @default(now()) @onCreate(now())
     prefeitura                 Prefeitura             @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
-    @@index([prefeitura_id, id], map: "configuracao_email_institucional_prefeitura_id_id_key", unique: true)
-    @@index([prefeitura_id], map: "configuracao_email_institucional_prefeitura_id_key", unique: true)
+    @@index([prefeitura_id], map: "configuracao_institucional_prefeitura_prefeitura_id_key", unique: true)
     @@rls
-    @@map("configuracao_email_institucional")
+    @@map("configuracao_institucional_prefeitura")
   }
 
   model IntegrationOutbox {
@@ -2040,8 +2039,8 @@ namespace public {
 
   }
 
-  policy_all tenant_scope_configuracao_email_institucional {
-    target = InstitutionalEmailConfig
+  policy_all tenant_scope_configuracao_institucional_prefeitura {
+    target = ConfiguracaoInstitucionalPrefeitura
     roles = [PUBLIC]
     using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
     withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`

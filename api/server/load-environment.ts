@@ -84,10 +84,18 @@ function validatePostgresUrl(value: string) {
   )
     throw new Error("DATABASE_URL_INVALID");
 
-  // Supabase/Vercel pooler URLs retain their SSL and PgBouncer semantics.
+  // The current pg-connection-string treats these legacy modes as
+  // verify-full already; write that intent explicitly to avoid weaker
+  // libpq semantics in future driver versions.
+  const requestedSslMode = url.searchParams.get("sslmode")?.toLowerCase();
+  if (["prefer", "require", "verify-ca"].includes(requestedSslMode ?? "")) {
+    url.searchParams.set("sslmode", "verify-full");
+  }
+
+  // Supabase/Vercel pooler URLs require TLS and retain PgBouncer semantics.
   if (/pooler/i.test(url.hostname)) {
     if (!url.searchParams.has("sslmode"))
-      url.searchParams.set("sslmode", "require");
+      url.searchParams.set("sslmode", "verify-full");
     if (!url.searchParams.has("pgbouncer"))
       url.searchParams.set("pgbouncer", "true");
   }

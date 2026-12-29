@@ -1,0 +1,161 @@
+[
+  {
+    "id": "renameColumn.configuracao_email_institucional.id",
+    "label": "Rename column \"configuracao_email_institucional\".\"id\" to \"configuracao_email_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "configuracao_email_id",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"id\" on \"configuracao_email_institucional\""
+        }
+      },
+      {
+        "description": "ensure column \"configuracao_email_id\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "configuracao_email_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"configuracao_email_id\" on \"configuracao_email_institucional\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename column \"id\" to \"configuracao_email_id\"",
+        "sql": "ALTER TABLE \"public\".\"configuracao_email_institucional\" RENAME COLUMN \"id\" TO \"configuracao_email_id\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"configuracao_email_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "configuracao_email_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"configuracao_email_id\" on \"configuracao_email_institucional\""
+        }
+      },
+      {
+        "description": "verify column \"id\" no longer exists",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"id\" on \"configuracao_email_institucional\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.configuracao_email_institucional.configuracao_email_institucional_prefeitura_id_id_key",
+    "label": "Drop index \"configuracao_email_institucional_prefeitura_id_id_key\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "configuracao_email_institucional_prefeitura_id_id_key",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"configuracao_email_institucional_prefeitura_id_id_key\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional_prefeitura_id_id_key\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"configuracao_email_institucional_prefeitura_id_id_key\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"configuracao_email_institucional_prefeitura_id_id_key\"",
+        "sql": "DROP INDEX \"public\".\"configuracao_email_institucional_prefeitura_id_id_key\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"configuracao_email_institucional_prefeitura_id_id_key\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"configuracao_email_institucional_prefeitura_id_id_key\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"configuracao_email_institucional_prefeitura_id_id_key\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "setDefault.configuracao_email_institucional.configuracao_email_id",
+    "label": "Set default on \"configuracao_email_institucional\".\"configuracao_email_id\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "configuracao_email_id",
+        "table": "configuracao_email_institucional"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"configuracao_email_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "configuracao_email_institucional",
+          "configuracao_email_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"configuracao_email_id\" on \"configuracao_email_institucional\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "set default on \"configuracao_email_id\"",
+        "sql": "ALTER TABLE \"public\".\"configuracao_email_institucional\" ALTER COLUMN \"configuracao_email_id\" SET DEFAULT (gen_random_uuid())"
+      }
+    ],
+    "postcheck": []
+  }
+]

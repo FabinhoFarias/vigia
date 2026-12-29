@@ -5,6 +5,7 @@ import {
   Building2,
   CheckCircle2,
   Clock3,
+  Globe2,
   Layers3,
   Palette,
   Save,
@@ -17,6 +18,8 @@ import {
 } from "@/components/plataforma/dashboard-ui";
 import {
   type MunicipalWorkSchedule,
+  type InstitutionalEmailConfigurationInput,
+  type UpdateInstitutionalDomainResult,
   type UpdateWorkScheduleResult,
 } from "@/app/(dashboard)/configuracao-municipal/actions";
 
@@ -63,6 +66,7 @@ type MunicipalConfigurationData = {
   territoryCount: number;
   productCount: number;
   residentPrivacy: MunicipalWorkSchedule | null;
+  institutionalAppUrl: string | null;
 };
 
 const fieldClass =
@@ -71,11 +75,19 @@ const fieldClass =
 export function MunicipalConfiguration({
   apiData,
   updateWorkScheduleAction,
+  updateInstitutionalDomainAction,
+  createInstitutionalEmailConfigurationAction,
 }: {
   apiData?: unknown;
   updateWorkScheduleAction: (
     configuration: MunicipalWorkSchedule,
   ) => Promise<UpdateWorkScheduleResult>;
+  updateInstitutionalDomainAction: (
+    appUrl: string,
+  ) => Promise<UpdateInstitutionalDomainResult>;
+  createInstitutionalEmailConfigurationAction: (
+    configuration: InstitutionalEmailConfigurationInput,
+  ) => Promise<UpdateInstitutionalDomainResult>;
 }) {
   const source =
     apiData && typeof apiData === "object"
@@ -86,7 +98,19 @@ export function MunicipalConfiguration({
   const [workSchedule, setWorkSchedule] = useState(
     source?.residentPrivacy ?? null,
   );
+  const [institutionalAppUrl, setInstitutionalAppUrl] = useState(
+    source?.institutionalAppUrl ?? "",
+  );
   const [savingSchedule, startSavingSchedule] = useTransition();
+  const [savingDomain, startSavingDomain] = useTransition();
+  const [institutionalSetup, setInstitutionalSetup] =
+    useState<InstitutionalEmailConfigurationInput>({
+      senderName: "",
+      senderEmail: "",
+      brandName: "",
+      brandColor: "",
+      appUrl: "",
+    });
   const persistedConfiguration = source?.origem === "POSTGRESQL_PRISMA";
 
   if (!configuration) {
@@ -127,6 +151,33 @@ export function MunicipalConfiguration({
       }
       setWorkSchedule(result.configuration);
       setNotice(`Expediente salvo para ${configuration.municipio}.`);
+    });
+  };
+  const saveInstitutionalDomain = () => {
+    startSavingDomain(async () => {
+      setNotice("Salvando domínio institucional...");
+      const result = await updateInstitutionalDomainAction(institutionalAppUrl);
+      if (!result.ok) {
+        setNotice(`Não foi possível salvar: ${result.message}`);
+        return;
+      }
+      setInstitutionalAppUrl(result.appUrl);
+      setNotice(`Domínio de acesso salvo para ${configuration.municipio}.`);
+    });
+  };
+  const createInstitutionalConfiguration = () => {
+    startSavingDomain(async () => {
+      setNotice("Salvando configuração institucional...");
+      const result =
+        await createInstitutionalEmailConfigurationAction(institutionalSetup);
+      if (!result.ok) {
+        setNotice(`Não foi possível salvar: ${result.message}`);
+        return;
+      }
+      setInstitutionalAppUrl(result.appUrl);
+      setNotice(
+        `Domínio e configuração institucional salvos para ${configuration.municipio}.`,
+      );
     });
   };
   const applyDemoSchedule = () => {
@@ -211,6 +262,173 @@ export function MunicipalConfiguration({
         )}
       </Panel>
 
+      <Panel
+        title="Domínio de acesso institucional"
+        description={`O host cadastrado identifica ${configuration.municipio} durante o login e define o tenant efetivo da sessão.`}
+        action={<Globe2 className="h-5 w-5 text-blue-700" aria-hidden="true" />}
+      >
+        {institutionalAppUrl ? (
+          <>
+            <label className="block text-sm font-semibold text-slate-700">
+              URL principal da instituição
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Endereço usado para reconhecer esta prefeitura durante o login.
+              </span>
+              <input
+                type="url"
+                value={institutionalAppUrl}
+                onChange={(event) => setInstitutionalAppUrl(event.target.value)}
+                placeholder="https://saude.exemplo.gov.br"
+                className={fieldClass}
+              />
+            </label>
+            <p className="mt-2 text-xs text-slate-600">
+              O domínio é gravado em
+              configuracao_institucional_prefeitura.app_url. Cada domínio pode
+              pertencer a uma única prefeitura.
+            </p>
+            <button
+              type="button"
+              disabled={savingDomain || !institutionalAppUrl.trim()}
+              onClick={saveInstitutionalDomain}
+              className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-emerald-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              {savingDomain ? "Salvando..." : "Salvar domínio"}
+            </button>
+          </>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-slate-700">
+              Nome do remetente dos e-mails
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Nome que aparecerá como responsável pelas mensagens enviadas.
+              </span>
+              <input
+                value={institutionalSetup.senderName}
+                onChange={(event) =>
+                  setInstitutionalSetup({
+                    ...institutionalSetup,
+                    senderName: event.target.value,
+                  })
+                }
+                className={fieldClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">
+              Endereço de e-mail do remetente
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Conta que será exibida como origem dos e-mails institucionais.
+              </span>
+              <input
+                type="email"
+                value={institutionalSetup.senderEmail}
+                onChange={(event) =>
+                  setInstitutionalSetup({
+                    ...institutionalSetup,
+                    senderEmail: event.target.value,
+                  })
+                }
+                className={fieldClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">
+              Nome da marca da prefeitura
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Nome mostrado na identificação visual desta instituição.
+              </span>
+              <input
+                value={institutionalSetup.brandName}
+                onChange={(event) =>
+                  setInstitutionalSetup({
+                    ...institutionalSetup,
+                    brandName: event.target.value,
+                  })
+                }
+                className={fieldClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700">
+              Cor principal da marca
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Cor usada nos elementos visuais da prefeitura.
+              </span>
+              <input
+                type="text"
+                value={institutionalSetup.brandColor}
+                onChange={(event) =>
+                  setInstitutionalSetup({
+                    ...institutionalSetup,
+                    brandColor: event.target.value,
+                  })
+                }
+                placeholder="#006B4F"
+                className={fieldClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
+              URL principal da instituição
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Domínio usado para localizar a prefeitura no login.
+              </span>
+              <input
+                type="url"
+                value={institutionalSetup.appUrl}
+                onChange={(event) =>
+                  setInstitutionalSetup({
+                    ...institutionalSetup,
+                    appUrl: event.target.value,
+                  })
+                }
+                placeholder="https://saude.exemplo.gov.br"
+                className={fieldClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
+              Chave de transporte de e-mail (opcional)
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Credencial própria do provedor. Deixe vazia para usar a
+                configuração global.
+              </span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={institutionalSetup.providerSecret ?? ""}
+                onChange={(event) =>
+                  setInstitutionalSetup({
+                    ...institutionalSetup,
+                    providerSecret: event.target.value,
+                  })
+                }
+                className={fieldClass}
+              />
+            </label>
+            <p className="text-xs text-slate-600 sm:col-span-2">
+              O domínio, a marca e os dados de e-mail serão vinculados à
+              prefeitura atual. A chave é cifrada antes de ser persistida.
+            </p>
+            <button
+              type="button"
+              disabled={
+                savingDomain ||
+                !institutionalSetup.senderName.trim() ||
+                !institutionalSetup.senderEmail.trim() ||
+                !institutionalSetup.brandName.trim() ||
+                !institutionalSetup.brandColor.trim() ||
+                !institutionalSetup.appUrl.trim()
+              }
+              onClick={createInstitutionalConfiguration}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-emerald-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
+            >
+              <Save className="h-4 w-4" aria-hidden="true" />
+              {savingDomain
+                ? "Salvando..."
+                : "Salvar configuração institucional"}
+            </button>
+          </div>
+        )}
+      </Panel>
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Unidades ativas"
@@ -249,7 +467,11 @@ export function MunicipalConfiguration({
           <div className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-xs font-semibold text-slate-700">
-                Início
+                Horário de início do expediente
+                <span className="mt-1 block font-normal text-slate-500">
+                  A partir deste horário o ACE pode consultar os dados
+                  autorizados.
+                </span>
                 <input
                   type="time"
                   value={workSchedule.horarioInicio}
@@ -263,7 +485,10 @@ export function MunicipalConfiguration({
                 />
               </label>
               <label className="text-xs font-semibold text-slate-700">
-                Fuso horário
+                Fuso horário da prefeitura
+                <span className="mt-1 block font-normal text-slate-500">
+                  Define como os horários de início e fim são interpretados.
+                </span>
                 <select
                   value={workSchedule.fusoHorario}
                   onChange={(event) =>
@@ -281,7 +506,11 @@ export function MunicipalConfiguration({
                 </select>
               </label>
               <label className="text-xs font-semibold text-slate-700">
-                Fim
+                Horário de fim do expediente
+                <span className="mt-1 block font-normal text-slate-500">
+                  Depois deste horário a consulta de dados do morador é
+                  bloqueada.
+                </span>
                 <input
                   type="time"
                   value={workSchedule.horarioFim}
@@ -306,13 +535,18 @@ export function MunicipalConfiguration({
                   }
                   className="h-4 w-4 accent-blue-700"
                 />
-                Aplicar restrição de expediente ao acesso de dados pessoais
+                <span>
+                  Aplicar horário ao acesso de dados pessoais
+                  <span className="mt-1 block text-xs text-slate-500">
+                    Quando desmarcado, o horário não bloqueia a consulta do ACE.
+                  </span>
+                </span>
               </label>
             </div>
 
             <fieldset>
               <legend className="text-xs font-semibold text-slate-700">
-                Dias permitidos
+                Dias da semana em que o ACE pode consultar dados do morador
               </legend>
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
                 {workDays.map(([day, label]) => (
@@ -354,7 +588,13 @@ export function MunicipalConfiguration({
                 }
                 className="h-4 w-4 accent-blue-700"
               />
-              Permitir consulta dos dados do morador pelo ACE
+              <span>
+                Autorizar ACE a consultar nome e CPF dos moradores
+                <span className="mt-1 block text-xs text-slate-500">
+                  Esta opção libera a consulta, sujeita ao expediente
+                  configurado.
+                </span>
+              </span>
             </label>
             <label className="flex items-center gap-2 text-sm text-slate-700">
               <input
@@ -368,7 +608,12 @@ export function MunicipalConfiguration({
                 }
                 className="h-4 w-4 accent-blue-700"
               />
-              Mascarar CPF para o ACE
+              <span>
+                Ocultar parte do CPF para o ACE
+                <span className="mt-1 block text-xs text-slate-500">
+                  Mantém somente os dígitos necessários para conferência.
+                </span>
+              </span>
             </label>
           </div>
 
@@ -408,159 +653,281 @@ export function MunicipalConfiguration({
       )}
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Panel
-          title="Unidades organizacionais"
-          description="Unidades vinculadas à prefeitura retornadas pela API."
-          action={
-            <Building2 className="h-5 w-5 text-blue-700" aria-hidden="true" />
-          }
-        >
-          <ul className="space-y-2">
-            {configuration.units.map((unit) => (
-              <li
-                key={unit.id}
-                className="flex items-center justify-between gap-3 border border-slate-200 p-3"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {unit.name}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {unit.type?.toLocaleLowerCase("pt-BR") ??
-                      "Tipo não cadastrado"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={persistedConfiguration}
-                  aria-pressed={unit.active}
-                  onClick={() =>
-                    update((current) => ({
-                      ...current,
-                      units: current.units.map((item) =>
-                        item.id === unit.id
-                          ? { ...item, active: !item.active }
-                          : item,
-                      ),
-                    }))
-                  }
-                  className={`min-h-9 min-w-20 px-3 text-xs font-semibold ${unit.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
+        <div className="grid content-start gap-4">
+          <Panel
+            title="Unidades organizacionais"
+            description="Unidades vinculadas à prefeitura retornadas pela API."
+            action={
+              <Building2 className="h-5 w-5 text-blue-700" aria-hidden="true" />
+            }
+          >
+            <ul className="space-y-2">
+              {configuration.units.map((unit) => (
+                <li
+                  key={unit.id}
+                  className="flex items-center justify-between gap-3 border border-slate-200 p-3"
                 >
-                  {unit.active ? "Ativa" : "Inativa"}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {unit.name}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {unit.type?.toLocaleLowerCase("pt-BR") ??
+                        "Tipo não cadastrado"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={persistedConfiguration}
+                    aria-pressed={unit.active}
+                    aria-label={`${unit.active ? "Desativar" : "Ativar"} unidade ${unit.name}`}
+                    onClick={() =>
+                      update((current) => ({
+                        ...current,
+                        units: current.units.map((item) =>
+                          item.id === unit.id
+                            ? { ...item, active: !item.active }
+                            : item,
+                        ),
+                      }))
+                    }
+                    className={`min-h-9 min-w-20 px-3 text-xs font-semibold ${unit.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
+                  >
+                    {unit.active ? "Ativa" : "Inativa"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
 
-        <Panel
-          title="Serviços habilitados"
-          description="O catálogo e o estado inicial vêm da API. As alterações abaixo são apenas demonstrativas."
-          action={
-            <Layers3 className="h-5 w-5 text-blue-700" aria-hidden="true" />
-          }
-        >
-          <div className="mb-3 flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              disabled={persistedConfiguration}
-              onClick={() =>
-                update((current) => ({
-                  ...current,
-                  modules: current.modules.map((item) => ({
-                    ...item,
-                    enabled: true,
-                  })),
-                }))
-              }
-              className="min-h-9 border border-emerald-700 bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
-            >
-              Habilitar todos
-            </button>
-            <button
-              type="button"
-              disabled={persistedConfiguration}
-              onClick={() =>
-                update((current) => ({
-                  ...current,
-                  modules: current.modules.map((item) => ({
-                    ...item,
-                    enabled: false,
-                  })),
-                }))
-              }
-              className="min-h-9 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              Desabilitar todos
-            </button>
-          </div>
-          <ul className="space-y-2">
-            {configuration.modules.map((module) => (
-              <li
-                key={module.id}
-                className="flex items-start justify-between gap-3 border border-slate-200 p-3"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-slate-900">
-                    {module.label}
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    {module.description}
-                  </p>
-                  <p className="mt-1 font-mono text-[11px] text-slate-400">
-                    {module.route}
-                  </p>
+          <Panel
+            title="Identidade visual"
+            description="Define o nome curto e a cor principal usados para identificar esta prefeitura na plataforma."
+            action={
+              <Palette className="h-5 w-5 text-blue-700" aria-hidden="true" />
+            }
+          >
+            {configuration.branding ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
+                    Nome curto da prefeitura
+                    <span className="mt-1 block font-normal text-slate-500">
+                      Nome exibido na marca e nos identificadores visuais.
+                    </span>
+                    <input
+                      value={configuration.branding.shortName}
+                      readOnly={persistedConfiguration}
+                      onChange={(event) =>
+                        update((current) => ({
+                          ...current,
+                          branding: {
+                            ...current.branding!,
+                            shortName: event.target.value,
+                          },
+                        }))
+                      }
+                      className={fieldClass}
+                    />
+                  </label>
+                  <label className="text-xs font-semibold text-slate-700">
+                    Cor principal da prefeitura
+                    <span className="mt-1 block font-normal text-slate-500">
+                      Cor usada nos elementos da identidade visual.
+                    </span>
+                    <input
+                      type="color"
+                      value={configuration.branding.primaryColor}
+                      disabled={persistedConfiguration}
+                      onChange={(event) =>
+                        update((current) => ({
+                          ...current,
+                          branding: {
+                            ...current.branding!,
+                            primaryColor: event.target.value,
+                          },
+                        }))
+                      }
+                      className={`${fieldClass} p-1`}
+                    />
+                  </label>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={module.enabled}
-                  aria-label={`${module.enabled ? "Desabilitar" : "Habilitar"} ${module.label}`}
-                  disabled={persistedConfiguration}
-                  onClick={() =>
-                    update((current) => ({
-                      ...current,
-                      modules: current.modules.map((item) =>
-                        item.id === module.id
-                          ? { ...item, enabled: !item.enabled }
-                          : item,
-                      ),
-                    }))
-                  }
-                  className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${module.enabled ? "bg-emerald-700" : "bg-slate-300"}`}
-                >
+                <div className="mt-4 flex items-center gap-3 border border-slate-200 p-3">
                   <span
-                    className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${module.enabled ? "left-6" : "left-1"}`}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
+                    className="grid h-12 w-12 place-items-center rounded-full text-xs font-bold text-white"
+                    style={{
+                      backgroundColor: configuration.branding.primaryColor,
+                    }}
+                  >
+                    {configuration.branding.shortName.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {configuration.branding.shortName}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Prévia da identidade visual municipal
+                    </p>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-slate-600">
+                A prefeitura ainda não possui identidade visual persistida.
+              </p>
+            )}
+          </Panel>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Panel
-          title="Identidade visual"
-          description="Marca recebida na configuração municipal da API."
-          action={
-            <Palette className="h-5 w-5 text-blue-700" aria-hidden="true" />
-          }
-        >
-          {configuration.branding ? (
-            <>
+          <Panel
+            title="Catálogos e territórios"
+            description="Mostra os catálogos municipais, suas versões e a quantidade de itens cadastrados."
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500">
+                    <th className="px-3 py-2">Catálogo</th>
+                    <th className="px-3 py-2">Versão</th>
+                    <th className="px-3 py-2 text-right">Itens cadastrados</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {configuration.catalogs.map((catalog) => (
+                    <tr
+                      key={catalog.name}
+                      className="border-b border-slate-100 last:border-0"
+                    >
+                      <td className="px-3 py-3 font-medium text-slate-900">
+                        {catalog.name}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {catalog.version ?? "Versão não cadastrada"}
+                      </td>
+                      <td className="px-3 py-3 text-right font-semibold text-slate-900">
+                        {catalog.items}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </div>
+
+        <div className="grid content-start gap-4">
+          <Panel
+            title="Serviços habilitados"
+            description="O catálogo e o estado inicial vêm da API. As alterações abaixo são apenas demonstrativas."
+            action={
+              <Layers3 className="h-5 w-5 text-blue-700" aria-hidden="true" />
+            }
+          >
+            <div className="mb-3 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                disabled={persistedConfiguration}
+                onClick={() =>
+                  update((current) => ({
+                    ...current,
+                    modules: current.modules.map((item) => ({
+                      ...item,
+                      enabled: true,
+                    })),
+                  }))
+                }
+                className="min-h-9 border border-emerald-700 bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+              >
+                Habilitar todos
+              </button>
+              <button
+                type="button"
+                disabled={persistedConfiguration}
+                onClick={() =>
+                  update((current) => ({
+                    ...current,
+                    modules: current.modules.map((item) => ({
+                      ...item,
+                      enabled: false,
+                    })),
+                  }))
+                }
+                className="min-h-9 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                Desabilitar todos
+              </button>
+            </div>
+            <ul className="space-y-2">
+              {configuration.modules.map((module) => (
+                <li
+                  key={module.id}
+                  className="flex items-start justify-between gap-3 border border-slate-200 p-3"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {module.label}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {module.description}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] text-slate-400">
+                      {module.route}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={module.enabled}
+                    aria-label={`${module.enabled ? "Desabilitar" : "Habilitar"} ${module.label}`}
+                    disabled={persistedConfiguration}
+                    onClick={() =>
+                      update((current) => ({
+                        ...current,
+                        modules: current.modules.map((item) =>
+                          item.id === module.id
+                            ? { ...item, enabled: !item.enabled }
+                            : item,
+                        ),
+                      }))
+                    }
+                    className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${module.enabled ? "bg-emerald-700" : "bg-slate-300"}`}
+                  >
+                    <span
+                      className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${module.enabled ? "left-6" : "left-1"}`}
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          {configuration.parameters && (
+            <Panel
+              title="Parâmetros municipais"
+              description="Durações e padrões usados para iniciar ciclos, inspeções e registros territoriais."
+              action={
+                <Settings2
+                  className="h-5 w-5 text-blue-700"
+                  aria-hidden="true"
+                />
+              }
+            >
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
-                  Nome curto
+                <label className="text-xs font-semibold text-slate-700">
+                  Duração padrão do ciclo operacional (dias)
+                  <span className="mt-1 block font-normal text-slate-500">
+                    Quantidade de dias usada para organizar cada ciclo de
+                    trabalho.
+                  </span>
                   <input
-                    value={configuration.branding.shortName}
+                    type="number"
+                    min="1"
+                    value={configuration.parameters.cycleDays}
                     readOnly={persistedConfiguration}
                     onChange={(event) =>
                       update((current) => ({
                         ...current,
-                        branding: {
-                          ...current.branding!,
-                          shortName: event.target.value,
+                        parameters: {
+                          ...current.parameters!,
+                          cycleDays: Number(event.target.value),
                         },
                       }))
                     }
@@ -568,176 +935,80 @@ export function MunicipalConfiguration({
                   />
                 </label>
                 <label className="text-xs font-semibold text-slate-700">
-                  Cor principal
+                  Intervalo de inspeção de pontos estratégicos (dias)
+                  <span className="mt-1 block font-normal text-slate-500">
+                    Frequência prevista para revisitar pontos estratégicos.
+                  </span>
                   <input
-                    type="color"
-                    value={configuration.branding.primaryColor}
+                    type="number"
+                    min="1"
+                    value={configuration.parameters.strategicInspectionDays}
+                    readOnly={persistedConfiguration}
+                    onChange={(event) =>
+                      update((current) => ({
+                        ...current,
+                        parameters: {
+                          ...current.parameters!,
+                          strategicInspectionDays: Number(event.target.value),
+                        },
+                      }))
+                    }
+                    className={fieldClass}
+                  />
+                </label>
+                <label className="text-xs font-semibold text-slate-700">
+                  Zona territorial padrão
+                  <span className="mt-1 block font-normal text-slate-500">
+                    Classificação inicial sugerida para novos territórios.
+                  </span>
+                  <select
+                    value={configuration.parameters.defaultZone}
                     disabled={persistedConfiguration}
                     onChange={(event) =>
                       update((current) => ({
                         ...current,
-                        branding: {
-                          ...current.branding!,
-                          primaryColor: event.target.value,
+                        parameters: {
+                          ...current.parameters!,
+                          defaultZone: event.target.value,
                         },
                       }))
                     }
-                    className={`${fieldClass} p-1`}
-                  />
+                    className={fieldClass}
+                  >
+                    <option>Urbana</option>
+                    <option>Rural</option>
+                    <option>Mista</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold text-slate-700">
+                  Primeiro dia da semana epidemiológica
+                  <span className="mt-1 block font-normal text-slate-500">
+                    Define o dia usado para iniciar a contagem semanal dos
+                    indicadores.
+                  </span>
+                  <select
+                    value={configuration.parameters.epidemiologicalWeekStart}
+                    disabled={persistedConfiguration}
+                    onChange={(event) =>
+                      update((current) => ({
+                        ...current,
+                        parameters: {
+                          ...current.parameters!,
+                          epidemiologicalWeekStart: event.target.value,
+                        },
+                      }))
+                    }
+                    className={fieldClass}
+                  >
+                    <option>Domingo</option>
+                    <option>Segunda-feira</option>
+                  </select>
                 </label>
               </div>
-              <div className="mt-4 flex items-center gap-3 border border-slate-200 p-3">
-                <span
-                  className="grid h-12 w-12 place-items-center rounded-full text-xs font-bold text-white"
-                  style={{
-                    backgroundColor: configuration.branding.primaryColor,
-                  }}
-                >
-                  {configuration.branding.shortName.slice(0, 2).toUpperCase()}
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-slate-900">
-                    {configuration.branding.shortName}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Identidade visual municipal
-                  </p>
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-slate-600">
-              A prefeitura ainda não possui identidade visual persistida.
-            </p>
+            </Panel>
           )}
-        </Panel>
-        {configuration.parameters && (
-          <Panel
-            title="Parâmetros municipais"
-            description="Valores iniciais recebidos da configuração da API."
-            action={
-              <Settings2 className="h-5 w-5 text-blue-700" aria-hidden="true" />
-            }
-          >
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-semibold text-slate-700">
-                Duração do ciclo (dias)
-                <input
-                  type="number"
-                  min="1"
-                  value={configuration.parameters.cycleDays}
-                  readOnly={persistedConfiguration}
-                  onChange={(event) =>
-                    update((current) => ({
-                      ...current,
-                      parameters: {
-                        ...current.parameters!,
-                        cycleDays: Number(event.target.value),
-                      },
-                    }))
-                  }
-                  className={fieldClass}
-                />
-              </label>
-              <label className="text-xs font-semibold text-slate-700">
-                Inspeção de PE (dias)
-                <input
-                  type="number"
-                  min="1"
-                  value={configuration.parameters.strategicInspectionDays}
-                  readOnly={persistedConfiguration}
-                  onChange={(event) =>
-                    update((current) => ({
-                      ...current,
-                      parameters: {
-                        ...current.parameters!,
-                        strategicInspectionDays: Number(event.target.value),
-                      },
-                    }))
-                  }
-                  className={fieldClass}
-                />
-              </label>
-              <label className="text-xs font-semibold text-slate-700">
-                Zona padrão
-                <select
-                  value={configuration.parameters.defaultZone}
-                  disabled={persistedConfiguration}
-                  onChange={(event) =>
-                    update((current) => ({
-                      ...current,
-                      parameters: {
-                        ...current.parameters!,
-                        defaultZone: event.target.value,
-                      },
-                    }))
-                  }
-                  className={fieldClass}
-                >
-                  <option>Urbana</option>
-                  <option>Rural</option>
-                  <option>Mista</option>
-                </select>
-              </label>
-              <label className="text-xs font-semibold text-slate-700">
-                Início da semana epidemiológica
-                <select
-                  value={configuration.parameters.epidemiologicalWeekStart}
-                  disabled={persistedConfiguration}
-                  onChange={(event) =>
-                    update((current) => ({
-                      ...current,
-                      parameters: {
-                        ...current.parameters!,
-                        epidemiologicalWeekStart: event.target.value,
-                      },
-                    }))
-                  }
-                  className={fieldClass}
-                >
-                  <option>Domingo</option>
-                  <option>Segunda-feira</option>
-                </select>
-              </label>
-            </div>
-          </Panel>
-        )}
-      </div>
-
-      <Panel
-        title="Catálogos e territórios"
-        description="Catálogos e territórios da prefeitura retornados pela API."
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs text-slate-500">
-                <th className="px-3 py-2">Catálogo</th>
-                <th className="px-3 py-2">Versão</th>
-                <th className="px-3 py-2 text-right">Itens</th>
-              </tr>
-            </thead>
-            <tbody>
-              {configuration.catalogs.map((catalog) => (
-                <tr
-                  key={catalog.name}
-                  className="border-b border-slate-100 last:border-0"
-                >
-                  <td className="px-3 py-3 font-medium text-slate-900">
-                    {catalog.name}
-                  </td>
-                  <td className="px-3 py-3 text-slate-600">
-                    {catalog.version ?? "Versão não cadastrada"}
-                  </td>
-                  <td className="px-3 py-3 text-right font-semibold text-slate-900">
-                    {catalog.items}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
-      </Panel>
+      </div>
     </div>
   );
 }

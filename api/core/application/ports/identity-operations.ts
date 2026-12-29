@@ -45,6 +45,11 @@ export interface IdentityOperationsPort {
       appUrl: string;
     },
   ): Promise<void>;
+  institutionalAppUrl(municipalityId: string): Promise<string | null>;
+  configureInstitutionalAppUrl(
+    actor: IdentityPrincipal,
+    appUrl: string,
+  ): Promise<void>;
   reissueInstitutionalTemporaryPassword(
     actor: IdentityPrincipal,
     userId: string,
@@ -53,12 +58,6 @@ export interface IdentityOperationsPort {
     actor: IdentityPrincipal,
     input: InstitutionalUserCreationInput,
   ): Promise<InstitutionalUserCreationResult>;
-  authenticateInstitutionalUser(input: {
-    municipalityId: string;
-    email: string;
-    password: string;
-    clientType: "WEB" | "MOBILE";
-  }): Promise<IssuedIdentitySession | null>;
   authenticateInstitutionalUserByHost(input: {
     host: string;
     email: string;

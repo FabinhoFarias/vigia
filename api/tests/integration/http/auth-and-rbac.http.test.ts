@@ -198,6 +198,47 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
       });
     }) as typeof fetch;
     try {
+      let configuredDomain = "lagoa-login.example.test";
+      const configured = await request(
+        "/v1/configuracao-email",
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            senderName: "Vigia teste",
+            senderEmail: "vigia@example.test",
+            brandName: "Vigia teste",
+            brandColor: "#006B4F",
+            appUrl: `https://${configuredDomain}`,
+          }),
+        },
+        "ADMIN",
+      );
+      assert.equal(configured.status, 204);
+
+      const municipalConfiguration = await request(
+        "/v1/configuracao-municipal",
+        {},
+        "ADMIN",
+      );
+      assert.equal(municipalConfiguration.status, 200);
+      const configurationBody = (await municipalConfiguration.json()) as {
+        data: { institutionalAppUrl: string };
+      };
+      assert.equal(
+        configurationBody.data.institutionalAppUrl,
+        `https://${configuredDomain}`,
+      );
+      configuredDomain = "lagoa-login-updated.example.test";
+      const domainUpdate = await request(
+        "/v1/configuracao-municipal/dominio",
+        {
+          method: "PUT",
+          body: JSON.stringify({ appUrl: `https://${configuredDomain}` }),
+        },
+        "ADMIN",
+      );
+      assert.equal(domainUpdate.status, 204);
+
       const create = await request(
         "/v1/usuarios",
         {
@@ -228,9 +269,11 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
         `${baseUrl}/v1/auth/login`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-Vigia-Instance-Host": configuredDomain,
+          },
           body: JSON.stringify({
-            municipalityId: "lagoa-de-itaenga",
             email: "local-auth-test@example.test",
             password: temporaryPassword,
           }),

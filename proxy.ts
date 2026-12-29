@@ -5,6 +5,7 @@ import {
   safeFrontendRequestTarget,
   shouldSkipFrontendLog,
 } from "@/app/shared/http/request-observability";
+import { sessionTokenIsExpired } from "@/app/shared/identidade/session-token";
 
 const protectedPathPrefixes = [
   "/painel",
@@ -25,6 +26,7 @@ const protectedPathPrefixes = [
   "/ingestao",
   "/simulacao",
   "/configuracao-municipal",
+  "/atividades-do-ciclo",
 ];
 
 function isProtectedPath(pathname: string) {
@@ -53,11 +55,29 @@ export function proxy(request: NextRequest) {
   }
 
   let response: NextResponse;
-  const hasSession = Boolean(request.cookies.get("vigia_access_token")?.value);
-  if (isProtectedPath(pathname) && !hasSession) {
+  const sessionToken = request.cookies.get("vigia_access_token")?.value;
+  const sessionExpired = Boolean(
+    sessionToken && sessionTokenIsExpired(sessionToken),
+  );
+  const hasSession = Boolean(sessionToken) && !sessionExpired;
+  if (isProtectedPath(pathname) && (!hasSession || sessionExpired)) {
     const login = new URL("/login", request.url);
     login.searchParams.set("redirect", `${pathname}${request.nextUrl.search}`);
+    login.searchParams.set(
+      "sessao",
+      sessionExpired ? "expirada" : "necessaria",
+    );
     response = NextResponse.redirect(login);
+    if (sessionExpired) {
+      response.cookies.set("vigia_access_token", "", {
+        httpOnly: true,
+        secure: request.nextUrl.protocol === "https:",
+        sameSite: "lax",
+        maxAge: 0,
+        expires: new Date(0),
+        path: "/",
+      });
+    }
   } else {
     response = NextResponse.next({ request: { headers: requestHeaders } });
   }

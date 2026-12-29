@@ -137,7 +137,7 @@ export class PrismaMunicipalAdminConfigurationReader
       )[0];
       if (!prefeitura) return null;
       const emailConfig = (
-        await prismaFindMany(client, "configuracao_email_institucional", {
+        await prismaFindMany(client, "configuracao_institucional_prefeitura", {
           where: { prefeitura_id: prefeituraId },
           take: 1,
         })
@@ -210,7 +210,7 @@ export class PrismaMunicipalAdminConfigurationReader
         prismaFindMany(client, "modalidade_versao", {
           where: { prefeitura_id: prefeituraId },
         }),
-        prismaFindMany(client, "configuracao_email_institucional", {
+        prismaFindMany(client, "configuracao_institucional_prefeitura", {
           where: { prefeitura_id: prefeituraId },
           take: 1,
         }),

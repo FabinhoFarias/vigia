@@ -25,8 +25,8 @@ export function createIdentityRouteHelpers(
         email: z.string().email(),
         password: z.string().min(8),
         role: z.string().optional(),
-        municipalityId: z.string().min(2).max(100).optional(),
       })
+      .strict()
       .safeParse(request.body);
     const clientKey = loginClientKeyFromAddress(request.ip);
     if (!input.success) {
@@ -41,13 +41,11 @@ export function createIdentityRouteHelpers(
     }
     let session;
     try {
-      const instanceHost = request.header("x-vigia-instance-host");
+      const instanceHost =
+        request.header("x-vigia-instance-host") ?? request.header("host");
       if (instanceHost) {
         session = await identity.authenticateInstitutionalUserByHost({
           host: instanceHost,
-          ...(input.data.municipalityId
-            ? { municipalityId: input.data.municipalityId }
-            : {}),
           email: input.data.email,
           password: input.data.password,
           clientType,
@@ -66,16 +64,6 @@ export function createIdentityRouteHelpers(
             role: input.data.role,
             clientType,
           });
-      } else if (
-        input.data.municipalityId &&
-        !(process.env.NODE_ENV === "production" && process.env.DATABASE_URL)
-      ) {
-        session = await identity.authenticateInstitutionalUser({
-          municipalityId: input.data.municipalityId,
-          email: input.data.email,
-          password: input.data.password,
-          clientType,
-        });
       } else if (
         input.data.role &&
         allowsDemoFallbacks() &&

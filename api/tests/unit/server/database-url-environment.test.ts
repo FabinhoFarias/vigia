@@ -21,17 +21,19 @@ test("usa precedência nativa Supabase/Vercel para runtime e migração", () => 
     MIGRATION_DATABASE_URL:
       "postgresql://legacy:legacy@legacy.example/migrations",
   } as unknown as NodeJS.ProcessEnv);
-  assert.equal(resolved.databaseUrl, prismaPoolerUrl);
+  const normalizedPoolerUrl = new URL(prismaPoolerUrl);
+  normalizedPoolerUrl.searchParams.set("sslmode", "verify-full");
+  assert.equal(resolved.databaseUrl, normalizedPoolerUrl.toString());
   assert.equal(resolved.migrationDatabaseUrl, directUrl);
 });
 
-test("preserva sslmode/pgbouncer do pooler e completa parâmetros ausentes", () => {
+test("normaliza SSL para verify-full e mantém pgbouncer no pooler", () => {
   const resolved = resolveDatabaseUrls({
     POSTGRES_PRISMA_URL: poolerUrl,
     POSTGRES_URL_NON_POOLING: directUrl,
   } as unknown as NodeJS.ProcessEnv);
   const runtime = new URL(resolved.databaseUrl!);
-  assert.equal(runtime.searchParams.get("sslmode"), "require");
+  assert.equal(runtime.searchParams.get("sslmode"), "verify-full");
   assert.equal(runtime.searchParams.get("pgbouncer"), "true");
   assert.equal(resolved.migrationDatabaseUrl, directUrl);
 
@@ -40,7 +42,7 @@ test("preserva sslmode/pgbouncer do pooler e completa parâmetros ausentes", () 
       POSTGRES_PRISMA_URL: prismaPoolerUrl,
     } as unknown as NodeJS.ProcessEnv).databaseUrl!,
   );
-  assert.equal(preserved.searchParams.get("sslmode"), "require");
+  assert.equal(preserved.searchParams.get("sslmode"), "verify-full");
   assert.equal(preserved.searchParams.get("pgbouncer"), "true");
 });
 
@@ -62,9 +64,14 @@ test("resolve URLs em NODE_ENV=test sem exigir DATABASE_URL manual e protege alv
     VIGIA_TEST_DATABASE_CONFIRMED: "true",
   } as unknown as NodeJS.ProcessEnv;
   normalizeDatabaseUrls(environment);
-  assert.equal(environment.DATABASE_URL, prismaPoolerUrl);
+  const normalizedPoolerUrl = new URL(prismaPoolerUrl);
+  normalizedPoolerUrl.searchParams.set("sslmode", "verify-full");
+  assert.equal(environment.DATABASE_URL, normalizedPoolerUrl.toString());
   assert.equal(environment.MIGRATION_DATABASE_URL, directUrl);
-  assert.equal(resolveTestDatabaseUrl(environment), prismaPoolerUrl);
+  assert.equal(
+    resolveTestDatabaseUrl(environment),
+    normalizedPoolerUrl.toString(),
+  );
   assert.equal(
     resolveTestDatabaseUrl({
       ...environment,

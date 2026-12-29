@@ -31,6 +31,7 @@ export class RelationalInstitutionalIdentityStore
   async resolveMunicipalityByHost(host: string) {
     const normalizedHost = normalizeHost(host);
     if (!normalizedHost) return null;
+    const matches: Array<{ municipalityId: string; platformId: string }> = [];
     for (const organization of this.database.organizations) {
       const config = await this.getEmailConfig(organization.municipalityId);
       if (!config || normalizeHost(config.appUrl) !== normalizedHost) continue;
@@ -38,29 +39,16 @@ export class RelationalInstitutionalIdentityStore
         organization.municipalityId,
       );
       if (platformId)
-        return { municipalityId: organization.municipalityId, platformId };
+        matches.push({
+          municipalityId: organization.municipalityId,
+          platformId,
+        });
     }
-    return null;
+    return matches.length === 1 ? matches[0]! : null;
   }
 
   async listMunicipalityIds() {
     return this.database.organizations.map((item) => item.municipalityId);
-  }
-
-  async findPlatformAdminByEmailHashes(
-    candidates: Parameters<
-      InstitutionalAccountStorePort["findPlatformAdminByEmailHashes"]
-    >[0],
-  ) {
-    const accounts: InstitutionalAccountRecord[] = [];
-    for (const candidate of candidates) {
-      const account = await this.findByEmailHash(
-        candidate.municipalityId,
-        candidate.emailLookupHash,
-      );
-      if (account?.isPlatformAdmin) accounts.push(account);
-    }
-    return accounts;
   }
 
   async isSessionCurrent(
@@ -85,7 +73,7 @@ export class RelationalInstitutionalIdentityStore
     config: Parameters<InstitutionalAccountStorePort["saveEmailConfig"]>[1],
   ) {
     const existing = this.database.relational.findMany(
-      "configuracao_email_institucional",
+      "configuracao_institucional_prefeitura",
       municipalityId,
     )[0];
     const row = {
@@ -107,14 +95,14 @@ export class RelationalInstitutionalIdentityStore
     };
     if (existing)
       this.database.relational.update(
-        "configuracao_email_institucional",
+        "configuracao_institucional_prefeitura",
         String(existing.id),
         municipalityId,
         row,
       );
     else
       this.database.relational.insert(
-        "configuracao_email_institucional",
+        "configuracao_institucional_prefeitura",
         municipalityId,
         row,
       );
@@ -122,7 +110,7 @@ export class RelationalInstitutionalIdentityStore
 
   async getEmailConfig(municipalityId: string) {
     const config = this.database.relational.findMany(
-      "configuracao_email_institucional",
+      "configuracao_institucional_prefeitura",
       municipalityId,
     )[0];
     if (!config || typeof config.sender_email_encrypted !== "string")
@@ -137,6 +125,21 @@ export class RelationalInstitutionalIdentityStore
       brandColor: String(config.brand_color ?? "#006B4F"),
       appUrl: String(config.app_url ?? ""),
     };
+  }
+
+  async updateInstitutionalAppUrl(municipalityId: string, appUrl: string) {
+    const config = this.database.relational.findMany(
+      "configuracao_institucional_prefeitura",
+      municipalityId,
+    )[0];
+    if (!config) return false;
+    this.database.relational.update(
+      "configuracao_institucional_prefeitura",
+      String(config.id),
+      municipalityId,
+      { app_url: appUrl, updated_at: new Date() },
+    );
+    return true;
   }
 
   async createAccount(account: InstitutionalAccountRecord) {

@@ -2,7 +2,11 @@ import { MunicipalConfiguration } from "@/components/administracao/municipal-con
 import { apiServices } from "@/app/api/services";
 import { redirect } from "next/navigation";
 import { ApiServerFetchError } from "@/app/api/client";
-import { updateMunicipalWorkSchedule } from "./actions";
+import {
+  createInstitutionalEmailConfiguration,
+  updateInstitutionalDomain,
+  updateMunicipalWorkSchedule,
+} from "./actions";
 
 export const instant = false;
 
@@ -23,6 +27,10 @@ export default async function MunicipalConfigurationPage() {
     <MunicipalConfiguration
       apiData={configuration}
       updateWorkScheduleAction={updateMunicipalWorkSchedule}
+      updateInstitutionalDomainAction={updateInstitutionalDomain}
+      createInstitutionalEmailConfigurationAction={
+        createInstitutionalEmailConfiguration
+      }
     />
   );
 }

@@ -2,7 +2,6 @@ type LoginInput = {
   email: string;
   password: string;
   role?: string;
-  municipalityId?: string;
 };
 
 async function post<T>(path: string, body: unknown): Promise<T> {

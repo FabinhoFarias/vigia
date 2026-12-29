@@ -255,10 +255,12 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           error: "Somente ADMIN pode consultar a configuração municipal.",
         });
       if (context.municipalAdminConfigurationReader) {
-        const [configuration, residentPrivacy] = await Promise.all([
-          context.municipalAdminConfigurationReader.read(municipalityId),
-          residentPrivacyOperations?.configuration(municipalityId),
-        ]);
+        const [configuration, residentPrivacy, institutionalAppUrl] =
+          await Promise.all([
+            context.municipalAdminConfigurationReader.read(municipalityId),
+            residentPrivacyOperations?.configuration(municipalityId),
+            context.identity!.institutionalAppUrl(municipalityId),
+          ]);
         if (!configuration)
           return response
             .status(404)
@@ -268,16 +270,19 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
             ...configuration,
             parameters: configuration.parameters,
             residentPrivacy,
+            institutionalAppUrl,
             origem: "POSTGRESQL_PRISMA",
           },
         });
       }
-      const [organization, territories, stock, users] = await Promise.all([
-        organizationDirectory!.getOrganization(municipalityId),
-        territoryReader!.listTerritories(municipalityId),
-        stockProductReader!.listProducts(municipalityId),
-        organizationDirectory!.listUsers(municipalityId),
-      ]);
+      const [organization, territories, stock, users, institutionalAppUrl] =
+        await Promise.all([
+          organizationDirectory!.getOrganization(municipalityId),
+          territoryReader!.listTerritories(municipalityId),
+          stockProductReader!.listProducts(municipalityId),
+          organizationDirectory!.listUsers(municipalityId),
+          context.identity!.institutionalAppUrl(municipalityId),
+        ]);
       const moduleCatalog = [
         [
           "painel",
@@ -419,6 +424,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           territoryCount: territories.length,
           productCount: stock.length,
           residentPrivacy,
+          institutionalAppUrl,
           aceOptions: users
             .filter(
               (user) => user.funcao === "CAMPO" && userInScope(request, user),
@@ -427,6 +433,49 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           origem: "MOCK_API",
         },
       });
+    },
+  );
+
+  app.put(
+    "/v1/:municipalityId/configuracao-municipal/dominio",
+    requirePermission("territory:manage"),
+    async (request, response) => {
+      if (request.user?.role !== "ADMIN")
+        return response.status(403).json({
+          error: "Somente ADMIN pode configurar o domínio institucional.",
+        });
+      const input = z
+        .object({ appUrl: z.string().url().max(512) })
+        .strict()
+        .safeParse(request.body);
+      if (!input.success)
+        return response.status(400).json({ error: "Domínio inválido." });
+      try {
+        await context.identity!.configureInstitutionalAppUrl(
+          request.user,
+          input.data.appUrl,
+        );
+        await readCache?.invalidateTenant(request.user.municipalityId);
+        return response.status(204).send();
+      } catch (error) {
+        const code = error instanceof Error ? error.message : "";
+        if (code === "INSTITUTIONAL_USER_FORBIDDEN")
+          return response.status(403).json({ error: "Acesso negado." });
+        if (code === "INSTITUTIONAL_EMAIL_CONFIG_NOT_FOUND")
+          return response.status(409).json({
+            error:
+              "Configure primeiro os dados institucionais de e-mail e marca desta prefeitura.",
+          });
+        if (code === "INSTITUTIONAL_APP_URL_ALREADY_REGISTERED")
+          return response.status(409).json({
+            error: "Este domínio já está cadastrado para outra prefeitura.",
+          });
+        if (code === "INSTITUTIONAL_APP_URL_INVALID")
+          return response.status(400).json({ error: "Domínio inválido." });
+        return response
+          .status(500)
+          .json({ error: "Não foi possível salvar o domínio institucional." });
+      }
     },
   );
 

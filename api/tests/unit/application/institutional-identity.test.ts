@@ -24,6 +24,12 @@ import { tenantRouteScope } from "../../../server/tenant-route-scope";
 class TestStore implements InstitutionalAccountStorePort {
   readonly accounts = new Map<string, InstitutionalAccountRecord>();
   readonly outbox: Array<Record<string, unknown>> = [];
+  readonly emailConfigs = new Map<
+    string,
+    NonNullable<
+      Awaited<ReturnType<InstitutionalAccountStorePort["getEmailConfig"]>>
+    >
+  >();
 
   async resolveMunicipalityByHost(host: string) {
     const municipalityId =
@@ -37,26 +43,21 @@ class TestStore implements InstitutionalAccountStorePort {
   async listMunicipalityIds() {
     return ["tenant-a", "tenant-b"];
   }
-  async findPlatformAdminByEmailHashes(
-    candidates: Parameters<
-      InstitutionalAccountStorePort["findPlatformAdminByEmailHashes"]
-    >[0],
+  async getEmailConfig(municipalityId: string) {
+    return this.emailConfigs.get(municipalityId) ?? null;
+  }
+  async saveEmailConfig(
+    municipalityId: string,
+    config: Parameters<InstitutionalAccountStorePort["saveEmailConfig"]>[1],
   ) {
-    return candidates.flatMap((candidate) => {
-      const account = [...this.accounts.values()].find(
-        (item) =>
-          item.municipalityId === candidate.municipalityId &&
-          item.emailLookupHash === candidate.emailLookupHash &&
-          item.isPlatformAdmin,
-      );
-      return account ? [structuredClone(account)] : [];
-    });
+    this.emailConfigs.set(municipalityId, { ...config });
   }
-
-  async getEmailConfig() {
-    return null;
+  async updateInstitutionalAppUrl(municipalityId: string, appUrl: string) {
+    const config = this.emailConfigs.get(municipalityId);
+    if (!config) return false;
+    this.emailConfigs.set(municipalityId, { ...config, appUrl });
+    return true;
   }
-  async saveEmailConfig() {}
   async resolvePlatformId() {
     return "platform-1";
   }
@@ -322,7 +323,7 @@ test("cinco falhas de senha bloqueiam temporariamente a conta", async () => {
   );
 });
 
-test("ADMIN global autentica pelo host de outra prefeitura, usuário comum não", async () => {
+test("login por host usa o tenant do domínio para ADMIN global e restringe contas comuns", async () => {
   const { operations, store, sent } = makeOperations();
   const created = await operations.createUser(admin, {
     municipalityId: "tenant-a",
@@ -340,26 +341,44 @@ test("ADMIN global autentica pelo host de outra prefeitura, usuário comum não"
     /Senha temporária: <strong>([^<]+)<\/strong>/,
   )?.[1];
   assert.ok(password);
-  const globalAdmin = await operations.authenticateByHost({
-    host: "tenant-b.test",
+  const localAdmin = await operations.authenticateByHost({
+    host: "tenant-a.test",
     email: "plataforma@tenant.test",
     password,
     clientType: "WEB",
   });
-  assert.equal(globalAdmin?.isPlatformAdmin, true);
-  assert.equal(globalAdmin?.role, "ADMIN");
-  assert.ok(globalAdmin?.scopes.includes("users:manage"));
-  assert.equal(globalAdmin?.municipalityId, "tenant-b");
-  assert.equal(globalAdmin?.credentialMunicipalityId, "tenant-a");
+  assert.equal(localAdmin?.isPlatformAdmin, true);
+  assert.equal(localAdmin?.role, "ADMIN");
+  assert.ok(localAdmin?.scopes.includes("users:manage"));
+  assert.equal(localAdmin?.municipalityId, "tenant-a");
+  assert.equal(localAdmin?.credentialMunicipalityId, "tenant-a");
   assert.equal(
     await operations.changeFirstAccessPassword({
-      principal: globalAdmin!,
+      principal: localAdmin!,
       currentPassword: password,
       newPassword: "SenhaNovaSegura-2026",
     }),
     true,
   );
-  assert.equal(await operations.isSessionCurrent(globalAdmin!), false);
+  assert.equal(await operations.isSessionCurrent(localAdmin!), false);
+  const globalSessionOnTenantB = await operations.authenticateByHost({
+    host: "tenant-b.test",
+    email: "plataforma@tenant.test",
+    password: "SenhaNovaSegura-2026",
+    clientType: "WEB",
+  });
+  assert.equal(globalSessionOnTenantB?.municipalityId, "tenant-b");
+  assert.equal(globalSessionOnTenantB?.credentialMunicipalityId, "tenant-a");
+  assert.equal(globalSessionOnTenantB?.isPlatformAdmin, true);
+  assert.equal(
+    await operations.authenticateByHost({
+      host: "unregistered.test",
+      email: "plataforma@tenant.test",
+      password: "SenhaNovaSegura-2026",
+      clientType: "WEB",
+    }),
+    null,
+  );
 
   const regular = await operations.createUser(admin, {
     municipalityId: "tenant-a",
@@ -394,6 +413,50 @@ test("ADMIN global autentica pelo host de outra prefeitura, usuário comum não"
     null,
   );
   assert.equal(regular.emailStatus, "ENVIADO");
+});
+
+test("domínio institucional é atualizado na configuração da prefeitura e não pode duplicar outro tenant", async () => {
+  const { operations, store } = makeOperations();
+  await operations.configureEmail(admin, {
+    senderName: "Vigia Teste",
+    senderEmail: "vigia@tenant.test",
+    brandName: "Instituição Teste",
+    brandColor: "#006B4F",
+    appUrl: "https://tenant-a.test",
+  });
+  assert.equal(
+    await operations.institutionalAppUrl("tenant-a"),
+    "https://tenant-a.test",
+  );
+  await operations.configureInstitutionalAppUrl(
+    admin,
+    "https://acesso.tenant-a.test/",
+  );
+  assert.equal(
+    await operations.institutionalAppUrl("tenant-a"),
+    "https://acesso.tenant-a.test",
+  );
+  await operations.configureEmail(
+    { ...admin, municipalityId: "tenant-b" },
+    {
+      senderName: "Vigia Teste B",
+      senderEmail: "vigia@tenant-b.test",
+      brandName: "Instituição B",
+      brandColor: "#006B4F",
+      appUrl: "https://tenant-b.test",
+    },
+  );
+  await assert.rejects(
+    operations.configureInstitutionalAppUrl(
+      { ...admin, municipalityId: "tenant-a" },
+      "https://tenant-b.test",
+    ),
+    /INSTITUTIONAL_APP_URL_ALREADY_REGISTERED/,
+  );
+  assert.equal(
+    store.emailConfigs.get("tenant-b")?.appUrl,
+    "https://tenant-b.test",
+  );
 });
 
 test("papel institucional inválido no banco não recebe sessão nem permissões", async () => {

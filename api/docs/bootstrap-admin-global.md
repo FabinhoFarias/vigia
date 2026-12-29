@@ -41,9 +41,14 @@ bootstrap falha se o município não tiver mapeamento, plataforma ou unidade
 válida.
 
 O host institucional usado no login vem de
-`configuracao_email_institucional.app_url`. O valor deve ser o host daquela
+`configuracao_institucional_prefeitura.app_url`. O valor deve ser o host daquela
 prefeitura. A comparação usa o host normalizado; o login BFF repassa o host da
-requisição. O bootstrap não altera essa configuração.
+requisição. O formulário não solicita `municipalityId`: o domínio cadastrado
+resolve a prefeitura e a busca de credenciais ocorre apenas dentro desse
+vínculo. Mesmo um ADMIN global precisa ter vínculo ativo com a prefeitura do
+domínio para iniciar a sessão; depois do login, o claim global mantém as
+permissões de plataforma previstas pela autorização. O bootstrap não altera
+essa configuração.
 
 ## Bootstrap no banco de teste
 
@@ -58,7 +63,8 @@ Precedência de conexão: runtime usa `POSTGRES_PRISMA_URL`, `POSTGRES_URL`,
 `DATABASE_URL` e, por último, `POSTGRES_URL_NON_POOLING`. Migrações usam
 `POSTGRES_URL_NON_POOLING`, `MIGRATION_DATABASE_URL`, `POSTGRES_PRISMA_URL`,
 `POSTGRES_URL` e `DATABASE_URL`. URLs do pooler preservam os parâmetros
-existentes e recebem `sslmode=require` e `pgbouncer=true` quando ausentes.
+existentes são normalizadas para `sslmode=verify-full` e mantêm
+`pgbouncer=true` quando a conexão usa o pooler.
 
 Campos JSON necessários:
 
