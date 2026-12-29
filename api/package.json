@@ -25,8 +25,6 @@
     "prisma:migration:plan": "node scripts/run-with-env.mjs local prisma migration plan --config prisma.config.ts",
     "prisma:studio": "node scripts/run-with-env.mjs local prisma studio --config prisma.config.ts",
     "prisma:studio:production": "node scripts/run-with-env.mjs production prisma studio --config prisma.config.ts",
-    "prisma:seed": "node scripts/run-with-env.mjs local --skip-if-no-database tsx database/prisma/seed.ts",
-    "prisma:seed:production": "node scripts/run-with-env.mjs production --skip-if-no-database tsx database/prisma/seed.ts",
     "test:contract:prisma": "node scripts/run-with-env.mjs test --confirm-test node --import tsx --test --test-concurrency=1 tests/integration/security/postgres-rls.integration.test.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit --incremental false && tsc -p tsconfig.prisma-migrations.json --noEmit --incremental false",
     "start": "node dist/server/main.js",

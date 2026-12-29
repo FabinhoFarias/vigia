@@ -15,7 +15,7 @@ O catálogo lógico marca vários campos com nulabilidade `unspecified`; o gerad
 
 ## Subir PostgreSQL/PostGIS local
 
-O serviço `postgres` está em `docker-compose.web.yml`. A role `vigia_owner` é usada para migrations; `vigia_app` é a role sem privilégios de superusuário para a API, seed e testes RLS.
+O serviço `postgres` está em `docker-compose.web.yml`. A role `vigia_owner` é usada para migrations; `vigia_app` é a role sem privilégios de superusuário para a API e testes RLS.
 
 ```bash
 docker compose -f docker-compose.web.yml up -d postgres
@@ -27,8 +27,6 @@ npm --prefix api run prisma:db:update:dry-run
 
 Para apontar a API a um banco de teste externo, configure as URLs em `.env.local`. Para produção, use `.env.production.example` como modelo. Mantenha `MIGRATION_DATABASE_URL` restrita às migrações.
 
-O seed imprime `API_DATABASE_TENANT_IDS_JSON`, um mapa de slugs públicos para UUIDs determinísticos de demonstração. Copie esse valor para o ambiente do processo da API. Em produção, configure o mapa com os UUIDs reais das prefeituras; não use os UUIDs de demonstração.
-
 `DATABASE_URL` deve apontar para `vigia_app`. `MIGRATION_DATABASE_URL` deve apontar para `vigia_owner` e fica reservada para migrations. Não use a role de migration no runtime: superusuários e roles com `BYPASSRLS` ignoram RLS.
 
 ## Comandos Prisma
@@ -38,8 +36,6 @@ O seed imprime `API_DATABASE_TENANT_IDS_JSON`, um mapa de slugs públicos para U
 - `npm --prefix api run prisma:db:update`: reconcilia o banco local com o contrato emitido; revise o dry-run antes.
 - `npm --prefix api run prisma:migration:plan -- --name nome_da_mudanca`: cria um pacote revisável no grafo Prisma 8.
 - `npm --prefix api run prisma:migrate` e `prisma:migrate:production`: aplicam o grafo Prisma 8 local ou de produção.
-- `npm --prefix api run prisma:seed`: faz upsert das fixtures relacionais de `api/database/mock/data/` via Prisma 8 quando há URL de banco de runtime configurada; sem URL, encerra sem conectar e informa que o runtime seguirá mock.
-- `npm --prefix api run prisma:seed:production`: aplica a mesma regra no perfil de produção: sem URL de runtime, o seed Prisma é ignorado; com URL, executa no banco configurado.
 - `npm --prefix api run test:contract:prisma` (ou `npm run test:security:postgres` na raiz): executa os contratos de tradução de erros e, se `DATABASE_URL` estiver definida, exige a role `vigia_app`, verifica `FORCE ROW LEVEL SECURITY` nas tabelas com `prefeitura_id` e testa isolamento com duas prefeituras. Os TODOs de Data API do Supabase e da tabela raiz `prefeitura` ficam em `api/tests/integration/security/external-database-boundaries.todo.test.ts`.
 
 ## Limites de integração conhecidos

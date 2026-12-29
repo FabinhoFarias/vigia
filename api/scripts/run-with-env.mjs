@@ -11,11 +11,9 @@ const projectRoot = path.resolve(apiRoot, "..");
 const invocation = process.argv.slice(2);
 const profile = invocation.shift();
 let confirmedTest = false;
-let skipIfNoDatabase = false;
 while (invocation[0]?.startsWith("--")) {
   const flag = invocation.shift();
   if (flag === "--confirm-test") confirmedTest = true;
-  else if (flag === "--skip-if-no-database") skipIfNoDatabase = true;
   else {
     invocation.unshift(flag);
     break;
@@ -84,13 +82,6 @@ if (databaseUrl) process.env.DATABASE_URL = normalizePostgresUrl(databaseUrl);
 if (migrationDatabaseUrl)
   process.env.MIGRATION_DATABASE_URL =
     normalizePostgresUrl(migrationDatabaseUrl);
-
-if (skipIfNoDatabase && !process.env.DATABASE_URL?.trim()) {
-  console.info(
-    "Seed Prisma ignorado: nenhuma URL de banco de runtime está configurada; a aplicação usa adapters mock.",
-  );
-  process.exit(0);
-}
 
 function projectRefFromConnectionString(raw) {
   try {

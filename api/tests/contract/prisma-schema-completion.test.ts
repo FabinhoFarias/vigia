@@ -40,38 +40,3 @@ test("schema operacional declara os fluxos de domínio adicionados", async () =>
   assert.match(schema, /cpf_blind_index/);
   assert.match(schema, /posicao\s+Raw\(sql`geometry\(Point,4326\)`\)/);
 });
-
-test("seed cobre delegates fora do catálogo e deriva sync de visitas existentes", async () => {
-  const seed = await readFile(
-    path.join(apiRoot, "database/prisma/seed.ts"),
-    "utf8",
-  );
-  for (const [model, table] of [
-    ["syncBatch", "lote_sincronizacao"],
-    ["syncBatchItem", "item_lote_sincronizacao"],
-    ["cycleAction", "acao_ciclo"],
-    ["collectionContainer", "recipiente_coleta"],
-    ["laboratorySample", "amostra"],
-    ["sampleMovement", "movimento_amostra"],
-    ["analysisResult", "resultado_analise"],
-    ["specimenCount", "contagem_especime"],
-    ["reportReview", "revisao_relatorio"],
-    ["residentResponsible", "morador_responsavel"],
-    ["privacyAudit", "auditoria_privacidade"],
-    ["serviceClient", "service_client"],
-    ["municipalPrivacyPolicy", "politica_visibilidade"],
-    ["integrationOutbox", "outbox_integracao"],
-  ]) {
-    assert.match(
-      seed,
-      new RegExp(`${model}:\\s*\\{\\s*table: "${table}"`),
-      `mapeamento de seed Prisma 8 ausente: ${model} -> ${table}`,
-    );
-  }
-  assert.match(seed, /prismaModel\(client, entityName\)\.upsert/);
-  assert.match(seed, /prismaModel\(client, definition\.table\)\.upsert/);
-  assert.match(seed, /municipalityIds/);
-  assert.match(seed, /municipalityIds\.length < 2/);
-  assert.match(seed, /política municipal de/);
-  assert.match(seed, /prismaModel\(client, "sync_operacoes"\)\.upsert/);
-});
