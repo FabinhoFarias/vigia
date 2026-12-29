@@ -65,4 +65,42 @@ describe("configuração municipal do expediente do ACE", () => {
     assert.match(markup, /Aplicar expediente de demonstração/);
     assert.match(markup, /Restaurar 07:00/);
   });
+
+  test("na fonte PostgreSQL deixa somente a política persistida disponível para edição", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(MunicipalConfiguration, {
+        apiData: {
+          origem: "POSTGRESQL_PRISMA",
+          municipalityId: "vigia-teste",
+          municipio: "Prefeitura de Teste",
+          ibgeCode: "",
+          state: "Não informado",
+          status: "ATIVO",
+          secretariats: [],
+          units: [],
+          modules: [],
+          branding: {
+            shortName: "Prefeitura de Teste",
+            primaryColor: "#006B4F",
+            secondaryColor: "#FFFFFF",
+            logoLabel: "Identidade visual da Prefeitura de Teste",
+          },
+          parameters: null,
+          catalogs: [],
+          territoryCount: 0,
+          productCount: 0,
+          residentPrivacy: schedule,
+        },
+        updateWorkScheduleAction: async (configuration) => ({
+          ok: true,
+          configuration,
+        }),
+      }),
+    );
+
+    assert.match(markup, /lidos do PostgreSQL/);
+    assert.doesNotMatch(markup, /Parâmetros municipais/);
+    assert.match(markup, /disabled/);
+    assert.match(markup, /Salvar expediente/);
+  });
 });

@@ -19,6 +19,21 @@ export function getRoleHomeRoute(role: Role) {
   return roleHomeRoutes[role];
 }
 
+/** Resolve o destino pós-login sem aceitar um bookmark incompatível com o perfil. */
+export function getPostLoginRoute(
+  role: Role,
+  requestedRedirect?: string | null,
+) {
+  if (role === "ADMIN") return getRoleHomeRoute(role);
+  if (
+    requestedRedirect?.startsWith("/") &&
+    !requestedRedirect.startsWith("//") &&
+    canAccessPath(role, requestedRedirect)
+  )
+    return requestedRedirect;
+  return getRoleHomeRoute(role);
+}
+
 /** Retorna a página inicial do perfil quando ele tenta abrir uma rota restrita. */
 export function getUnauthorizedRouteRedirect(role: Role, pathname: string) {
   return canAccessPath(role, pathname) ? null : getRoleHomeRoute(role);

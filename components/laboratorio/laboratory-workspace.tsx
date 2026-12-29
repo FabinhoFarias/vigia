@@ -8,7 +8,11 @@ import {
 } from "@/components/laboratorio/sample-queue";
 import { SampleSummary } from "@/components/laboratorio/sample-summary";
 import { SampleTimeline } from "@/components/laboratorio/sample-timeline";
-import { MetricCard, PageHeading } from "@/components/plataforma/dashboard-ui";
+import {
+  MetricCard,
+  PageHeading,
+  Panel,
+} from "@/components/plataforma/dashboard-ui";
 import { type LaboratorySampleDTO } from "@/app/api/contracts";
 import type { LaboratoryActionResult } from "@/app/(dashboard)/laboratorio/actions";
 
@@ -93,8 +97,6 @@ export function LaboratoryWorkspace({
     );
   };
 
-  if (!selected) return null;
-
   const pendingCount = samples.filter(
     (sample) => !finishedStatuses.includes(sample.status),
   ).length;
@@ -110,7 +112,7 @@ export function LaboratoryWorkspace({
       <PageHeading
         eyebrow="Levantamento de índices"
         title="Laboratório entomológico"
-        description="Receba as coletas dos ACEs, registre a análise e mantenha cada resultado rastreável até a visita e o imóvel de origem. Dados fictícios para demonstração."
+        description="A fila e os indicadores refletem as amostras retornadas pela API municipal."
       />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -140,28 +142,39 @@ export function LaboratoryWorkspace({
         <SampleQueue
           samples={visibleSamples}
           primaryColor={primaryColor}
-          selectedId={selected.id}
+          selectedId={selected?.id ?? ""}
           filter={filter}
           onFilterChange={setFilter}
           onSelect={setSelectedId}
         />
-        <div className="space-y-5">
-          <SampleSummary
-            sample={selected}
-            onReceive={receive}
-            onStartAnalysis={startAnalysis}
-            disabled={isPending}
-          />
-          <SampleTimeline sample={selected} />
-          {(selected.status === "EM_ANALISE" || selected.result) && (
-            <AnalysisForm
-              key={`${selected.id}-${selected.result?.completedAt ?? "new"}`}
+        {selected ? (
+          <div className="space-y-5">
+            <SampleSummary
               sample={selected}
-              onSubmit={saveResult}
-              pending={isPending}
+              onReceive={receive}
+              onStartAnalysis={startAnalysis}
+              disabled={isPending}
             />
-          )}
-        </div>
+            <SampleTimeline sample={selected} />
+            {(selected.status === "EM_ANALISE" || selected.result) && (
+              <AnalysisForm
+                key={`${selected.id}-${selected.result?.completedAt ?? "new"}`}
+                sample={selected}
+                onSubmit={saveResult}
+                pending={isPending}
+              />
+            )}
+          </div>
+        ) : (
+          <Panel
+            title="Nenhuma amostra selecionada"
+            description="O detalhe da coleta aparecerá aqui quando houver uma amostra no banco municipal."
+          >
+            <p className="text-sm text-slate-600">
+              Ainda não há amostras registradas para esta prefeitura.
+            </p>
+          </Panel>
+        )}
       </div>
       {feedback && (
         <p

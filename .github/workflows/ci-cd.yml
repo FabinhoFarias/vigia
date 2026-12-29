@@ -83,6 +83,9 @@ jobs:
       - name: Instalar dependências bloqueadas
         run: npm ci
 
+      - name: Instalar dependências da API para checagem TypeScript do Next.js
+        run: npm ci --prefix api
+
       # O Next.js executa a checagem completa do TypeScript durante o build.
       # Mantê-la aqui evita rodar o mesmo tsc também no job de qualidade.
       - name: Verificar tipos e gerar build de produção

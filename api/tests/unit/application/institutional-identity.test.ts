@@ -347,6 +347,8 @@ test("ADMIN global autentica pelo host de outra prefeitura, usuário comum não"
     clientType: "WEB",
   });
   assert.equal(globalAdmin?.isPlatformAdmin, true);
+  assert.equal(globalAdmin?.role, "ADMIN");
+  assert.ok(globalAdmin?.scopes.includes("users:manage"));
   assert.equal(globalAdmin?.municipalityId, "tenant-b");
   assert.equal(globalAdmin?.credentialMunicipalityId, "tenant-a");
   assert.equal(
@@ -392,6 +394,35 @@ test("ADMIN global autentica pelo host de outra prefeitura, usuário comum não"
     null,
   );
   assert.equal(regular.emailStatus, "ENVIADO");
+});
+
+test("papel institucional inválido no banco não recebe sessão nem permissões", async () => {
+  const { operations, store, sent } = makeOperations();
+  const created = await operations.createUser(admin, {
+    municipalityId: "tenant-a",
+    name: "Conta com vínculo inválido",
+    email: "papel-invalido@tenant.test",
+    role: "GESTOR",
+    unitId: "unidade-a",
+  });
+  const temporaryPassword = sent[0]?.html.match(
+    /Senha temporária: <strong>([^<]+)<\/strong>/,
+  )?.[1];
+  assert.ok(temporaryPassword);
+  const account = await store.findById("tenant-a", created.id);
+  assert.ok(account);
+  account.role = "PERFIL_ENVIADO_PELO_CLIENTE";
+  await store.saveAccount(account);
+
+  assert.equal(
+    await operations.authenticate({
+      municipalityId: "tenant-a",
+      email: "papel-invalido@tenant.test",
+      password: temporaryPassword,
+      clientType: "WEB",
+    }),
+    null,
+  );
 });
 
 test("tenantRouteScope abre alvo da plataforma para ADMIN global e nega usuário comum", async () => {

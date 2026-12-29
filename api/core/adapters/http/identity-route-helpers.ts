@@ -54,21 +54,33 @@ export function createIdentityRouteHelpers(
         });
         // Host resolution is authoritative for institutional credentials. A
         // demo login is retained only in explicit local/test demo mode.
-        if (!session && input.data.role && allowsDemoFallbacks())
+        if (
+          !session &&
+          input.data.role &&
+          allowsDemoFallbacks() &&
+          (!process.env.DATABASE_URL || process.env.E2E_LOCAL_TESTS === "true")
+        )
           session = await identity.authenticateDemoUser({
             email: input.data.email,
             password: input.data.password,
             role: input.data.role,
             clientType,
           });
-      } else if (input.data.municipalityId) {
+      } else if (
+        input.data.municipalityId &&
+        !(process.env.NODE_ENV === "production" && process.env.DATABASE_URL)
+      ) {
         session = await identity.authenticateInstitutionalUser({
           municipalityId: input.data.municipalityId,
           email: input.data.email,
           password: input.data.password,
           clientType,
         });
-      } else if (input.data.role) {
+      } else if (
+        input.data.role &&
+        allowsDemoFallbacks() &&
+        (!process.env.DATABASE_URL || process.env.E2E_LOCAL_TESTS === "true")
+      ) {
         session = await identity.authenticateDemoUser({
           email: input.data.email,
           password: input.data.password,

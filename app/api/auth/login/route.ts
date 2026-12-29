@@ -50,9 +50,29 @@ export async function POST(request: Request) {
   }
 
   try {
+    const hasDatabaseConfiguration = Boolean(
+      process.env.POSTGRES_PRISMA_URL ||
+        process.env.POSTGRES_URL ||
+        process.env.DATABASE_URL ||
+        process.env.POSTGRES_URL_NON_POOLING,
+    );
+    const usesPersistedIdentity =
+      hasDatabaseConfiguration &&
+      process.env.NODE_ENV !== "test" &&
+      process.env.E2E_LOCAL_TESTS !== "true";
     const upstream = await callApi(request, "/v1/auth/login", {
       method: "POST",
-      body: JSON.stringify(parsed.data),
+      body: JSON.stringify(
+        usesPersistedIdentity
+          ? {
+              email: parsed.data.email,
+              password: parsed.data.password,
+              ...(parsed.data.municipalityId
+                ? { municipalityId: parsed.data.municipalityId }
+                : {}),
+            }
+          : parsed.data,
+      ),
       headers: {
         "X-Vigia-Instance-Host": new URL(request.url).host,
       },

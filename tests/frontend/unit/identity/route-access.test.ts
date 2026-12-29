@@ -4,6 +4,7 @@ import { userRoles } from "@/app/api/contracts";
 import { navigationItems } from "@/app/shared/plataforma/navigation";
 import {
   canAccessPath,
+  getPostLoginRoute,
   getLegacyDigitizationRedirect,
   getRoleHomeRoute,
   getUnauthorizedRouteRedirect,
@@ -20,6 +21,19 @@ test("cada perfil tem uma página inicial que pode acessar", () => {
       `perfil ${role} precisa ter acesso à própria rota inicial ${home}`,
     );
   }
+});
+
+test("ADMIN entra no painel e redirects de outros perfis respeitam permissões", () => {
+  assert.equal(getPostLoginRoute("ADMIN", "/laboratorio"), "/painel");
+  assert.equal(
+    getPostLoginRoute("GESTOR", "/relatorios-conferencia"),
+    "/relatorios-conferencia",
+  );
+  assert.equal(getPostLoginRoute("GESTOR", "/laboratorio"), "/painel");
+  assert.equal(
+    getPostLoginRoute("AGENTE_CAMPO", "//externo.example"),
+    "/visitas",
+  );
 });
 
 test("rota permitida não causa redirecionamento", () => {

@@ -1,25 +1,24 @@
 import { MunicipalConfiguration } from "@/components/administracao/municipal-configuration";
 import { apiServices } from "@/app/api/services";
 import { redirect } from "next/navigation";
-import { userRoles, type Role } from "@/app/api/contracts";
-import {
-  canAccessPath,
-  getRoleHomeRoute,
-} from "@/app/shared/identidade/permissions";
+import { ApiServerFetchError } from "@/app/api/client";
 import { updateMunicipalWorkSchedule } from "./actions";
 
 export const instant = false;
 
 export default async function MunicipalConfigurationPage() {
-  const identity = await apiServices.currentUser();
-  const role = userRoles.includes(identity.role as Role)
-    ? (identity.role as Role)
-    : null;
-  if (!role) redirect("/login");
-  if (!canAccessPath(role, "/configuracao-municipal"))
-    redirect(getRoleHomeRoute(role));
-
-  const configuration = await apiServices.municipalConfiguration();
+  let configuration;
+  try {
+    // O endpoint valida o papel ADMIN. O layout já validou a sessão; repetir
+    // /auth/me aqui fazia uma segunda verificação Prisma concorrente.
+    configuration = await apiServices.municipalConfiguration();
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login");
+    if (error instanceof ApiServerFetchError && error.status === 403)
+      redirect("/painel");
+    throw error;
+  }
   return (
     <MunicipalConfiguration
       apiData={configuration}

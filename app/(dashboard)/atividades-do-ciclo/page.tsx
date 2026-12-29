@@ -32,28 +32,25 @@ export default async function CycleActivitiesPage({
   const currentYear = municipalYear();
   const requestedYear = Number(params.ano ?? currentYear);
   const year = Number.isInteger(requestedYear) ? requestedYear : currentYear;
-  const cycles = (await apiServices.cycles(year)) as Array<{
-    id: string;
-    status: string;
-  }>;
+  const [cycles, territories, configuration, identity] = await Promise.all([
+    apiServices.cycles(year) as Promise<Array<{ id: string; status: string }>>,
+    apiServices.territories(),
+    apiServices.municipalConfiguration() as Promise<{
+      municipio: string;
+      activityCatalog?: string[];
+      specificActivityCatalog?: string[];
+    }>,
+    apiServices.currentUser(),
+  ]);
   const selectedCycle = params.ciclo
     ? cycles.find((cycle) => cycle.id === params.ciclo)
     : undefined;
-  const territories = await apiServices.territories();
-  const configuration = (await apiServices.municipalConfiguration()) as {
-    municipio: string;
-    activityCatalog?: string[];
-    specificActivityCatalog?: string[];
-  };
-  const actions = selectedCycle
-    ? await apiServices.cycleActions(selectedCycle.id)
-    : [];
-  const identity = await apiServices.currentUser();
   const role = userRoles.includes(identity.role as Role)
     ? (identity.role as Role)
     : "AGENTE_CAMPO";
-  const [tasks, rawAces, rawBlocks] = selectedCycle
+  const [actions, tasks, rawAces, rawBlocks] = selectedCycle
     ? await Promise.all([
+        apiServices.cycleActions(selectedCycle.id),
         apiServices.tasks("", "", selectedCycle.id),
         role === "GESTOR" || role === "ADMIN"
           ? apiServerFetch<UserAccountDTO[]>("/v1/usuarios/aces")

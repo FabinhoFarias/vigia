@@ -8,6 +8,10 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 
+# Migrações Prisma são aplicadas fora do build da Vercel. O Prisma 8 mantém
+# migration.ts e migration.json com o mesmo nome-base, que conflitam no pacote.
+api/database/prisma/migrations-v8/
+
 # Arquivos de ambiente e credenciais
 .env*
 *.pem

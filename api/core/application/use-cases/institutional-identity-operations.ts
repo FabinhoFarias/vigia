@@ -405,6 +405,10 @@ export class InstitutionalIdentityOperations
   }) {
     const tenant = await this.store.resolveMunicipalityByHost(input.host);
     const municipalityId = tenant?.municipalityId ?? input.municipalityId;
+    // Non-production local setups may explicitly identify a tenant when they
+    // use localhost and therefore have no institutional host mapping. In
+    // production the host registry is authoritative and this path is closed.
+    if (!tenant && process.env.NODE_ENV === "production") return null;
     if (!municipalityId) return null;
     if (tenant && !tenant.platformId) return null;
     return this.authenticate({ ...input, municipalityId });
@@ -427,6 +431,10 @@ export class InstitutionalIdentityOperations
     if (locked) return null;
     if (!account || !matches || !account.active) {
       if (account) await this.recordFailure(account);
+      return null;
+    }
+    if (!localRoles.has(account.role)) {
+      await this.recordFailure(account);
       return null;
     }
     if (

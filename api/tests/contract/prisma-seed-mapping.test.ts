@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import modelo from "../../database/schema/modelo-relacional.json";
 import { createMockDatabase } from "../../database/mock/create-mock-database";
+import {
+  prismaNumericFromSeed,
+  prismaTimestampFromSeed,
+} from "../../database/prisma/seed-value-normalization";
+
+Reflect.set(process.env, "NODE_ENV", "test");
+Reflect.set(process.env, "VIGIA_RESIDENT_DATA_PROTECTION_KEY", "x".repeat(32));
 
 test("seed relacional fornece todos os campos obrigatórios do modelo Prisma", () => {
   const rowsByEntity = createMockDatabase().relational.exportSeed();
@@ -54,5 +61,42 @@ test("aplicações e cargas de produto usam os nomes canônicos das chaves", () 
         controlActions.has(String(row.registro_acao_id)) &&
         loads.has(String(row.carga_id)),
     ),
+  );
+});
+
+test("seed Prisma converte números em BigNumber sem perder a precisão decimal", async () => {
+  assert.equal(
+    (await prismaNumericFromSeed(12.5, "visita.precisao")).toString(),
+    "12.5",
+  );
+  assert.equal(
+    (
+      await prismaNumericFromSeed(
+        "12345678901234567890.123456789",
+        "produto.quantidade",
+      )
+    ).toString(),
+    "12345678901234567890.123456789",
+  );
+  await assert.rejects(
+    prismaNumericFromSeed("não-numérico", "produto.quantidade"),
+    /produto\.quantidade é inválido/,
+  );
+});
+
+test("seed Prisma converte timestamps de sincronização para Date válido", () => {
+  const timestamp = prismaTimestampFromSeed(
+    "2026-12-24T11:31:00-03:00",
+    "sync_operacoes.recebido_em",
+  );
+  assert.ok(timestamp instanceof Date);
+  assert.equal(timestamp.toISOString(), "2026-12-24T14:31:00.000Z");
+  assert.equal(
+    prismaTimestampFromSeed(timestamp, "sync_operacoes.processado_em").getTime(),
+    timestamp.getTime(),
+  );
+  assert.throws(
+    () => prismaTimestampFromSeed("data inválida", "sync_operacoes.recebido_em"),
+    /sync_operacoes\.recebido_em é inválido/,
   );
 });

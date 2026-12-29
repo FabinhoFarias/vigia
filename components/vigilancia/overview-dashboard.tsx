@@ -144,6 +144,36 @@ export function OverviewDashboard({
   const criticalCount = neighborhoods.filter(
     (item) => item.risk === "Crítico",
   ).length;
+  const totalPopulation = neighborhoods.reduce(
+    (total, item) => total + Math.max(0, Number(item.population) || 0),
+    0,
+  );
+  const totalNotifications = neighborhoods.reduce(
+    (total, item) => total + Math.max(0, Number(item.suspectedCases) || 0),
+    0,
+  );
+  const notificationRate = totalPopulation
+    ? (totalNotifications / totalPopulation) * 100_000
+    : 0;
+  const coverageVisited = Math.max(
+    0,
+    Number(
+      managerData.coverage.visitadosMunicipais ??
+        managerData.coverage.visitados ??
+        0,
+    ) || 0,
+  );
+  const coverageTotal = Math.max(
+    0,
+    Number(
+      managerData.coverage.totalImoveisMunicipais ??
+        managerData.coverage.atribuidos ??
+        managerData.propertiesTotal,
+    ) || 0,
+  );
+  const coveragePercent = coverageTotal
+    ? Math.round((coverageVisited / coverageTotal) * 100)
+    : 0;
 
   if (role === "AGENTE_CAMPO")
     return <FieldPortal data={managerData} role={role} />;
@@ -275,21 +305,21 @@ export function OverviewDashboard({
         />
         <MetricCard
           label="Taxa de notificação atual"
-          value="42,8"
-          detail="por 100 mil hab. · média histórica 31,2"
-          trend="+37%"
+          value={notificationRate.toLocaleString("pt-BR", {
+            maximumFractionDigits: 1,
+          })}
+          detail={`por 100 mil hab. · ${formatNumber(totalNotifications)} notificações registradas`}
         />
         <MetricCard
           label="Cobertura das visitas de campo"
-          value="68%"
-          detail="Meta operacional municipal: 80%"
-          trend="+6 p.p."
+          value={`${coveragePercent}%`}
+          detail={`${formatNumber(coverageVisited)} imóveis visitados de ${formatNumber(coverageTotal)} no ciclo`}
         />
       </section>
 
       <Panel
         title="Ranking de risco por bairro"
-        description={`${municipality.name}, ${municipality.state} · ${normalizedSearch ? `${sortedNeighborhoods.length} de ${neighborhoods.length}` : neighborhoods.length} bairros · projeção para ${period} semanas`}
+        description={`${municipality.prefeitura} · ${normalizedSearch ? `${sortedNeighborhoods.length} de ${neighborhoods.length}` : neighborhoods.length} bairros · projeção para ${period} semanas`}
         action={
           <div
             className="flex items-center gap-1 border border-slate-200 p-1"

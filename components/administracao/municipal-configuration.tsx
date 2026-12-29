@@ -31,6 +31,7 @@ const workDays = [
 ] as const;
 
 type MunicipalConfigurationData = {
+  origem?: string;
   municipalityId: string;
   municipio: string;
   ibgeCode: string;
@@ -62,7 +63,7 @@ type MunicipalConfigurationData = {
     strategicInspectionDays: number;
     defaultZone: string;
     epidemiologicalWeekStart: string;
-  };
+  } | null;
   catalogs: Array<{ name: string; version: string; items: number }>;
   territoryCount: number;
   productCount: number;
@@ -91,6 +92,7 @@ export function MunicipalConfiguration({
     source?.residentPrivacy ?? null,
   );
   const [savingSchedule, startSavingSchedule] = useTransition();
+  const persistedConfiguration = source?.origem === "POSTGRESQL_PRISMA";
 
   if (!configuration) {
     return (
@@ -109,6 +111,12 @@ export function MunicipalConfiguration({
       current: MunicipalConfigurationData,
     ) => MunicipalConfigurationData,
   ) => {
+    if (persistedConfiguration) {
+      setNotice(
+        "Este campo ainda não tem persistência configurada no banco. O expediente e a política de moradores podem ser alterados abaixo.",
+      );
+      return;
+    }
     setConfiguration((current) => (current ? transform(current) : current));
     setNotice(
       "Alteração demonstrativa nesta sessão; ainda não persistida pela API.",
@@ -159,6 +167,15 @@ export function MunicipalConfiguration({
           </span>
         }
       />
+
+      {persistedConfiguration && (
+        <p className="rounded-[var(--radius-default)] border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+          Unidades, serviços, identidade visual, catálogos e territórios são
+          lidos do PostgreSQL. Os controles sem armazenamento no schema ficam
+          somente para consulta; a política de moradores e o expediente são
+          persistidos.
+        </p>
+      )}
 
       <Panel
         title="Prefeitura em configuração"
@@ -419,6 +436,7 @@ export function MunicipalConfiguration({
                 </div>
                 <button
                   type="button"
+                  disabled={persistedConfiguration}
                   aria-pressed={unit.active}
                   onClick={() =>
                     update((current) => ({
@@ -449,6 +467,7 @@ export function MunicipalConfiguration({
           <div className="mb-3 flex flex-wrap justify-end gap-2">
             <button
               type="button"
+              disabled={persistedConfiguration}
               onClick={() =>
                 update((current) => ({
                   ...current,
@@ -464,6 +483,7 @@ export function MunicipalConfiguration({
             </button>
             <button
               type="button"
+              disabled={persistedConfiguration}
               onClick={() =>
                 update((current) => ({
                   ...current,
@@ -500,6 +520,7 @@ export function MunicipalConfiguration({
                   role="switch"
                   aria-checked={module.enabled}
                   aria-label={`${module.enabled ? "Desabilitar" : "Habilitar"} ${module.label}`}
+                  disabled={persistedConfiguration}
                   onClick={() =>
                     update((current) => ({
                       ...current,
@@ -535,6 +556,7 @@ export function MunicipalConfiguration({
               Nome curto
               <input
                 value={configuration.branding.shortName}
+                readOnly={persistedConfiguration}
                 onChange={(event) =>
                   update((current) => ({
                     ...current,
@@ -552,6 +574,7 @@ export function MunicipalConfiguration({
               <input
                 type="color"
                 value={configuration.branding.primaryColor}
+                disabled={persistedConfiguration}
                 onChange={(event) =>
                   update((current) => ({
                     ...current,
@@ -569,6 +592,7 @@ export function MunicipalConfiguration({
               <input
                 type="color"
                 value={configuration.branding.secondaryColor}
+                disabled={persistedConfiguration}
                 onChange={(event) =>
                   update((current) => ({
                     ...current,
@@ -585,6 +609,7 @@ export function MunicipalConfiguration({
               Identificação da logo
               <input
                 value={configuration.branding.logoLabel}
+                readOnly={persistedConfiguration}
                 onChange={(event) =>
                   update((current) => ({
                     ...current,
@@ -615,91 +640,97 @@ export function MunicipalConfiguration({
             </div>
           </div>
         </Panel>
-        <Panel
-          title="Parâmetros municipais"
-          description="Valores iniciais recebidos da configuração da API."
-          action={
-            <Settings2 className="h-5 w-5 text-blue-700" aria-hidden="true" />
-          }
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Duração do ciclo (dias)
-              <input
-                type="number"
-                min="1"
-                value={configuration.parameters.cycleDays}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    parameters: {
-                      ...current.parameters,
-                      cycleDays: Number(event.target.value),
-                    },
-                  }))
-                }
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">
-              Inspeção de PE (dias)
-              <input
-                type="number"
-                min="1"
-                value={configuration.parameters.strategicInspectionDays}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    parameters: {
-                      ...current.parameters,
-                      strategicInspectionDays: Number(event.target.value),
-                    },
-                  }))
-                }
-                className={fieldClass}
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-700">
-              Zona padrão
-              <select
-                value={configuration.parameters.defaultZone}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    parameters: {
-                      ...current.parameters,
-                      defaultZone: event.target.value,
-                    },
-                  }))
-                }
-                className={fieldClass}
-              >
-                <option>Urbana</option>
-                <option>Rural</option>
-                <option>Mista</option>
-              </select>
-            </label>
-            <label className="text-xs font-semibold text-slate-700">
-              Início da semana epidemiológica
-              <select
-                value={configuration.parameters.epidemiologicalWeekStart}
-                onChange={(event) =>
-                  update((current) => ({
-                    ...current,
-                    parameters: {
-                      ...current.parameters,
-                      epidemiologicalWeekStart: event.target.value,
-                    },
-                  }))
-                }
-                className={fieldClass}
-              >
-                <option>Domingo</option>
-                <option>Segunda-feira</option>
-              </select>
-            </label>
-          </div>
-        </Panel>
+        {configuration.parameters && (
+          <Panel
+            title="Parâmetros municipais"
+            description="Valores iniciais recebidos da configuração da API."
+            action={
+              <Settings2 className="h-5 w-5 text-blue-700" aria-hidden="true" />
+            }
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-semibold text-slate-700">
+                Duração do ciclo (dias)
+                <input
+                  type="number"
+                  min="1"
+                  value={configuration.parameters.cycleDays}
+                  readOnly={persistedConfiguration}
+                  onChange={(event) =>
+                    update((current) => ({
+                      ...current,
+                      parameters: {
+                        ...current.parameters!,
+                        cycleDays: Number(event.target.value),
+                      },
+                    }))
+                  }
+                  className={fieldClass}
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Inspeção de PE (dias)
+                <input
+                  type="number"
+                  min="1"
+                  value={configuration.parameters.strategicInspectionDays}
+                  readOnly={persistedConfiguration}
+                  onChange={(event) =>
+                    update((current) => ({
+                      ...current,
+                      parameters: {
+                        ...current.parameters!,
+                        strategicInspectionDays: Number(event.target.value),
+                      },
+                    }))
+                  }
+                  className={fieldClass}
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Zona padrão
+                <select
+                  value={configuration.parameters.defaultZone}
+                  disabled={persistedConfiguration}
+                  onChange={(event) =>
+                    update((current) => ({
+                      ...current,
+                      parameters: {
+                        ...current.parameters!,
+                        defaultZone: event.target.value,
+                      },
+                    }))
+                  }
+                  className={fieldClass}
+                >
+                  <option>Urbana</option>
+                  <option>Rural</option>
+                  <option>Mista</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-slate-700">
+                Início da semana epidemiológica
+                <select
+                  value={configuration.parameters.epidemiologicalWeekStart}
+                  disabled={persistedConfiguration}
+                  onChange={(event) =>
+                    update((current) => ({
+                      ...current,
+                      parameters: {
+                        ...current.parameters!,
+                        epidemiologicalWeekStart: event.target.value,
+                      },
+                    }))
+                  }
+                  className={fieldClass}
+                >
+                  <option>Domingo</option>
+                  <option>Segunda-feira</option>
+                </select>
+              </label>
+            </div>
+          </Panel>
+        )}
       </div>
 
       <Panel

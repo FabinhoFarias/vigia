@@ -160,7 +160,9 @@ export default async function OverviewPage({
     municipality: {
       name: configuration.municipio,
       state: configuration.state,
-      prefeitura: `Prefeitura de ${configuration.municipio}`,
+      // A API entrega o nome oficial cadastrado para a prefeitura. Não
+      // reconstruir esse nome a partir do município, inclusive sem bairros.
+      prefeitura: configuration.municipio,
     },
     neighborhoods,
     dailyReport: {

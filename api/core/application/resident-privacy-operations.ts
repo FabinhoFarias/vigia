@@ -20,8 +20,13 @@ export class ResidentPrivacyOperations {
   updateConfiguration(
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,
+    actorId?: string,
   ) {
-    return this.repository.updateConfiguration(municipalityId, configuration);
+    return this.repository.updateConfiguration(
+      municipalityId,
+      configuration,
+      actorId,
+    );
   }
 
   async presentForProperty(input: {

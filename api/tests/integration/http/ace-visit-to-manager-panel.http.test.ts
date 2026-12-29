@@ -11,6 +11,7 @@ let createMockApiDependencies: typeof import("@/api/hosts/api-dependencies").cre
 let api: FastifyInstance;
 let aceToken = "";
 let managerToken = "";
+let adminToken = "";
 
 async function request(path: string, token: string, options: RequestInit = {}) {
   const target = new URL(path, "http://api.test");
@@ -34,8 +35,12 @@ async function request(path: string, token: string, options: RequestInit = {}) {
 }
 
 async function login(
-  role: "GESTOR" | "AGENTE_CAMPO",
-  email = role === "GESTOR" ? "gestor@vigia.local" : "agente_campo@vigia.local",
+  role: "ADMIN" | "GESTOR" | "AGENTE_CAMPO",
+  email = role === "ADMIN"
+    ? "admin@vigia.local"
+    : role === "GESTOR"
+      ? "gestor@vigia.local"
+      : "agente_campo@vigia.local",
 ) {
   const reply = await api.inject({
     method: "POST",
@@ -55,6 +60,7 @@ before(async () => {
     "@/api/hosts/api-dependencies"
   ));
   api = await buildApp(createMockApiDependencies());
+  adminToken = await login("ADMIN");
   managerToken = await login("GESTOR");
   aceToken = await login("AGENTE_CAMPO");
 });
@@ -117,7 +123,7 @@ test("fora do expediente, modo local abre ficha sem revelar dados do morador", a
 test("política municipal controla consulta de múltiplos moradores pelo ACE", async () => {
   const configurationResponse = await request(
     "/v1/configuracao-municipal",
-    managerToken,
+    adminToken,
   );
   assert.equal(configurationResponse.status, 200);
   const configurationBody = (await configurationResponse.json()) as {
@@ -144,7 +150,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
 
     const enableResponse = await request(
       "/v1/configuracao-municipal",
-      managerToken,
+      adminToken,
       { method: "PUT", body: JSON.stringify(allowedPolicy) },
     );
     assert.equal(enableResponse.status, 200);
@@ -229,7 +235,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     const unmaskedPolicy = { ...allowedPolicy, mascararCpfParaAce: false };
     const unmaskResponse = await request(
       "/v1/configuracao-municipal",
-      managerToken,
+      adminToken,
       { method: "PUT", body: JSON.stringify(unmaskedPolicy) },
     );
     assert.equal(unmaskResponse.status, 200);
@@ -252,7 +258,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     };
     const disableResponse = await request(
       "/v1/configuracao-municipal",
-      managerToken,
+      adminToken,
       { method: "PUT", body: JSON.stringify(disabledPolicy) },
     );
     assert.equal(disableResponse.status, 200);
@@ -275,7 +281,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
     assert.equal(hiddenBody.data.moradorResponsavel.cpf, undefined);
     assert.doesNotMatch(hiddenText, /nomeCompleto|cpfCifrado/);
 
-    await request("/v1/configuracao-municipal", managerToken, {
+    await request("/v1/configuracao-municipal", adminToken, {
       method: "PUT",
       body: JSON.stringify({
         ...disabledPolicy,
@@ -307,7 +313,7 @@ test("política municipal controla consulta de múltiplos moradores pelo ACE", a
   } finally {
     const restoreResponse = await request(
       "/v1/configuracao-municipal",
-      managerToken,
+      adminToken,
       { method: "PUT", body: JSON.stringify(original) },
     );
     assert.equal(restoreResponse.status, 200);

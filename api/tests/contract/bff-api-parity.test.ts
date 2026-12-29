@@ -17,7 +17,9 @@ process.env.API_JWT_SECRET = "test-secret-vigia-plus-32-characters-long";
 
 let app: FastifyInstance;
 let token = "";
+let adminToken = "";
 let aceToken = "";
+let laboratoryToken = "";
 
 async function get(path: string, accessToken = token) {
   const response = await app.inject({
@@ -54,6 +56,22 @@ before(async () => {
       ?.toString()
       .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
   assert.ok(token);
+  const adminLogin = await app.inject({
+    method: "POST",
+    url: "/v1/auth/login",
+    headers: { "content-type": "application/json" },
+    payload: JSON.stringify({
+      email: "admin@vigia.local",
+      password: "vigia123",
+      role: "ADMIN",
+    }),
+  });
+  assert.equal(adminLogin.statusCode, 200);
+  adminToken =
+    adminLogin.headers["set-cookie"]
+      ?.toString()
+      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  assert.ok(adminToken);
   const aceLogin = await app.inject({
     method: "POST",
     url: "/v1/auth/login",
@@ -70,10 +88,29 @@ before(async () => {
       ?.toString()
       .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
   assert.ok(aceToken);
+  const laboratoryLogin = await app.inject({
+    method: "POST",
+    url: "/v1/auth/login",
+    headers: { "content-type": "application/json" },
+    payload: JSON.stringify({
+      email: "laboratorista@vigia.local",
+      password: "vigia123",
+      role: "LABORATORISTA",
+    }),
+  });
+  assert.equal(laboratoryLogin.statusCode, 200);
+  laboratoryToken =
+    laboratoryLogin.headers["set-cookie"]
+      ?.toString()
+      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  assert.ok(laboratoryToken);
 });
 
 test("ficha do imóvel mantém paridade de privacidade e retorna responsáveis autorizados", async () => {
-  const current = await get("/v1/lagoa-de-itaenga/configuracao-municipal");
+  const current = await get(
+    "/v1/lagoa-de-itaenga/configuracao-municipal",
+    adminToken,
+  );
   const configuration = (
     current.data as {
       residentPrivacy: Record<string, unknown>;
@@ -91,7 +128,7 @@ test("ficha do imóvel mantém paridade de privacidade e retorna responsáveis a
     method: "PUT",
     url: "/v1/lagoa-de-itaenga/configuracao-municipal",
     headers: {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${adminToken}`,
       "content-type": "application/json",
     },
     payload: JSON.stringify(enabled),
@@ -121,6 +158,40 @@ test("ficha do imóvel mantém paridade de privacidade e retorna responsáveis a
   );
   assert.equal(property.moradorResponsavel?.visivel, true);
   assert.equal(property.dadosDemonstrativos, true);
+});
+
+test("GET da configuração municipal expõe o modelo completo do banco/API", async () => {
+  const response = await get(
+    "/v1/lagoa-de-itaenga/configuracao-municipal",
+    adminToken,
+  );
+  hasFields(response.data, [
+    "municipalityId",
+    "municipio",
+    "ibgeCode",
+    "state",
+    "status",
+    "secretariats",
+    "units",
+    "modules",
+    "branding",
+    "parameters",
+    "catalogs",
+    "territoryCount",
+    "productCount",
+    "residentPrivacy",
+    "origem",
+  ]);
+});
+
+test("Laboratorista recebe somente a identidade visual municipal para o workspace", async () => {
+  const response = await get(
+    "/v1/lagoa-de-itaenga/configuracao-municipal",
+    laboratoryToken,
+  );
+  hasFields(response.data, ["branding"]);
+  assert.equal("modules" in (response.data as object), false);
+  assert.equal("residentPrivacy" in (response.data as object), false);
 });
 
 test("ocorrência de visita mantém paridade entre payload e DTO retornado", async () => {

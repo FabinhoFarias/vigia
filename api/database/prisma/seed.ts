@@ -7,6 +7,10 @@ import {
   type PrismaExecutor,
 } from "./prisma-client";
 import { prismaModel } from "./prisma-operations";
+import {
+  prismaNumericFromSeed,
+  prismaTimestampFromSeed,
+} from "./seed-value-normalization";
 import { createMockDatabase } from "../mock/create-mock-database";
 import modelo from "../schema/modelo-relacional.json";
 
@@ -22,6 +26,13 @@ const unsupportedTypes = new Set([
 const enumValues = new Map(
   Object.entries(modelo.enums).map(([name, values]) => [name, new Set(values)]),
 );
+const supplementalNumericFields: Record<string, ReadonlySet<string>> = {
+  movimentacao_estoque: new Set([
+    "quantidade",
+    "saldo_anterior",
+    "saldo_resultante",
+  ]),
+};
 const supplementalModels = {
   syncBatch: {
     table: "lote_sincronizacao",
@@ -273,7 +284,7 @@ const supplementalModels = {
   },
 } as const;
 
-function normalizeSupplementalRow(
+async function normalizeSupplementalRow(
   table: string,
   fields: readonly string[],
   source: Record<string, unknown>,
@@ -303,6 +314,8 @@ function normalizeSupplementalRow(
     "ocorrido_em",
     "coletada_em",
     "recebida_em",
+    "recebido_em",
+    "processado_em",
     "analise_iniciada_em",
     "analisada_em",
     "expiracao",
@@ -346,8 +359,9 @@ function normalizeSupplementalRow(
     ) {
       row[field] = deterministicUuid(String(raw));
     } else if (dateFields.has(field)) {
-      const date = raw instanceof Date ? raw : new Date(String(raw));
-      if (!Number.isNaN(date.getTime())) row[field] = date;
+      row[field] = prismaTimestampFromSeed(raw, `${table}.${field}`);
+    } else if (supplementalNumericFields[table]?.has(field)) {
+      row[field] = await prismaNumericFromSeed(raw, `${table}.${field}`);
     } else {
       row[field] = raw;
     }
@@ -367,7 +381,7 @@ function deterministicUuid(value: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function normalizeRow(
+async function normalizeRow(
   entity: (typeof modelo.entities)[number],
   source: Record<string, unknown>,
 ) {
@@ -389,9 +403,18 @@ function normalizeRow(
         result[attribute.name] = raw;
       continue;
     }
+    if (attribute.sourceType === "NUMERIC") {
+      result[attribute.name] = await prismaNumericFromSeed(
+        raw,
+        `${entity.name}.${attribute.name}`,
+      );
+      continue;
+    }
     if (["DATE", "TIMESTAMPTZ"].includes(attribute.sourceType)) {
-      const date = raw instanceof Date ? raw : new Date(String(raw));
-      if (!Number.isNaN(date.getTime())) result[attribute.name] = date;
+      result[attribute.name] = prismaTimestampFromSeed(
+        raw,
+        `${entity.name}.${attribute.name}`,
+      );
       continue;
     }
     result[attribute.name] = raw;
@@ -489,7 +512,7 @@ async function seed() {
       client: PrismaExecutor,
       source: Record<string, unknown>,
     ) => {
-      const row = normalizeRow(entity, source);
+      const row = await normalizeRow(entity, source);
       await prismaModel(client, entityName).upsert({
         create: row,
         update: row,
@@ -529,7 +552,7 @@ async function seed() {
       for (const [municipalityId, tenantRows] of rowsByMunicipality) {
         await withPrismaTenant(municipalityId, async (client) => {
           for (const source of tenantRows) {
-            const row = normalizeSupplementalRow(
+            const row = await normalizeSupplementalRow(
               "sync_operacoes",
               [
                 "id",
@@ -635,7 +658,7 @@ async function seed() {
     for (const [municipalityId, tenantRows] of rowsByMunicipality) {
       await withPrismaTenant(municipalityId, async (client) => {
         for (const source of tenantRows) {
-          const row = normalizeSupplementalRow(
+          const row = await normalizeSupplementalRow(
             definition.table,
             definition.fields,
             source,

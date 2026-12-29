@@ -100,6 +100,17 @@ async function login(role: string) {
 }
 
 async function loginRecife() {
+  const adminResponse = await request("/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify({
+      email: "admin@recife.vigia.local",
+      password: "vigia123",
+      role: "ADMIN",
+    }),
+  });
+  assert.equal(adminResponse.status, 200);
+  recifeAdminToken = accessTokenFromCookie(adminResponse);
+
   const response = await request("/v1/auth/login", {
     method: "POST",
     body: JSON.stringify({
@@ -145,6 +156,7 @@ async function loginRecife() {
 }
 
 let recifeAuthToken = "";
+let recifeAdminToken = "";
 let recifeAceToken = "";
 
 async function requestWithToken(
@@ -319,8 +331,13 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
   });
   test("exige o identificador da prefeitura na rota e confere com o JWT", async () => {
     const lagoa = tokens.get("GESTOR")!;
-    const validPath = await requestWithToken("/v1/usuarios", lagoa);
+    const validPath = await requestWithToken(
+      "/v1/usuarios",
+      tokens.get("ADMIN")!,
+    );
     assert.equal(validPath.status, 200);
+    const managerUsers = await requestWithToken("/v1/usuarios", lagoa);
+    assert.equal(managerUsers.status, 403);
 
     const missingMunicipality = await requestWithUnscopedPath(
       "/v1/usuarios",
@@ -429,7 +446,10 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       ((await crossProperty.json()) as { error: { code: string } }).error.code,
       "PERSISTENCE_TENANT_MISMATCH",
     );
-    const lagoaUsers = await requestWithToken("/v1/usuarios", lagoa);
+    const lagoaUsers = await requestWithToken(
+      "/v1/usuarios",
+      tokens.get("ADMIN")!,
+    );
     const users = (await lagoaUsers.json()) as {
       data: Array<{ municipalityId: string }>;
     };
@@ -493,7 +513,6 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
     const objects = [
       "/v1/auth/me",
       "/v1/permissoes",
-      "/v1/configuracao-municipal",
       "/v1/cobertura?cicloId=ciclo-2026-6",
       "/v1/relatorios/diario",
       "/v1/relatorios/semanal",
@@ -507,7 +526,13 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
         [tokens.get("GESTOR")!, "lagoa-de-itaenga"],
         [recifeAuthToken, "recife"],
       ]) {
-        const response = await requestWithToken(path, token);
+        const readToken =
+          path === "/v1/usuarios"
+            ? municipalityId === "recife"
+              ? recifeAdminToken
+              : tokens.get("ADMIN")!
+            : token;
+        const response = await requestWithToken(path, readToken);
         assert.equal(response.status, 200, `${path} ${municipalityId}`);
         const body = (await response.json()) as {
           data: unknown[] | Record<string, unknown>;
@@ -666,15 +691,15 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       assert.equal(planningBody.municipalityId, municipalityId);
     }
   });
-  test("gestor salva expediente no próprio município e ACE não pode alterá-lo", async () => {
-    const lagoaToken = tokens.get("GESTOR")!;
+  test("ADMIN salva expediente no próprio município e ACE não pode alterá-lo", async () => {
+    const lagoaToken = tokens.get("ADMIN")!;
     const lagoaBeforeResponse = await requestWithToken(
       "/v1/configuracao-municipal",
       lagoaToken,
     );
     const recifeBeforeResponse = await requestWithToken(
       "/v1/configuracao-municipal",
-      recifeAuthToken,
+      recifeAdminToken,
     );
     assert.equal(lagoaBeforeResponse.status, 200);
     assert.equal(recifeBeforeResponse.status, 200);
@@ -720,7 +745,7 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
 
       const recifeAfterResponse = await requestWithToken(
         "/v1/configuracao-municipal",
-        recifeAuthToken,
+        recifeAdminToken,
       );
       const recifeAfterBody = (await recifeAfterResponse.json()) as {
         data: { residentPrivacy: Record<string, unknown> };
@@ -733,6 +758,17 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
         { method: "PUT", body: JSON.stringify(demonstrationSchedule) },
       );
       assert.equal(forbiddenResponse.status, 403);
+      const managerForbiddenResponse = await requestWithToken(
+        "/v1/configuracao-municipal",
+        tokens.get("GESTOR")!,
+        { method: "PUT", body: JSON.stringify(demonstrationSchedule) },
+      );
+      assert.equal(managerForbiddenResponse.status, 403);
+      const managerReadForbiddenResponse = await requestWithToken(
+        "/v1/configuracao-municipal",
+        tokens.get("GESTOR")!,
+      );
+      assert.equal(managerReadForbiddenResponse.status, 403);
     } finally {
       if (saved) {
         const restoreResponse = await requestWithToken(
@@ -760,7 +796,10 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
         territoriesResponse,
         sanitationResponse,
       ] = await Promise.all([
-        requestWithToken("/v1/usuarios", token),
+        requestWithToken(
+          "/v1/usuarios",
+          municipalityId === "recife" ? recifeAdminToken : tokens.get("ADMIN")!,
+        ),
         requestWithToken("/v1/ciclos", token),
         requestWithToken("/v1/atribuicoes", token),
         requestWithToken("/v1/imoveis", token),
@@ -1118,7 +1157,10 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
       "/v1/ingestao",
     ];
     for (const path of paths) {
-      const response = await request(path);
+      const token = path === "/v1/usuarios" ? tokens.get("ADMIN")! : undefined;
+      const response = token
+        ? await requestWithToken(path, token)
+        : await request(path);
       assert.equal(response.status, 200, path);
       const body = (await response.json()) as { data: unknown };
       assert.ok("data" in body, path);
@@ -1151,7 +1193,7 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
 
     const configResponse = await requestWithToken(
       "/v1/configuracao-municipal",
-      tokens.get("GESTOR")!,
+      tokens.get("ADMIN")!,
     );
     assert.equal(configResponse.status, 200);
     const configBody = (await configResponse.json()) as {
@@ -1161,7 +1203,7 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
     try {
       const update = await requestWithToken(
         "/v1/configuracao-municipal",
-        tokens.get("GESTOR")!,
+        tokens.get("ADMIN")!,
         {
           method: "PUT",
           body: JSON.stringify({
@@ -1189,7 +1231,7 @@ describe("VIGIA+ API — tenants e módulos licenciados", () => {
     } finally {
       await requestWithToken(
         "/v1/configuracao-municipal",
-        tokens.get("GESTOR")!,
+        tokens.get("ADMIN")!,
         {
           method: "PUT",
           body: JSON.stringify(originalPolicy),

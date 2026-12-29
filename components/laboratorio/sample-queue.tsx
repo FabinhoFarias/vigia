@@ -50,31 +50,39 @@ export function SampleQueue({
         ))}
       </div>
       <div className="max-h-[42rem] space-y-2 overflow-y-auto pr-1">
-        {samples.map((sample) => (
-          <button
-            key={sample.id}
-            type="button"
-            onClick={() => onSelect(sample.id)}
-            style={
-              selectedId === sample.id
-                ? { borderColor: primaryColor }
-                : undefined
-            }
-            className={`w-full border p-3 text-left transition ${selectedId === sample.id ? "bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-400"}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="text-sm text-slate-950">{sample.code}</strong>
-              <SampleStatusBadge status={sample.status} />
-            </div>
-            <p className="mt-2 text-xs text-slate-600">
-              Qd. {sample.property.block} · {sample.property.street},{" "}
-              {sample.property.number}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {sample.tubeCount} tubito(s) · depósito {sample.sourceDeposit}
-            </p>
-          </button>
-        ))}
+        {samples.length === 0 ? (
+          <p className="border border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-600">
+            Nenhuma amostra encontrada para este filtro.
+          </p>
+        ) : (
+          samples.map((sample) => (
+            <button
+              key={sample.id}
+              type="button"
+              onClick={() => onSelect(sample.id)}
+              style={
+                selectedId === sample.id
+                  ? { borderColor: primaryColor }
+                  : undefined
+              }
+              className={`w-full border p-3 text-left transition ${selectedId === sample.id ? "bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-400"}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong className="text-sm text-slate-950">
+                  {sample.code}
+                </strong>
+                <SampleStatusBadge status={sample.status} />
+              </div>
+              <p className="mt-2 text-xs text-slate-600">
+                Qd. {sample.property.block} · {sample.property.street},{" "}
+                {sample.property.number}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {sample.tubeCount} tubito(s) · depósito {sample.sourceDeposit}
+              </p>
+            </button>
+          ))
+        )}
       </div>
     </Panel>
   );

@@ -10,6 +10,8 @@ import { BcryptPasswordHasher } from "../core/adapters/security/bcrypt-password-
 import { BrevoInstitutionalEmail } from "../core/adapters/email/brevo-institutional-email";
 import { InstitutionalIdentityOperations } from "../core/application/use-cases/institutional-identity-operations";
 import { PrismaInstitutionalIdentityStore } from "../database/prisma-adapters/prisma-institutional-identity-store";
+import { PrismaResidentPrivacyRepository } from "../database/prisma-adapters/prisma-resident-privacy-repository";
+import { PrismaMunicipalAdminConfigurationReader } from "../database/prisma-adapters/prisma-municipal-admin-configuration-reader";
 import { InMemoryAceOperationsRepository } from "../modules/campo/adapters/mock/mock-ace-operations-repository";
 import { InMemoryAttachmentStorageAdapter } from "../modules/campo/adapters/mock/in-memory-attachment-storage-adapter";
 import { RelationalOperationalWorkflowStore } from "../database/mock/relational-operational-workflow-store";
@@ -325,9 +327,9 @@ export function createInMemoryDependencies(
   const taskOperations = new TaskOperations(
     new RelationalMockTaskRepository(database),
   );
-  const residentPrivacyRepository = new RelationalMockResidentPrivacyRepository(
-    database,
-  );
+  const residentPrivacyRepository = prismaInstitutionalStore
+    ? new PrismaResidentPrivacyRepository()
+    : new RelationalMockResidentPrivacyRepository(database);
   const organizationalUnits = database.organizations.flatMap(
     (organization) =>
       organization.unidades as readonly { id: string; secretariaId: string }[],
@@ -374,6 +376,13 @@ export function createInMemoryDependencies(
       decryptSensitiveField,
       residentPrivacyRepository,
     ),
+    ...(prismaInstitutionalStore
+      ? {
+          municipalAdminConfigurationReader:
+            new PrismaMunicipalAdminConfigurationReader(),
+          identityPersistenceMode: "prisma" as const,
+        }
+      : { identityPersistenceMode: "mock" as const }),
   };
 }
 

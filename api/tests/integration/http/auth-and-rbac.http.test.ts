@@ -760,7 +760,8 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
   });
   test("aplica a matriz de permissões em rotas representativas de cada domínio", async () => {
     const cases: Array<[string, string[]]> = [
-      ["/v1/usuarios", ["ADMIN", "GESTOR"]],
+      ["/v1/usuarios", ["ADMIN"]],
+      ["/v1/configuracao-municipal", ["ADMIN"]],
       [
         "/v1/usuarios/aces",
         ["ADMIN", "GESTOR", "AGENTE_CAMPO", "DIGITADOR", "EPIDEMIOLOGISTA"],

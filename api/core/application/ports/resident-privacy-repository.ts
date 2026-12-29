@@ -14,5 +14,6 @@ export interface ResidentPrivacyRepository {
   updateConfiguration(
     municipalityId: string,
     configuration: MunicipalResidentPrivacyConfiguration,
+    actorId?: string,
   ): Promise<MunicipalResidentPrivacyConfiguration | null>;
 }

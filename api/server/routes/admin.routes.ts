@@ -22,9 +22,16 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/usuarios",
     requirePermission("users:read"),
     async (request, response) => {
-      const users = await organizationDirectory!.listUsers(
-        request.user!.municipalityId,
-      );
+      if (request.user?.role !== "ADMIN")
+        return response.status(403).json({
+          error: "Somente ADMIN pode consultar usuários institucionais.",
+        });
+      const users =
+        context.identityPersistenceMode === "prisma"
+          ? []
+          : await organizationDirectory!.listUsers(
+              request.user!.municipalityId,
+            );
       const localUsers = await context.identity!.listInstitutionalUsers(
         request.user!.municipalityId,
       );
@@ -229,6 +236,43 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("territory:read"),
     async (request, response) => {
       const municipalityId = request.user!.municipalityId;
+      if (request.user?.role === "LABORATORISTA") {
+        const branding = context.municipalAdminConfigurationReader
+          ? await context.municipalAdminConfigurationReader.readBranding(
+              municipalityId,
+            )
+          : {
+              primaryColor: municipalityId === "recife" ? "#0057b8" : "#006b4f",
+            };
+        if (!branding)
+          return response
+            .status(404)
+            .json({ error: "Identidade visual da prefeitura não encontrada." });
+        return response.json({ data: { branding } });
+      }
+      if (request.user?.role !== "ADMIN")
+        return response.status(403).json({
+          error: "Somente ADMIN pode consultar a configuração municipal.",
+        });
+      if (context.municipalAdminConfigurationReader) {
+        const [configuration, residentPrivacy] = await Promise.all([
+          context.municipalAdminConfigurationReader.read(municipalityId),
+          residentPrivacyOperations?.configuration(municipalityId),
+        ]);
+        if (!configuration)
+          return response
+            .status(404)
+            .json({ error: "Prefeitura não encontrada." });
+        return response.json({
+          data: {
+            ...configuration,
+            state: configuration.state || "Não informado",
+            parameters: configuration.parameters,
+            residentPrivacy,
+            origem: "POSTGRESQL_PRISMA",
+          },
+        });
+      }
       const [organization, territories, stock, users] = await Promise.all([
         organizationDirectory!.getOrganization(municipalityId),
         territoryReader!.listTerritories(municipalityId),
@@ -376,15 +420,11 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           territoryCount: territories.length,
           productCount: stock.length,
           residentPrivacy,
-          aceOptions:
-            request.user?.role === "GESTOR" || request.user?.role === "ADMIN"
-              ? users
-                  .filter(
-                    (user) =>
-                      user.funcao === "CAMPO" && userInScope(request, user),
-                  )
-                  .map((user) => ({ id: user.id, name: user.nome }))
-              : [],
+          aceOptions: users
+            .filter(
+              (user) => user.funcao === "CAMPO" && userInScope(request, user),
+            )
+            .map((user) => ({ id: user.id, name: user.nome })),
           origem: "MOCK_API",
         },
       });
@@ -403,9 +443,14 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
         return response
           .status(503)
           .json({ error: "Configuração indisponível." });
+      if (request.user?.role !== "ADMIN")
+        return response.status(403).json({
+          error: "Somente ADMIN pode alterar a política municipal.",
+        });
       const updated = await residentPrivacyOperations.updateConfiguration(
         request.user!.municipalityId,
         request.body,
+        request.user!.id,
       );
       if (!updated)
         return response
