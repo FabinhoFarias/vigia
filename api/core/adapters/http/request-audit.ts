@@ -78,13 +78,27 @@ export function auditIdentityEvent(
       | "provider_unavailable"
       | "instance_host_missing"
       | "instance_host_unresolved"
+      | "host_without_tenant"
+      | "tenant_account_not_found"
+      | "platform_admin_anchor_not_found"
+      | "account_locked"
+      | "password_mismatch"
+      | "account_inactive"
+      | "invalid_persisted_role"
+      | "temporary_password_expired"
       | "missing_token"
       | "invalid_token";
+    diagnosticCode?: string;
     httpStatus?: number;
   },
 ) {
   if (process.env.NODE_ENV === "test") return;
-  const { actorId, ...safeDetails } = details;
+  const { actorId, diagnosticCode, ...safeDetails } = details;
+  const safeDiagnosticCode = diagnosticCode
+    ? /^[A-Za-z0-9_.:-]{1,80}$/.test(diagnosticCode)
+      ? diagnosticCode
+      : "UNCLASSIFIED"
+    : undefined;
   console.info(
     JSON.stringify({
       event,
@@ -98,6 +112,7 @@ export function auditIdentityEvent(
             ? 429
             : 401),
       actorRef: actorId ? actorReference(actorId) : undefined,
+      diagnosticCode: safeDiagnosticCode,
       ...safeDetails,
     }),
   );

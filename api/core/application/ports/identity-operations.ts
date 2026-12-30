@@ -7,6 +7,7 @@ import type {
 import type {
   InstitutionalUserCreationInput,
   InstitutionalUserCreationResult,
+  InstitutionalAuthFailureReason,
 } from "./institutional-identity-store";
 
 /** Operações de identidade expostas aos adapters de entrada. */
@@ -63,7 +64,10 @@ export interface IdentityOperationsPort {
     email: string;
     password: string;
     clientType: "WEB" | "MOBILE";
-  }): Promise<IssuedIdentitySession | null>;
+  }): Promise<{
+    session: IssuedIdentitySession | null;
+    failureReason: InstitutionalAuthFailureReason | null;
+  }>;
   changeFirstAccessPassword(input: {
     principal: IdentityPrincipal;
     currentPassword: string;

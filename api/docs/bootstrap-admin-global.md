@@ -37,12 +37,28 @@ o pooler apropriado. Ambos devem pertencer ao mesmo projeto de teste.
 O host institucional é mantido somente em `tenant_host_directory`. A
 configuração de e-mail e marca não replica o domínio, e o diretório não
 replica `plataforma_id`, que é lido da prefeitura após o escopo RLS ser
-definido. A busca pré-login só
-retorna host, UUID da prefeitura e UUID da plataforma. O formulário não solicita
+definido. A busca pré-login só retorna host e UUID da prefeitura; o vínculo de
+plataforma é consultado depois, sob o escopo RLS do tenant. O formulário não solicita
 `municipalityId`: o domínio cadastrado resolve a prefeitura e a busca de
 credenciais ocorre dentro desse vínculo. O ADMIN global mantém o vínculo
 institucional exigido pelas FKs, mas a sessão usa o UUID da prefeitura
 identificada pelo host acessado. O bootstrap não altera o host institucional.
+
+## Diagnóstico de falha no login
+
+O cliente continua recebendo uma resposta genérica para não confirmar se uma
+conta existe. O log `identity_login_failed` inclui `reason` e um
+`diagnosticCode` estável, sem e-mail, senha, domínio ou token:
+
+- `instance_host_unresolved`: domínio sem cadastro; o código identifica a
+  falha de persistência, por exemplo `PERSISTENCE_NOT_FOUND`.
+- `tenant_account_not_found`: não foi encontrado vínculo para a combinação de
+  instituição e e-mail. Confira o tenant e se a chave de proteção usada no
+  deploy é a mesma usada ao criar a conta.
+- `password_mismatch`, `account_locked`, `account_inactive` e
+  `temporary_password_expired`: estado encontrado para o vínculo.
+- `provider_unavailable`: falha de banco/adaptador; `diagnosticCode` registra
+  somente o código canônico ou SQLSTATE, nunca a mensagem bruta do driver.
 
 ## Bootstrap no banco de teste
 

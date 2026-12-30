@@ -91,9 +91,14 @@ export class IdentityUseCases implements IdentityOperationsPort {
     >[0],
   ) {
     if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
-    const principal = await this.institutional.authenticateByHost(input);
-    if (!principal) return null;
-    return this.identity.issueSession(principal);
+    const attempt =
+      await this.institutional.authenticateByHostWithDiagnostics(input);
+    if (!attempt.principal)
+      return { session: null, failureReason: attempt.failureReason };
+    return {
+      session: await this.identity.issueSession(attempt.principal),
+      failureReason: null,
+    };
   }
 
   async changeFirstAccessPassword(

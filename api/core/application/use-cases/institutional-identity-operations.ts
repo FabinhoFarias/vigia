@@ -4,6 +4,8 @@ import type { PasswordHasherPort } from "../ports/password-hasher";
 import type {
   InstitutionalAccountRecord,
   InstitutionalAccountStorePort,
+  InstitutionalAuthFailureReason,
+  InstitutionalHostAuthenticationResult,
   InstitutionalIdentityOperationsPort,
 } from "../ports/institutional-identity-store";
 import type {
@@ -422,10 +424,19 @@ export class InstitutionalIdentityOperations
     password: string;
     clientType: "WEB" | "MOBILE";
   }) {
+    return (await this.authenticateByHostWithDiagnostics(input)).principal;
+  }
+
+  async authenticateByHostWithDiagnostics(input: {
+    host: string;
+    email: string;
+    password: string;
+    clientType: "WEB" | "MOBILE";
+  }): Promise<InstitutionalHostAuthenticationResult> {
     const tenant = await this.store.resolveMunicipalityByHost(input.host);
     if (!tenant || !tenant.platformId) {
       await this.hasher.verify(input.password, await this.dummyPasswordHash);
-      return null;
+      return { principal: null, failureReason: "host_without_tenant" };
     }
     const tenantEmailHash = computeInstitutionalEmailLookupHash(
       input.email,
@@ -435,18 +446,24 @@ export class InstitutionalIdentityOperations
       tenant.municipalityId,
       tenantEmailHash,
     );
-    if (tenantAccount)
-      return this.authenticateAccount(
+    if (tenantAccount) {
+      const result = await this.authenticateAccountWithDiagnostics(
         tenantAccount,
         input.password,
         input.clientType,
         tenant.municipalityId,
         tenant.platformId,
       );
+      return {
+        principal: result.principal,
+        failureReason: result.failureReason,
+      };
+    }
 
     // A platform ADMIN's institutional link is only a relational anchor. Its
     // credentials are resolved in that anchor tenant, while the issued session
     // is scoped to the tenant identified by the requested host.
+    let accountFoundOutsideTenant = false;
     for (const credentialMunicipalityId of await this.store.listMunicipalityIds()) {
       if (credentialMunicipalityId === tenant.municipalityId) continue;
       const platformId = await this.store.resolvePlatformId(
@@ -461,18 +478,31 @@ export class InstitutionalIdentityOperations
         credentialMunicipalityId,
         emailLookupHash,
       );
-      if (!account || account.role !== "ADMIN" || !account.isPlatformAdmin)
+      if (!account) continue;
+      if (account.role !== "ADMIN" || !account.isPlatformAdmin) {
+        accountFoundOutsideTenant = true;
         continue;
-      return this.authenticateAccount(
+      }
+      accountFoundOutsideTenant = true;
+      const result = await this.authenticateAccountWithDiagnostics(
         account,
         input.password,
         input.clientType,
         tenant.municipalityId,
         tenant.platformId,
       );
+      return {
+        principal: result.principal,
+        failureReason: result.failureReason,
+      };
     }
     await this.hasher.verify(input.password, await this.dummyPasswordHash);
-    return null;
+    return {
+      principal: null,
+      failureReason: accountFoundOutsideTenant
+        ? "platform_admin_anchor_not_found"
+        : "tenant_account_not_found",
+    };
   }
 
   private async authenticateAccount(
@@ -482,6 +512,27 @@ export class InstitutionalIdentityOperations
     municipalityId: string,
     platformId: string,
   ) {
+    return (
+      await this.authenticateAccountWithDiagnostics(
+        account,
+        password,
+        clientType,
+        municipalityId,
+        platformId,
+      )
+    ).principal;
+  }
+
+  private async authenticateAccountWithDiagnostics(
+    account: InstitutionalAccountRecord,
+    password: string,
+    clientType: "WEB" | "MOBILE",
+    municipalityId: string,
+    platformId: string,
+  ): Promise<{
+    principal: IdentityPrincipal | null;
+    failureReason: InstitutionalAuthFailureReason | null;
+  }> {
     const locked = Boolean(
       account?.lockedUntil && account.lockedUntil > new Date(),
     );
@@ -489,31 +540,38 @@ export class InstitutionalIdentityOperations
       password,
       account && !locked ? account.passwordHash : await this.dummyPasswordHash,
     );
-    if (locked) return null;
-    if (!account || !matches || !account.active) {
-      if (account) await this.recordFailure(account);
-      return null;
+    if (locked) return { principal: null, failureReason: "account_locked" };
+    if (!matches) {
+      await this.recordFailure(account);
+      return { principal: null, failureReason: "password_mismatch" };
+    }
+    if (!account.active) {
+      await this.recordFailure(account);
+      return { principal: null, failureReason: "account_inactive" };
     }
     if (!localRoles.has(account.role)) {
       await this.recordFailure(account);
-      return null;
+      return { principal: null, failureReason: "invalid_persisted_role" };
     }
     if (
       account.mustChangePassword &&
       account.tempPasswordExpiresAt &&
       account.tempPasswordExpiresAt <= new Date()
     )
-      return null;
+      return { principal: null, failureReason: "temporary_password_expired" };
     account.failedLoginAttempts = 0;
     account.lockedUntil = null;
     await this.store.saveAccount(account);
-    return accountPrincipal(
-      account,
-      platformId,
-      clientType,
-      account.mustChangePassword,
-      municipalityId,
-    );
+    return {
+      principal: accountPrincipal(
+        account,
+        platformId,
+        clientType,
+        account.mustChangePassword,
+        municipalityId,
+      ),
+      failureReason: null,
+    };
   }
 
   async changeFirstAccessPassword(input: {

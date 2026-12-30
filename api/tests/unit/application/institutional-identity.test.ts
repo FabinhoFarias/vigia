@@ -21,6 +21,7 @@ import { tenantRouteScope } from "../../../server/tenant-route-scope";
 import { RelationalMemoryDatabase } from "../../../database/mock/relational-memory-database";
 import { mockOrganizations } from "../../../database/mock/data/organization";
 import { RelationalInstitutionalIdentityStore } from "../../../core/adapters/mock/relational-institutional-identity-store";
+import { auditIdentityEvent } from "../../../core/adapters/http/request-audit";
 
 (process.env as Record<string, string | undefined>).NODE_ENV = "test";
 
@@ -382,6 +383,14 @@ test("login por host usa o tenant do domínio para ADMIN global e restringe cont
     }),
     null,
   );
+  const unresolvedHostAttempt =
+    await operations.authenticateByHostWithDiagnostics({
+      host: "unregistered.test",
+      email: "plataforma@tenant.test",
+      password: "SenhaNovaSegura-2026",
+      clientType: "WEB",
+    });
+  assert.equal(unresolvedHostAttempt.failureReason, "host_without_tenant");
 
   const regular = await operations.createUser(admin, {
     municipalityId: "tenant-a",
@@ -415,6 +424,14 @@ test("login por host usa o tenant do domínio para ADMIN global e restringe cont
     }),
     null,
   );
+  const wrongPasswordAttempt =
+    await operations.authenticateByHostWithDiagnostics({
+      host: "tenant-a.test",
+      email: "gestor@tenant.test",
+      password: "SenhaErrada-2026",
+      clientType: "WEB",
+    });
+  assert.equal(wrongPasswordAttempt.failureReason, "password_mismatch");
   assert.equal(regular.emailStatus, "ENVIADO");
 });
 
@@ -517,6 +534,44 @@ test("domínio tem uma única fonte persistida no diretório de hosts", async ()
       platformId: "plataforma-vigia",
     },
   );
+});
+
+test("diagnóstico de login registra motivo seguro sem PII ou credenciais", () => {
+  const mutableEnv = process.env as Record<string, string | undefined>;
+  const previousNodeEnv = mutableEnv.NODE_ENV;
+  const previousConsoleInfo = console.info;
+  const logLines: string[] = [];
+  try {
+    mutableEnv.NODE_ENV = "production";
+    console.info = (...args: unknown[]) => {
+      logLines.push(String(args[0]));
+    };
+    auditIdentityEvent(
+      {
+        method: "POST",
+        header: () => undefined,
+      },
+      "identity_login_failed",
+      {
+        outcome: "denied",
+        clientType: "WEB",
+        reason: "password_mismatch",
+        diagnosticCode: "INSTITUTIONAL_AUTH_REJECTED",
+      },
+    );
+  } finally {
+    console.info = previousConsoleInfo;
+    if (previousNodeEnv === undefined) delete mutableEnv.NODE_ENV;
+    else mutableEnv.NODE_ENV = previousNodeEnv;
+  }
+
+  assert.equal(logLines.length, 1);
+  const entry = JSON.parse(logLines[0]!);
+  assert.equal(entry.reason, "password_mismatch");
+  assert.equal(entry.diagnosticCode, "INSTITUTIONAL_AUTH_REJECTED");
+  assert.equal("email" in entry, false);
+  assert.equal("password" in entry, false);
+  assert.equal("host" in entry, false);
 });
 
 test("papel institucional inválido no banco não recebe sessão nem permissões", async () => {

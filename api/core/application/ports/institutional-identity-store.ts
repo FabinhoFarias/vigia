@@ -21,6 +21,21 @@ export interface InstitutionalAccountRecord {
   active: boolean;
 }
 
+export type InstitutionalAuthFailureReason =
+  | "host_without_tenant"
+  | "tenant_account_not_found"
+  | "platform_admin_anchor_not_found"
+  | "account_locked"
+  | "password_mismatch"
+  | "account_inactive"
+  | "invalid_persisted_role"
+  | "temporary_password_expired";
+
+export interface InstitutionalHostAuthenticationResult {
+  principal: IdentityPrincipal | null;
+  failureReason: InstitutionalAuthFailureReason | null;
+}
+
 export interface InstitutionalAccountStorePort {
   saveEmailConfig(
     municipalityId: string,
@@ -152,6 +167,12 @@ export interface InstitutionalIdentityOperationsPort {
     password: string;
     clientType: "WEB" | "MOBILE";
   }): Promise<IdentityPrincipal | null>;
+  authenticateByHostWithDiagnostics(input: {
+    host: string;
+    email: string;
+    password: string;
+    clientType: "WEB" | "MOBILE";
+  }): Promise<InstitutionalHostAuthenticationResult>;
   changeFirstAccessPassword(input: {
     principal: IdentityPrincipal;
     currentPassword: string;

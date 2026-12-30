@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auditIdentityEvent } from "./request-audit";
 import { loginClientKeyFromAddress } from "./client-key";
 import type { IdentityOperationsPort } from "../../application/ports/identity-operations";
+import type { InstitutionalAuthFailureReason } from "../../application/ports/institutional-identity-store";
 import type { LoginAttemptOperationsPort } from "../../application/ports/login-attempts";
 import type {
   MunicipalAccessPort,
@@ -10,6 +11,26 @@ import type {
 } from "../../application/ports/municipal-access";
 import { allowsDemoFallbacks } from "../../domain/runtime-mode";
 import { PersistenceError } from "../../domain/persistence-error";
+
+function diagnosticCodeFrom(error: unknown) {
+  if (error instanceof PersistenceError) return error.code;
+  if (error && typeof error === "object") {
+    const details = error as { code?: unknown; sqlState?: unknown };
+    if (typeof details.code === "string") return details.code;
+    if (typeof details.sqlState === "string")
+      return `SQLSTATE_${details.sqlState}`;
+  }
+  return error instanceof Error ? error.name : "UNCLASSIFIED";
+}
+
+function hasConfiguredDatabase() {
+  return Boolean(
+    process.env.POSTGRES_PRISMA_URL ||
+      process.env.POSTGRES_URL ||
+      process.env.DATABASE_URL ||
+      process.env.POSTGRES_URL_NON_POOLING,
+  );
+}
 
 export function createIdentityRouteHelpers(
   identity: IdentityOperationsPort,
@@ -36,16 +57,20 @@ export function createIdentityRouteHelpers(
         outcome: "denied",
         clientType,
         reason: "invalid_request",
+        diagnosticCode: "LOGIN_INPUT_INVALID",
         httpStatus: 400,
       });
       return response.status(400).json({ error: "Credenciais inválidas" });
     }
-    let session;
+    let session: Awaited<
+      ReturnType<IdentityOperationsPort["authenticateDemoUser"]>
+    > = null;
+    let failureReason: InstitutionalAuthFailureReason | null = null;
     const instanceHost =
       request.header("x-vigia-instance-host") ?? request.header("host");
     if (
       !instanceHost &&
-      process.env.DATABASE_URL &&
+      hasConfiguredDatabase() &&
       process.env.NODE_ENV !== "test" &&
       process.env.E2E_LOCAL_TESTS !== "true"
     ) {
@@ -54,25 +79,28 @@ export function createIdentityRouteHelpers(
         outcome: "denied",
         clientType,
         reason: "instance_host_missing",
+        diagnosticCode: "INSTANCE_HOST_HEADER_MISSING",
         httpStatus: 401,
       });
       return response.status(401).json({ error: "Credenciais inválidas" });
     }
     try {
       if (instanceHost) {
-        session = await identity.authenticateInstitutionalUserByHost({
+        const attempt = await identity.authenticateInstitutionalUserByHost({
           host: instanceHost,
           email: input.data.email,
           password: input.data.password,
           clientType,
         });
+        session = attempt.session;
+        failureReason = attempt.failureReason;
         // Host resolution is authoritative for institutional credentials. A
         // demo login is retained only in explicit local/test demo mode.
         if (
           !session &&
           input.data.role &&
           allowsDemoFallbacks() &&
-          (!process.env.DATABASE_URL ||
+          (!hasConfiguredDatabase() ||
             process.env.E2E_LOCAL_TESTS === "true" ||
             process.env.NODE_ENV === "test")
         )
@@ -85,7 +113,7 @@ export function createIdentityRouteHelpers(
       } else if (
         input.data.role &&
         allowsDemoFallbacks() &&
-        (!process.env.DATABASE_URL ||
+        (!hasConfiguredDatabase() ||
           process.env.E2E_LOCAL_TESTS === "true" ||
           process.env.NODE_ENV === "test")
       ) {
@@ -110,6 +138,7 @@ export function createIdentityRouteHelpers(
         reason: tenantResolutionFailure
           ? "instance_host_unresolved"
           : "provider_unavailable",
+        diagnosticCode: diagnosticCodeFrom(error),
         httpStatus: tenantResolutionFailure ? 401 : 503,
       });
       return tenantResolutionFailure
@@ -123,7 +152,8 @@ export function createIdentityRouteHelpers(
       auditIdentityEvent(request, "identity_login_failed", {
         outcome: "denied",
         clientType,
-        reason: "invalid_credentials",
+        reason: failureReason ?? "tenant_account_not_found",
+        diagnosticCode: "INSTITUTIONAL_AUTH_REJECTED",
       });
       return response.status(401).json({ error: "Credenciais inválidas" });
     }
