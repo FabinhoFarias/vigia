@@ -18,6 +18,7 @@ import {
   encryptInstitutionalEmailSetting,
 } from "../../adapters/security/field-cipher";
 import { permissionsForRole } from "../../domain/identity/access-control";
+import { normalizeInstitutionHost } from "../../domain/institution-host";
 import { temporaryPasswordEmail } from "../../adapters/email/brevo-institutional-email";
 
 const localRoles = new Set([
@@ -170,16 +171,14 @@ export class InstitutionalIdentityOperations
   }
 
   private async assertAppUrlAvailable(municipalityId: string, appUrl: string) {
-    const normalizedHost = new URL(appUrl).host.toLocaleLowerCase("en-US");
+    const normalizedHost = normalizeInstitutionHost(appUrl);
+    if (!normalizedHost) throw new Error("INSTITUTIONAL_APP_URL_INVALID");
     for (const candidateMunicipalityId of await this.store.listMunicipalityIds()) {
       if (candidateMunicipalityId === municipalityId) continue;
       const config = await this.store.getEmailConfig(candidateMunicipalityId);
       if (!config?.appUrl) continue;
       try {
-        if (
-          new URL(config.appUrl).host.toLocaleLowerCase("en-US") ===
-          normalizedHost
-        )
+        if (normalizeInstitutionHost(config.appUrl) === normalizedHost)
           throw new Error("INSTITUTIONAL_APP_URL_ALREADY_REGISTERED");
       } catch (error) {
         if (

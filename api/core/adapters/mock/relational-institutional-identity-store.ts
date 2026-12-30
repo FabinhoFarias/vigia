@@ -4,6 +4,8 @@ import type {
   InstitutionalAccountRecord,
 } from "../../application/ports/institutional-identity-store";
 import type { InMemoryMockDatabase } from "../../../database/mock/create-mock-database";
+import { normalizeInstitutionHost } from "../../domain/institution-host";
+import { PersistenceError } from "../../domain/persistence-error";
 
 export class RelationalInstitutionalIdentityStore
   implements InstitutionalAccountStorePort
@@ -29,12 +31,13 @@ export class RelationalInstitutionalIdentityStore
   }
 
   async resolveMunicipalityByHost(host: string) {
-    const normalizedHost = normalizeHost(host);
+    const normalizedHost = normalizeInstitutionHost(host);
     if (!normalizedHost) return null;
     const matches: Array<{ municipalityId: string; platformId: string }> = [];
     for (const organization of this.database.organizations) {
       const config = await this.getEmailConfig(organization.municipalityId);
-      if (!config || normalizeHost(config.appUrl) !== normalizedHost) continue;
+      if (!config || normalizeInstitutionHost(config.appUrl) !== normalizedHost)
+        continue;
       const platformId = await this.resolvePlatformId(
         organization.municipalityId,
       );
@@ -44,7 +47,14 @@ export class RelationalInstitutionalIdentityStore
           platformId,
         });
     }
-    return matches.length === 1 ? matches[0]! : null;
+    if (matches.length === 0) return null;
+    if (matches.length > 1)
+      throw new PersistenceError(
+        "O host institucional está associado a mais de uma prefeitura.",
+        "PERSISTENCE_UNIQUE_CONFLICT",
+        409,
+      );
+    return matches[0]!;
   }
 
   async listMunicipalityIds() {
@@ -342,14 +352,5 @@ export class RelationalInstitutionalIdentityStore
       isPlatformAdmin: user.is_platform_admin === true,
       active: link.status === "ATIVO" && user.ativo !== false,
     };
-  }
-}
-
-function normalizeHost(value: string) {
-  try {
-    const url = new URL(value.includes("://") ? value : `https://${value}`);
-    return url.host.toLocaleLowerCase("en-US");
-  } catch {
-    return null;
   }
 }

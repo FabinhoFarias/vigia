@@ -232,6 +232,10 @@
       "model": "Tarefa",
       "namespace": "public"
     },
+    "tenant_host_directory": {
+      "model": "TenantHostDirectory",
+      "namespace": "public"
+    },
     "unidade_modulo": {
       "model": "UnidadeModulo",
       "namespace": "public"
@@ -5364,6 +5368,21 @@
                   "model": "ServiceClient",
                   "namespace": "public"
                 }
+              },
+              "tenant_host_directory": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "plataforma_id"
+                  ]
+                },
+                "to": {
+                  "model": "TenantHostDirectory",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -6070,6 +6089,22 @@
                 },
                 "to": {
                   "model": "Expediente",
+                  "namespace": "public"
+                }
+              },
+              "tenant_host_directory": {
+                "cardinality": "1:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "prefeitura_id"
+                  ]
+                },
+                "to": {
+                  "model": "TenantHostDirectory",
                   "namespace": "public"
                 }
               },
@@ -9727,6 +9762,80 @@
               "table": "tarefa"
             }
           },
+          "TenantHostDirectory": {
+            "fields": {
+              "app_url": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "plataforma_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "prefeitura_id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "plataforma": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "plataforma_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Plataforma",
+                  "namespace": "public"
+                }
+              },
+              "prefeitura": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "prefeitura_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Prefeitura",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "app_url": {
+                  "column": "app_url"
+                },
+                "plataforma_id": {
+                  "column": "plataforma_id"
+                },
+                "prefeitura_id": {
+                  "column": "prefeitura_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "tenant_host_directory"
+            }
+          },
           "UnidadeModulo": {
             "fields": {
               "fim": {
@@ -13299,6 +13408,11 @@
               "kind": "rls",
               "namespaceId": "public",
               "tableName": "tarefa"
+            },
+            "tenant_host_directory": {
+              "kind": "rls",
+              "namespaceId": "public",
+              "tableName": "tenant_host_directory"
             },
             "unidade_modulo": {
               "kind": "rls",
@@ -20579,6 +20693,90 @@
               },
               "uniques": []
             },
+            "tenant_host_directory": {
+              "columns": {
+                "app_url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "plataforma_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "prefeitura_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "tenant_host_directory_plataforma_id_idx"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "plataforma_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "tenant_host_directory"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "plataforma"
+                  }
+                },
+                {
+                  "index": {
+                    "primaryKey": true
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "prefeitura_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "tenant_host_directory"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "prefeitura"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "plataforma_id"
+                  ],
+                  "name": "tenant_host_directory_plataforma_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "prefeitura_id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "app_url"
+                  ]
+                }
+              ]
+            },
             "unidade_modulo": {
               "columns": {
                 "fim": {
@@ -22194,7 +22392,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9f4d5349b976e4d73d6bcb2fd777ac4d78c3d3ea0c2442505b97a36f8c5c66f5"
+    "storageHash": "29a7d30e3444d7f602024a1dc6e29bf5639b07d3297ed5e585a931a1b0b045e3"
   },
   "execution": {
     "executionHash": "d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107",

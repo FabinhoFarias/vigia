@@ -5,8 +5,9 @@ import type {
 } from "../../core/application/ports/institutional-identity-store";
 import type { ModuleEntitlementReader } from "../../core/application/module-entitlement-guard";
 import { type PlatformModuleCode } from "../../core/domain/module-entitlement";
+import { normalizeInstitutionHost } from "../../core/domain/institution-host";
 import {
-  configuredDatabaseTenantMappings,
+  getPrismaClient,
   resolveDatabasePrefeituraId,
   withPrismaTenant,
 } from "../prisma/prisma-client";
@@ -100,15 +101,6 @@ function toAccount(
   };
 }
 
-function normalizedHost(value: string) {
-  try {
-    const url = new URL(value.includes("://") ? value : `https://${value}`);
-    return url.host.toLocaleLowerCase("en-US");
-  } catch {
-    return null;
-  }
-}
-
 export class PrismaInstitutionalIdentityStore
   implements InstitutionalAccountStorePort, ModuleEntitlementReader
 {
@@ -137,24 +129,52 @@ export class PrismaInstitutionalIdentityStore
   }
 
   async resolveMunicipalityByHost(host: string) {
-    const targetHost = normalizedHost(host);
-    if (!targetHost) return null;
-    const matches: Array<{ municipalityId: string; platformId: string }> = [];
-    // The tenant map only lets the adapter establish RLS scope. The hostname
-    // itself is matched against the persisted institutional app_url.
-    for (const municipalityId of Object.keys(
-      configuredDatabaseTenantMappings(),
-    )) {
-      const config = await this.getEmailConfig(municipalityId);
-      if (!config || normalizedHost(config.appUrl) !== targetHost) continue;
-      const platformId = await this.resolvePlatformId(municipalityId);
-      if (platformId) matches.push({ municipalityId, platformId });
-    }
-    return matches.length === 1 ? matches[0]! : null;
+    const targetHost = normalizeInstitutionHost(host);
+    if (!targetHost)
+      throw new PrismaPersistenceError(
+        "O host institucional é inválido.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    // This directory exposes only tenant ID, platform ID and app URL under a
+    // dedicated SELECT policy. It is the sole pre-authentication lookup and
+    // does not expose the tenant's email/branding configuration.
+    const client = await getPrismaClient();
+    const matches = await client.transaction((transaction) =>
+      prismaFindMany(transaction, "tenant_host_directory"),
+    );
+    const resolved = matches.filter(
+      (row) =>
+        typeof row.prefeitura_id === "string" &&
+        typeof row.plataforma_id === "string" &&
+        typeof row.app_url === "string" &&
+        normalizeInstitutionHost(row.app_url) === targetHost,
+    );
+    if (resolved.length === 0)
+      throw new PrismaPersistenceError(
+        "Nenhuma prefeitura está configurada para este host.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
+    if (resolved.length > 1)
+      throw new PrismaPersistenceError(
+        "O host institucional está associado a mais de uma prefeitura.",
+        "PERSISTENCE_UNIQUE_CONFLICT",
+        409,
+      );
+    const row = resolved[0]!;
+    return {
+      municipalityId: String(row.prefeitura_id),
+      platformId: String(row.plataforma_id),
+    };
   }
 
   async listMunicipalityIds() {
-    return Object.keys(configuredDatabaseTenantMappings());
+    const client = await getPrismaClient();
+    const rows = await client.transaction((transaction) =>
+      prismaFindMany(transaction, "tenant_host_directory"),
+    );
+    return rows.map((row) => String(row.prefeitura_id));
   }
 
   async resolvePlatformId(municipalityId: string) {
@@ -375,6 +395,30 @@ export class PrismaInstitutionalIdentityStore
           conflictOn: ["prefeitura_id"],
         },
       );
+      const prefeitura = (
+        await prismaFindMany(client, "prefeitura", {
+          where: { id: prefeituraId },
+          take: 1,
+        })
+      )[0];
+      if (typeof prefeitura?.plataforma_id !== "string")
+        throw new PrismaPersistenceError(
+          "A prefeitura não possui plataforma institucional válida.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
+      await prismaModel(client, "tenant_host_directory").upsert({
+        create: {
+          prefeitura_id: prefeituraId,
+          plataforma_id: prefeitura.plataforma_id,
+          app_url: config.appUrl,
+        },
+        update: {
+          plataforma_id: prefeitura.plataforma_id,
+          app_url: config.appUrl,
+        },
+        conflictOn: ["prefeitura_id"],
+      });
     });
   }
 
@@ -427,6 +471,18 @@ export class PrismaInstitutionalIdentityStore
         })
       )[0];
       if (!existing) return false;
+      const prefeitura = (
+        await prismaFindMany(client, "prefeitura", {
+          where: { id: prefeituraId },
+          take: 1,
+        })
+      )[0];
+      if (typeof prefeitura?.plataforma_id !== "string")
+        throw new PrismaPersistenceError(
+          "A prefeitura não possui plataforma institucional válida.",
+          "PERSISTENCE_NOT_FOUND",
+          404,
+        );
       await prismaModel(client, "configuracao_institucional_prefeitura").upsert(
         {
           create: existing,
@@ -434,6 +490,18 @@ export class PrismaInstitutionalIdentityStore
           conflictOn: ["prefeitura_id"],
         },
       );
+      await prismaModel(client, "tenant_host_directory").upsert({
+        create: {
+          prefeitura_id: prefeituraId,
+          plataforma_id: prefeitura.plataforma_id,
+          app_url: appUrl,
+        },
+        update: {
+          plataforma_id: prefeitura.plataforma_id,
+          app_url: appUrl,
+        },
+        conflictOn: ["prefeitura_id"],
+      });
       return true;
     });
   }

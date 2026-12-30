@@ -1,7 +1,4 @@
 import crypto from "node:crypto";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { BcryptPasswordHasher } from "../core/adapters/security/bcrypt-password-hasher";
 import {
   computeInstitutionalEmailLookupHash,
@@ -33,12 +30,6 @@ type BootstrapInput = {
   unitName?: string;
   temporaryPassword?: string;
 };
-
-const apiRoot = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
-const localEnvPath = path.resolve(apiRoot, "..", ".env.local");
 
 export function assertSupabaseTestProject(
   configuredProjectRef: string | undefined,
@@ -117,32 +108,6 @@ export function validateBootstrapInput(value: unknown): BootstrapInput {
   return normalized;
 }
 
-export function updateTenantMappingInEnvFile(
-  contents: string,
-  mapping: Record<string, string>,
-) {
-  const line = `API_DATABASE_TENANT_IDS_JSON='${JSON.stringify(mapping)}'`;
-  const assignment = /^API_DATABASE_TENANT_IDS_JSON\s*=.*$/m;
-  if (assignment.test(contents)) return contents.replace(assignment, line);
-  const separator = contents.length > 0 && !contents.endsWith("\n") ? "\n" : "";
-  return `${contents}${separator}${line}\n`;
-}
-
-function persistTenantMappingToLocalEnv() {
-  const mapping = JSON.parse(
-    process.env.API_DATABASE_TENANT_IDS_JSON ?? "{}",
-  ) as Record<string, string>;
-  const contents = existsSync(localEnvPath)
-    ? readFileSync(localEnvPath, "utf8")
-    : "";
-  const mode = existsSync(localEnvPath)
-    ? statSync(localEnvPath).mode & 0o777
-    : 0o600;
-  writeFileSync(localEnvPath, updateTenantMappingInEnvFile(contents, mapping), {
-    mode,
-  });
-}
-
 function emailFailureCode(error: unknown) {
   if (!(error instanceof Error)) return "EMAIL_PROVIDER_UNAVAILABLE";
   if (
@@ -206,6 +171,7 @@ async function bootstrap() {
     throw new Error("BOOTSTRAP_SKIP_EMAIL_REQUIRES_TEMP_PASSWORD");
 
   const store = new PrismaInstitutionalIdentityStore();
+  let activeMunicipalityId = input.municipalityId;
   let unitId = input.unitId;
   let municipalityName = input.municipalityId;
   if (input.createTestTenant) {
@@ -214,27 +180,26 @@ async function bootstrap() {
       municipalityName: input.municipalityName!,
       unitName: input.unitName ?? "Administração da plataforma",
     });
+    activeMunicipalityId = tenant.municipalityId;
     unitId = tenant.unitId;
     municipalityName = input.municipalityName!;
-    persistTenantMappingToLocalEnv();
     console.info("Estrutura inicial do município de teste pronta", {
-      municipalityId: input.municipalityId,
-      tenantMappingSaved: true,
+      municipalityId: activeMunicipalityId,
     });
   }
   if (!unitId) throw new Error("BOOTSTRAP_UNIT_REQUIRED");
-  const platformId = await store.resolvePlatformId(input.municipalityId);
+  const platformId = await store.resolvePlatformId(activeMunicipalityId);
   if (!platformId) throw new Error("BOOTSTRAP_PLATFORM_NOT_FOUND");
-  const unitSecretaryId = await store.resolveUnit(input.municipalityId, unitId);
+  const unitSecretaryId = await store.resolveUnit(activeMunicipalityId, unitId);
   if (!unitSecretaryId) throw new Error("BOOTSTRAP_UNIT_NOT_FOUND");
 
   const email = input.email;
   const emailLookupHash = computeInstitutionalEmailLookupHash(
     email,
-    input.municipalityId,
+    activeMunicipalityId,
   );
   const existingAccount = await store.findByEmailHash(
-    input.municipalityId,
+    activeMunicipalityId,
     emailLookupHash,
   );
   for (const municipalityId of await store.listMunicipalityIds()) {
@@ -256,12 +221,12 @@ async function bootstrap() {
   const account: InstitutionalAccountRecord = {
     id: existingAccount?.id ?? crypto.randomUUID(),
     linkId: existingAccount?.linkId ?? crypto.randomUUID(),
-    municipalityId: input.municipalityId,
+    municipalityId: activeMunicipalityId,
     name: input.name,
     role: "ADMIN",
     unitId: existingAccount?.unitId ?? unitId,
     secretariaId: existingAccount?.secretariaId ?? unitSecretaryId,
-    emailEncrypted: encryptInstitutionalEmail(email, input.municipalityId),
+    emailEncrypted: encryptInstitutionalEmail(email, activeMunicipalityId),
     emailLookupHash,
     passwordHash: await new BcryptPasswordHasher().hash(temporaryPassword),
     mustChangePassword: true,
@@ -278,13 +243,13 @@ async function bootstrap() {
   let emailStatus = "OMITIDO";
   if (!skipEmail) {
     const outboxId = await store.recordEmail({
-      municipalityId: input.municipalityId,
+      municipalityId: activeMunicipalityId,
       recipientEncrypted: account.emailEncrypted,
       recipientLookupHash: account.emailLookupHash,
       status: "PENDENTE",
     });
     try {
-      const config = await store.getEmailConfig(input.municipalityId);
+      const config = await store.getEmailConfig(activeMunicipalityId);
       const template = temporaryPasswordEmail({
         name: account.name,
         password: temporaryPassword,
@@ -298,7 +263,7 @@ async function bootstrap() {
           : {}),
       });
       const result = await new BrevoInstitutionalEmail().send({
-        municipalityId: input.municipalityId,
+        municipalityId: activeMunicipalityId,
         to: email,
         subject: template.subject,
         html: template.html,
@@ -306,28 +271,28 @@ async function bootstrap() {
           ? {
               senderEmail: decryptInstitutionalEmail(
                 config.senderEmailEncrypted,
-                input.municipalityId,
+                activeMunicipalityId,
               ),
               senderName: config.senderName,
               ...(config.providerSecretCiphertext
                 ? {
                     apiKey: decryptInstitutionalEmailSetting(
                       config.providerSecretCiphertext,
-                      input.municipalityId,
+                      activeMunicipalityId,
                     ),
                   }
                 : {}),
             }
           : {}),
       });
-      await store.updateEmail(outboxId, input.municipalityId, {
+      await store.updateEmail(outboxId, activeMunicipalityId, {
         status: "ENVIADO",
         providerMessageId: result.messageId,
       });
       emailStatus = "ENVIADO";
     } catch (error) {
       const failureCode = emailFailureCode(error);
-      await store.updateEmail(outboxId, input.municipalityId, {
+      await store.updateEmail(outboxId, activeMunicipalityId, {
         status: "FALHOU",
         lastError: failureCode,
       });
@@ -341,11 +306,11 @@ async function bootstrap() {
   // Log only the action and tenant scope; never email, password, token or DB URL.
   const actorHash = crypto
     .createHash("sha256")
-    .update(`${input.municipalityId}:${emailLookupHash}`)
+    .update(`${activeMunicipalityId}:${emailLookupHash}`)
     .digest("hex")
     .slice(0, 16);
   console.info("Bootstrap controlado do ADMIN global concluído", {
-    municipalityId: input.municipalityId,
+    municipalityId: activeMunicipalityId,
     actorHash,
     emailStatus,
   });

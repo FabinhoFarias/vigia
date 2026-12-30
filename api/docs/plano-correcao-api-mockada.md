@@ -54,7 +54,7 @@ Os adapters de planejamento, saneamento, relatórios, território, estoque e pri
 
 **Checklist antes de ativar Prisma:**
 
-1. Usar `DATABASE_URL` e o mapeamento explícito `API_DATABASE_TENANT_IDS_JSON` para resolver IDs de prefeitura; configuração inválida falha fechada.
+1. Resolver o host da instituição em `tenant_host_directory`; o principal autenticado e as consultas RLS usam o UUID persistido da prefeitura. Escopo não UUID falha fechado.
 2. Manter chaves únicas e FKs compostas por prefeitura no schema, aplicar RLS por transação e habilitar `FORCE ROW LEVEL SECURITY` nas tabelas tenant-scoped.
 3. Converter erros do driver pelo `translatePrismaError`, mantendo a mesma matriz HTTP acima.
 4. Executar contratos de portas, integridade/rollback, paridade de erros e contrato Prisma/RLS com PostgreSQL/PostGIS provisionado.

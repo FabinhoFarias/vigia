@@ -1,7 +1,4 @@
-import {
-  closePrismaClient,
-  configuredDatabaseTenantMappings,
-} from "../database/prisma/prisma-client";
+import { closePrismaClient } from "../database/prisma/prisma-client";
 import { enableTestTenantModules } from "./support/prisma-test-tenant-bootstrap";
 import {
   resolveDatabaseUrls,
@@ -35,19 +32,23 @@ function assertTestDatabase() {
 
 async function main() {
   assertTestDatabase();
-  const municipalityId = process.argv
+  const prefeituraId = process.argv
     .slice(2)
     .find((argument) => argument !== "--confirm-test");
-  if (!municipalityId || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(municipalityId))
-    throw new Error("TEST_TENANT_ID_REQUIRED");
+  if (
+    !prefeituraId ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      prefeituraId,
+    )
+  )
+    throw new Error("TEST_PREFEITURA_UUID_REQUIRED");
 
   const urls = resolveDatabaseUrls(process.env);
-  if (!configuredDatabaseTenantMappings()[municipalityId] || !urls.databaseUrl)
-    throw new Error("TEST_TENANT_NOT_MAPPED");
+  if (!urls.databaseUrl) throw new Error("TEST_DATABASE_REQUIRED");
 
-  const enabledModules = await enableTestTenantModules(municipalityId);
+  const enabledModules = await enableTestTenantModules(prefeituraId);
   console.info("Módulos de teste habilitados para o tenant informado", {
-    municipalityId,
+    prefeituraId,
     enabledModules,
   });
 }

@@ -10,6 +10,7 @@ import {
 import { prismaModel } from "../../../database/prisma/prisma-operations";
 import { translatePrismaError } from "../../../database/prisma/prisma-errors";
 import { resolveTestDatabaseUrl } from "../../../server/load-environment";
+import { PrismaInstitutionalIdentityStore } from "../../../database/prisma-adapters/prisma-institutional-identity-store";
 
 const testDatabaseUrl = resolveTestDatabaseUrl(process.env);
 
@@ -44,6 +45,9 @@ test(
     const firstPlatformId = randomUUID();
     const secondPlatformId = randomUUID();
     const neighborhoodId = randomUUID();
+    const hostLabel = randomUUID();
+    const firstAppUrl = `https://${hostLabel}.example.test`;
+    const secondAppUrl = `https://www.${hostLabel}.example.test`;
     const client = await getPrismaClient();
 
     try {
@@ -152,6 +156,46 @@ test(
         plataforma_id: firstPlatformId,
         municipio_id: cityId,
       });
+
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "tenant_host_directory").create({
+          prefeitura_id: firstTenant,
+          plataforma_id: firstPlatformId,
+          app_url: firstAppUrl,
+        }),
+      );
+      const identityStore = new PrismaInstitutionalIdentityStore();
+      assert.deepEqual(
+        await identityStore.resolveMunicipalityByHost(
+          `${hostLabel}.example.test`,
+        ),
+        { municipalityId: firstTenant, platformId: firstPlatformId },
+      );
+      await assert.rejects(
+        identityStore.resolveMunicipalityByHost("missing.example.test"),
+        (error: unknown) =>
+          (error as { code?: string }).code === "PERSISTENCE_NOT_FOUND",
+      );
+      await withPrismaTenant(secondTenant, (tenantClient) =>
+        prismaModel(tenantClient, "tenant_host_directory").create({
+          prefeitura_id: secondTenant,
+          plataforma_id: secondPlatformId,
+          app_url: secondAppUrl,
+        }),
+      );
+      await assert.rejects(
+        identityStore.resolveMunicipalityByHost(`${hostLabel}.example.test`),
+        (error: unknown) =>
+          (error as { code?: string }).code === "PERSISTENCE_UNIQUE_CONFLICT",
+      );
+      const publicHostDirectoryEntry = await prismaModel(
+        client,
+        "tenant_host_directory",
+      )
+        .where({ prefeitura_id: firstTenant })
+        .first();
+      assert.equal(publicHostDirectoryEntry?.app_url, firstAppUrl);
+      assert.equal(publicHostDirectoryEntry?.prefeitura_id, firstTenant);
       await prismaModel(client, "prefeitura").create({
         id: secondTenant,
         plataforma_id: secondPlatformId,
@@ -202,7 +246,30 @@ test(
           }),
         ),
       );
+      await assert.rejects(
+        withPrismaTenant(secondTenant, (tenantClient) =>
+          prismaModel(tenantClient, "tenant_host_directory").upsert({
+            create: {
+              prefeitura_id: firstTenant,
+              plataforma_id: firstPlatformId,
+              app_url: `https://${randomUUID()}.example.test`,
+            },
+            update: { app_url: `https://${randomUUID()}.example.test` },
+            conflictOn: ["prefeitura_id"],
+          }),
+        ),
+      );
     } finally {
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "tenant_host_directory")
+          .where({ prefeitura_id: firstTenant })
+          .deleteAndCount(),
+      );
+      await withPrismaTenant(secondTenant, (tenantClient) =>
+        prismaModel(tenantClient, "tenant_host_directory")
+          .where({ prefeitura_id: secondTenant })
+          .deleteAndCount(),
+      );
       await withPrismaTenant(firstTenant, (tenantClient) =>
         prismaModel(tenantClient, "bairro")
           .where({ id: neighborhoodId })

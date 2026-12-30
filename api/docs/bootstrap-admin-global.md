@@ -34,21 +34,13 @@ o pooler apropriado. Ambos devem pertencer ao mesmo projeto de teste.
 
 ## Identificadores do banco
 
-`API_DATABASE_TENANT_IDS_JSON` é um objeto JSON cujas chaves são os
-`municipalityId`/slugs usados pela API e cujos valores são UUIDs de `prefeitura`
-no banco atual. Inclua cada município que o ambiente precisa acessar. O
-bootstrap falha se o município não tiver mapeamento, plataforma ou unidade
-válida.
-
-O host institucional usado no login vem de
-`configuracao_institucional_prefeitura.app_url`. O valor deve ser o host daquela
-prefeitura. A comparação usa o host normalizado; o login BFF repassa o host da
-requisição. O formulário não solicita `municipalityId`: o domínio cadastrado
-resolve a prefeitura e a busca de credenciais ocorre apenas dentro desse
-vínculo. Mesmo um ADMIN global precisa ter vínculo ativo com a prefeitura do
-domínio para iniciar a sessão; depois do login, o claim global mantém as
-permissões de plataforma previstas pela autorização. O bootstrap não altera
-essa configuração.
+O host institucional é mantido em `tenant_host_directory`, sincronizado com
+`configuracao_institucional_prefeitura.app_url`. A busca pública pré-login só
+retorna host, UUID da prefeitura e UUID da plataforma. O formulário não solicita
+`municipalityId`: o domínio cadastrado resolve a prefeitura e a busca de
+credenciais ocorre dentro desse vínculo. O ADMIN global mantém o vínculo
+institucional exigido pelas FKs, mas a sessão usa o UUID da prefeitura
+identificada pelo host acessado. O bootstrap não altera o host institucional.
 
 ## Bootstrap no banco de teste
 

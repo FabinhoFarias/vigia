@@ -44,12 +44,23 @@ test("identidade não lê diretamente o mapa de tenants nem aplica defaults de a
     "utf8",
   );
   assert.doesNotMatch(source, /process\.env\.API_DATABASE_TENANT_IDS_JSON/);
+  assert.doesNotMatch(source, /configuredDatabaseTenantMappings/);
   assert.doesNotMatch(
     source,
     /\?\?\s*["'](?:AGENTE_CAMPO|VIGIA\+|#006B4F)["']/,
   );
   assert.doesNotMatch(source, /failed_login_attempts\s*\?\?\s*0/);
   assert.doesNotMatch(source, /auth_version\s*\?\?\s*1/);
+});
+
+test("runtime Prisma aceita apenas UUIDs já resolvidos para o tenant autenticado", async () => {
+  const source = await readFile(
+    path.join(apiRoot, "database/prisma/prisma-client.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(source, /API_DATABASE_TENANT_IDS_JSON/);
+  assert.doesNotMatch(source, /configuredDatabaseTenantMappings/);
+  assert.match(source, /uuidPattern\.test\(municipalityId\)/);
 });
 
 test("leitor municipal não completa marca, status ou unidade com valores sintéticos", async () => {

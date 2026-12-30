@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   assertSupabaseTestProject,
-  updateTenantMappingInEnvFile,
   validateBootstrapInput,
 } from "../../../scripts/bootstrap-platform-admin";
 import { supabaseProjectRefFromConnectionString } from "../../../server/load-environment";
@@ -96,15 +95,13 @@ test("modo de tenant inicial aceita criar unidade sem ID prévio", () => {
   );
 });
 
-test("persiste só o mapeamento de tenant e preserva as demais linhas do .env.local", () => {
-  const updated = updateTenantMappingInEnvFile(
-    "NODE_ENV=development\nAPI_DATABASE_TENANT_IDS_JSON='{}'\nBREVO_API_KEY=secret-placeholder\n",
-    { "vigia-teste": "123e4567-e89b-42d3-a456-426614174000" },
+test("bootstrap administrativo não grava mapeamentos de tenant em arquivo de ambiente", async () => {
+  const source = await import("node:fs/promises").then(({ readFile }) =>
+    readFile(
+      new URL("../../../scripts/bootstrap-platform-admin.ts", import.meta.url),
+      "utf8",
+    ),
   );
-  assert.match(
-    updated,
-    /^API_DATABASE_TENANT_IDS_JSON='\{"vigia-teste":"123e4567-e89b-42d3-a456-426614174000"\}'$/m,
-  );
-  assert.match(updated, /^NODE_ENV=development$/m);
-  assert.match(updated, /^BREVO_API_KEY=secret-placeholder$/m);
+  assert.doesNotMatch(source, /API_DATABASE_TENANT_IDS_JSON/);
+  assert.doesNotMatch(source, /\.env\.local/);
 });

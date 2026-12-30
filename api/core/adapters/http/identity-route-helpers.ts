@@ -9,6 +9,7 @@ import type {
   MunicipalSynchronizationScope,
 } from "../../application/ports/municipal-access";
 import { allowsDemoFallbacks } from "../../domain/runtime-mode";
+import { PersistenceError } from "../../domain/persistence-error";
 
 export function createIdentityRouteHelpers(
   identity: IdentityOperationsPort,
@@ -40,9 +41,24 @@ export function createIdentityRouteHelpers(
       return response.status(400).json({ error: "Credenciais inválidas" });
     }
     let session;
+    const instanceHost =
+      request.header("x-vigia-instance-host") ?? request.header("host");
+    if (
+      !instanceHost &&
+      process.env.DATABASE_URL &&
+      process.env.NODE_ENV !== "test" &&
+      process.env.E2E_LOCAL_TESTS !== "true"
+    ) {
+      await loginAttempts.recordFailure(clientKey);
+      auditIdentityEvent(request, "identity_login_failed", {
+        outcome: "denied",
+        clientType,
+        reason: "instance_host_missing",
+        httpStatus: 401,
+      });
+      return response.status(401).json({ error: "Credenciais inválidas" });
+    }
     try {
-      const instanceHost =
-        request.header("x-vigia-instance-host") ?? request.header("host");
       if (instanceHost) {
         session = await identity.authenticateInstitutionalUserByHost({
           host: instanceHost,
@@ -56,7 +72,9 @@ export function createIdentityRouteHelpers(
           !session &&
           input.data.role &&
           allowsDemoFallbacks() &&
-          (!process.env.DATABASE_URL || process.env.E2E_LOCAL_TESTS === "true")
+          (!process.env.DATABASE_URL ||
+            process.env.E2E_LOCAL_TESTS === "true" ||
+            process.env.NODE_ENV === "test")
         )
           session = await identity.authenticateDemoUser({
             email: input.data.email,
@@ -67,7 +85,9 @@ export function createIdentityRouteHelpers(
       } else if (
         input.data.role &&
         allowsDemoFallbacks() &&
-        (!process.env.DATABASE_URL || process.env.E2E_LOCAL_TESTS === "true")
+        (!process.env.DATABASE_URL ||
+          process.env.E2E_LOCAL_TESTS === "true" ||
+          process.env.NODE_ENV === "test")
       ) {
         session = await identity.authenticateDemoUser({
           email: input.data.email,
@@ -79,17 +99,24 @@ export function createIdentityRouteHelpers(
         session = null;
       }
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Provedor de identidade indisponível";
+      const tenantResolutionFailure =
+        error instanceof PersistenceError &&
+        ["PERSISTENCE_NOT_FOUND", "PERSISTENCE_UNIQUE_CONFLICT"].includes(
+          error.code,
+        );
       auditIdentityEvent(request, "identity_login_failed", {
         outcome: "denied",
         clientType,
-        reason: "provider_unavailable",
-        httpStatus: 503,
+        reason: tenantResolutionFailure
+          ? "instance_host_unresolved"
+          : "provider_unavailable",
+        httpStatus: tenantResolutionFailure ? 401 : 503,
       });
-      return response.status(503).json({ error: message });
+      return tenantResolutionFailure
+        ? response.status(401).json({ error: "Credenciais inválidas" })
+        : response
+            .status(503)
+            .json({ error: "Provedor de identidade indisponível" });
     }
     if (!session) {
       await loginAttempts.recordFailure(clientKey);

@@ -276,9 +276,12 @@ export function createInMemoryDependencies(
   const sampleReader = sampleRepository;
   const sanitationRepository = new RelationalMockSanitationRepository(database);
   const identityProvider = new MockIdentityProvider(database);
-  const prismaInstitutionalStore = process.env.DATABASE_URL
-    ? new PrismaInstitutionalIdentityStore()
-    : undefined;
+  const prismaInstitutionalStore =
+    process.env.DATABASE_URL &&
+    process.env.NODE_ENV !== "test" &&
+    process.env.E2E_LOCAL_TESTS !== "true"
+      ? new PrismaInstitutionalIdentityStore()
+      : undefined;
   const institutionalAccountStore =
     prismaInstitutionalStore ??
     new RelationalInstitutionalIdentityStore(database);

@@ -76,6 +76,8 @@ export function auditIdentityEvent(
       | "invalid_credentials"
       | "invalid_request"
       | "provider_unavailable"
+      | "instance_host_missing"
+      | "instance_host_unresolved"
       | "missing_token"
       | "invalid_token";
     httpStatus?: number;

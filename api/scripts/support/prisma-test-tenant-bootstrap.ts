@@ -1,8 +1,6 @@
 import crypto from "node:crypto";
 import {
-  configuredDatabaseTenantMappings,
   currentPrismaTransaction,
-  resolveDatabasePrefeituraId,
   withPrismaTenant,
   withPrismaTransaction,
 } from "../../database/prisma/prisma-client";
@@ -26,7 +24,7 @@ const moduleNames: Record<PlatformModuleCode, string> = {
 
 /** CLI-only operation for the explicitly confirmed test database. */
 export async function enableTestTenantModules(municipalityId: string) {
-  const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+  const prefeituraId = municipalityId;
   return withPrismaTenant(municipalityId, async (client) => {
     for (const moduleCode of platformModuleCodes) {
       let moduleRecord = (
@@ -88,7 +86,6 @@ export async function bootstrapInitialTestTenant(input: {
     );
 
   const institutionCode = `VIGIA-TEST-${municipalityId.toUpperCase()}`;
-  const configuredMap = configuredDatabaseTenantMappings();
   return withPrismaTransaction(async () => {
     const transaction = currentPrismaTransaction();
     if (!transaction)
@@ -103,7 +100,6 @@ export async function bootstrapInitialTestTenant(input: {
         take: 1,
       })
     )[0];
-    const existingMapping = configuredMap[municipalityId];
     let prefeituraId: string;
     let platformId: string;
     let municipalityRecordId: string;
@@ -111,19 +107,7 @@ export async function bootstrapInitialTestTenant(input: {
       prefeituraId = String(existingPrefeitura.id);
       platformId = String(existingPrefeitura.plataforma_id);
       municipalityRecordId = String(existingPrefeitura.municipio_id);
-      if (existingMapping && existingMapping !== prefeituraId)
-        throw new PrismaPersistenceError(
-          "O mapeamento configurado não corresponde à prefeitura existente.",
-          "PERSISTENCE_TENANT_MISMATCH",
-          409,
-        );
     } else {
-      if (existingMapping)
-        throw new PrismaPersistenceError(
-          "O mapeamento aponta para uma prefeitura que não existe.",
-          "PERSISTENCE_TENANT_MISMATCH",
-          409,
-        );
       prefeituraId = crypto.randomUUID();
       platformId = crypto.randomUUID();
       municipalityRecordId = crypto.randomUUID();
@@ -149,11 +133,7 @@ export async function bootstrapInitialTestTenant(input: {
         criado_em: new Date(),
       });
     }
-    process.env.API_DATABASE_TENANT_IDS_JSON = JSON.stringify({
-      ...configuredMap,
-      [municipalityId]: prefeituraId,
-    });
-    const tenant = await withPrismaTenant(municipalityId, async (client) => {
+    const tenant = await withPrismaTenant(prefeituraId, async (client) => {
       let secretaria = (
         await prismaFindMany(client, "secretaria", {
           where: { prefeitura_id: prefeituraId, codigo: "BOOTSTRAP-ADMIN" },
@@ -206,7 +186,11 @@ export async function bootstrapInitialTestTenant(input: {
         unitId: unit.id,
       };
     });
-    await enableTestTenantModules(municipalityId);
-    return { municipalityId, ...tenant };
+    await enableTestTenantModules(prefeituraId);
+    return {
+      municipalityId: prefeituraId,
+      publicMunicipalityId: municipalityId,
+      ...tenant,
+    };
   });
 }

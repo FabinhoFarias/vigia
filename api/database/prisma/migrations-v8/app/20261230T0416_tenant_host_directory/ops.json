@@ -1,0 +1,454 @@
+[
+  {
+    "id": "table.tenant_host_directory",
+    "label": "Create table \"tenant_host_directory\"",
+    "summary": "Creates table \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"tenant_host_directory\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_host_directory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"tenant_host_directory\"",
+        "sql": "CREATE TABLE \"public\".\"tenant_host_directory\" (\n  \"app_url\" text NOT NULL,\n  \"plataforma_id\" uuid NOT NULL,\n  \"prefeitura_id\" uuid NOT NULL,\n  PRIMARY KEY (\"prefeitura_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"tenant_host_directory\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_host_directory\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"tenant_host_directory\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.tenant_host_directory.tenant_host_directory_app_url_key",
+    "label": "Add unique constraint on \"tenant_host_directory\" (app_url)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "tenant_host_directory_app_url_key",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"tenant_host_directory_app_url_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenant_host_directory_app_url_key",
+          "public",
+          "\"public\".\"tenant_host_directory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"tenant_host_directory_app_url_key\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"tenant_host_directory_app_url_key\"",
+        "sql": "ALTER TABLE \"public\".\"tenant_host_directory\" ADD CONSTRAINT \"tenant_host_directory_app_url_key\" UNIQUE (\"app_url\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"tenant_host_directory_app_url_key\" exists on (app_url)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "tenant_host_directory_app_url_key",
+          "public",
+          "\"public\".\"tenant_host_directory\"",
+          "u",
+          "[\"app_url\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.tenant_host_directory.tenant_host_directory_plataforma_id_idx",
+    "label": "Create index \"tenant_host_directory_plataforma_id_idx\" on \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "tenant_host_directory_plataforma_id_idx",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"tenant_host_directory_plataforma_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_host_directory_plataforma_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"tenant_host_directory_plataforma_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"tenant_host_directory_plataforma_id_idx\"",
+        "sql": "CREATE INDEX \"tenant_host_directory_plataforma_id_idx\" ON \"public\".\"tenant_host_directory\" (\"plataforma_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"tenant_host_directory_plataforma_id_idx\" exists on \"tenant_host_directory\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_host_directory_plataforma_id_idx\"",
+          "i",
+          "I",
+          "\"public\".\"tenant_host_directory\"",
+          "btree",
+          "[\"plataforma_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.tenant_host_directory.tenant_host_directory_plataforma_id_fkey",
+    "label": "Add foreign key \"tenant_host_directory_plataforma_id_fkey\" on \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenant_host_directory_plataforma_id_fkey",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"tenant_host_directory_plataforma_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenant_host_directory_plataforma_id_fkey",
+          "public",
+          "\"public\".\"tenant_host_directory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"tenant_host_directory_plataforma_id_fkey\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"tenant_host_directory_plataforma_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenant_host_directory\"\nADD CONSTRAINT \"tenant_host_directory_plataforma_id_fkey\"\nFOREIGN KEY (\"plataforma_id\")\nREFERENCES \"public\".\"plataforma\" (\"id\")\nON DELETE RESTRICT\nON UPDATE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"tenant_host_directory_plataforma_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "tenant_host_directory_plataforma_id_fkey",
+          "public",
+          "\"public\".\"tenant_host_directory\"",
+          "f",
+          "[\"plataforma_id\"]",
+          "\"public\".\"plataforma\"",
+          "[\"id\"]",
+          "r",
+          "r"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.tenant_host_directory.tenant_host_directory_prefeitura_id_fkey",
+    "label": "Add foreign key \"tenant_host_directory_prefeitura_id_fkey\" on \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenant_host_directory_prefeitura_id_fkey",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"tenant_host_directory_prefeitura_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenant_host_directory_prefeitura_id_fkey",
+          "public",
+          "\"public\".\"tenant_host_directory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"tenant_host_directory_prefeitura_id_fkey\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"tenant_host_directory_prefeitura_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenant_host_directory\"\nADD CONSTRAINT \"tenant_host_directory_prefeitura_id_fkey\"\nFOREIGN KEY (\"prefeitura_id\")\nREFERENCES \"public\".\"prefeitura\" (\"id\")\nON DELETE RESTRICT\nON UPDATE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"tenant_host_directory_prefeitura_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "tenant_host_directory_prefeitura_id_fkey",
+          "public",
+          "\"public\".\"tenant_host_directory\"",
+          "f",
+          "[\"prefeitura_id\"]",
+          "\"public\".\"prefeitura\"",
+          "[\"id\"]",
+          "r",
+          "r"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rowLevelSecurity.public.tenant_host_directory",
+    "label": "Enable row-level security on \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rowLevelSecurity",
+        "name": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "check RLS is not already enabled on \"tenant_host_directory\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND NOT (\"c\".\"relrowsecurity\"))) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "enable row-level security on \"tenant_host_directory\"",
+        "sql": "ALTER TABLE \"public\".\"tenant_host_directory\" ENABLE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify row-level security is enabled on \"tenant_host_directory\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"c\".\"relrowsecurity\")) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "backfill.tenant_host_directory",
+    "label": "Backfill tenant host directory from institutional configuration",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tenant_host_directory"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Backfill tenant host directory from institutional configuration",
+        "sql": "INSERT INTO public.tenant_host_directory (prefeitura_id, plataforma_id, app_url)\nSELECT prefeitura.id, prefeitura.plataforma_id, configuracao.app_url\nFROM public.configuracao_institucional_prefeitura AS configuracao\nJOIN public.prefeitura AS prefeitura ON prefeitura.id = configuracao.prefeitura_id\nWHERE nullif(btrim(configuracao.app_url), '') IS NOT NULL\nON CONFLICT (prefeitura_id) DO UPDATE\nSET plataforma_id = EXCLUDED.plataforma_id, app_url = EXCLUDED.app_url"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "forceRowLevelSecurity.tenant_host_directory",
+    "label": "Force row-level security on tenant_host_directory",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tenant_host_directory"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Force row-level security on tenant_host_directory",
+        "sql": "ALTER TABLE public.tenant_host_directory FORCE ROW LEVEL SECURITY"
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "rlsPolicy.public.tenant_host_directory.tenant_scope_tenant_host_directory_a4830d7c",
+    "label": "Create RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" on \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "tenant_scope_tenant_host_directory_a4830d7c",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory",
+          "tenant_scope_tenant_host_directory_a4830d7c"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\"",
+        "sql": "CREATE POLICY \"tenant_scope_tenant_host_directory_a4830d7c\" ON \"public\".\"tenant_host_directory\" AS PERMISSIVE FOR ALL TO vigia_app USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory",
+          "tenant_scope_tenant_host_directory_a4830d7c",
+          "ALL",
+          "PERMISSIVE",
+          "[\"vigia_app\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rlsPolicy.public.tenant_host_directory.host_directory_lookup_6a1c91e3",
+    "label": "Create RLS policy \"host_directory_lookup_6a1c91e3\" on \"tenant_host_directory\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "rlsPolicy",
+        "name": "host_directory_lookup_6a1c91e3",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure RLS policy \"host_directory_lookup_6a1c91e3\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory",
+          "host_directory_lookup_6a1c91e3"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "RLS policy \"host_directory_lookup_6a1c91e3\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create RLS policy \"host_directory_lookup_6a1c91e3\"",
+        "sql": "CREATE POLICY \"host_directory_lookup_6a1c91e3\" ON \"public\".\"tenant_host_directory\" AS PERMISSIVE FOR SELECT TO vigia_app USING (true)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify RLS policy \"host_directory_lookup_6a1c91e3\" exists with the planned command, roles and permissiveness",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory",
+          "host_directory_lookup_6a1c91e3",
+          "SELECT",
+          "PERMISSIVE",
+          "[\"vigia_app\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "grantApplicationRole.tenant_host_directory",
+    "label": "Grant tenant host directory access to vigia_app",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tenant_host_directory"
+      }
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Grant tenant host directory access to vigia_app",
+        "sql": "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.tenant_host_directory TO vigia_app"
+      }
+    ],
+    "postcheck": []
+  }
+]
