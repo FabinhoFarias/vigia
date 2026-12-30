@@ -47,7 +47,6 @@ namespace public {
     status          pg.enum(STATUS_OPERACIONAL)?
     criado_em       DateTime(precision: 6)?
     inverse_REL_065 Prefeitura[]
-    tenant_host_directory TenantHostDirectory[]
     service_clients ServiceClient[]
 
     @@map("plataforma")
@@ -893,7 +892,6 @@ namespace public {
     provider_secret_ciphertext String?
     brand_name                 String
     brand_color                String                 @default("#006B4F")
-    app_url                    String
     support_email_encrypted    String?
     created_at                 DateTime(precision: 6) @default(now()) @onCreate(now())
     updated_at                 DateTime(precision: 6) @default(now()) @onCreate(now())
@@ -907,13 +905,9 @@ namespace public {
   // Projeção mínima e pública usada apenas para localizar o tenant pelo host.
   // A configuração institucional completa permanece protegida pelo RLS do tenant.
   model TenantHostDirectory {
-    prefeitura_id Uuid      @id
-    plataforma_id Uuid
-    app_url       String    @unique
+    prefeitura_id Uuid       @id
+    app_url       String     @unique
     prefeitura    Prefeitura @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-    plataforma    Plataforma @relation(fields: [plataforma_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
-
-    @@index([plataforma_id], map: "tenant_host_directory_plataforma_id_idx")
     @@rls
     @@map("tenant_host_directory")
   }

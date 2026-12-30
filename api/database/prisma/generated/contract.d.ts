@@ -20,7 +20,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8bafd229399a2ecd9c38ac8a4cc7c20511f0db8f6cba0b299cf2588dfb2880c0'>;
+  StorageHashBase<'0599e01ceae70d7ea802819a773cfd813a867341e6bdf8c74b5e5559cdb89fd4'>;
 export type ExecutionHash =
   ExecutionHashBase<'d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107'>;
 export type ProfileHash =
@@ -943,7 +943,6 @@ export namespace Models {
     readonly [RelationKeys]?: 'prefeitura' | 'relation_REL_076';
   };
   export type public_ConfiguracaoInstitucionalPrefeitura = {
-    app_url: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['app_url'];
     brand_color: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['brand_color'];
     brand_name: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['brand_name'];
     configuracao_email_id: FieldOutputTypes['public']['ConfiguracaoInstitucionalPrefeitura']['configuracao_email_id'];
@@ -1270,8 +1269,7 @@ export namespace Models {
     status: FieldOutputTypes['public']['Plataforma']['status'];
     inverse_REL_065: public_Prefeitura[];
     service_clients: public_ServiceClient[];
-    tenant_host_directory: public_TenantHostDirectory[];
-    readonly [RelationKeys]?: 'inverse_REL_065' | 'service_clients' | 'tenant_host_directory';
+    readonly [RelationKeys]?: 'inverse_REL_065' | 'service_clients';
   };
   export type public_PoliticaVisibilidade = {
     dias_permitidos: FieldOutputTypes['public']['PoliticaVisibilidade']['dias_permitidos'];
@@ -1733,11 +1731,9 @@ export namespace Models {
   };
   export type public_TenantHostDirectory = {
     app_url: FieldOutputTypes['public']['TenantHostDirectory']['app_url'];
-    plataforma_id: FieldOutputTypes['public']['TenantHostDirectory']['plataforma_id'];
     prefeitura_id: FieldOutputTypes['public']['TenantHostDirectory']['prefeitura_id'];
-    plataforma: public_Plataforma;
     prefeitura: public_Prefeitura;
-    readonly [RelationKeys]?: 'plataforma' | 'prefeitura';
+    readonly [RelationKeys]?: 'prefeitura';
   };
   export type public_UnidadeModulo = {
     fim: FieldOutputTypes['public']['UnidadeModulo']['fim'];
@@ -3729,12 +3725,6 @@ type ContractBase = Omit<
             };
             readonly configuracao_institucional_prefeitura: {
               columns: {
-                readonly app_url: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
                 readonly brand_color: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -7843,12 +7833,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly plataforma_id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
                 readonly prefeitura_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -7858,26 +7842,8 @@ type ContractBase = Omit<
               };
               primaryKey: { readonly columns: readonly ['prefeitura_id'] };
               uniques: readonly [{ readonly columns: readonly ['app_url'] }];
-              indexes: readonly [
-                {
-                  readonly name: 'tenant_host_directory_plataforma_id_idx';
-                  readonly columns: readonly ['plataforma_id'];
-                  readonly unique: false;
-                },
-              ];
+              indexes: readonly [];
               foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'tenant_host_directory';
-                    readonly columns: readonly ['plataforma_id'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'plataforma';
-                    readonly columns: readonly ['id'];
-                  };
-                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -10646,10 +10612,6 @@ type ContractBase = Omit<
           };
           readonly ConfiguracaoInstitucionalPrefeitura: {
             readonly fields: {
-              readonly app_url: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly brand_color: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -10725,7 +10687,6 @@ type ContractBase = Omit<
               readonly table: 'configuracao_institucional_prefeitura';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly app_url: { readonly column: 'app_url' };
                 readonly brand_color: { readonly column: 'brand_color' };
                 readonly brand_name: { readonly column: 'brand_name' };
                 readonly configuracao_email_id: { readonly column: 'configuracao_email_id' };
@@ -12606,17 +12567,6 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'ServiceClient';
-                };
-                readonly cardinality: '1:N';
-                readonly on: {
-                  readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['plataforma_id'];
-                };
-              };
-              readonly tenant_host_directory: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'TenantHostDirectory';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -15487,28 +15437,12 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly plataforma_id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
               readonly prefeitura_id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
             };
             readonly relations: {
-              readonly plataforma: {
-                readonly to: {
-                  readonly namespace: 'public' & NamespaceId;
-                  readonly model: 'Plataforma';
-                };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['plataforma_id'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
               readonly prefeitura: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -15527,7 +15461,6 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly app_url: { readonly column: 'app_url' };
-                readonly plataforma_id: { readonly column: 'plataforma_id' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
               };
             };

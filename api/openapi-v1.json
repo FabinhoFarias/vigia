@@ -1287,7 +1287,7 @@
         "security": [{ "BearerAuth": [] }],
         "x-required-permissions": ["territory:manage"],
         "x-integration-scopes": ["gestao:write"],
-        "description": "Atualiza app_url em configuracao_email_institucional para o tenant efetivo da sessão. O domínio precisa ser único entre prefeituras."
+        "description": "Atualiza o domínio canônico em tenant_host_directory para o tenant efetivo da sessão. A leitura de host é permitida para autenticação; alterações continuam limitadas pelo RLS ao tenant autenticado. O domínio precisa ser único entre prefeituras."
       }
     },
     "/v1/{municipalityId}/territorios": {

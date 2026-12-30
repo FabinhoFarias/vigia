@@ -18,6 +18,9 @@ import type {
 } from "../../../core/domain/identity/session";
 import type { Request, Response } from "express";
 import { tenantRouteScope } from "../../../server/tenant-route-scope";
+import { RelationalMemoryDatabase } from "../../../database/mock/relational-memory-database";
+import { mockOrganizations } from "../../../database/mock/data/organization";
+import { RelationalInstitutionalIdentityStore } from "../../../core/adapters/mock/relational-institutional-identity-store";
 
 (process.env as Record<string, string | undefined>).NODE_ENV = "test";
 
@@ -456,6 +459,63 @@ test("domínio institucional é atualizado na configuração da prefeitura e nã
   assert.equal(
     store.emailConfigs.get("tenant-b")?.appUrl,
     "https://tenant-b.test",
+  );
+});
+
+test("domínio tem uma única fonte persistida no diretório de hosts", async () => {
+  const municipalityId = "lagoa-de-itaenga";
+  const database = {
+    relational: new RelationalMemoryDatabase({
+      plataforma: [
+        {
+          id: "plataforma-vigia",
+          prefeitura_id: municipalityId,
+          codigo: "VIGIA",
+        },
+      ],
+      municipio: [
+        { id: municipalityId, prefeitura_id: municipalityId, nome: "Teste" },
+      ],
+      prefeitura: [
+        {
+          id: municipalityId,
+          prefeitura_id: municipalityId,
+          plataforma_id: "plataforma-vigia",
+          municipio_id: municipalityId,
+        },
+      ],
+    }),
+    organizations: mockOrganizations,
+  };
+  const store = new RelationalInstitutionalIdentityStore(database);
+
+  await store.saveEmailConfig(municipalityId, {
+    senderName: "Vigia Teste",
+    senderEmailEncrypted: "encrypted-email",
+    senderEmailLookupHash: "lookup-hash",
+    brandName: "Instituição Teste",
+    brandColor: "#006B4F",
+    appUrl: "https://vigiaplataforma.vercel.app",
+  });
+
+  const seed = database.relational.exportSeed();
+  const config = seed.configuracao_institucional_prefeitura?.find(
+    (row) => row.prefeitura_id === municipalityId,
+  );
+  const host = seed.tenant_host_directory?.find(
+    (row) => row.prefeitura_id === municipalityId,
+  );
+  assert.ok(config);
+  assert.ok(host);
+  assert.equal(Object.hasOwn(config, "app_url"), false);
+  assert.equal(Object.hasOwn(host, "plataforma_id"), false);
+  assert.equal(host?.app_url, "https://vigiaplataforma.vercel.app");
+  assert.deepEqual(
+    await store.resolveMunicipalityByHost("vigiaplataforma.vercel.app"),
+    {
+      municipalityId,
+      platformId: "plataforma-vigia",
+    },
   );
 });
 

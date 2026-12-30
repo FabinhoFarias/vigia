@@ -10,7 +10,12 @@ import { PersistenceError } from "../../domain/persistence-error";
 export class RelationalInstitutionalIdentityStore
   implements InstitutionalAccountStorePort
 {
-  constructor(private readonly database: InMemoryMockDatabase) {}
+  constructor(
+    private readonly database: Pick<
+      InMemoryMockDatabase,
+      "relational" | "organizations"
+    >,
+  ) {}
 
   async resolvePlatformId(municipalityId: string) {
     const prefeitura = this.database.relational.findById(
@@ -35,8 +40,14 @@ export class RelationalInstitutionalIdentityStore
     if (!normalizedHost) return null;
     const matches: Array<{ municipalityId: string; platformId: string }> = [];
     for (const organization of this.database.organizations) {
-      const config = await this.getEmailConfig(organization.municipalityId);
-      if (!config || normalizeInstitutionHost(config.appUrl) !== normalizedHost)
+      const directoryEntry = this.database.relational.findMany(
+        "tenant_host_directory",
+        organization.municipalityId,
+      )[0];
+      if (
+        typeof directoryEntry?.app_url !== "string" ||
+        normalizeInstitutionHost(directoryEntry.app_url) !== normalizedHost
+      )
         continue;
       const platformId = await this.resolvePlatformId(
         organization.municipalityId,
@@ -99,7 +110,6 @@ export class RelationalInstitutionalIdentityStore
         : {}),
       brand_name: config.brandName,
       brand_color: config.brandColor,
-      app_url: config.appUrl,
       provider: "BREVO",
       updated_at: new Date(),
     };
@@ -116,6 +126,28 @@ export class RelationalInstitutionalIdentityStore
         municipalityId,
         row,
       );
+    const hostEntry = this.database.relational.findMany(
+      "tenant_host_directory",
+      municipalityId,
+    )[0];
+    const hostRow = {
+      id: municipalityId,
+      prefeitura_id: municipalityId,
+      app_url: config.appUrl,
+    };
+    if (hostEntry)
+      this.database.relational.update(
+        "tenant_host_directory",
+        String(hostEntry.id),
+        municipalityId,
+        hostRow,
+      );
+    else
+      this.database.relational.insert(
+        "tenant_host_directory",
+        municipalityId,
+        hostRow,
+      );
   }
 
   async getEmailConfig(municipalityId: string) {
@@ -123,8 +155,18 @@ export class RelationalInstitutionalIdentityStore
       "configuracao_institucional_prefeitura",
       municipalityId,
     )[0];
+    const hostEntry = this.database.relational.findMany(
+      "tenant_host_directory",
+      municipalityId,
+    )[0];
     if (!config || typeof config.sender_email_encrypted !== "string")
       return null;
+    if (typeof hostEntry?.app_url !== "string" || !hostEntry.app_url.trim())
+      throw new PersistenceError(
+        "O domínio institucional da prefeitura não está configurado.",
+        "PERSISTENCE_NOT_FOUND",
+        404,
+      );
     return {
       senderName: String(config.sender_name ?? "VIGIA+"),
       senderEmailEncrypted: config.sender_email_encrypted,
@@ -133,7 +175,7 @@ export class RelationalInstitutionalIdentityStore
         : {}),
       brandName: String(config.brand_name ?? "VIGIA+"),
       brandColor: String(config.brand_color ?? "#006B4F"),
-      appUrl: String(config.app_url ?? ""),
+      appUrl: hostEntry.app_url,
     };
   }
 
@@ -143,12 +185,28 @@ export class RelationalInstitutionalIdentityStore
       municipalityId,
     )[0];
     if (!config) return false;
-    this.database.relational.update(
-      "configuracao_institucional_prefeitura",
-      String(config.id),
+    const hostEntry = this.database.relational.findMany(
+      "tenant_host_directory",
       municipalityId,
-      { app_url: appUrl, updated_at: new Date() },
-    );
+    )[0];
+    const row = {
+      id: municipalityId,
+      prefeitura_id: municipalityId,
+      app_url: appUrl,
+    };
+    if (hostEntry)
+      this.database.relational.update(
+        "tenant_host_directory",
+        String(hostEntry.id),
+        municipalityId,
+        row,
+      );
+    else
+      this.database.relational.insert(
+        "tenant_host_directory",
+        municipalityId,
+        row,
+      );
     return true;
   }
 

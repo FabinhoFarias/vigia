@@ -2230,13 +2230,6 @@
           },
           "ConfiguracaoInstitucionalPrefeitura": {
             "fields": {
-              "app_url": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "brand_color": {
                 "nullable": false,
                 "type": {
@@ -2348,9 +2341,6 @@
             },
             "storage": {
               "fields": {
-                "app_url": {
-                  "column": "app_url"
-                },
                 "brand_color": {
                   "column": "brand_color"
                 },
@@ -5366,21 +5356,6 @@
                 },
                 "to": {
                   "model": "ServiceClient",
-                  "namespace": "public"
-                }
-              },
-              "tenant_host_directory": {
-                "cardinality": "1:N",
-                "on": {
-                  "localFields": [
-                    "id"
-                  ],
-                  "targetFields": [
-                    "plataforma_id"
-                  ]
-                },
-                "to": {
-                  "model": "TenantHostDirectory",
                   "namespace": "public"
                 }
               }
@@ -9771,13 +9746,6 @@
                   "kind": "scalar"
                 }
               },
-              "plataforma_id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
               "prefeitura_id": {
                 "nullable": false,
                 "type": {
@@ -9787,22 +9755,6 @@
               }
             },
             "relations": {
-              "plataforma": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "plataforma_id"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "Plataforma",
-                  "namespace": "public"
-                }
-              },
               "prefeitura": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -9824,9 +9776,6 @@
               "fields": {
                 "app_url": {
                   "column": "app_url"
-                },
-                "plataforma_id": {
-                  "column": "plataforma_id"
                 },
                 "prefeitura_id": {
                   "column": "prefeitura_id"
@@ -15544,11 +15493,6 @@
             },
             "configuracao_institucional_prefeitura": {
               "columns": {
-                "app_url": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "brand_color": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -20727,11 +20671,6 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "plataforma_id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": false
-                },
                 "prefeitura_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -20739,27 +20678,6 @@
                 }
               },
               "foreignKeys": [
-                {
-                  "index": {
-                    "name": "tenant_host_directory_plataforma_id_idx"
-                  },
-                  "onDelete": "restrict",
-                  "onUpdate": "restrict",
-                  "source": {
-                    "columns": [
-                      "plataforma_id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "tenant_host_directory"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "plataforma"
-                  }
-                },
                 {
                   "index": {
                     "primaryKey": true
@@ -20782,15 +20700,7 @@
                   }
                 }
               ],
-              "indexes": [
-                {
-                  "columns": [
-                    "plataforma_id"
-                  ],
-                  "name": "tenant_host_directory_plataforma_id_idx",
-                  "unique": false
-                }
-              ],
+              "indexes": [],
               "primaryKey": {
                 "columns": [
                   "prefeitura_id"
@@ -22419,7 +22329,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8bafd229399a2ecd9c38ac8a4cc7c20511f0db8f6cba0b299cf2588dfb2880c0"
+    "storageHash": "0599e01ceae70d7ea802819a773cfd813a867341e6bdf8c74b5e5559cdb89fd4"
   },
   "execution": {
     "executionHash": "d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107",

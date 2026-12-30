@@ -160,7 +160,6 @@ test(
       await withPrismaTenant(firstTenant, (tenantClient) =>
         prismaModel(tenantClient, "tenant_host_directory").create({
           prefeitura_id: firstTenant,
-          plataforma_id: firstPlatformId,
           app_url: firstAppUrl,
         }),
       );
@@ -184,7 +183,6 @@ test(
       await withPrismaTenant(secondTenant, (tenantClient) =>
         prismaModel(tenantClient, "tenant_host_directory").create({
           prefeitura_id: secondTenant,
-          plataforma_id: secondPlatformId,
           app_url: secondAppUrl,
         }),
       );
@@ -251,7 +249,6 @@ test(
           prismaModel(tenantClient, "tenant_host_directory").upsert({
             create: {
               prefeitura_id: firstTenant,
-              plataforma_id: firstPlatformId,
               app_url: `https://${randomUUID()}.example.test`,
             },
             update: { app_url: `https://${randomUUID()}.example.test` },

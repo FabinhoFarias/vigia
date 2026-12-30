@@ -34,8 +34,10 @@ o pooler apropriado. Ambos devem pertencer ao mesmo projeto de teste.
 
 ## Identificadores do banco
 
-O host institucional é mantido em `tenant_host_directory`, sincronizado com
-`configuracao_institucional_prefeitura.app_url`. A busca pública pré-login só
+O host institucional é mantido somente em `tenant_host_directory`. A
+configuração de e-mail e marca não replica o domínio, e o diretório não
+replica `plataforma_id`, que é lido da prefeitura após o escopo RLS ser
+definido. A busca pré-login só
 retorna host, UUID da prefeitura e UUID da plataforma. O formulário não solicita
 `municipalityId`: o domínio cadastrado resolve a prefeitura e a busca de
 credenciais ocorre dentro desse vínculo. O ADMIN global mantém o vínculo

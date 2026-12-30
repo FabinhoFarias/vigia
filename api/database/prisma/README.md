@@ -43,7 +43,7 @@ Para apontar a API a um banco de teste externo, configure as URLs em `.env.local
 O schema, migration, cliente e fronteira transacional estão preparados, e há adapters Prisma de imóveis e snapshot de relatórios. A API ainda **não pode selecionar Prisma como driver completo** sem mudar contratos atuais da aplicação:
 
 - `AceOperationsRepository`, `WorkflowRepository` e `MunicipalCatalogRepository` expõem diversas operações síncronas. Prisma é assíncrono; adapter real não consegue implementar esses contratos sem propagar `Promise` pelos casos de uso e handlers HTTP.
-- O login institucional resolve o host consultando `tenant_host_directory` e coloca o UUID de `prefeitura` no principal autenticado. O runtime Prisma aceita apenas esse UUID como escopo RLS; não depende de um mapa de tenants em variável de ambiente.
+- O login institucional resolve o host consultando `tenant_host_directory`, a fonte única do domínio, e coloca o UUID de `prefeitura` no principal autenticado. A tabela tem leitura pré-login limitada ao domínio e ao identificador da prefeitura; atualizações exigem o contexto RLS do tenant. O vínculo de plataforma é lido de `prefeitura` depois de definir o escopo. O runtime Prisma não depende de mapa de tenants em variável de ambiente.
 - O modelo lógico não tem uma entidade própria para sincronização offline; o estado atual de sincronização em memória não pode ser persistido sem rever o modelo/contrato.
 
 Por esses motivos, a composição `api/backend/composition/api-dependencies.ts` permanece no driver mock até que os contratos de saída assíncronos e a resolução de IDs públicos sejam definidos. Não configure `DATABASE_DRIVER=prisma` esperando que toda a API passe a persistir no PostgreSQL ainda.

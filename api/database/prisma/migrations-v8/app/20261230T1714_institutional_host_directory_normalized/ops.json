@@ -1,0 +1,149 @@
+[
+  {
+    "id": "dropConstraint.tenant_host_directory.tenant_host_directory_plataforma_id_fkey",
+    "label": "Drop constraint \"tenant_host_directory_plataforma_id_fkey\" on \"tenant_host_directory\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenant_host_directory_plataforma_id_fkey",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"tenant_host_directory_plataforma_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenant_host_directory_plataforma_id_fkey",
+          "public",
+          "\"public\".\"tenant_host_directory\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"tenant_host_directory_plataforma_id_fkey\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"tenant_host_directory_plataforma_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenant_host_directory\" DROP CONSTRAINT \"tenant_host_directory_plataforma_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"tenant_host_directory_plataforma_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenant_host_directory_plataforma_id_fkey",
+          "public",
+          "\"public\".\"tenant_host_directory\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"tenant_host_directory_plataforma_id_fkey\" on \"tenant_host_directory\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropIndex.tenant_host_directory.tenant_host_directory_plataforma_id_idx",
+    "label": "Drop index \"tenant_host_directory_plataforma_id_idx\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "tenant_host_directory_plataforma_id_idx",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"tenant_host_directory_plataforma_id_idx\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_host_directory_plataforma_id_idx\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"tenant_host_directory_plataforma_id_idx\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"tenant_host_directory_plataforma_id_idx\"",
+        "sql": "DROP INDEX \"public\".\"tenant_host_directory_plataforma_id_idx\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"tenant_host_directory_plataforma_id_idx\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_host_directory_plataforma_id_idx\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"tenant_host_directory_plataforma_id_idx\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.tenant_host_directory.plataforma_id",
+    "label": "Drop column \"plataforma_id\" from \"tenant_host_directory\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "plataforma_id",
+        "table": "tenant_host_directory"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"plataforma_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory",
+          "plataforma_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"plataforma_id\" on \"tenant_host_directory\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"plataforma_id\"",
+        "sql": "ALTER TABLE \"public\".\"tenant_host_directory\" DROP COLUMN \"plataforma_id\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"plataforma_id\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "tenant_host_directory",
+          "plataforma_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"plataforma_id\" on \"tenant_host_directory\""
+        }
+      }
+    ]
+  }
+]
