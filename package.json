@@ -5,7 +5,7 @@
   "scripts": {
     "der:render": "node docs/arquitetura/banco/renderizar_modelo_completo.mjs",
     "der:watch": "node docs/arquitetura/banco/acompanhar_modelo.mjs",
-    "dev": "node scripts/dev.mjs",
+    "dev": "NODE_EXTRA_CA_CERTS=\"$PWD/.local-certs/supabase-test-ca.crt\" node scripts/dev.mjs",
     "web:dev": "next dev",
     "api:dev": "npm --prefix api run dev",
     "api:start": "npm --prefix api run start",
@@ -40,7 +40,7 @@
     "app:streamlit": "cd arquivosPython && python -m streamlit run app.py",
     "progress": "node scripts/update-progress.js",
     "//": "--- Scripts de Ambiente ---",
-    "test:studio": "npm --prefix api run prisma:studio",
+    "test:studio": "NODE_EXTRA_CA_CERTS=\"$PWD/.local-certs/supabase-test-ca.crt\" npm --prefix api run prisma:studio",
     "test:migrate": "npm --prefix api run prisma:db:update",
     "prod:studio": "npm --prefix api run prisma:studio:production",
     "financeiro:configurar-plataforma": "node scripts/configurar-plataforma-principal.mjs",

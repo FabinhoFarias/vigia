@@ -21,6 +21,8 @@ import {
   type InstitutionalEmailConfigurationInput,
   type UpdateInstitutionalDomainResult,
   type UpdateWorkScheduleResult,
+  type MunicipalConfigurationInput,
+  type UpdateMunicipalConfigurationResult,
 } from "@/app/(dashboard)/configuracao-municipal/actions";
 
 const workDays = [
@@ -40,9 +42,9 @@ type MunicipalConfigurationData = {
   ibgeCode: string | null;
   state: string | null;
   status: string;
-  secretariats: Array<{ id: string; name: string }>;
+  secretariats: Array<{ id?: string; name: string; active: boolean }>;
   units: Array<{
-    id: string;
+    id?: string;
     name: string;
     type: string | null;
     active: boolean;
@@ -75,6 +77,7 @@ const fieldClass =
 export function MunicipalConfiguration({
   apiData,
   updateWorkScheduleAction,
+  updateMunicipalConfigurationAction,
   updateInstitutionalDomainAction,
   createInstitutionalEmailConfigurationAction,
 }: {
@@ -82,6 +85,9 @@ export function MunicipalConfiguration({
   updateWorkScheduleAction: (
     configuration: MunicipalWorkSchedule,
   ) => Promise<UpdateWorkScheduleResult>;
+  updateMunicipalConfigurationAction: (
+    configuration: MunicipalConfigurationInput,
+  ) => Promise<UpdateMunicipalConfigurationResult>;
   updateInstitutionalDomainAction: (
     appUrl: string,
   ) => Promise<UpdateInstitutionalDomainResult>;
@@ -102,6 +108,7 @@ export function MunicipalConfiguration({
     source?.institutionalAppUrl ?? "",
   );
   const [savingSchedule, startSavingSchedule] = useTransition();
+  const [savingConfiguration, startSavingConfiguration] = useTransition();
   const [savingDomain, startSavingDomain] = useTransition();
   const [institutionalSetup, setInstitutionalSetup] =
     useState<InstitutionalEmailConfigurationInput>({
@@ -130,18 +137,47 @@ export function MunicipalConfiguration({
       current: MunicipalConfigurationData,
     ) => MunicipalConfigurationData,
   ) => {
-    if (persistedConfiguration) {
-      setNotice(
-        "Este campo ainda não tem persistência configurada no banco. O expediente e a política de moradores podem ser alterados abaixo.",
-      );
-      return;
-    }
     setConfiguration((current) => (current ? transform(current) : current));
     setNotice(
-      "Alteração demonstrativa nesta sessão; ainda não persistida pela API.",
+      persistedConfiguration
+        ? "Há alterações pendentes. Salve a configuração municipal para gravá-las no PostgreSQL."
+        : "Alteração demonstrativa nesta sessão; ainda não persistida pela API.",
     );
   };
+  const saveCompleteConfiguration = (privacy = workSchedule) => {
+    const payload: MunicipalConfigurationInput = {
+      municipio: configuration.municipio,
+      secretariats: configuration.secretariats,
+      units: configuration.units,
+      modules: configuration.modules.map(({ id, enabled }) => ({
+        id,
+        enabled,
+      })),
+      branding: configuration.branding,
+      parameters: configuration.parameters,
+      ...(privacy ? { residentPrivacy: privacy } : {}),
+    };
+    startSavingConfiguration(async () => {
+      setNotice("Salvando configuração municipal no PostgreSQL...");
+      const result = await updateMunicipalConfigurationAction(payload);
+      if (!result.ok) {
+        setNotice(`Não foi possível salvar: ${result.message}`);
+        return;
+      }
+      setConfiguration(result.configuration as MunicipalConfigurationData);
+      setWorkSchedule(result.configuration.residentPrivacy);
+      setInstitutionalAppUrl(result.configuration.institutionalAppUrl ?? "");
+      setNotice(
+        `Configuração municipal salva para ${configuration.municipio}.`,
+      );
+    });
+  };
   const saveWorkSchedule = (next: MunicipalWorkSchedule) => {
+    if (persistedConfiguration) {
+      setWorkSchedule(next);
+      saveCompleteConfiguration(next);
+      return;
+    }
     startSavingSchedule(async () => {
       setNotice("Salvando expediente da prefeitura...");
       const result = await updateWorkScheduleAction(next);
@@ -216,10 +252,9 @@ export function MunicipalConfiguration({
 
       {persistedConfiguration && (
         <p className="rounded-[var(--radius-default)] border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-          Unidades, serviços, identidade visual, catálogos e territórios são
-          lidos do PostgreSQL. Os controles sem armazenamento no schema ficam
-          somente para consulta; a política de moradores e o expediente são
-          persistidos.
+          Nome, unidades, serviços, identidade visual, parâmetros e política de
+          moradores são editáveis e gravados no PostgreSQL. O domínio e os dados
+          do remetente de e-mail são salvos em ações próprias.
         </p>
       )}
 
@@ -228,12 +263,22 @@ export function MunicipalConfiguration({
         description="O escopo é definido pela sessão e pela prefeitura da rota da API."
       >
         <div className="grid gap-3 sm:grid-cols-3">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">Prefeitura</p>
-            <p className="mt-1 text-sm font-semibold text-slate-900">
-              {configuration.municipio}
-            </p>
-          </div>
+          <label className="text-xs font-semibold text-slate-700">
+            Nome oficial da prefeitura
+            <span className="mt-1 block font-normal text-slate-500">
+              Nome institucional exibido nos títulos e documentos.
+            </span>
+            <input
+              value={configuration.municipio}
+              onChange={(event) =>
+                update((current) => ({
+                  ...current,
+                  municipio: event.target.value,
+                }))
+              }
+              className={fieldClass}
+            />
+          </label>
           <div>
             <p className="text-xs font-semibold text-slate-500">Código IBGE</p>
             <p className="mt-1 text-sm font-semibold text-slate-900">
@@ -661,37 +706,184 @@ export function MunicipalConfiguration({
               <Building2 className="h-5 w-5 text-blue-700" aria-hidden="true" />
             }
           >
-            <ul className="space-y-2">
-              {configuration.units.map((unit) => (
-                <li
-                  key={unit.id}
-                  className="flex items-center justify-between gap-3 border border-slate-200 p-3"
+            <div className="mb-4 border-b border-slate-200 pb-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Secretarias
+                </h3>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update((current) => ({
+                      ...current,
+                      secretariats: [
+                        ...current.secretariats,
+                        { name: "", active: true },
+                      ],
+                    }))
+                  }
+                  className="min-h-9 border border-slate-300 px-3 text-xs font-semibold text-slate-700"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">
-                      {unit.name}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {unit.type?.toLocaleLowerCase("pt-BR") ??
-                        "Tipo não cadastrado"}
-                    </p>
+                  Adicionar secretaria
+                </button>
+              </div>
+              <ul className="space-y-2">
+                {configuration.secretariats.map((secretariat, index) => (
+                  <li
+                    key={secretariat.id ?? `secretaria-nova-${index}`}
+                    className="flex items-end gap-2 border border-slate-200 p-3"
+                  >
+                    <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
+                      Nome da secretaria
+                      <input
+                        value={secretariat.name}
+                        onChange={(event) =>
+                          update((current) => ({
+                            ...current,
+                            secretariats: current.secretariats.map(
+                              (item, itemIndex) =>
+                                itemIndex === index
+                                  ? { ...item, name: event.target.value }
+                                  : item,
+                            ),
+                          }))
+                        }
+                        className={fieldClass}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      aria-pressed={secretariat.active}
+                      aria-label={`${secretariat.active ? "Desativar" : "Ativar"} secretaria ${secretariat.name || "nova"}`}
+                      onClick={() =>
+                        update((current) => ({
+                          ...current,
+                          secretariats: current.secretariats.map(
+                            (item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, active: !item.active }
+                                : item,
+                          ),
+                        }))
+                      }
+                      className={`min-h-10 min-w-20 px-3 text-xs font-semibold ${secretariat.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
+                    >
+                      {secretariat.active ? "Ativa" : "Inativa"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">Unidades</h3>
+              <button
+                type="button"
+                disabled={!configuration.secretariats.some((item) => item.id)}
+                onClick={() => {
+                  const secretariaId = configuration.secretariats.find(
+                    (item) => item.id,
+                  )?.id;
+                  if (!secretariaId) return;
+                  update((current) => ({
+                    ...current,
+                    units: [
+                      ...current.units,
+                      {
+                        name: "",
+                        type: "ADMINISTRATIVA",
+                        active: true,
+                        secretariaId,
+                      },
+                    ],
+                  }));
+                }}
+                className="min-h-9 border border-slate-300 px-3 text-xs font-semibold text-slate-700 disabled:opacity-50"
+              >
+                Adicionar unidade
+              </button>
+            </div>
+            <ul className="space-y-2">
+              {configuration.units.map((unit, index) => (
+                <li
+                  key={unit.id ?? `unidade-nova-${index}`}
+                  className="grid gap-2 border border-slate-200 p-3 sm:grid-cols-[1fr_auto]"
+                >
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="text-xs font-semibold text-slate-700">
+                      Nome da unidade
+                      <input
+                        value={unit.name}
+                        onChange={(event) =>
+                          update((current) => ({
+                            ...current,
+                            units: current.units.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, name: event.target.value }
+                                : item,
+                            ),
+                          }))
+                        }
+                        className={fieldClass}
+                      />
+                    </label>
+                    <label className="text-xs font-semibold text-slate-700">
+                      Tipo de unidade
+                      <input
+                        value={unit.type ?? ""}
+                        onChange={(event) =>
+                          update((current) => ({
+                            ...current,
+                            units: current.units.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, type: event.target.value || null }
+                                : item,
+                            ),
+                          }))
+                        }
+                        className={fieldClass}
+                      />
+                    </label>
+                    <label className="text-xs font-semibold text-slate-700 sm:col-span-2">
+                      Secretaria responsável
+                      <select
+                        value={unit.secretariaId}
+                        onChange={(event) =>
+                          update((current) => ({
+                            ...current,
+                            units: current.units.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, secretariaId: event.target.value }
+                                : item,
+                            ),
+                          }))
+                        }
+                        className={fieldClass}
+                      >
+                        {configuration.secretariats
+                          .filter((item) => item.id)
+                          .map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name || "Secretaria sem nome"}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
                   </div>
                   <button
                     type="button"
-                    disabled={persistedConfiguration}
                     aria-pressed={unit.active}
-                    aria-label={`${unit.active ? "Desativar" : "Ativar"} unidade ${unit.name}`}
+                    aria-label={`${unit.active ? "Desativar" : "Ativar"} unidade ${unit.name || "nova"}`}
                     onClick={() =>
                       update((current) => ({
                         ...current,
-                        units: current.units.map((item) =>
-                          item.id === unit.id
+                        units: current.units.map((item, itemIndex) =>
+                          itemIndex === index
                             ? { ...item, active: !item.active }
                             : item,
                         ),
                       }))
                     }
-                    className={`min-h-9 min-w-20 px-3 text-xs font-semibold ${unit.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
+                    className={`min-h-10 min-w-20 self-end px-3 text-xs font-semibold ${unit.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
                   >
                     {unit.active ? "Ativa" : "Inativa"}
                   </button>
@@ -717,7 +909,6 @@ export function MunicipalConfiguration({
                     </span>
                     <input
                       value={configuration.branding.shortName}
-                      readOnly={persistedConfiguration}
                       onChange={(event) =>
                         update((current) => ({
                           ...current,
@@ -738,7 +929,6 @@ export function MunicipalConfiguration({
                     <input
                       type="color"
                       value={configuration.branding.primaryColor}
-                      disabled={persistedConfiguration}
                       onChange={(event) =>
                         update((current) => ({
                           ...current,
@@ -825,7 +1015,6 @@ export function MunicipalConfiguration({
             <div className="mb-3 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                disabled={persistedConfiguration}
                 onClick={() =>
                   update((current) => ({
                     ...current,
@@ -841,7 +1030,6 @@ export function MunicipalConfiguration({
               </button>
               <button
                 type="button"
-                disabled={persistedConfiguration}
                 onClick={() =>
                   update((current) => ({
                     ...current,
@@ -878,7 +1066,6 @@ export function MunicipalConfiguration({
                     role="switch"
                     aria-checked={module.enabled}
                     aria-label={`${module.enabled ? "Desabilitar" : "Habilitar"} ${module.label}`}
-                    disabled={persistedConfiguration}
                     onClick={() =>
                       update((current) => ({
                         ...current,
@@ -921,7 +1108,6 @@ export function MunicipalConfiguration({
                     type="number"
                     min="1"
                     value={configuration.parameters.cycleDays}
-                    readOnly={persistedConfiguration}
                     onChange={(event) =>
                       update((current) => ({
                         ...current,
@@ -943,7 +1129,6 @@ export function MunicipalConfiguration({
                     type="number"
                     min="1"
                     value={configuration.parameters.strategicInspectionDays}
-                    readOnly={persistedConfiguration}
                     onChange={(event) =>
                       update((current) => ({
                         ...current,
@@ -963,7 +1148,6 @@ export function MunicipalConfiguration({
                   </span>
                   <select
                     value={configuration.parameters.defaultZone}
-                    disabled={persistedConfiguration}
                     onChange={(event) =>
                       update((current) => ({
                         ...current,
@@ -988,7 +1172,6 @@ export function MunicipalConfiguration({
                   </span>
                   <select
                     value={configuration.parameters.epidemiologicalWeekStart}
-                    disabled={persistedConfiguration}
                     onChange={(event) =>
                       update((current) => ({
                         ...current,
@@ -1009,6 +1192,25 @@ export function MunicipalConfiguration({
           )}
         </div>
       </div>
+      {persistedConfiguration && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-default)] border border-slate-200 bg-white p-4">
+          <p className="max-w-2xl text-sm text-slate-600">
+            Salve para aplicar alterações de nome, unidades, serviços, marca,
+            parâmetros e política de moradores.
+          </p>
+          <button
+            type="button"
+            disabled={savingConfiguration || savingSchedule}
+            onClick={() => saveCompleteConfiguration()}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-emerald-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Save className="h-4 w-4" aria-hidden="true" />
+            {savingConfiguration
+              ? "Salvando..."
+              : "Salvar configuração municipal"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

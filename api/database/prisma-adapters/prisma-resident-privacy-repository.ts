@@ -203,29 +203,32 @@ export class PrismaResidentPrivacyRepository
           take: 1,
         })
       )[0];
-      if (!actorLink)
+      const platformAdmin = !actorLink
+        ? (
+            await prismaFindMany(client, "usuario", {
+              where: { id: actorId, is_platform_admin: true, ativo: true },
+              take: 1,
+            })
+          )[0]
+        : undefined;
+      if (!actorLink && !platformAdmin)
         throw new PrismaPersistenceError(
-          "O administrador não possui vínculo ativo nesta prefeitura para registrar a política.",
+          "O administrador não possui vínculo ativo nesta prefeitura.",
           "PERSISTENCE_TENANT_MISMATCH",
           409,
         );
-      const allocation = (
-        await prismaFindMany(client, "alocacao_usuario", {
-          where: {
-            prefeitura_id: prefeituraId,
-            vinculo_usuario_id: actorLink.id,
-            status: "ATIVO",
-          },
-          take: 1,
-        })
-      )[0];
-      const unitId = allocation?.unidade_id;
-      if (typeof unitId !== "string" || !uuidPattern.test(unitId))
-        throw new PrismaPersistenceError(
-          "O administrador não possui alocação ativa em uma unidade desta prefeitura.",
-          "PERSISTENCE_FK_CONFLICT",
-          409,
-        );
+      const allocation = actorLink
+        ? (
+            await prismaFindMany(client, "alocacao_usuario", {
+              where: {
+                prefeitura_id: prefeituraId,
+                vinculo_usuario_id: actorLink.id,
+                status: "ATIVO",
+              },
+              take: 1,
+            })
+          )[0]
+        : undefined;
       const existingPolicies = await prismaFindMany(
         client,
         "politica_visibilidade",
@@ -234,7 +237,29 @@ export class PrismaResidentPrivacyRepository
       const existing = [...existingPolicies].sort(
         (left, right) => policyStart(right) - policyStart(left),
       )[0];
+      const activeUnit =
+        platformAdmin && !existing
+          ? (
+              await prismaFindMany(client, "unidade_organizacional", {
+                where: { prefeitura_id: prefeituraId, status: "ATIVO" },
+                take: 1,
+              })
+            )[0]
+          : undefined;
+      const unitId =
+        existing?.unidade_responsavel_id ??
+        allocation?.unidade_id ??
+        activeUnit?.id;
+      if (typeof unitId !== "string" || !uuidPattern.test(unitId))
+        throw new PrismaPersistenceError(
+          "A prefeitura precisa ter uma unidade ativa para registrar a política de privacidade.",
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
       const fields = {
+        unidade_responsavel_id: unitId,
+        responsavel_id: actorLink?.id ?? null,
+        responsavel_usuario_id: platformAdmin ? actorId : null,
         exibir_dados_morador_para_ace: configuration.exibirDadosMoradorParaAce,
         mascarar_cpf_para_ace: configuration.mascararCpfParaAce,
         horario_inicio: configuration.horarioInicio,
@@ -253,8 +278,6 @@ export class PrismaResidentPrivacyRepository
         await prismaModel(client, "politica_visibilidade").create({
           id: crypto.randomUUID(),
           prefeitura_id: prefeituraId,
-          unidade_responsavel_id: unitId,
-          responsavel_id: actorLink.id,
           modo: "MUNICIPAL",
           versao: 1,
           inicio: new Date(),

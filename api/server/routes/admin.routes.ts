@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { z } from "zod";
+import { PersistenceError } from "../../core/domain/persistence-error";
 import type { ApiUseCases } from "../../hosts/api-use-cases";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
 import { createApiRouteServices } from "../../hosts/http-services";
@@ -14,9 +15,38 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission,
     residentPrivacyOperations,
     readCache,
-    validateBody,
     residentPrivacyPolicyBodySchema,
   } = context;
+
+  app.get(
+    "/v1/:municipalityId/contexto-municipal",
+    requirePermission("territory:read"),
+    async (request, response) => {
+      const municipalityId = request.user!.municipalityId;
+      if (context.municipalAdminConfigurationReader) {
+        const identity =
+          await context.municipalAdminConfigurationReader.readMunicipalityIdentity(
+            municipalityId,
+          );
+        if (!identity)
+          return response
+            .status(404)
+            .json({ error: "Prefeitura não encontrada." });
+        return response.json({ data: identity });
+      }
+      if (context.identityPersistenceMode === "prisma")
+        return response
+          .status(503)
+          .json({ error: "Identificação municipal indisponível." });
+      return response.json({
+        data: {
+          municipalityId,
+          municipio: context.municipalityName(municipalityId),
+          state: null,
+        },
+      });
+    },
+  );
 
   app.get(
     "/v1/:municipalityId/usuarios",
@@ -237,6 +267,13 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     async (request, response) => {
       const municipalityId = request.user!.municipalityId;
       if (request.user?.role === "LABORATORISTA") {
+        if (
+          context.identityPersistenceMode === "prisma" &&
+          !context.municipalAdminConfigurationReader
+        )
+          return response
+            .status(503)
+            .json({ error: "Configuração municipal indisponível." });
         const branding = context.municipalAdminConfigurationReader
           ? await context.municipalAdminConfigurationReader.readBranding(
               municipalityId,
@@ -275,6 +312,10 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           },
         });
       }
+      if (context.identityPersistenceMode === "prisma")
+        return response
+          .status(503)
+          .json({ error: "Configuração municipal indisponível." });
       const [organization, territories, stock, users, institutionalAppUrl] =
         await Promise.all([
           organizationDirectory!.getOrganization(municipalityId),
@@ -371,6 +412,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
       const secretariats = (organization?.secretarias ?? []).map((unit) => ({
         id: unit.id,
         name: unit.nome,
+        active: true,
       }));
       const ibgeCode =
         municipalityId === "lagoa-de-itaenga" ? "2608503" : "2611606";
@@ -482,30 +524,125 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
   app.put(
     "/v1/:municipalityId/configuracao-municipal",
     requirePermission("territory:manage"),
-    validateBody(
-      residentPrivacyPolicyBodySchema,
-      "Política municipal inválida.",
-    ),
     async (request, response) => {
-      if (!residentPrivacyOperations)
-        return response
-          .status(503)
-          .json({ error: "Configuração indisponível." });
       if (request.user?.role !== "ADMIN")
         return response.status(403).json({
-          error: "Somente ADMIN pode alterar a política municipal.",
+          error: "Somente ADMIN pode alterar a configuração municipal.",
         });
-      const updated = await residentPrivacyOperations.updateConfiguration(
-        request.user!.municipalityId,
-        request.body,
-        request.user!.id,
-      );
-      if (!updated)
+      const fullSchema = z
+        .object({
+          municipio: z.string().trim().min(2).max(160),
+          secretariats: z.array(
+            z
+              .object({
+                id: z.string().uuid().optional(),
+                name: z.string().trim().min(2).max(160),
+                active: z.boolean(),
+              })
+              .strict(),
+          ),
+          units: z.array(
+            z
+              .object({
+                id: z.string().uuid().optional(),
+                name: z.string().trim().min(2).max(160),
+                type: z.string().trim().min(1).max(80).nullable(),
+                active: z.boolean(),
+                secretariaId: z.string().uuid(),
+              })
+              .strict(),
+          ),
+          modules: z.array(
+            z.object({ id: z.string().uuid(), enabled: z.boolean() }).strict(),
+          ),
+          branding: z
+            .object({
+              shortName: z.string().trim().min(2).max(120),
+              primaryColor: z.string().regex(/^#[0-9a-f]{6}$/i),
+            })
+            .strict()
+            .nullable(),
+          parameters: z
+            .object({
+              cycleDays: z.number().int().min(1).max(366),
+              strategicInspectionDays: z.number().int().min(1).max(366),
+              defaultZone: z.enum(["Urbana", "Rural", "Mista"]),
+              epidemiologicalWeekStart: z.enum(["Domingo", "Segunda-feira"]),
+            })
+            .strict()
+            .nullable(),
+          residentPrivacy: residentPrivacyPolicyBodySchema.optional(),
+        })
+        .strict();
+      const input = fullSchema.safeParse(request.body);
+      if (!input.success) {
+        const legacyPrivacy = residentPrivacyPolicyBodySchema.safeParse(
+          request.body,
+        );
+        if (!legacyPrivacy.success || !residentPrivacyOperations)
+          return response
+            .status(400)
+            .json({ error: "Configuração municipal inválida." });
+        if (context.identityPersistenceMode === "prisma")
+          return response.status(400).json({
+            error:
+              "Envie a configuração municipal completa para salvar no PostgreSQL.",
+          });
+        const updated = await residentPrivacyOperations.updateConfiguration(
+          request.user.municipalityId,
+          legacyPrivacy.data,
+          request.user.id,
+        );
+        if (!updated)
+          return response
+            .status(404)
+            .json({ error: "Prefeitura não encontrada." });
+        await readCache?.invalidateTenant(request.user.municipalityId);
+        return response.json({ data: updated });
+      }
+      if (!context.municipalAdminConfigurationOperations)
         return response
-          .status(404)
-          .json({ error: "Prefeitura não encontrada." });
-      await readCache?.invalidateTenant(request.user!.municipalityId);
-      return response.json({ data: updated });
+          .status(503)
+          .json({ error: "Escrita da configuração municipal indisponível." });
+      try {
+        await context.municipalAdminConfigurationOperations.update(
+          request.user.municipalityId,
+          {
+            id: request.user.id,
+            isPlatformAdmin: request.user.isPlatformAdmin === true,
+          },
+          input.data,
+        );
+        await readCache?.invalidateTenant(request.user.municipalityId);
+        const [configuration, residentPrivacy, institutionalAppUrl] =
+          await Promise.all([
+            context.municipalAdminConfigurationReader?.read(
+              request.user.municipalityId,
+            ),
+            residentPrivacyOperations?.configuration(
+              request.user.municipalityId,
+            ),
+            context.identity!.institutionalAppUrl(request.user.municipalityId),
+          ]);
+        if (!configuration)
+          return response
+            .status(404)
+            .json({ error: "Prefeitura não encontrada." });
+        return response.json({
+          data: {
+            ...configuration,
+            residentPrivacy,
+            institutionalAppUrl,
+            origem: "POSTGRESQL_PRISMA",
+          },
+        });
+      } catch (error) {
+        if (error instanceof PersistenceError)
+          return response.status(error.statusCode).json({
+            error: { code: error.code, message: error.message },
+          });
+        throw error;
+      }
     },
   );
 }

@@ -1,6 +1,9 @@
 import { OverviewDashboard } from "@/components/vigilancia/overview-dashboard";
 import type { ManagerDashboardData } from "@/components/vigilancia/manager-operations-dashboard";
-import { apiServerFetch } from "@/app/api/client";
+import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
+import { apiServices } from "@/app/api/services";
+import type { MunicipalContextDTO } from "@/app/api/contracts";
+import { redirect } from "next/navigation";
 
 export const instant = false;
 
@@ -50,13 +53,22 @@ export default async function OverviewPage({
     cache: "force-cache" as const,
     next: { revalidate: 1800, tags: cicloId ? [`vigia:ciclo:${cicloId}`] : [] },
   };
+  let municipalContext: MunicipalContextDTO | undefined;
+  let municipalContextUnavailable = false;
+  try {
+    municipalContext = await apiServices.municipalContext();
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fpainel&sessao=expirada");
+    municipalContextUnavailable = true;
+  }
+
   const [
     coverage,
     territories,
     aces,
     blocks,
     neighborhoodCatalog,
-    configuration,
     dailyReport,
     visits,
     synchronizations,
@@ -70,10 +82,6 @@ export default async function OverviewPage({
     apiServerFetch<ApiAce[]>(`/v1/cobertura/aces${cycleQuery}`),
     apiServerFetch<ApiBlock[]>(`/v1/quarteiroes${cycleQuery}`, readOptions),
     apiServerFetch<ApiTerritory[]>("/v1/territorios", readOptions),
-    apiServerFetch<{ municipio: string; state: string }>(
-      "/v1/configuracao-municipal",
-      readOptions,
-    ),
     apiServerFetch<Record<string, unknown>>(
       `/v1/relatorios/diario${cycleQuery}`,
       readOptions,
@@ -158,12 +166,13 @@ export default async function OverviewPage({
     blocks,
     propertiesTotal: Number(coverage.atribuidos ?? 0),
     municipality: {
-      name: configuration.municipio,
-      state: configuration.state,
-      // A API entrega o nome oficial cadastrado para a prefeitura. Não
-      // reconstruir esse nome a partir do município, inclusive sem bairros.
-      prefeitura: configuration.municipio,
+      name:
+        municipalContext?.municipio ?? "Identificação municipal indisponível",
+      state: municipalContext?.state ?? "—",
+      prefeitura:
+        municipalContext?.municipio ?? "Identificação municipal indisponível",
     },
+    municipalityIdentityUnavailable: municipalContextUnavailable,
     neighborhoods,
     dailyReport: {
       dates: Array.isArray(dailyReport.datasDisponiveis)

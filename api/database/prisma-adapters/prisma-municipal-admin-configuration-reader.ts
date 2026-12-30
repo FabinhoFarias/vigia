@@ -126,6 +126,47 @@ function brandingFrom(row: Row | undefined) {
 export class PrismaMunicipalAdminConfigurationReader
   implements MunicipalAdminConfigurationReader
 {
+  async readMunicipalityIdentity(municipalityId: string) {
+    const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    return withPrismaTenant(municipalityId, async (client) => {
+      const prefeitura = (
+        await prismaFindMany(client, "prefeitura", {
+          where: { id: prefeituraId },
+          take: 1,
+        })
+      )[0];
+      if (!prefeitura) return null;
+      const municipioId = requiredString(
+        prefeitura,
+        "municipio_id",
+        "referência ao município",
+      );
+      const municipio = (
+        await prismaFindMany(client, "municipio", {
+          where: { id: municipioId },
+          take: 1,
+        })
+      )[0];
+      if (!municipio)
+        throw new PrismaPersistenceError(
+          "A prefeitura referencia um município inexistente.",
+          "PERSISTENCE_FK_CONFLICT",
+          409,
+        );
+      const name =
+        nullableString(
+          prefeitura,
+          "nome_oficial",
+          "nome oficial da prefeitura",
+        ) ?? nullableString(municipio, "nome", "nome do município");
+      if (!name?.trim())
+        return checkConflict(
+          "A prefeitura não possui nome oficial persistido.",
+        );
+      return { municipalityId, municipio: name, state: null };
+    });
+  }
+
   async readBranding(municipalityId: string) {
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     return withPrismaTenant(municipalityId, async (client) => {
@@ -244,6 +285,7 @@ export class PrismaMunicipalAdminConfigurationReader
       const secretariats = secretariatRows.map((row) => ({
         id: requiredString(row, "id", "identificador da secretaria"),
         name: requiredString(row, "nome", "nome da secretaria"),
+        active: operationalStatus(row, "secretaria") === "ATIVO",
       }));
       const units = unitRows.map((row) => {
         const status = operationalStatus(row, "unidade organizacional");

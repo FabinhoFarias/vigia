@@ -45,6 +45,29 @@ test("a atualização da política municipal invalida os dados da ficha do ACE",
   assert.match(action, /updateTag\(`vigia:\$\{identity\.municipalityId\}`\)/);
   assert.match(action, /revalidatePath\("\/visitas"\)/);
   assert.match(action, /revalidatePath\("\/visitas\/\[idImovel\]", "page"\)/);
+  assert.match(action, /export async function updateMunicipalConfiguration/);
+  assert.match(action, /method: "PUT"/);
+  for (const route of [
+    "/usuarios",
+    "/laboratorio",
+    "/estoque",
+    "/mapas",
+    "/saneamento",
+    "/atividades-do-ciclo",
+  ])
+    assert.ok(action.includes(`"${route}"`), `rota sem revalidação: ${route}`);
+});
+
+test("falha de API não encerra uma sessão válida e o painel não depende da configuração administrativa", async () => {
+  const [errorBoundary, dashboard] = await Promise.all([
+    readFile(path.join(root, "app/(dashboard)/error.tsx"), "utf8"),
+    readFile(path.join(root, "app/(dashboard)/painel/page.tsx"), "utf8"),
+  ]);
+  assert.doesNotMatch(errorBoundary, /router\.replace\("\/login"\)/);
+  assert.match(errorBoundary, /onClick=\{retry\}/);
+  assert.match(dashboard, /apiServices\.municipalContext\(\)/);
+  assert.doesNotMatch(dashboard, /"\/v1\/configuracao-municipal"/);
+  assert.match(dashboard, /municipalContextUnavailable/);
 });
 
 test("atividades do ciclo revalida o ciclo e mantém a API de tarefas isolada", async () => {

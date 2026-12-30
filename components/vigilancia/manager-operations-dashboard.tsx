@@ -70,6 +70,7 @@ export interface ManagerDashboardData {
   }>;
   propertiesTotal: number;
   municipality: { name: string; state: string; prefeitura: string };
+  municipalityIdentityUnavailable?: boolean;
   neighborhoods: Array<{
     id: string;
     name: string;

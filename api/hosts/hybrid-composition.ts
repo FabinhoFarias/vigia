@@ -9,9 +9,12 @@ import { RelationalInstitutionalIdentityStore } from "../core/adapters/mock/rela
 import { BcryptPasswordHasher } from "../core/adapters/security/bcrypt-password-hasher";
 import { BrevoInstitutionalEmail } from "../core/adapters/email/brevo-institutional-email";
 import { InstitutionalIdentityOperations } from "../core/application/use-cases/institutional-identity-operations";
+import { MunicipalAdminConfigurationOperations } from "../core/application/municipal-admin-configuration-operations";
 import { PrismaInstitutionalIdentityStore } from "../database/prisma-adapters/prisma-institutional-identity-store";
 import { PrismaResidentPrivacyRepository } from "../database/prisma-adapters/prisma-resident-privacy-repository";
 import { PrismaMunicipalAdminConfigurationReader } from "../database/prisma-adapters/prisma-municipal-admin-configuration-reader";
+import { PrismaMunicipalAdminConfigurationWriter } from "../database/prisma-adapters/prisma-municipal-admin-configuration-writer";
+import { PrismaTransactionManager } from "../database/prisma-adapters/prisma-transaction-manager";
 import { InMemoryAceOperationsRepository } from "../modules/campo/adapters/mock/mock-ace-operations-repository";
 import { InMemoryAttachmentStorageAdapter } from "../modules/campo/adapters/mock/in-memory-attachment-storage-adapter";
 import { RelationalOperationalWorkflowStore } from "../database/mock/relational-operational-workflow-store";
@@ -330,6 +333,18 @@ export function createInMemoryDependencies(
   const residentPrivacyRepository = prismaInstitutionalStore
     ? new PrismaResidentPrivacyRepository()
     : new RelationalMockResidentPrivacyRepository(database);
+  const residentPrivacyOperations = new ResidentPrivacyOperations(
+    residentPrivacyRepository,
+    decryptSensitiveField,
+    residentPrivacyRepository,
+  );
+  const municipalAdminConfigurationOperations = prismaInstitutionalStore
+    ? new MunicipalAdminConfigurationOperations(
+        new PrismaMunicipalAdminConfigurationWriter(),
+        residentPrivacyOperations,
+        new PrismaTransactionManager(),
+      )
+    : undefined;
   const organizationalUnits = database.organizations.flatMap(
     (organization) =>
       organization.unidades as readonly { id: string; secretariaId: string }[],
@@ -371,15 +386,12 @@ export function createInMemoryDependencies(
     inventoryOperations,
     sanitationOperations,
     taskOperations,
-    residentPrivacyOperations: new ResidentPrivacyOperations(
-      residentPrivacyRepository,
-      decryptSensitiveField,
-      residentPrivacyRepository,
-    ),
+    residentPrivacyOperations,
     ...(prismaInstitutionalStore
       ? {
           municipalAdminConfigurationReader:
             new PrismaMunicipalAdminConfigurationReader(),
+          municipalAdminConfigurationOperations,
           identityPersistenceMode: "prisma" as const,
         }
       : { identityPersistenceMode: "mock" as const }),

@@ -329,6 +329,9 @@ namespace public {
     last_access_at     DateTime(precision: 6)?
     avatar_url         String?
     vinculos           VinculoUsuario[]
+    versao_configuracao_autor VersaoConfiguracaoMunicipal[] @relation(name: "VersaoConfiguracaoMunicipal_global_author")
+    versao_configuracao_aprovador VersaoConfiguracaoMunicipal[] @relation(name: "VersaoConfiguracaoMunicipal_global_approver")
+    politicas_visibilidade_responsavel PoliticaVisibilidade[] @relation(name: "PoliticaVisibilidade_global_responsavel")
 
     @@index([identidade_externa], map: "usuario_identidade_externa_key", unique: true)
     @@index([cpf_blind_index], map: "usuario_cpf_blind_index_key", unique: true)
@@ -1051,7 +1054,8 @@ namespace public {
     versao                        Int?
     inicio                        DateTime(precision: 6)?
     fim                           DateTime(precision: 6)?
-    responsavel_id                Uuid
+    responsavel_id                Uuid?
+    responsavel_usuario_id        Uuid?
     exibir_dados_morador_para_ace Boolean                 @default(false)
     mascarar_cpf_para_ace         Boolean                 @default(true)
     horario_inicio                String?
@@ -1060,7 +1064,8 @@ namespace public {
     vigencia_ativa                Boolean                 @default(false)
     excecoes_ace_ids              Json(storage: jsonb)?
     relation_REL_108              UnidadeTerritorial?     @relation(fields: [prefeitura_id, territorio_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
-    relation_REL_109              VinculoUsuario          @relation(fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_109              VinculoUsuario?         @relation(fields: [prefeitura_id, responsavel_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    responsavel_usuario           Usuario?                @relation(name: "PoliticaVisibilidade_global_responsavel", fields: [responsavel_usuario_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
     prefeitura                    Prefeitura              @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
     @@index([prefeitura_id, id], map: "politica_visibilidade_prefeitura_id_id_key", unique: true)
@@ -1412,11 +1417,15 @@ namespace public {
     versao           Int?
     parametros       Json(storage: jsonb)?
     vigencia         Raw(sql`tstzrange`)?
-    autor_id         Uuid
-    aprovador_id     Uuid
+    autor_id         Uuid?
+    aprovador_id     Uuid?
+    autor_usuario_id Uuid?
+    aprovador_usuario_id Uuid?
     relation_REL_070 Modulo                @relation(fields: [modulo_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
-    relation_REL_071 VinculoUsuario        @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_071", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
-    relation_REL_072 VinculoUsuario        @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_072", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_071 VinculoUsuario?       @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_071", fields: [prefeitura_id, autor_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    relation_REL_072 VinculoUsuario?       @relation(name: "VersaoConfiguracaoMunicipal_relation_REL_072", fields: [prefeitura_id, aprovador_id], references: [prefeitura_id, id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    autor_usuario    Usuario?              @relation(name: "VersaoConfiguracaoMunicipal_global_author", fields: [autor_usuario_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
+    aprovador_usuario Usuario?             @relation(name: "VersaoConfiguracaoMunicipal_global_approver", fields: [aprovador_usuario_id], references: [id], onDelete: Restrict, onUpdate: Restrict, index: false)
     prefeitura       Prefeitura            @relation(fields: [prefeitura_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
     @@index([prefeitura_id, id], map: "versao_configuracao_municipal_prefeitura_id_id_key", unique: true)

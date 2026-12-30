@@ -51,6 +51,10 @@ describe("configuração municipal do expediente do ACE", () => {
           ok: true,
           configuration,
         }),
+        updateMunicipalConfigurationAction: async () => ({
+          ok: false,
+          message: "teste",
+        }),
         updateInstitutionalDomainAction: async (appUrl) => ({
           ok: true,
           appUrl,
@@ -86,7 +90,7 @@ describe("configuração municipal do expediente do ACE", () => {
     assert.match(markup, /Salvar domínio/);
   });
 
-  test("na fonte PostgreSQL deixa somente a política persistida disponível para edição", () => {
+  test("na fonte PostgreSQL deixa a configuração persistida pronta para edição e gravação", () => {
     const markup = renderToStaticMarkup(
       React.createElement(MunicipalConfiguration, {
         apiData: {
@@ -109,12 +113,16 @@ describe("configuração municipal do expediente do ACE", () => {
           catalogs: [],
           territoryCount: 0,
           productCount: 0,
-          residentPrivacy: schedule,
+          residentPrivacy: null,
           institutionalAppUrl: "https://vigia-teste.example.test",
         },
         updateWorkScheduleAction: async (configuration) => ({
           ok: true,
           configuration,
+        }),
+        updateMunicipalConfigurationAction: async () => ({
+          ok: false,
+          message: "teste",
         }),
         updateInstitutionalDomainAction: async (appUrl) => ({
           ok: true,
@@ -127,10 +135,21 @@ describe("configuração municipal do expediente do ACE", () => {
       }),
     );
 
-    assert.match(markup, /lidos do PostgreSQL/);
+    assert.match(markup, /gravados no PostgreSQL/);
     assert.doesNotMatch(markup, /Parâmetros municipais/);
-    assert.match(markup, /disabled/);
-    assert.match(markup, /Salvar expediente/);
+    assert.match(markup, /Nome oficial da prefeitura/);
+    assert.match(markup, /Nome curto da prefeitura/);
+    assert.match(markup, /Cor principal da prefeitura/);
+    assert.match(markup, /Serviços habilitados/);
+    assert.match(markup, /Salvar configuração municipal/);
+    const saveButtonOffset = markup.lastIndexOf(
+      "Salvar configuração municipal",
+    );
+    assert.ok(saveButtonOffset >= 0);
+    assert.doesNotMatch(
+      markup.slice(saveButtonOffset - 400, saveButtonOffset),
+      /disabled=""/,
+    );
   });
 
   test("permite cadastrar domínio, marca e e-mail quando não há configuração institucional", () => {
@@ -156,6 +175,10 @@ describe("configuração municipal do expediente do ACE", () => {
         updateWorkScheduleAction: async (configuration) => ({
           ok: true,
           configuration,
+        }),
+        updateMunicipalConfigurationAction: async () => ({
+          ok: false,
+          message: "teste",
         }),
         updateInstitutionalDomainAction: async (appUrl) => ({
           ok: true,

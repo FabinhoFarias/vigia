@@ -95,6 +95,11 @@ export const userRoles = [
 ] as const;
 export type Role = (typeof userRoles)[number];
 export type AccountStatus = "Ativo" | "Inativo";
+export interface MunicipalContextDTO {
+  municipalityId: string;
+  municipio: string;
+  state: string | null;
+}
 export const operationalFunctions = [
   "CAMPO",
   "DIGITACAO",
@@ -145,6 +150,36 @@ export interface MunicipalityConfigurationDTO {
   state: string;
   prefeitura: string;
   district: string;
+}
+
+export interface MunicipalAdminConfigurationInputDTO {
+  municipio: string;
+  secretariats: Array<{ id?: string; name: string; active: boolean }>;
+  units: Array<{
+    id?: string;
+    name: string;
+    type: string | null;
+    active: boolean;
+    secretariaId: string;
+  }>;
+  modules: Array<{ id: string; enabled: boolean }>;
+  branding: { shortName: string; primaryColor: string } | null;
+  parameters: {
+    cycleDays: number;
+    strategicInspectionDays: number;
+    defaultZone: string;
+    epidemiologicalWeekStart: string;
+  } | null;
+  residentPrivacy?: {
+    exibirDadosMoradorParaAce: boolean;
+    mascararCpfParaAce: boolean;
+    horarioInicio: string;
+    horarioFim: string;
+    diasPermitidos: string[];
+    fusoHorario: string;
+    vigenciaAtiva: boolean;
+    excecoesAceIds: string[];
+  };
 }
 
 export type RiskLevel = "Baixo" | "Médio" | "Alto" | "Crítico";

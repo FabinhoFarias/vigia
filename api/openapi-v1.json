@@ -892,6 +892,40 @@
         "x-integration-scopes": []
       }
     },
+    "/v1/{municipalityId}/contexto-municipal": {
+      "get": {
+        "operationId": "getMunicipalContext",
+        "summary": "Consultar identificação municipal",
+        "tags": ["CorePlataforma", "Configuração municipal"],
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "Identificador da prefeitura autorizado pela sessão."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retorna somente o nome oficial e a UF persistidos da prefeitura atual.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" },
+          "404": { "$ref": "#/components/responses/ApiError" },
+          "503": { "$ref": "#/components/responses/ApiError" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "description": "Retorna apenas a identidade da prefeitura autenticada, sem expor parâmetros administrativos, usuários, unidades ou configurações de privacidade.",
+        "x-required-permissions": ["territory:read"],
+        "x-integration-scopes": []
+      }
+    },
     "/v1/{municipalityId}/configuracao-municipal": {
       "get": {
         "operationId": "getV1MunicipalityIdConfiguracao municipal",
@@ -968,6 +1002,188 @@
             "schema": { "type": "string" }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "municipio",
+                  "secretariats",
+                  "units",
+                  "modules",
+                  "branding",
+                  "parameters",
+                  "residentPrivacy"
+                ],
+                "properties": {
+                  "municipio": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160
+                  },
+                  "secretariats": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["name", "active"],
+                      "properties": {
+                        "id": { "type": "string", "format": "uuid" },
+                        "name": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 160
+                        },
+                        "active": { "type": "boolean" }
+                      }
+                    }
+                  },
+                  "units": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["name", "type", "active", "secretariaId"],
+                      "properties": {
+                        "id": { "type": "string", "format": "uuid" },
+                        "name": {
+                          "type": "string",
+                          "minLength": 2,
+                          "maxLength": 160
+                        },
+                        "type": {
+                          "type": ["string", "null"],
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "active": { "type": "boolean" },
+                        "secretariaId": { "type": "string", "format": "uuid" }
+                      }
+                    }
+                  },
+                  "modules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["id", "enabled"],
+                      "properties": {
+                        "id": { "type": "string", "format": "uuid" },
+                        "enabled": { "type": "boolean" }
+                      }
+                    }
+                  },
+                  "branding": {
+                    "oneOf": [
+                      { "type": "null" },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["shortName", "primaryColor"],
+                        "properties": {
+                          "shortName": {
+                            "type": "string",
+                            "minLength": 2,
+                            "maxLength": 120
+                          },
+                          "primaryColor": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-fA-F]{6}$"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "parameters": {
+                    "oneOf": [
+                      { "type": "null" },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "cycleDays",
+                          "strategicInspectionDays",
+                          "defaultZone",
+                          "epidemiologicalWeekStart"
+                        ],
+                        "properties": {
+                          "cycleDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 366
+                          },
+                          "strategicInspectionDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 366
+                          },
+                          "defaultZone": {
+                            "type": "string",
+                            "enum": ["Urbana", "Rural", "Mista"]
+                          },
+                          "epidemiologicalWeekStart": {
+                            "type": "string",
+                            "enum": ["Domingo", "Segunda-feira"]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "residentPrivacy": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "exibirDadosMoradorParaAce",
+                      "mascararCpfParaAce",
+                      "horarioInicio",
+                      "horarioFim",
+                      "diasPermitidos",
+                      "fusoHorario",
+                      "vigenciaAtiva",
+                      "excecoesAceIds"
+                    ],
+                    "properties": {
+                      "exibirDadosMoradorParaAce": { "type": "boolean" },
+                      "mascararCpfParaAce": { "type": "boolean" },
+                      "horarioInicio": {
+                        "type": "string",
+                        "pattern": "^\\d{2}:\\d{2}$"
+                      },
+                      "horarioFim": {
+                        "type": "string",
+                        "pattern": "^\\d{2}:\\d{2}$"
+                      },
+                      "diasPermitidos": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "DOM",
+                            "SEG",
+                            "TER",
+                            "QUA",
+                            "QUI",
+                            "SEX",
+                            "SAB"
+                          ]
+                        }
+                      },
+                      "fusoHorario": { "type": "string", "minLength": 1 },
+                      "vigenciaAtiva": { "type": "boolean" },
+                      "excecoesAceIds": {
+                        "type": "array",
+                        "items": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",

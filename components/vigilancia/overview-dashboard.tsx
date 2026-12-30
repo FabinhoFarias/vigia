@@ -175,15 +175,41 @@ export function OverviewDashboard({
     ? Math.round((coverageVisited / coverageTotal) * 100)
     : 0;
 
+  const municipalityNotice = managerData.municipalityIdentityUnavailable ? (
+    <p
+      role="status"
+      className="mb-4 rounded-[var(--radius-default)] border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"
+    >
+      Não foi possível carregar o nome oficial da prefeitura. Os indicadores
+      operacionais continuam disponíveis; tente atualizar a página mais tarde.
+    </p>
+  ) : null;
+
   if (role === "AGENTE_CAMPO")
-    return <FieldPortal data={managerData} role={role} />;
+    return (
+      <>
+        {municipalityNotice}
+        <FieldPortal data={managerData} role={role} />
+      </>
+    );
   if (role === "PROFISSIONAL_APS")
-    return <ApsPortal neighborhoods={neighborhoods} />;
+    return (
+      <>
+        {municipalityNotice}
+        <ApsPortal neighborhoods={neighborhoods} />
+      </>
+    );
   if (role === "GESTOR")
-    return <ManagerOperationsDashboard apiData={managerData} />;
+    return (
+      <>
+        {municipalityNotice}
+        <ManagerOperationsDashboard apiData={managerData} />
+      </>
+    );
 
   return (
     <div>
+      {municipalityNotice}
       <PageHeading
         eyebrow={`${municipality.prefeitura} · Vigilância epidemiológica`}
         title="Visão geral e painel de bairros"

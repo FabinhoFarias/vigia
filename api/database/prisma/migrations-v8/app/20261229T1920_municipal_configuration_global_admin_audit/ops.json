@@ -1,0 +1,320 @@
+[
+  {
+    "id": "column.public.versao_configuracao_municipal.aprovador_usuario_id",
+    "label": "Add column \"aprovador_usuario_id\" to \"versao_configuracao_municipal\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "aprovador_usuario_id",
+        "table": "versao_configuracao_municipal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"aprovador_usuario_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "aprovador_usuario_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"aprovador_usuario_id\" on \"versao_configuracao_municipal\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"aprovador_usuario_id\"",
+        "sql": "ALTER TABLE \"public\".\"versao_configuracao_municipal\" ADD COLUMN \"aprovador_usuario_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"aprovador_usuario_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "aprovador_usuario_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"aprovador_usuario_id\" on \"versao_configuracao_municipal\""
+        }
+      },
+      {
+        "description": "verify column \"aprovador_usuario_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "aprovador_usuario_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.versao_configuracao_municipal.autor_usuario_id",
+    "label": "Add column \"autor_usuario_id\" to \"versao_configuracao_municipal\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "autor_usuario_id",
+        "table": "versao_configuracao_municipal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"autor_usuario_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "autor_usuario_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"autor_usuario_id\" on \"versao_configuracao_municipal\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"autor_usuario_id\"",
+        "sql": "ALTER TABLE \"public\".\"versao_configuracao_municipal\" ADD COLUMN \"autor_usuario_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"autor_usuario_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "autor_usuario_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"autor_usuario_id\" on \"versao_configuracao_municipal\""
+        }
+      },
+      {
+        "description": "verify column \"autor_usuario_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "autor_usuario_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.versao_configuracao_municipal.aprovador_id",
+    "label": "Drop NOT NULL on \"versao_configuracao_municipal\".\"aprovador_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "aprovador_id",
+        "table": "versao_configuracao_municipal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"aprovador_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "aprovador_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"aprovador_id\" on \"versao_configuracao_municipal\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"aprovador_id\"",
+        "sql": "ALTER TABLE \"public\".\"versao_configuracao_municipal\" ALTER COLUMN \"aprovador_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"aprovador_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "aprovador_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.versao_configuracao_municipal.autor_id",
+    "label": "Drop NOT NULL on \"versao_configuracao_municipal\".\"autor_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "autor_id",
+        "table": "versao_configuracao_municipal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"autor_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "autor_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"autor_id\" on \"versao_configuracao_municipal\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"autor_id\"",
+        "sql": "ALTER TABLE \"public\".\"versao_configuracao_municipal\" ALTER COLUMN \"autor_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"autor_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "versao_configuracao_municipal",
+          "autor_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.versao_configuracao_municipal.versao_configuracao_municipal_aprovador_usuario_id_fkey",
+    "label": "Add foreign key \"versao_configuracao_municipal_aprovador_usuario_id_fkey\" on \"versao_configuracao_municipal\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "versao_configuracao_municipal_aprovador_usuario_id_fkey",
+        "table": "versao_configuracao_municipal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"versao_configuracao_municipal_aprovador_usuario_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "versao_configuracao_municipal_aprovador_usuario_id_fkey",
+          "public",
+          "\"public\".\"versao_configuracao_municipal\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"versao_configuracao_municipal_aprovador_usuario_id_fkey\" on \"versao_configuracao_municipal\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"versao_configuracao_municipal_aprovador_usuario_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"versao_configuracao_municipal\"\nADD CONSTRAINT \"versao_configuracao_municipal_aprovador_usuario_id_fkey\"\nFOREIGN KEY (\"aprovador_usuario_id\")\nREFERENCES \"public\".\"usuario\" (\"id\")\nON DELETE RESTRICT\nON UPDATE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"versao_configuracao_municipal_aprovador_usuario_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "versao_configuracao_municipal_aprovador_usuario_id_fkey",
+          "public",
+          "\"public\".\"versao_configuracao_municipal\"",
+          "f",
+          "[\"aprovador_usuario_id\"]",
+          "\"public\".\"usuario\"",
+          "[\"id\"]",
+          "r",
+          "r"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.versao_configuracao_municipal.versao_configuracao_municipal_autor_usuario_id_fkey",
+    "label": "Add foreign key \"versao_configuracao_municipal_autor_usuario_id_fkey\" on \"versao_configuracao_municipal\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "versao_configuracao_municipal_autor_usuario_id_fkey",
+        "table": "versao_configuracao_municipal"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"versao_configuracao_municipal_autor_usuario_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "versao_configuracao_municipal_autor_usuario_id_fkey",
+          "public",
+          "\"public\".\"versao_configuracao_municipal\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"versao_configuracao_municipal_autor_usuario_id_fkey\" on \"versao_configuracao_municipal\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"versao_configuracao_municipal_autor_usuario_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"versao_configuracao_municipal\"\nADD CONSTRAINT \"versao_configuracao_municipal_autor_usuario_id_fkey\"\nFOREIGN KEY (\"autor_usuario_id\")\nREFERENCES \"public\".\"usuario\" (\"id\")\nON DELETE RESTRICT\nON UPDATE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"versao_configuracao_municipal_autor_usuario_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "versao_configuracao_municipal_autor_usuario_id_fkey",
+          "public",
+          "\"public\".\"versao_configuracao_municipal\"",
+          "f",
+          "[\"autor_usuario_id\"]",
+          "\"public\".\"usuario\"",
+          "[\"id\"]",
+          "r",
+          "r"
+        ]
+      }
+    ]
+  }
+]

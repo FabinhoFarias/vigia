@@ -5,6 +5,7 @@ import { ApiServerFetchError } from "@/app/api/client";
 import {
   createInstitutionalEmailConfiguration,
   updateInstitutionalDomain,
+  updateMunicipalConfiguration,
   updateMunicipalWorkSchedule,
 } from "./actions";
 
@@ -27,6 +28,7 @@ export default async function MunicipalConfigurationPage() {
     <MunicipalConfiguration
       apiData={configuration}
       updateWorkScheduleAction={updateMunicipalWorkSchedule}
+      updateMunicipalConfigurationAction={updateMunicipalConfiguration}
       updateInstitutionalDomainAction={updateInstitutionalDomain}
       createInstitutionalEmailConfigurationAction={
         createInstitutionalEmailConfiguration

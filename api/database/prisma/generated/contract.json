@@ -5474,7 +5474,14 @@
                 }
               },
               "responsavel_id": {
-                "nullable": false,
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "responsavel_usuario_id": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
@@ -5546,7 +5553,7 @@
               },
               "relation_REL_109": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "prefeitura_id",
@@ -5559,6 +5566,22 @@
                 },
                 "to": {
                   "model": "VinculoUsuario",
+                  "namespace": "public"
+                }
+              },
+              "responsavel_usuario": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "responsavel_usuario_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
                   "namespace": "public"
                 }
               }
@@ -5600,6 +5623,9 @@
                 },
                 "responsavel_id": {
                   "column": "responsavel_id"
+                },
+                "responsavel_usuario_id": {
+                  "column": "responsavel_usuario_id"
                 },
                 "territorio_id": {
                   "column": "territorio_id"
@@ -10211,6 +10237,51 @@
               }
             },
             "relations": {
+              "politicas_visibilidade_responsavel": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "responsavel_usuario_id"
+                  ]
+                },
+                "to": {
+                  "model": "PoliticaVisibilidade",
+                  "namespace": "public"
+                }
+              },
+              "versao_configuracao_aprovador": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "aprovador_usuario_id"
+                  ]
+                },
+                "to": {
+                  "model": "VersaoConfiguracaoMunicipal",
+                  "namespace": "public"
+                }
+              },
+              "versao_configuracao_autor": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "autor_usuario_id"
+                  ]
+                },
+                "to": {
+                  "model": "VersaoConfiguracaoMunicipal",
+                  "namespace": "public"
+                }
+              },
               "vinculos": {
                 "cardinality": "1:N",
                 "on": {
@@ -10421,14 +10492,28 @@
           "VersaoConfiguracaoMunicipal": {
             "fields": {
               "aprovador_id": {
-                "nullable": false,
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "aprovador_usuario_id": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
                 }
               },
               "autor_id": {
-                "nullable": false,
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "autor_usuario_id": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
@@ -10495,6 +10580,38 @@
               }
             },
             "relations": {
+              "aprovador_usuario": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "aprovador_usuario_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              },
+              "autor_usuario": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "autor_usuario_id"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Usuario",
+                  "namespace": "public"
+                }
+              },
               "prefeitura": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -10529,7 +10646,7 @@
               },
               "relation_REL_071": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "prefeitura_id",
@@ -10547,7 +10664,7 @@
               },
               "relation_REL_072": {
                 "cardinality": "N:1",
-                "nullable": false,
+                "nullable": true,
                 "on": {
                   "localFields": [
                     "prefeitura_id",
@@ -10569,8 +10686,14 @@
                 "aprovador_id": {
                   "column": "aprovador_id"
                 },
+                "aprovador_usuario_id": {
+                  "column": "aprovador_usuario_id"
+                },
                 "autor_id": {
                   "column": "autor_id"
+                },
+                "autor_usuario_id": {
+                  "column": "autor_usuario_id"
                 },
                 "chave": {
                   "column": "chave"
@@ -18408,7 +18531,12 @@
                 "responsavel_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
+                },
+                "responsavel_usuario_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
                 },
                 "territorio_id": {
                   "codecId": "pg/uuid@1",
@@ -18495,6 +18623,24 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "unidade_territorial"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "responsavel_usuario_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "politica_visibilidade"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
                   }
                 }
               ],
@@ -21000,12 +21146,22 @@
                 "aprovador_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
+                },
+                "aprovador_usuario_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
                 },
                 "autor_id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": false
+                  "nullable": true
+                },
+                "autor_usuario_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
                 },
                 "chave": {
                   "codecId": "pg/text@1",
@@ -21071,6 +21227,42 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "prefeitura"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "aprovador_usuario_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "versao_configuracao_municipal"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
+                  }
+                },
+                {
+                  "onDelete": "restrict",
+                  "onUpdate": "restrict",
+                  "source": {
+                    "columns": [
+                      "autor_usuario_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "versao_configuracao_municipal"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "usuario"
                   }
                 },
                 {
@@ -22002,7 +22194,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "0186d907105bd8aa4ee3066966f9eecffaf07c3c3928bf72744b73b8f45711d9"
+    "storageHash": "9f4d5349b976e4d73d6bcb2fd777ac4d78c3d3ea0c2442505b97a36f8c5c66f5"
   },
   "execution": {
     "executionHash": "d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107",

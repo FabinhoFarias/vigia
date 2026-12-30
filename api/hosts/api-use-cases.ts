@@ -27,6 +27,7 @@ import type { PlanningCycleRepository } from "../modules/gestao/application/plan
 import type { TerritoryReader } from "../modules/territorios/application/territory-reader";
 import type { TaskOperations } from "../modules/gestao/application/task-operations";
 import type { MunicipalAdminConfigurationReader } from "../core/application/ports/municipal-admin-configuration-reader";
+import type { MunicipalAdminConfigurationOperations } from "../core/application/municipal-admin-configuration-operations";
 
 export interface ApiUseCases {
   readCache?: ReadCachePort;
@@ -56,6 +57,7 @@ export interface ApiUseCases {
   taskOperations: TaskOperations;
   residentPrivacyOperations?: ResidentPrivacyOperations;
   municipalAdminConfigurationReader?: MunicipalAdminConfigurationReader;
+  municipalAdminConfigurationOperations?: MunicipalAdminConfigurationOperations;
   identityPersistenceMode?: "mock" | "prisma";
 }
 

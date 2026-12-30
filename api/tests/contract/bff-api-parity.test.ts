@@ -9,6 +9,8 @@ import type {
   TaskDTO,
   VisitOccurrenceDTO,
 } from "../../../app/api/contracts";
+import type { MunicipalAdminConfigurationReadModel } from "../../core/application/ports/municipal-admin-configuration-reader";
+import type { UpdateMunicipalAdminConfigurationInput } from "../../core/application/municipal-admin-configuration-operations";
 import { createInMemoryDependencies } from "../../hosts/hybrid-composition";
 
 Reflect.set(process.env, "NODE_ENV", "test");
@@ -20,6 +22,7 @@ let token = "";
 let adminToken = "";
 let aceToken = "";
 let laboratoryToken = "";
+let municipalConfiguration: MunicipalAdminConfigurationReadModel;
 
 async function get(path: string, accessToken = token) {
   const response = await app.inject({
@@ -39,71 +42,106 @@ const hasFields = (value: unknown, fields: readonly string[]) => {
 
 before(async () => {
   const { buildApp } = await import("../../server/fastify-app");
-  app = await buildApp(createInMemoryDependencies());
-  const login = await app.inject({
-    method: "POST",
-    url: "/v1/auth/login",
-    headers: { "content-type": "application/json" },
-    payload: JSON.stringify({
-      email: "gestor@vigia.local",
-      password: "vigia123",
-      role: "GESTOR",
+  // Esta suíte valida a composição mockada e nunca deve alcançar um banco real.
+  for (const name of [
+    "DATABASE_URL",
+    "MIGRATION_DATABASE_URL",
+    "POSTGRES_PRISMA_URL",
+    "POSTGRES_URL",
+    "POSTGRES_URL_NON_POOLING",
+  ])
+    Reflect.deleteProperty(process.env, name);
+  const dependencies = createInMemoryDependencies();
+  municipalConfiguration = {
+    municipalityId: "lagoa-de-itaenga",
+    municipio: "Lagoa de Itaenga",
+    ibgeCode: "2608503",
+    state: null,
+    status: "ATIVO",
+    secretariats: [],
+    units: [],
+    modules: [],
+    branding: null,
+    parameters: null,
+    territoryCount: 0,
+    productCount: 0,
+    catalogs: [],
+  };
+  dependencies.municipalAdminConfigurationReader = {
+    readMunicipalityIdentity: async (municipalityId) => ({
+      municipalityId,
+      municipio: municipalConfiguration.municipio,
+      state: municipalConfiguration.state,
     }),
-  });
-  assert.equal(login.statusCode, 200);
-  token =
-    login.headers["set-cookie"]
-      ?.toString()
-      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+    readBranding: async () =>
+      municipalConfiguration.branding
+        ? { primaryColor: municipalConfiguration.branding.primaryColor }
+        : null,
+    read: async () => municipalConfiguration,
+  };
+  dependencies.municipalAdminConfigurationOperations = {
+    update: async (
+      municipalityId: string,
+      actor: { id: string; isPlatformAdmin: boolean },
+      input: UpdateMunicipalAdminConfigurationInput,
+    ) => {
+      assert.equal(actor.isPlatformAdmin, false);
+      municipalConfiguration = {
+        ...municipalConfiguration,
+        municipalityId,
+        municipio: input.municipio,
+        secretariats: input.secretariats.map((item, index) => ({
+          id: item.id ?? `secretaria-${index + 1}`,
+          name: item.name,
+          active: item.active,
+        })),
+        units: input.units.map((item, index) => ({
+          ...item,
+          id: item.id ?? `unidade-${index + 1}`,
+        })),
+        modules: [],
+        branding: input.branding,
+        parameters: input.parameters,
+      };
+    },
+  } as never;
+  app = await buildApp(dependencies);
+  const demoSession = async (email: string, role: string) => {
+    const session = await dependencies.identity.authenticateDemoUser({
+      email,
+      password: "vigia123",
+      role,
+      clientType: "WEB",
+    });
+    assert.ok(session);
+    return session.accessToken;
+  };
+  token = await demoSession("gestor@vigia.local", "GESTOR");
   assert.ok(token);
-  const adminLogin = await app.inject({
-    method: "POST",
-    url: "/v1/auth/login",
-    headers: { "content-type": "application/json" },
-    payload: JSON.stringify({
-      email: "admin@vigia.local",
-      password: "vigia123",
-      role: "ADMIN",
-    }),
-  });
-  assert.equal(adminLogin.statusCode, 200);
-  adminToken =
-    adminLogin.headers["set-cookie"]
-      ?.toString()
-      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  adminToken = await demoSession("admin@vigia.local", "ADMIN");
   assert.ok(adminToken);
-  const aceLogin = await app.inject({
-    method: "POST",
-    url: "/v1/auth/login",
-    headers: { "content-type": "application/json" },
-    payload: JSON.stringify({
-      email: "agente_campo@vigia.local",
-      password: "vigia123",
-      role: "AGENTE_CAMPO",
-    }),
-  });
-  assert.equal(aceLogin.statusCode, 200);
-  aceToken =
-    aceLogin.headers["set-cookie"]
-      ?.toString()
-      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  aceToken = await demoSession("agente_campo@vigia.local", "AGENTE_CAMPO");
   assert.ok(aceToken);
-  const laboratoryLogin = await app.inject({
-    method: "POST",
-    url: "/v1/auth/login",
-    headers: { "content-type": "application/json" },
-    payload: JSON.stringify({
-      email: "laboratorista@vigia.local",
-      password: "vigia123",
-      role: "LABORATORISTA",
-    }),
-  });
-  assert.equal(laboratoryLogin.statusCode, 200);
-  laboratoryToken =
-    laboratoryLogin.headers["set-cookie"]
-      ?.toString()
-      .match(/vigia_access_token=([^;]+)/)?.[1] ?? "";
+  laboratoryToken = await demoSession(
+    "laboratorista@vigia.local",
+    "LABORATORISTA",
+  );
   assert.ok(laboratoryToken);
+});
+
+test("contexto municipal lê apenas a identidade institucional para perfis de campo e gestão", async () => {
+  const response = await get("/v1/lagoa-de-itaenga/contexto-municipal", token);
+  assert.deepEqual(response.data, {
+    municipalityId: "lagoa-de-itaenga",
+    municipio: "Lagoa de Itaenga",
+    state: null,
+  });
+  const deniedFullConfiguration = await app.inject({
+    method: "GET",
+    url: "/v1/lagoa-de-itaenga/configuracao-municipal",
+    headers: { authorization: `Bearer ${token}` },
+  });
+  assert.equal(deniedFullConfiguration.statusCode, 403);
 });
 
 test("ficha do imóvel mantém paridade de privacidade e retorna responsáveis autorizados", async () => {
@@ -182,6 +220,100 @@ test("GET da configuração municipal expõe o modelo completo do banco/API", as
     "residentPrivacy",
     "origem",
   ]);
+});
+
+test("PUT completo da configuração municipal grava todo o DTO apenas para ADMIN", async () => {
+  const payload = {
+    municipio: "Lagoa de Itaenga Atualizada",
+    secretariats: [
+      {
+        id: "10000000-0000-4000-8000-000000000001",
+        name: "Saúde",
+        active: true,
+      },
+    ],
+    units: [
+      {
+        name: "Vigilância Ambiental",
+        type: "VIGILANCIA",
+        active: true,
+        secretariaId: "10000000-0000-4000-8000-000000000001",
+      },
+    ],
+    modules: [],
+    branding: { shortName: "Lagoa", primaryColor: "#0057B8" },
+    parameters: {
+      cycleDays: 60,
+      strategicInspectionDays: 15,
+      defaultZone: "Urbana",
+      epidemiologicalWeekStart: "Domingo",
+    },
+    residentPrivacy: {
+      exibirDadosMoradorParaAce: true,
+      mascararCpfParaAce: true,
+      horarioInicio: "07:00",
+      horarioFim: "17:00",
+      diasPermitidos: ["SEG", "TER", "QUA", "QUI", "SEX"],
+      fusoHorario: "America/Recife",
+      vigenciaAtiva: true,
+      excecoesAceIds: [],
+    },
+  };
+  const denied = await app.inject({
+    method: "PUT",
+    url: "/v1/lagoa-de-itaenga/configuracao-municipal",
+    headers: {
+      authorization: `Bearer ${aceToken}`,
+      "content-type": "application/json",
+    },
+    payload,
+  });
+  assert.equal(denied.statusCode, 403);
+
+  const response = await app.inject({
+    method: "PUT",
+    url: "/v1/lagoa-de-itaenga/configuracao-municipal",
+    headers: {
+      authorization: `Bearer ${adminToken}`,
+      "content-type": "application/json",
+    },
+    payload,
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  const data = response.json().data as MunicipalAdminConfigurationReadModel & {
+    residentPrivacy: Record<string, unknown>;
+  };
+  assert.equal(data.municipio, payload.municipio);
+  assert.equal(data.secretariats[0]?.name, "Saúde");
+  assert.equal(data.units[0]?.name, "Vigilância Ambiental");
+  assert.deepEqual(data.branding, payload.branding);
+  assert.deepEqual(data.parameters, payload.parameters);
+  assert.equal(data.residentPrivacy.exibirDadosMoradorParaAce, true);
+});
+
+test("PUT municipal aceita salvar as demais seções sem política de moradores", async () => {
+  const response = await app.inject({
+    method: "PUT",
+    url: "/v1/lagoa-de-itaenga/configuracao-municipal",
+    headers: {
+      authorization: `Bearer ${adminToken}`,
+      "content-type": "application/json",
+    },
+    payload: {
+      municipio: "Prefeitura de Teste sem política",
+      secretariats: [],
+      units: [],
+      modules: [],
+      branding: { shortName: "Prefeitura de Teste", primaryColor: "#0057B8" },
+      parameters: null,
+    },
+  });
+
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(
+    response.json().data.municipio,
+    "Prefeitura de Teste sem política",
+  );
 });
 
 test("Laboratorista recebe somente a identidade visual municipal para o workspace", async () => {

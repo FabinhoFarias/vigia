@@ -2,7 +2,10 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { apiServerFetch } from "@/app/api/client";
-import type { Role } from "@/app/api/contracts";
+import type {
+  MunicipalAdminConfigurationInputDTO,
+  Role,
+} from "@/app/api/contracts";
 
 export type MunicipalWorkSchedule = {
   exibirDadosMoradorParaAce: boolean;
@@ -31,6 +34,82 @@ export type InstitutionalEmailConfigurationInput = {
   brandColor: string;
   appUrl: string;
 };
+
+export type MunicipalConfigurationInput = MunicipalAdminConfigurationInputDTO;
+
+export type MunicipalConfigurationSavedData = {
+  municipalityId: string;
+  municipio: string;
+  ibgeCode: string | null;
+  state: string | null;
+  status: string;
+  secretariats: Array<{ id: string; name: string; active: boolean }>;
+  units: MunicipalConfigurationInput["units"];
+  modules: Array<{
+    id: string;
+    label: string;
+    route: string;
+    description: string;
+    enabled: boolean;
+  }>;
+  branding: MunicipalConfigurationInput["branding"];
+  parameters: MunicipalConfigurationInput["parameters"];
+  catalogs: Array<{ name: string; version: string | null; items: number }>;
+  territoryCount: number;
+  productCount: number;
+  residentPrivacy: MunicipalWorkSchedule | null;
+  institutionalAppUrl: string | null;
+  origem: string;
+};
+
+export type UpdateMunicipalConfigurationResult =
+  | { ok: true; configuration: MunicipalConfigurationSavedData }
+  | { ok: false; message: string };
+
+export async function updateMunicipalConfiguration(
+  configuration: MunicipalConfigurationInput,
+): Promise<UpdateMunicipalConfigurationResult> {
+  try {
+    const identity = await apiServerFetch<{
+      id: string;
+      role: Role;
+      municipalityId: string;
+    }>("/v1/auth/me");
+    if (identity.role !== "ADMIN")
+      return { ok: false, message: "Somente ADMIN pode alterar a prefeitura." };
+    const saved = await apiServerFetch<MunicipalConfigurationSavedData>(
+      "/v1/configuracao-municipal",
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(configuration),
+      },
+    );
+    updateTag(`vigia:${identity.municipalityId}`);
+    for (const route of [
+      "/configuracao-municipal",
+      "/painel",
+      "/visitas",
+      "/usuarios",
+      "/laboratorio",
+      "/estoque",
+      "/mapas",
+      "/saneamento",
+      "/atividades-do-ciclo",
+      "/conferencia-territorial",
+    ])
+      revalidatePath(route);
+    return { ok: true, configuration: saved };
+  } catch (error) {
+    return {
+      ok: false,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar a configuração municipal.",
+    };
+  }
+}
 
 export async function createInstitutionalEmailConfiguration(
   configuration: InstitutionalEmailConfigurationInput,

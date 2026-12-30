@@ -20,7 +20,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'0186d907105bd8aa4ee3066966f9eecffaf07c3c3928bf72744b73b8f45711d9'>;
+  StorageHashBase<'9f4d5349b976e4d73d6bcb2fd777ac4d78c3d3ea0c2442505b97a36f8c5c66f5'>;
 export type ExecutionHash =
   ExecutionHashBase<'d5c83952d9df712e740ef2cc038234764c988887277c161f278980725b7cd107'>;
 export type ProfileHash =
@@ -1285,14 +1285,17 @@ export namespace Models {
     modo: FieldOutputTypes['public']['PoliticaVisibilidade']['modo'];
     prefeitura_id: FieldOutputTypes['public']['PoliticaVisibilidade']['prefeitura_id'];
     responsavel_id: FieldOutputTypes['public']['PoliticaVisibilidade']['responsavel_id'];
+    responsavel_usuario_id: FieldOutputTypes['public']['PoliticaVisibilidade']['responsavel_usuario_id'];
     territorio_id: FieldOutputTypes['public']['PoliticaVisibilidade']['territorio_id'];
     unidade_responsavel_id: FieldOutputTypes['public']['PoliticaVisibilidade']['unidade_responsavel_id'];
     versao: FieldOutputTypes['public']['PoliticaVisibilidade']['versao'];
     vigencia_ativa: FieldOutputTypes['public']['PoliticaVisibilidade']['vigencia_ativa'];
     prefeitura: public_Prefeitura;
     relation_REL_108: public_UnidadeTerritorial | null;
-    relation_REL_109: public_VinculoUsuario;
-    readonly [RelationKeys]?: 'prefeitura' | 'relation_REL_108' | 'relation_REL_109';
+    relation_REL_109: public_VinculoUsuario | null;
+    responsavel_usuario: public_Usuario | null;
+    readonly [RelationKeys]?:
+      'prefeitura' | 'relation_REL_108' | 'relation_REL_109' | 'responsavel_usuario';
   };
   export type public_Prefeitura = {
     criado_em: FieldOutputTypes['public']['Prefeitura']['criado_em'];
@@ -1782,8 +1785,15 @@ export namespace Models {
     last_access_at: FieldOutputTypes['public']['Usuario']['last_access_at'];
     mfa_enabled: FieldOutputTypes['public']['Usuario']['mfa_enabled'];
     nome: FieldOutputTypes['public']['Usuario']['nome'];
+    politicas_visibilidade_responsavel: public_PoliticaVisibilidade[];
+    versao_configuracao_aprovador: public_VersaoConfiguracaoMunicipal[];
+    versao_configuracao_autor: public_VersaoConfiguracaoMunicipal[];
     vinculos: public_VinculoUsuario[];
-    readonly [RelationKeys]?: 'vinculos';
+    readonly [RelationKeys]?:
+      | 'politicas_visibilidade_responsavel'
+      | 'versao_configuracao_aprovador'
+      | 'versao_configuracao_autor'
+      | 'vinculos';
   };
   export type public_VersaoCadastroImovel = {
     complemento: FieldOutputTypes['public']['VersaoCadastroImovel']['complemento'];
@@ -1803,7 +1813,9 @@ export namespace Models {
   };
   export type public_VersaoConfiguracaoMunicipal = {
     aprovador_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['aprovador_id'];
+    aprovador_usuario_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['aprovador_usuario_id'];
     autor_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['autor_id'];
+    autor_usuario_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['autor_usuario_id'];
     chave: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['chave'];
     id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['id'];
     modulo_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['modulo_id'];
@@ -1812,12 +1824,19 @@ export namespace Models {
     unidade_id: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['unidade_id'];
     versao: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['versao'];
     vigencia: FieldOutputTypes['public']['VersaoConfiguracaoMunicipal']['vigencia'];
+    aprovador_usuario: public_Usuario | null;
+    autor_usuario: public_Usuario | null;
     prefeitura: public_Prefeitura;
     relation_REL_070: public_Modulo;
-    relation_REL_071: public_VinculoUsuario;
-    relation_REL_072: public_VinculoUsuario;
+    relation_REL_071: public_VinculoUsuario | null;
+    relation_REL_072: public_VinculoUsuario | null;
     readonly [RelationKeys]?:
-      'prefeitura' | 'relation_REL_070' | 'relation_REL_071' | 'relation_REL_072';
+      | 'aprovador_usuario'
+      | 'autor_usuario'
+      | 'prefeitura'
+      | 'relation_REL_070'
+      | 'relation_REL_071'
+      | 'relation_REL_072';
   };
   export type public_VersaoUnidadeTerritorial = {
     geometria: FieldOutputTypes['public']['VersaoUnidadeTerritorial']['geometria'];
@@ -6218,7 +6237,13 @@ type ContractBase = Omit<
                 readonly responsavel_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly responsavel_usuario_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly territorio_id: {
@@ -6299,6 +6324,18 @@ type ContractBase = Omit<
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'unidade_territorial';
                     readonly columns: readonly ['prefeitura_id', 'id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'politica_visibilidade';
+                    readonly columns: readonly ['responsavel_usuario_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'usuario';
+                    readonly columns: readonly ['id'];
                   };
                 },
               ];
@@ -8263,13 +8300,25 @@ type ContractBase = Omit<
                 readonly aprovador_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly aprovador_usuario_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly autor_id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly autor_usuario_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly chave: {
@@ -8346,6 +8395,30 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'prefeitura';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'versao_configuracao_municipal';
+                    readonly columns: readonly ['aprovador_usuario_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'usuario';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'versao_configuracao_municipal';
+                    readonly columns: readonly ['autor_usuario_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'usuario';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -12535,7 +12608,11 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly responsavel_id: {
-                readonly nullable: false;
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly responsavel_usuario_id: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly territorio_id: {
@@ -12586,10 +12663,22 @@ type ContractBase = Omit<
                   readonly model: 'VinculoUsuario';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['prefeitura_id', 'responsavel_id'];
                   readonly targetFields: readonly ['prefeitura_id', 'id'];
+                };
+              };
+              readonly responsavel_usuario: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['responsavel_usuario_id'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
             };
@@ -12611,6 +12700,7 @@ type ContractBase = Omit<
                 readonly modo: { readonly column: 'modo' };
                 readonly prefeitura_id: { readonly column: 'prefeitura_id' };
                 readonly responsavel_id: { readonly column: 'responsavel_id' };
+                readonly responsavel_usuario_id: { readonly column: 'responsavel_usuario_id' };
                 readonly territorio_id: { readonly column: 'territorio_id' };
                 readonly unidade_responsavel_id: { readonly column: 'unidade_responsavel_id' };
                 readonly versao: { readonly column: 'versao' };
@@ -15621,6 +15711,39 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly politicas_visibilidade_responsavel: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PoliticaVisibilidade';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['responsavel_usuario_id'];
+                };
+              };
+              readonly versao_configuracao_aprovador: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'VersaoConfiguracaoMunicipal';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['aprovador_usuario_id'];
+                };
+              };
+              readonly versao_configuracao_autor: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'VersaoConfiguracaoMunicipal';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['autor_usuario_id'];
+                };
+              };
               readonly vinculos: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -15742,11 +15865,19 @@ type ContractBase = Omit<
           readonly VersaoConfiguracaoMunicipal: {
             readonly fields: {
               readonly aprovador_id: {
-                readonly nullable: false;
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly aprovador_usuario_id: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly autor_id: {
-                readonly nullable: false;
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly autor_usuario_id: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly chave: {
@@ -15787,6 +15918,30 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly aprovador_usuario: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['aprovador_usuario_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly autor_usuario: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Usuario';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['autor_usuario_id'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly prefeitura: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -15817,7 +15972,7 @@ type ContractBase = Omit<
                   readonly model: 'VinculoUsuario';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['prefeitura_id', 'autor_id'];
                   readonly targetFields: readonly ['prefeitura_id', 'id'];
@@ -15829,7 +15984,7 @@ type ContractBase = Omit<
                   readonly model: 'VinculoUsuario';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['prefeitura_id', 'aprovador_id'];
                   readonly targetFields: readonly ['prefeitura_id', 'id'];
@@ -15841,7 +15996,9 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly aprovador_id: { readonly column: 'aprovador_id' };
+                readonly aprovador_usuario_id: { readonly column: 'aprovador_usuario_id' };
                 readonly autor_id: { readonly column: 'autor_id' };
+                readonly autor_usuario_id: { readonly column: 'autor_usuario_id' };
                 readonly chave: { readonly column: 'chave' };
                 readonly id: { readonly column: 'id' };
                 readonly modulo_id: { readonly column: 'modulo_id' };
