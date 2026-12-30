@@ -63,6 +63,13 @@ test("runtime Prisma aceita apenas UUIDs já resolvidos para o tenant autenticad
   assert.match(source, /uuidPattern\.test\(municipalityId\)/);
 });
 
+test("templates local e produção não pedem mapa de tenants por ambiente", async () => {
+  for (const file of [".env.local.example", ".env.production.example"]) {
+    const source = await readFile(path.join(apiRoot, "..", file), "utf8");
+    assert.doesNotMatch(source, /API_DATABASE_TENANT_IDS_JSON/, file);
+  }
+});
+
 test("leitor municipal não completa marca, status ou unidade com valores sintéticos", async () => {
   const source = await readFile(
     path.join(adapterRoot, "prisma-municipal-admin-configuration-reader.ts"),
