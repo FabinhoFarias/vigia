@@ -176,6 +176,11 @@ test(
         (error: unknown) =>
           (error as { code?: string }).code === "PERSISTENCE_NOT_FOUND",
       );
+      await prismaModel(client, "prefeitura").create({
+        id: secondTenant,
+        plataforma_id: secondPlatformId,
+        municipio_id: secondCityId,
+      });
       await withPrismaTenant(secondTenant, (tenantClient) =>
         prismaModel(tenantClient, "tenant_host_directory").create({
           prefeitura_id: secondTenant,
@@ -196,11 +201,6 @@ test(
         .first();
       assert.equal(publicHostDirectoryEntry?.app_url, firstAppUrl);
       assert.equal(publicHostDirectoryEntry?.prefeitura_id, firstTenant);
-      await prismaModel(client, "prefeitura").create({
-        id: secondTenant,
-        plataforma_id: secondPlatformId,
-        municipio_id: secondCityId,
-      });
 
       await assert.rejects(
         withPrismaTransaction(async () => {

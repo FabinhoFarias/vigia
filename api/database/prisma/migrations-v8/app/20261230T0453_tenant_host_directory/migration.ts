@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from "../../snapshots/29a7d30e3444d7f602024a1dc6e29bf5639b07d3297ed5e585a931a1b0b045e3/contract";
-import endContract from "../../snapshots/29a7d30e3444d7f602024a1dc6e29bf5639b07d3297ed5e585a931a1b0b045e3/contract.json" with { type: "json" };
+import type { Contract as End } from "../../snapshots/8bafd229399a2ecd9c38ac8a4cc7c20511f0db8f6cba0b299cf2588dfb2880c0/contract";
+import endContract from "../../snapshots/8bafd229399a2ecd9c38ac8a4cc7c20511f0db8f6cba0b299cf2588dfb2880c0/contract.json" with { type: "json" };
 import type { Contract as Start } from "../../snapshots/9f4d5349b976e4d73d6bcb2fd777ac4d78c3d3ea0c2442505b97a36f8c5c66f5/contract";
 import startContract from "../../snapshots/9f4d5349b976e4d73d6bcb2fd777ac4d78c3d3ea0c2442505b97a36f8c5c66f5/contract.json" with { type: "json" };
 import {
@@ -9,9 +9,8 @@ import {
   col,
   primaryKey,
   rawSql,
+  sql,
 } from "@prisma/orm-postgres/migration";
-
-const tenantPredicate = `prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`;
 
 function sqlOperation(input: { id: string; label: string; sql: string }) {
   return rawSql({
@@ -126,16 +125,15 @@ SET plataforma_id = EXCLUDED.plataforma_id, app_url = EXCLUDED.app_url`,
         policy: {
           naming: {
             kind: "wire",
-            prefix: "tenant_scope_tenant_host_directory",
-            hash: "a4830d7c",
+            prefix: "host_directory_lookup",
+            hash: "86b58e11",
           },
-          namespaceId: "public",
           tableName: "tenant_host_directory",
-          operation: "all",
+          namespaceId: "public",
+          operation: "select",
           roles: ["vigia_app"],
+          using: sql`true`,
           permissive: true,
-          using: tenantPredicate,
-          withCheck: tenantPredicate,
         },
       }),
       this.createRlsPolicy({
@@ -144,15 +142,16 @@ SET plataforma_id = EXCLUDED.plataforma_id, app_url = EXCLUDED.app_url`,
         policy: {
           naming: {
             kind: "wire",
-            prefix: "host_directory_lookup",
-            hash: "6a1c91e3",
+            prefix: "tenant_scope_tenant_host_directory",
+            hash: "b0c3315e",
           },
-          namespaceId: "public",
           tableName: "tenant_host_directory",
-          operation: "select",
+          namespaceId: "public",
+          operation: "all",
           roles: ["vigia_app"],
+          using: sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`,
+          withCheck: sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`,
           permissive: true,
-          using: "true",
         },
       }),
       sqlOperation({

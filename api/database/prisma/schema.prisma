@@ -918,6 +918,19 @@ namespace public {
     @@map("tenant_host_directory")
   }
 
+  policy_all tenant_scope_tenant_host_directory {
+    target = TenantHostDirectory
+    roles = [vigia_app]
+    using = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+    withCheck = sql`prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid`
+  }
+
+  policy_select host_directory_lookup {
+    target = TenantHostDirectory
+    roles = [vigia_app]
+    using = sql`true`
+  }
+
   model IntegrationOutbox {
     id             Uuid                    @id
     prefeitura_id  Uuid

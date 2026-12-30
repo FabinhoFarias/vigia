@@ -331,49 +331,49 @@
     "postcheck": []
   },
   {
-    "id": "rlsPolicy.public.tenant_host_directory.tenant_scope_tenant_host_directory_a4830d7c",
-    "label": "Create RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" on \"tenant_host_directory\"",
+    "id": "rlsPolicy.public.tenant_host_directory.host_directory_lookup_86b58e11",
+    "label": "Create RLS policy \"host_directory_lookup_86b58e11\" on \"tenant_host_directory\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "rlsPolicy",
-        "name": "tenant_scope_tenant_host_directory_a4830d7c",
+        "name": "host_directory_lookup_86b58e11",
         "table": "tenant_host_directory"
       }
     },
     "precheck": [
       {
-        "description": "ensure RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" does not exist",
+        "description": "ensure RLS policy \"host_directory_lookup_86b58e11\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
         "params": [
           "public",
           "tenant_host_directory",
-          "tenant_scope_tenant_host_directory_a4830d7c"
+          "host_directory_lookup_86b58e11"
         ],
         "expectation": {
           "expects": "absent",
-          "object": "RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" on \"tenant_host_directory\""
+          "object": "RLS policy \"host_directory_lookup_86b58e11\" on \"tenant_host_directory\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\"",
-        "sql": "CREATE POLICY \"tenant_scope_tenant_host_directory_a4830d7c\" ON \"public\".\"tenant_host_directory\" AS PERMISSIVE FOR ALL TO vigia_app USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
+        "description": "create RLS policy \"host_directory_lookup_86b58e11\"",
+        "sql": "CREATE POLICY \"host_directory_lookup_86b58e11\" ON \"public\".\"tenant_host_directory\" AS PERMISSIVE FOR SELECT TO vigia_app USING (true)",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify RLS policy \"tenant_scope_tenant_host_directory_a4830d7c\" exists with the planned command, roles and permissiveness",
+        "description": "verify RLS policy \"host_directory_lookup_86b58e11\" exists with the planned command, roles and permissiveness",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
         "params": [
           "public",
           "tenant_host_directory",
-          "tenant_scope_tenant_host_directory_a4830d7c",
-          "ALL",
+          "host_directory_lookup_86b58e11",
+          "SELECT",
           "PERMISSIVE",
           "[\"vigia_app\"]"
         ]
@@ -381,49 +381,49 @@
     ]
   },
   {
-    "id": "rlsPolicy.public.tenant_host_directory.host_directory_lookup_6a1c91e3",
-    "label": "Create RLS policy \"host_directory_lookup_6a1c91e3\" on \"tenant_host_directory\"",
+    "id": "rlsPolicy.public.tenant_host_directory.tenant_scope_tenant_host_directory_b0c3315e",
+    "label": "Create RLS policy \"tenant_scope_tenant_host_directory_b0c3315e\" on \"tenant_host_directory\"",
     "operationClass": "additive",
     "target": {
       "id": "postgres",
       "details": {
         "schema": "public",
         "objectType": "rlsPolicy",
-        "name": "host_directory_lookup_6a1c91e3",
+        "name": "tenant_scope_tenant_host_directory_b0c3315e",
         "table": "tenant_host_directory"
       }
     },
     "precheck": [
       {
-        "description": "ensure RLS policy \"host_directory_lookup_6a1c91e3\" does not exist",
+        "description": "ensure RLS policy \"tenant_scope_tenant_host_directory_b0c3315e\" does not exist",
         "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3)) AS \"result\"",
         "params": [
           "public",
           "tenant_host_directory",
-          "host_directory_lookup_6a1c91e3"
+          "tenant_scope_tenant_host_directory_b0c3315e"
         ],
         "expectation": {
           "expects": "absent",
-          "object": "RLS policy \"host_directory_lookup_6a1c91e3\" on \"tenant_host_directory\""
+          "object": "RLS policy \"tenant_scope_tenant_host_directory_b0c3315e\" on \"tenant_host_directory\""
         }
       }
     ],
     "execute": [
       {
-        "description": "create RLS policy \"host_directory_lookup_6a1c91e3\"",
-        "sql": "CREATE POLICY \"host_directory_lookup_6a1c91e3\" ON \"public\".\"tenant_host_directory\" AS PERMISSIVE FOR SELECT TO vigia_app USING (true)",
+        "description": "create RLS policy \"tenant_scope_tenant_host_directory_b0c3315e\"",
+        "sql": "CREATE POLICY \"tenant_scope_tenant_host_directory_b0c3315e\" ON \"public\".\"tenant_host_directory\" AS PERMISSIVE FOR ALL TO vigia_app USING (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid) WITH CHECK (prefeitura_id = nullif(current_setting('app.current_prefeitura_id', true), '')::uuid)",
         "params": []
       }
     ],
     "postcheck": [
       {
-        "description": "verify RLS policy \"host_directory_lookup_6a1c91e3\" exists with the planned command, roles and permissiveness",
+        "description": "verify RLS policy \"tenant_scope_tenant_host_directory_b0c3315e\" exists with the planned command, roles and permissiveness",
         "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_policies\" WHERE (\"schemaname\" = $1 AND \"tablename\" = $2 AND \"policyname\" = $3 AND \"cmd\" = $4 AND \"permissive\" = $5 AND (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT policy_role::text COLLATE \"C\" AS role_name FROM unnest(\"roles\") AS policy_role) AS actual_roles) = (SELECT coalesce(jsonb_agg(role_name ORDER BY role_name), '[]'::jsonb) FROM (SELECT DISTINCT (CASE expected_role WHEN 'current_user' THEN current_user::text WHEN 'current_role' THEN current_role::text WHEN 'session_user' THEN session_user::text ELSE expected_role END) COLLATE \"C\" AS role_name FROM jsonb_array_elements_text(($6)::jsonb) AS expected_role) AS expected_roles))) AS \"result\"",
         "params": [
           "public",
           "tenant_host_directory",
-          "host_directory_lookup_6a1c91e3",
-          "SELECT",
+          "tenant_scope_tenant_host_directory_b0c3315e",
+          "ALL",
           "PERMISSIVE",
           "[\"vigia_app\"]"
         ]
