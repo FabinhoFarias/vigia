@@ -1,6 +1,9 @@
 import type { ApiUseCases } from "./api-use-cases";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
-import { readModuleDriverModes } from "../server/module-driver-config";
+import {
+  readModuleDriverModes,
+  shouldUsePrismaInstitutionalIdentityStore,
+} from "../server/module-driver-config";
 import { MockOperationalReportRepository } from "../modules/gestao/adapters/mock/mock-operational-report-repository";
 import { MockPropertyRepository } from "../modules/territorios/adapters/mock/mock-property-repository";
 import { InMemoryLoginAttemptStore } from "../core/adapters/mock/in-memory-login-attempt-store";
@@ -276,12 +279,9 @@ export function createInMemoryDependencies(
   const sampleReader = sampleRepository;
   const sanitationRepository = new RelationalMockSanitationRepository(database);
   const identityProvider = new MockIdentityProvider(database);
-  const prismaInstitutionalStore =
-    process.env.DATABASE_URL &&
-    process.env.NODE_ENV !== "test" &&
-    process.env.E2E_LOCAL_TESTS !== "true"
-      ? new PrismaInstitutionalIdentityStore()
-      : undefined;
+  const prismaInstitutionalStore = shouldUsePrismaInstitutionalIdentityStore()
+    ? new PrismaInstitutionalIdentityStore()
+    : undefined;
   const institutionalAccountStore =
     prismaInstitutionalStore ??
     new RelationalInstitutionalIdentityStore(database);

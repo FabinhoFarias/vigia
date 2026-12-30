@@ -27,17 +27,34 @@ verificações e executa `npm run build` com Node.js 22.
 
 ## Ativação do deploy automático
 
-A entrega só é avaliada após um push aprovado na `main`. Para conectá-la a um
-provedor que ofereça deploy hook:
+A entrega só é avaliada após um push aprovado na `main`. O job sincroniza a URL
+do PostgreSQL do GitHub com a variável secreta `POSTGRES_PRISMA_URL` do ambiente
+Production da Vercel e, depois, aciona o deploy hook. O valor não é escrito em
+arquivo nem exibido nos logs.
 
-1. No repositório do GitHub, acesse **Settings > Environments**;
-2. Crie o ambiente `production`;
-3. Em **Environment secrets**, crie `DEPLOY_HOOK_URL`;
-4. Cole a URL secreta fornecida pelo provedor de hospedagem.
+No ambiente `production` do GitHub, configure estes secrets:
 
-Sem esse segredo, o pipeline valida e compila o sistema normalmente, informa
-que o deploy ainda não foi conectado e termina com sucesso. A URL nunca é
-gravada no código nem exibida nos logs.
+- `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID`, para autenticar e
+  identificar o projeto Vercel;
+- uma URL de banco entre `POSTGRES_PRISMA_URL`, `POSTGRES_URL`, `DATABASE_URL`
+  e `POSTGRES_URL_NON_POOLING`; se mais de uma existir, o workflow usa a
+  primeira nessa ordem;
+- `DEPLOY_HOOK_URL`, para solicitar um novo deployment depois da sincronização.
+
+O workflow grava o valor como Secret na Vercel. Isso deixa o GitHub como fonte
+de manutenção, mas a Vercel continua armazenando a cópia necessária ao runtime.
+Uma alteração de variável só vale para novos deployments.
+
+Para obter as credenciais de integração da Vercel:
+
+1. Crie um token de acesso Vercel com permissão para editar variáveis do projeto;
+2. Copie o Team ID para `VERCEL_ORG_ID` e o Project ID para
+   `VERCEL_PROJECT_ID`;
+3. No repositório do GitHub, acesse **Settings > Environments > production** e
+   adicione os secrets listados acima.
+
+Sem esses secrets, a etapa de entrega falha intencionalmente após as verificações
+de qualidade, em vez de publicar uma aplicação sem acesso ao banco.
 
 ## Proteção recomendada da `main`
 

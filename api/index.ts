@@ -1,3 +1,4 @@
+import "./server/load-environment";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildHostWithPlugins } from "./hosts/full-platform";
 import {

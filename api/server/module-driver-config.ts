@@ -28,6 +28,16 @@ export function hasRuntimeDatabaseConnection(
   );
 }
 
+export function shouldUsePrismaInstitutionalIdentityStore(
+  environment: Partial<NodeJS.ProcessEnv> = process.env,
+) {
+  return (
+    hasRuntimeDatabaseConnection(environment) &&
+    environment.NODE_ENV !== "test" &&
+    environment.E2E_LOCAL_TESTS !== "true"
+  );
+}
+
 export function readModuleDriverModes(
   environment: Partial<NodeJS.ProcessEnv> = process.env,
 ): ModuleDriverModes {

@@ -6,7 +6,10 @@ import {
   composeHybridDependencies,
   ModuleDriverConfigurationError,
 } from "../../../hosts/hybrid-composition";
-import { readModuleDriverModes } from "../../../server/module-driver-config";
+import {
+  readModuleDriverModes,
+  shouldUsePrismaInstitutionalIdentityStore,
+} from "../../../server/module-driver-config";
 import { InMemoryDomainEventBus } from "../../../core/adapters/mock/in-memory-domain-event-bus";
 import { EventPublishingStockDeductionAdapter } from "../../../modules/campo/adapters/mock/event-publishing-stock-deduction-adapter";
 import { aggregateVisitData } from "../../../modules/gestao/application/aggregate-report-data";
@@ -35,6 +38,38 @@ const emptyUseCases = {
   sanitationOperations: { name: "mock-sanitation" },
 } as unknown as ApiUseCases;
 const emptyAceOperations = {} as unknown as ApiUseCases["aceOperations"];
+
+test("login institucional usa Prisma com as URLs nativas do Supabase", () => {
+  for (const key of [
+    "POSTGRES_PRISMA_URL",
+    "POSTGRES_URL",
+    "POSTGRES_URL_NON_POOLING",
+  ] as const) {
+    assert.equal(
+      shouldUsePrismaInstitutionalIdentityStore({
+        NODE_ENV: "production",
+        [key]: "configured",
+      }),
+      true,
+      `${key} deve ativar o adapter Prisma institucional`,
+    );
+  }
+  assert.equal(
+    shouldUsePrismaInstitutionalIdentityStore({
+      NODE_ENV: "test",
+      POSTGRES_URL: "configured",
+    }),
+    false,
+  );
+  assert.equal(
+    shouldUsePrismaInstitutionalIdentityStore({
+      NODE_ENV: "production",
+      E2E_LOCAL_TESTS: "true",
+      POSTGRES_URL: "configured",
+    }),
+    false,
+  );
+});
 
 test("modo mock é automático sem URL e drivers reais exigem uma URL", () => {
   assert.deepEqual(readModuleDriverModes({ NODE_ENV: "test" }), {
