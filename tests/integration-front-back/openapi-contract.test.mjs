@@ -107,6 +107,7 @@ describe("contrato OpenAPI da API mockada", () => {
       "nome",
       "tipoMime",
       "tamanhoBytes",
+      "referenciaExterna",
     ]);
     assert.equal(
       attachmentSchema.properties.tamanhoBytes.maximum,

@@ -95,51 +95,26 @@ export function campoOperationsContract(
       "replayed",
     );
     assert.equal(await sync.findByOperationUuid("missing", "recife"), null);
-    const saved = await storage.store({
-      municipalityId: "lagoa-de-itaenga",
-      visitId: visit.record.id,
-      fileName: "evidencia.png",
-      mimeType: "image/png",
-      sizeBytes: 12,
-    });
-    assert.equal(await storage.resolveUrl("recife", saved.storageKey), null);
-    assert.equal(
-      await storage.resolveUrl("lagoa-de-itaenga", saved.storageKey),
-      saved.url,
-    );
-    await storage.remove("recife", saved.storageKey);
-    assert.equal(
-      await storage.resolveUrl("lagoa-de-itaenga", saved.storageKey),
-      saved.url,
-    );
-    await storage.remove("lagoa-de-itaenga", saved.storageKey);
-    assert.equal(
-      await storage.resolveUrl("lagoa-de-itaenga", saved.storageKey),
-      null,
-    );
-    const content = Buffer.from("ace-photo");
-    const checksumSha256 = (await import("node:crypto"))
-      .createHash("sha256")
-      .update(content)
-      .digest("hex");
-    const storedContent = await storage.store({
-      municipalityId: "lagoa-de-itaenga",
-      visitId: visit.record.id,
-      fileName: "photo.jpg",
-      mimeType: "image/jpeg",
-      contentBase64: content.toString("base64"),
-      checksumSha256,
-    });
-    assert.equal(storedContent.sizeBytes, content.byteLength);
-    await assert.rejects(
-      storage.store({
+    const saved = await storage.registerExternalReference(
+      {
         municipalityId: "lagoa-de-itaenga",
         visitId: visit.record.id,
-        fileName: "bad.jpg",
-        mimeType: "image/jpeg",
-        contentBase64: content.toString("base64"),
-        checksumSha256: "0".repeat(64),
-      }),
+        storageKey: "arquivo-externo-1",
+        mimeType: "image/png",
+        checksumSha256: "a".repeat(64),
+      },
+      "actor-id",
+    );
+    assert.equal(await storage.getReference("recife", saved.storageKey), null);
+    await storage.revokeReference("recife", saved.storageKey);
+    assert.deepEqual(
+      await storage.getReference(saved.municipalityId, saved.storageKey),
+      saved,
+    );
+    await storage.revokeReference(saved.municipalityId, saved.storageKey);
+    assert.equal(
+      await storage.getReference(saved.municipalityId, saved.storageKey),
+      null,
     );
   });
 }

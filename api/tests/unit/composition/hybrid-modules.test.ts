@@ -4,6 +4,8 @@ import type { ApiUseCases } from "../../../hosts/api-use-cases";
 import {
   composeHybridApiDependencies,
   composeHybridDependencies,
+  createRuntimeApiPlugins,
+  createRuntimeModuleDrivers,
   ModuleDriverConfigurationError,
 } from "../../../hosts/hybrid-composition";
 import {
@@ -15,7 +17,6 @@ import { EventPublishingStockDeductionAdapter } from "../../../modules/campo/ada
 import { aggregateVisitData } from "../../../modules/gestao/application/aggregate-report-data";
 import { calculateCoverage } from "../../../modules/territorios/application/calculate-coverage";
 import { createCampoModuleDriver } from "../../../hosts/campo-module-driver";
-import type { CampoModuleOverrides } from "../../../modules/campo";
 
 const emptyUseCases = {
   properties: {},
@@ -33,6 +34,7 @@ const emptyUseCases = {
   attachmentStorage: {},
   syncOperations: { name: "mock-sync" },
   planningOperations: { name: "mock-planning" },
+  taskOperations: { name: "mock-tasks" },
   laboratoryOperations: { name: "mock-laboratory" },
   inventoryOperations: { name: "mock-stock" },
   sanitationOperations: { name: "mock-sanitation" },
@@ -99,18 +101,20 @@ test("modo mock é automático sem URL e drivers reais exigem uma URL", () => {
   assert.deepEqual(
     readModuleDriverModes({
       NODE_ENV: "production",
+      API_DEMO_MODE: "false",
+      POSTGRES_PRISMA_URL: "configured",
       MODULE_MODE_TERRITORIOS: "real",
-      MODULE_MODE_CAMPO: "mock",
+      MODULE_MODE_CAMPO: "real",
       MODULE_MODE_ESTOQUE: "real",
       MODULE_MODE_LABORATORIO: "real",
       MODULE_MODE_GESTAO: "real",
     }),
     {
-      territorios: "mock",
-      campo: "mock",
-      estoque: "mock",
-      laboratorio: "mock",
-      gestao: "mock",
+      territorios: "real",
+      campo: "real",
+      estoque: "real",
+      laboratorio: "real",
+      gestao: "real",
     },
   );
   assert.deepEqual(
@@ -154,39 +158,26 @@ test("configuração de modo inválida falha sem selecionar adapter silenciosame
   );
 });
 
-test("Campo real e Estoque real substituem portas distintas sem trocar Laboratório mockado", () => {
-  const campoReal = { name: "campo-real" };
-  const estoqueReal = { name: "estoque-real" };
-  const dependencies = composeHybridDependencies(
-    emptyUseCases,
-    [
-      {
-        module: "CAMPO",
-        createDependencies: () => ({ aceOperations: campoReal }) as never,
-      },
-      {
-        module: "ESTOQUE",
-        createDependencies: () =>
-          ({ inventoryOperations: estoqueReal }) as never,
-      },
-    ],
-    {
-      territorios: "mock",
-      campo: "real",
-      estoque: "real",
-      laboratorio: "mock",
-      gestao: "mock",
-    },
-  );
-  assert.equal(dependencies.aceOperations, campoReal);
-  assert.equal(dependencies.inventoryOperations, estoqueReal);
-  assert.equal(
-    dependencies.laboratoryOperations,
-    emptyUseCases.laboratoryOperations,
-  );
-  assert.equal(
-    dependencies.planningOperations,
-    emptyUseCases.planningOperations,
+test("módulo real incompleto falha em vez de misturar portas Prisma e mock", () => {
+  assert.throws(
+    () =>
+      composeHybridDependencies(
+        emptyUseCases,
+        [
+          {
+            module: "CAMPO",
+            createDependencies: () => ({ aceOperations: {} }) as never,
+          },
+        ],
+        {
+          territorios: "mock",
+          campo: "real",
+          estoque: "mock",
+          laboratorio: "mock",
+          gestao: "mock",
+        },
+      ),
+    /não implementou todas as portas: syncOperations, attachmentStorage/,
   );
 });
 
@@ -222,6 +213,141 @@ test("modo real sem driver é recusado e não aceita drivers duplicados", () => 
   );
 });
 
+test("modo real rejeita driver parcial em vez de completar portas com mocks", () => {
+  assert.throws(
+    () =>
+      composeHybridDependencies(
+        emptyUseCases,
+        [
+          {
+            module: "CAMPO",
+            createDependencies: () =>
+              ({ aceOperations: emptyAceOperations }) as never,
+          },
+        ],
+        {
+          territorios: "mock",
+          campo: "real",
+          estoque: "mock",
+          laboratorio: "mock",
+          gestao: "mock",
+        },
+      ),
+    /não implementou todas as portas: syncOperations, attachmentStorage/,
+  );
+});
+
+test("composição só marca os cinco módulos como real com todas as portas substituídas", () => {
+  const ports = {
+    TERRITORIOS: {
+      properties: { source: "prisma" },
+      territoryReader: { source: "prisma" },
+    },
+    CAMPO: {
+      aceOperations: { source: "prisma" },
+      syncOperations: { source: "prisma" },
+      attachmentStorage: { source: "durable" },
+    },
+    ESTOQUE: {
+      inventoryOperations: { source: "prisma" },
+      stockProductReader: { source: "prisma" },
+    },
+    LABORATORIO: {
+      laboratoryOperations: { source: "prisma" },
+      sampleReader: { source: "prisma" },
+    },
+    GESTAO: {
+      planningOperations: { source: "prisma" },
+      sanitationOperations: { source: "prisma" },
+      operationalReports: { source: "prisma" },
+      resolveReportPeriod: { source: "domain" },
+      planningCycleReader: { source: "prisma" },
+      taskOperations: { source: "prisma" },
+    },
+  } as const;
+  const modes = {
+    territorios: "real",
+    campo: "real",
+    estoque: "real",
+    laboratorio: "real",
+    gestao: "real",
+  } as const;
+  const dependencies = composeHybridDependencies(
+    emptyUseCases,
+    (Object.entries(ports) as Array<[keyof typeof ports, object]>).map(
+      ([module, dependencies]) => ({
+        module,
+        createDependencies: () => dependencies as never,
+      }),
+    ),
+    modes,
+  );
+
+  for (const modulePorts of Object.values(ports))
+    for (const [port, driver] of Object.entries(modulePorts))
+      assert.equal(dependencies[port as keyof ApiUseCases], driver);
+});
+
+test("runtime PostgreSQL registra as cinco factories Prisma e todas as portas", () => {
+  const runtimeEnvironment = {
+    NODE_ENV: "production",
+    API_DEMO_MODE: "false",
+    POSTGRES_PRISMA_URL: "configured",
+    MODULE_MODE_TERRITORIOS: "real",
+    MODULE_MODE_CAMPO: "real",
+    MODULE_MODE_ESTOQUE: "real",
+    MODULE_MODE_LABORATORIO: "real",
+    MODULE_MODE_GESTAO: "real",
+  } as const;
+  const drivers = createRuntimeModuleDrivers(runtimeEnvironment);
+  assert.deepEqual(
+    createRuntimeApiPlugins(runtimeEnvironment).map((plugin) => plugin.name),
+    ["postgres-runtime-core"],
+  );
+  assert.deepEqual(
+    drivers.map((driver) => driver.module),
+    ["TERRITORIOS", "CAMPO", "ESTOQUE", "LABORATORIO", "GESTAO"],
+  );
+  const dependencies = composeHybridApiDependencies(
+    createRuntimeApiPlugins(runtimeEnvironment),
+    {},
+    drivers,
+    {
+      territorios: "real",
+      campo: "real",
+      estoque: "real",
+      laboratorio: "real",
+      gestao: "real",
+    },
+  );
+  for (const ports of [
+    ["properties", "territoryReader"],
+    ["aceOperations", "syncOperations", "attachmentStorage"],
+    ["inventoryOperations", "stockProductReader"],
+    ["laboratoryOperations", "sampleReader"],
+    [
+      "planningOperations",
+      "sanitationOperations",
+      "operationalReports",
+      "resolveReportPeriod",
+      "planningCycleReader",
+      "taskOperations",
+    ],
+  ])
+    for (const port of ports)
+      assert.ok(
+        dependencies[port as keyof ApiUseCases],
+        `${port} está conectado`,
+      );
+});
+
+test("runtime sem banco não registra drivers Prisma", () => {
+  assert.deepEqual(
+    createRuntimeModuleDrivers({ NODE_ENV: "test", API_DEMO_MODE: "false" }),
+    [],
+  );
+});
+
 test("driver não pode substituir portas de outro módulo", () => {
   assert.throws(
     () =>
@@ -253,6 +379,8 @@ test("composition root applies plugins, overrides, then real module drivers", ()
   const pluginOperations = { source: "plugin" };
   const overrideOperations = { source: "override" };
   const driverOperations = { source: "driver" };
+  const syncOperations = { source: "driver" };
+  const attachmentStorage = { source: "driver" };
   const modes = {
     territorios: "mock",
     campo: "real",
@@ -273,7 +401,11 @@ test("composition root applies plugins, overrides, then real module drivers", ()
       {
         module: "CAMPO",
         createDependencies: () =>
-          ({ aceOperations: driverOperations }) as never,
+          ({
+            aceOperations: driverOperations,
+            syncOperations,
+            attachmentStorage,
+          }) as never,
       },
     ],
     modes,
@@ -317,30 +449,25 @@ test("driver registrado em modo mock não é instanciado nem substitui o mock", 
   assert.equal(dependencies.aceOperations, emptyUseCases.aceOperations);
 });
 
-test("contrato CampoModuleOverrides é adaptado para a porta de aplicação do host", () => {
-  const visitWriter = {
-    create: async () => ({ created: true, visitId: "v1" }),
-  };
+test("driver Campo conecta repositórios de ACE, sync e referências externas", () => {
   const aceOperationsRepository = {};
-  const stockDeductionPort = { registrarDose: async () => undefined };
-  const syncOperationRepository = {};
-  const overrides: CampoModuleOverrides = {
-    visitWriter,
+  const syncOperations = {};
+  const attachmentStorage = {};
+  const driver = createCampoModuleDriver({
     aceOperationsRepository: aceOperationsRepository as never,
-    stockDeductionPort,
-    syncOperationRepository: syncOperationRepository as never,
-  };
-  const aceOperations = { ...emptyAceOperations, source: "campo-real" };
-  const driver = createCampoModuleDriver(overrides, (received) => {
-    assert.equal(received, overrides);
-    return aceOperations as never;
+    syncOperations: syncOperations as never,
+    attachmentStorage: attachmentStorage as never,
+    transaction: {
+      execute: async (operation) => operation(),
+      executeForTenant: async (_municipalityId, operation) => operation(),
+    },
   });
 
+  const dependencies = driver.createDependencies();
   assert.equal(driver.module, "CAMPO");
-  assert.deepEqual(driver.createDependencies(), {
-    aceOperations,
-    syncOperations: syncOperationRepository,
-  });
+  assert.ok(dependencies.aceOperations);
+  assert.equal(dependencies.syncOperations, syncOperations);
+  assert.equal(dependencies.attachmentStorage, attachmentStorage);
 });
 
 test("Campo encaminha abatimento por porta e publica evento com UUID idempotente", async () => {
@@ -436,7 +563,12 @@ test("Campo real preserva as portas mockadas dos outros módulos", () => {
     [
       {
         module: "CAMPO",
-        createDependencies: () => ({ aceOperations: campoReal }),
+        createDependencies: () =>
+          ({
+            aceOperations: campoReal,
+            syncOperations: { source: "real" },
+            attachmentStorage: { source: "durable" },
+          }) as never,
       },
     ],
     readModuleDriverModes({

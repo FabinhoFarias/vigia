@@ -71,6 +71,12 @@ import { createIdentityRouteHelpers } from "../core/adapters/http/identity-route
 import { createTerritoryRouteHelpers } from "../modules/territorios";
 import { createFieldRouteHelpers } from "../modules/campo";
 import { createReportRouteHelpers } from "../modules/gestao/adapters/http/report-route-helpers";
+import { hasRuntimeDatabaseConnection } from "../server/module-driver-config";
+import { createTerritoriosModuleDriver } from "./territorios-module-driver";
+import { createCampoModuleDriver } from "./campo-module-driver";
+import { createEstoqueModuleDriver } from "./estoque-module-driver";
+import { createLaboratorioModuleDriver } from "./laboratorio-module-driver";
+import { createGestaoModuleDriver } from "./gestao-module-driver";
 
 /** Um driver fornece somente as portas que substitui para um módulo. */
 export interface ModuleDriver {
@@ -114,6 +120,7 @@ const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
       "operationalReports",
       "resolveReportPeriod",
       "planningCycleReader",
+      "taskOperations",
     ],
   };
 
@@ -124,7 +131,7 @@ const modulePorts: Record<PlatformModuleCode, readonly (keyof ApiUseCases)[]> =
  * explicitamente até que o contrato seja dividido por domínio.
  */
 export function composeHybridDependencies(
-  mockDependencies: ApiUseCases,
+  mockDependencies: Partial<ApiUseCases>,
   drivers: readonly ModuleDriver[],
   modes: ModuleDriverModes = readModuleDriverModes(),
 ): ApiUseCases {
@@ -164,6 +171,14 @@ export function composeHybridDependencies(
         `O driver ${moduleCode} tentou substituir uma porta que não pertence ao próprio módulo.`,
       );
     }
+    const missingPorts = modulePorts[moduleCode].filter(
+      (port) => dependencies[port] === undefined,
+    );
+    if (missingPorts.length > 0) {
+      throw new ModuleDriverConfigurationError(
+        `O driver real do módulo ${moduleCode} não implementou todas as portas: ${missingPorts.join(", ")}.`,
+      );
+    }
     for (const [key, value] of entries) {
       const currentOwner = ownership.get(key);
       if (currentOwner) {
@@ -191,6 +206,7 @@ export function composeHybridApiDependencies(
     Object.assign(dependencies, plugin.createDependencies());
   Object.assign(dependencies, overrides);
 
+  const composed = composeHybridDependencies(dependencies, drivers, modes);
   const required: Array<keyof ApiUseCases> = [
     "properties",
     "identity",
@@ -210,14 +226,15 @@ export function composeHybridApiDependencies(
     "laboratoryOperations",
     "inventoryOperations",
     "sanitationOperations",
+    "taskOperations",
   ];
-  const missing = required.filter((key) => dependencies[key] === undefined);
+  const missing = required.filter((key) => composed[key] === undefined);
   if (missing.length > 0) {
-    throw new Error(
-      `Plugins da API não forneceram dependências obrigatórias: ${missing.join(", ")}`,
+    throw new ModuleDriverConfigurationError(
+      `A composição da API não forneceu dependências obrigatórias: ${missing.join(", ")}`,
     );
   }
-  return composeHybridDependencies(dependencies as ApiUseCases, drivers, modes);
+  return composed;
 }
 
 export type ApiDependencies = ApiUseCases;
@@ -409,6 +426,70 @@ export const mockApiPlugin: ApiDependencyPlugin = {
   name: "mock-in-memory",
   createDependencies: () => createInMemoryDependencies(),
 };
+
+const moduleOwnedPorts: readonly (keyof ApiUseCases)[] = [
+  "properties",
+  "operationalReports",
+  "resolveReportPeriod",
+  "territoryReader",
+  "planningCycleReader",
+  "stockProductReader",
+  "sampleReader",
+  "aceOperations",
+  "attachmentStorage",
+  "syncOperations",
+  "planningOperations",
+  "laboratoryOperations",
+  "inventoryOperations",
+  "sanitationOperations",
+  "taskOperations",
+];
+
+const postgresRuntimeCorePlugin: ApiDependencyPlugin = {
+  name: "postgres-runtime-core",
+  createDependencies: () => {
+    const dependencies: Partial<ApiUseCases> = createInMemoryDependencies();
+    const base = dependencies as Record<string, unknown>;
+    for (const port of moduleOwnedPorts) delete base[port];
+    return dependencies;
+  },
+};
+
+/** No caminho integrado, só o núcleo compartilhado é base; portas de módulos vêm dos drivers Prisma. */
+export function createRuntimeApiPlugins(
+  environment: Partial<NodeJS.ProcessEnv> = process.env,
+): readonly ApiDependencyPlugin[] {
+  if (
+    !hasRuntimeDatabaseConnection(environment) ||
+    environment.API_DEMO_MODE === "true"
+  )
+    return [mockApiPlugin];
+
+  const modes = readModuleDriverModes(environment);
+  if (Object.values(modes).every((mode) => mode === "real"))
+    return [postgresRuntimeCorePlugin];
+
+  return [mockApiPlugin];
+}
+
+/** Os drivers são instalados somente quando o runtime tem banco e não está em demo. */
+export function createRuntimeModuleDrivers(
+  environment: Partial<NodeJS.ProcessEnv> = process.env,
+): readonly ModuleDriver[] {
+  if (
+    !hasRuntimeDatabaseConnection(environment) ||
+    environment.API_DEMO_MODE === "true"
+  )
+    return [];
+
+  return [
+    createTerritoriosModuleDriver(),
+    createCampoModuleDriver(),
+    createEstoqueModuleDriver(),
+    createLaboratorioModuleDriver(),
+    createGestaoModuleDriver(),
+  ];
+}
 
 /** Mantém a API de composição existente, mas cada chamada recebe estado próprio. */
 export function composeMockApi(): ApiUseCases {

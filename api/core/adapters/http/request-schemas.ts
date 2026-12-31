@@ -155,6 +155,16 @@ export const attachmentBodySchema = z
       }),
     municipalityId: z.string().max(120).optional(),
     visitId: z.string().max(120).optional(),
+    referenciaExterna: z
+      .string()
+      .trim()
+      .min(1)
+      .max(512)
+      .regex(/^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/),
+    checksumSha256: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/i)
+      .optional(),
     tipoMime: z.enum(["image/jpeg", "image/png", "image/webp"]),
     tamanhoBytes: z
       .number()

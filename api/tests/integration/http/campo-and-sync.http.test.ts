@@ -584,6 +584,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
             ...(suffix === "ocorrencias"
               ? { tipo: "RISCO_AMBIENTAL" }
               : {
+                  referenciaExterna: "evidencias/foto-cross-tenant",
                   nome: "foto.jpg",
                   tipoMime: "image/jpeg",
                   tamanhoBytes: 1000,
@@ -680,6 +681,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
+          referenciaExterna: "evidencias/foto-1",
           nome: "foto.jpg",
           tipoMime: "image/jpeg",
           tamanhoBytes: 250_000,
@@ -708,6 +710,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
+          referenciaExterna: "evidencias/foto-1",
           nome: "foto.jpg",
           tipoMime: "image/png",
           tamanhoBytes: 250_000,
@@ -721,6 +724,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
+          referenciaExterna: "evidencias/foto-1",
           nome: "foto.jpg",
           tipoMime: "image/jpeg",
           tamanhoBytes: 6 * 1024 * 1024,
@@ -734,6 +738,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
+          referenciaExterna: "evidencias/foto-1",
           nome: "arquivo.svg",
           tipoMime: "image/svg+xml",
           tamanhoBytes: 250_000,
@@ -747,6 +752,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
       {
         method: "POST",
         body: JSON.stringify({
+          referenciaExterna: "evidencias/foto-1",
           nome: "../foto.jpg",
           tipoMime: "image/jpeg",
           tamanhoBytes: 250_000,
@@ -755,6 +761,15 @@ describe("VIGIA+ API — segurança e contratos", () => {
       "AGENTE_CAMPO",
     );
     assert.equal(pathLikeAttachment.status, 400);
+    const binaryAttachment = await request(
+      `/v1/visitas/${visit.data.id}/anexos`,
+      {
+        method: "POST",
+        body: JSON.stringify({ contentBase64: "YQ==" }),
+      },
+      "AGENTE_CAMPO",
+    );
+    assert.equal(binaryAttachment.status, 501);
     const listedAttachments = await request(
       `/v1/visitas/${visit.data.id}/anexos`,
     );

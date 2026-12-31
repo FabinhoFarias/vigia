@@ -9,8 +9,7 @@ export { RelationalMockSyncOperationRepository } from "./adapters/mock/relationa
 export { InMemoryAttachmentStorageAdapter } from "./adapters/mock/in-memory-attachment-storage-adapter";
 export type {
   AttachmentStoragePort,
-  StoreAttachmentInput,
-  StoredAttachment,
+  ExternalAttachmentReference,
 } from "./application/attachment-storage-port";
 export type { AceOperationsRepository } from "./application/ace-operations-repository";
 import type { StockDeductionPort } from "./application/stock-deduction-port";

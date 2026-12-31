@@ -1,25 +1,20 @@
-export interface StoreAttachmentInput {
+/** Cadastro de metadados de um arquivo mantido por outro sistema. */
+export interface ExternalAttachmentReference {
   municipalityId: string;
   visitId: string;
-  fileName: string;
-  mimeType: string;
-  sizeBytes?: number;
-  contentBase64?: string;
+  storageKey: string;
+  mimeType: "image/jpeg" | "image/png" | "image/webp";
   checksumSha256?: string;
 }
 
-export interface StoredAttachment {
-  storageKey: string;
-  url: string;
-  sizeBytes: number;
-}
-
-/** Tenant-scoped storage boundary; implementations may later use private S3. */
 export interface AttachmentStoragePort {
-  store(input: StoreAttachmentInput): Promise<StoredAttachment>;
-  resolveUrl(
+  registerExternalReference(
+    input: ExternalAttachmentReference,
+    actorId: string,
+  ): Promise<ExternalAttachmentReference>;
+  getReference(
     municipalityId: string,
     storageKey: string,
-  ): Promise<string | null>;
-  remove(municipalityId: string, storageKey: string): Promise<void>;
+  ): Promise<ExternalAttachmentReference | null>;
+  revokeReference(municipalityId: string, storageKey: string): Promise<void>;
 }

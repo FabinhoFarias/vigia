@@ -119,7 +119,13 @@ describe("integração incremental por HTTP", () => {
     const app = await buildApp(
       composeHybridDependencies(
         dependencies,
-        [moduleDriver("CAMPO", { aceOperations })],
+        [
+          moduleDriver("CAMPO", {
+            aceOperations,
+            syncOperations: dependencies.syncOperations,
+            attachmentStorage: dependencies.attachmentStorage,
+          }),
+        ],
         driverModes,
       ),
       { moduleModes: driverModes },
@@ -304,8 +310,15 @@ describe("integração incremental por HTTP", () => {
       composeHybridDependencies(
         dependencies,
         [
-          moduleDriver("CAMPO", { aceOperations }),
-          moduleDriver("ESTOQUE", { inventoryOperations }),
+          moduleDriver("CAMPO", {
+            aceOperations,
+            syncOperations: dependencies.syncOperations,
+            attachmentStorage: dependencies.attachmentStorage,
+          }),
+          moduleDriver("ESTOQUE", {
+            inventoryOperations,
+            stockProductReader: dependencies.stockProductReader,
+          }),
         ],
         driverModes,
       ),
@@ -382,7 +395,13 @@ describe("integração incremental por HTTP", () => {
     const app = await buildApp(
       composeHybridDependencies(
         dependencies,
-        [moduleDriver("CAMPO", { aceOperations })],
+        [
+          moduleDriver("CAMPO", {
+            aceOperations,
+            syncOperations: dependencies.syncOperations,
+            attachmentStorage: dependencies.attachmentStorage,
+          }),
+        ],
         driverModes,
       ),
       { enabledModules: ["TERRITORIOS", "CAMPO"], moduleModes: driverModes },
@@ -412,6 +431,66 @@ describe("integração incremental por HTTP", () => {
       const unavailableLab = await request(app, "/amostras", aceToken);
       assert.equal(unavailableLab.statusCode, 403);
       assert.equal(unavailableLab.json().error.code, "MODULE_NOT_LICENSED");
+    } finally {
+      await app.close();
+    }
+  });
+
+  test("os cinco módulos reais compõem rotas HTTP com todas as portas atribuídas", async () => {
+    const database = createMockDatabase();
+    const dependencies = createInMemoryDependencies({}, { database });
+    const driverModes = {
+      territorios: "real",
+      campo: "real",
+      estoque: "real",
+      laboratorio: "real",
+      gestao: "real",
+    } as const;
+    const app = await buildApp(
+      composeHybridDependencies(
+        dependencies,
+        [
+          moduleDriver("TERRITORIOS", {
+            properties: dependencies.properties,
+            territoryReader: dependencies.territoryReader,
+          }),
+          moduleDriver("CAMPO", {
+            aceOperations: dependencies.aceOperations,
+            syncOperations: dependencies.syncOperations,
+            attachmentStorage: dependencies.attachmentStorage,
+          }),
+          moduleDriver("ESTOQUE", {
+            inventoryOperations: dependencies.inventoryOperations,
+            stockProductReader: dependencies.stockProductReader,
+          }),
+          moduleDriver("LABORATORIO", {
+            laboratoryOperations: dependencies.laboratoryOperations,
+            sampleReader: dependencies.sampleReader,
+          }),
+          moduleDriver("GESTAO", {
+            planningOperations: dependencies.planningOperations,
+            sanitationOperations: dependencies.sanitationOperations,
+            operationalReports: dependencies.operationalReports,
+            resolveReportPeriod: dependencies.resolveReportPeriod,
+            planningCycleReader: dependencies.planningCycleReader,
+            taskOperations: dependencies.taskOperations,
+          }),
+        ],
+        driverModes,
+      ),
+      { moduleModes: driverModes },
+    );
+    try {
+      const token = await authenticate(app, "GESTOR");
+      for (const path of [
+        "/territorios",
+        "/estoque",
+        "/amostras",
+        "/planejamento/ciclos",
+      ]) {
+        const response = await request(app, path, token);
+        assert.equal(response.statusCode, 200, `${path}: ${response.body}`);
+      }
     } finally {
       await app.close();
     }

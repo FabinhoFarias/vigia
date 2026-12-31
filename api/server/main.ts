@@ -1,9 +1,6 @@
 import "./load-environment";
 import { buildHostWithPlugins } from "../hosts/full-platform";
-import {
-  createHybridApiRuntime,
-  mockApiPlugin,
-} from "../hosts/api-dependencies";
+import { createHybridApiRuntime } from "../hosts/api-dependencies";
 import { assertResidentDataProtectionKeyConfigured } from "../core/adapters/security/field-cipher";
 import { hasRuntimeDatabaseConnection } from "./module-driver-config";
 
@@ -25,9 +22,7 @@ async function iniciarApi() {
       "Nenhuma URL de banco de runtime configurada; API iniciará com adapters mock.",
     );
   }
-  const app = await createHybridApiRuntime(() =>
-    buildHostWithPlugins([mockApiPlugin]),
-  );
+  const app = await createHybridApiRuntime(() => buildHostWithPlugins());
   await app.listen({ port, host: "0.0.0.0" });
   console.log(`API pronta na porta ${port}`);
 

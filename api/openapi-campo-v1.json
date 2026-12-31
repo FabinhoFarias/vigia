@@ -3029,12 +3029,17 @@
       "AttachmentInput": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["nome", "tipoMime", "tamanhoBytes"],
+        "required": ["nome", "tipoMime", "tamanhoBytes", "referenciaExterna"],
         "properties": {
           "nome": { "type": "string", "minLength": 1, "maxLength": 255 },
           "tipoMime": {
             "type": "string",
             "enum": ["image/jpeg", "image/png", "image/webp"]
+          },
+          "referenciaExterna": { "type": "string", "maxLength": 512 },
+          "checksumSha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
           },
           "tamanhoBytes": {
             "type": "integer",

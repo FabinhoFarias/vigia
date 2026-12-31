@@ -183,6 +183,21 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
   app.post(
     "/v1/:municipalityId/visitas/:id/anexos",
     requirePermission("visits:write"),
+    (request, response, next) => {
+      if (
+        request.is(["multipart/*", "application/octet-stream", "image/*"]) ||
+        Object.hasOwn(request.body ?? {}, "contentBase64") ||
+        Object.hasOwn(request.body ?? {}, "conteudoBase64")
+      ) {
+        return response.status(501).json({
+          error: {
+            code: "ATTACHMENT_UPLOAD_UNSUPPORTED",
+            message: "Registre apenas a referência externa do arquivo.",
+          },
+        });
+      }
+      next();
+    },
     validateBody(attachmentBodySchema, "Anexo inválido."),
     async (request, response) => {
       const visit = await visitBelongsToRequest(
@@ -210,13 +225,16 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
               "A extensão do arquivo não corresponde ao tipo de imagem informado.",
           },
         });
-      const stored = await context.attachmentStorage.store({
-        municipalityId: request.user!.municipalityId,
-        visitId: String(request.params.id),
-        fileName: input.nome,
-        mimeType: input.tipoMime,
-        sizeBytes: input.tamanhoBytes,
-      });
+      const stored = await context.attachmentStorage.registerExternalReference(
+        {
+          municipalityId: request.user!.municipalityId,
+          visitId: String(request.params.id),
+          storageKey: input.referenciaExterna,
+          checksumSha256: input.checksumSha256,
+          mimeType: input.tipoMime,
+        },
+        request.user!.id,
+      );
       let attachment: Awaited<
         ReturnType<typeof aceOperations.createAttachment>
       >;
@@ -226,24 +244,24 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
           {
             nome: input.nome,
             tipoMime: input.tipoMime,
-            tamanhoBytes: stored.sizeBytes,
+            tamanhoBytes: input.tamanhoBytes,
             descricao: input.descricao,
             userId: request.user!.id,
             uploadedAt: new Date().toISOString(),
             storageKey: stored.storageKey,
-            storageUrl: stored.url,
+            checksum: stored.checksumSha256,
           },
           request.user!.municipalityId,
         );
       } catch (error) {
-        await context.attachmentStorage.remove(
+        await context.attachmentStorage.revokeReference(
           request.user!.municipalityId,
           stored.storageKey,
         );
         throw error;
       }
       if (!attachment) {
-        await context.attachmentStorage.remove(
+        await context.attachmentStorage.revokeReference(
           request.user!.municipalityId,
           stored.storageKey,
         );
