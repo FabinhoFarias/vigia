@@ -12,13 +12,47 @@ import type {
 import { allowsDemoFallbacks } from "../../domain/runtime-mode";
 import { PersistenceError } from "../../domain/persistence-error";
 
-function diagnosticCodeFrom(error: unknown) {
-  if (error instanceof PersistenceError) return error.code;
-  if (error && typeof error === "object") {
-    const details = error as { code?: unknown; sqlState?: unknown };
-    if (typeof details.code === "string") return details.code;
-    if (typeof details.sqlState === "string")
-      return `SQLSTATE_${details.sqlState}`;
+const tlsFailureCodes = new Set([
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "CERT_HAS_EXPIRED",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+]);
+const connectionFailureCodes = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "ENOTFOUND",
+  "EHOSTUNREACH",
+]);
+
+/** Classifica falhas sem incluir mensagens, URLs, hosts ou dados do driver. */
+export function identityProviderDiagnosticCode(error: unknown) {
+  const visited = new Set<unknown>();
+  let current: unknown = error;
+  for (let depth = 0; depth < 6 && current && !visited.has(current); depth++) {
+    visited.add(current);
+    if (current instanceof PersistenceError) return current.code;
+    if (typeof current !== "object") break;
+    const details = current as {
+      code?: unknown;
+      sqlState?: unknown;
+      cause?: unknown;
+    };
+    const code =
+      typeof details.code === "string" ? details.code.toUpperCase() : "";
+    const sqlState =
+      typeof details.sqlState === "string" ? details.sqlState : code;
+    if (tlsFailureCodes.has(code)) return "IDENTITY_DATABASE_TLS_CERTIFICATE";
+    if (connectionFailureCodes.has(code))
+      return "IDENTITY_DATABASE_CONNECTION_FAILED";
+    if (sqlState === "42501") return "IDENTITY_DATABASE_RLS_PERMISSION";
+    if (["42P01", "42703", "3F000", "P2021", "P2022"].includes(sqlState))
+      return "IDENTITY_DATABASE_SCHEMA_MISMATCH";
+    if (["28P01", "28000"].includes(sqlState))
+      return "IDENTITY_DATABASE_AUTHENTICATION_FAILED";
+    if (code.startsWith("PERSISTENCE_")) return code;
+    current = details.cause;
   }
   return error instanceof Error ? error.name : "UNCLASSIFIED";
 }
@@ -138,7 +172,7 @@ export function createIdentityRouteHelpers(
         reason: tenantResolutionFailure
           ? "instance_host_unresolved"
           : "provider_unavailable",
-        diagnosticCode: diagnosticCodeFrom(error),
+        diagnosticCode: identityProviderDiagnosticCode(error),
         httpStatus: tenantResolutionFailure ? 401 : 503,
       });
       return tenantResolutionFailure

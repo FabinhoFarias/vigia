@@ -114,10 +114,18 @@ test("mutação autenticada recebe 429 com resposta consistente", async () => {
 test("falhas repetidas de autenticação recebem 429 e Retry-After", async () => {
   const oldNodeEnv = process.env.NODE_ENV;
   const oldDemoMode = process.env.API_DEMO_MODE;
+  const databaseUrlKeys = [
+    "POSTGRES_PRISMA_URL",
+    "POSTGRES_URL",
+    "DATABASE_URL",
+    "POSTGRES_URL_NON_POOLING",
+  ] as const;
+  const previousDatabaseUrls = databaseUrlKeys.map((key) => process.env[key]);
   let authApp: FastifyInstance | undefined;
   try {
     Reflect.set(process.env, "NODE_ENV", "development");
     process.env.API_DEMO_MODE = "true";
+    for (const key of databaseUrlKeys) delete process.env[key];
     process.env.API_GLOBAL_RATE_LIMIT_PER_MINUTE = "100";
     const { buildApp } = await import("../../../server/fastify-app");
     const currentAuthApp = await buildApp(createInMemoryDependencies());
@@ -152,6 +160,11 @@ test("falhas repetidas de autenticação recebem 429 e Retry-After", async () =>
     else Reflect.set(process.env, "NODE_ENV", oldNodeEnv);
     if (oldDemoMode === undefined) delete process.env.API_DEMO_MODE;
     else process.env.API_DEMO_MODE = oldDemoMode;
+    for (const [index, key] of databaseUrlKeys.entries()) {
+      const value = previousDatabaseUrls[index];
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
     process.env.API_GLOBAL_RATE_LIMIT_PER_MINUTE = "2";
   }
 });
