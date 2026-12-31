@@ -27,6 +27,7 @@ jobs:
           POSTGRES_PRISMA_URL: ${{ secrets.POSTGRES_PRISMA_URL }}
           POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
           POSTGRES_URL_NON_POOLING: ${{ secrets.POSTGRES_URL_NON_POOLING }}
+          SUPABASE_CA_CERT: ${{ secrets.SUPABASE_CA_CERT }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
           VIGIA_EMAIL_FROM: ${{ secrets.VIGIA_EMAIL_FROM }}
           VIGIA_EMAIL_SENDER_NAME: ${{ secrets.VIGIA_EMAIL_SENDER_NAME }}
@@ -34,7 +35,7 @@ jobs:
           host: 18.229.97.67
           username: ubuntu
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          envs: API_JWT_SECRET,API_PORT,SENHA_DEMO,VIGIA_RESIDENT_DATA_PROTECTION_KEY,POSTGRES_PRISMA_URL,POSTGRES_URL,POSTGRES_URL_NON_POOLING,BREVO_API_KEY,VIGIA_EMAIL_FROM,VIGIA_EMAIL_SENDER_NAME
+          envs: API_JWT_SECRET,API_PORT,SENHA_DEMO,VIGIA_RESIDENT_DATA_PROTECTION_KEY,POSTGRES_PRISMA_URL,POSTGRES_URL,POSTGRES_URL_NON_POOLING,SUPABASE_CA_CERT,BREVO_API_KEY,VIGIA_EMAIL_FROM,VIGIA_EMAIL_SENDER_NAME
           script: |
             set -e
             DATABASE_URL_FOR_RUNTIME="${POSTGRES_PRISMA_URL:-${POSTGRES_URL:-${POSTGRES_URL_NON_POOLING:-}}}"
@@ -54,6 +55,10 @@ jobs:
               echo "As chaves obrigatórias da API devem ter ao menos 32 caracteres."
               exit 1
             fi
+            if [ -z "$SUPABASE_CA_CERT" ]; then
+              echo "A secret SUPABASE_CA_CERT (certificado PEM codificado em Base64) é obrigatória para validar o TLS do PostgreSQL."
+              exit 1
+            fi
             MODULE_MODE_TERRITORIOS=real
             MODULE_MODE_CAMPO=real
             MODULE_MODE_ESTOQUE=real
@@ -68,6 +73,18 @@ jobs:
             cd /opt/vigia
             git -C app fetch origin main
             git -C app reset --hard origin/main
+            CA_DIRECTORY=/opt/vigia/app/api/.local-certs
+            CA_FILE="$CA_DIRECTORY/supabase-root-ca.crt"
+            CA_TEMP_FILE="$CA_FILE.tmp"
+            install -d -m 755 "$CA_DIRECTORY"
+            if ! printf '%s' "$SUPABASE_CA_CERT" | base64 --decode > "$CA_TEMP_FILE" || ! openssl x509 -in "$CA_TEMP_FILE" -noout >/dev/null 2>&1; then
+              rm -f "$CA_TEMP_FILE"
+              echo "SUPABASE_CA_CERT não contém um certificado PEM Base64 válido."
+              exit 1
+            fi
+            chmod 644 "$CA_TEMP_FILE"
+            mv "$CA_TEMP_FILE" "$CA_FILE"
+            unset SUPABASE_CA_CERT
             cat <<EOF > /opt/vigia/app/.env.production
             NODE_ENV=production
             PORT=${API_PORT:-4000}
@@ -75,6 +92,7 @@ jobs:
             TRUST_PROXY=true
             TRUST_PROXY_HOPS=1
             API_DEMO_MODE=false
+            NODE_EXTRA_CA_CERTS=/app/.local-certs/supabase-root-ca.crt
             MODULE_MODE_TERRITORIOS=$MODULE_MODE_TERRITORIOS
             MODULE_MODE_CAMPO=$MODULE_MODE_CAMPO
             MODULE_MODE_ESTOQUE=$MODULE_MODE_ESTOQUE

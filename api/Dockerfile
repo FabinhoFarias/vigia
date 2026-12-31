@@ -9,6 +9,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+RUN if [ ! -f .local-certs/supabase-root-ca.crt ]; then mkdir -p .local-certs && : > .local-certs/supabase-root-ca.crt; fi
 RUN npm run prisma:generate
 RUN npm run build
 
@@ -21,5 +22,6 @@ COPY --from=builder /app/package.json /app/package-lock.json ./
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/database/prisma ./database/prisma
+COPY --from=builder /app/.local-certs/supabase-root-ca.crt /app/.local-certs/supabase-root-ca.crt
 EXPOSE 4000
 CMD ["npm", "start"]
