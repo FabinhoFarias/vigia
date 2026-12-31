@@ -4,11 +4,33 @@ import {
   composeHybridApiDependencies,
   createRuntimeApiPlugins,
   createRuntimeModuleDrivers,
+  ModuleDriverConfigurationError,
 } from "./hybrid-composition";
 import { buildApp } from "../server/fastify-app";
 import { platformModuleCodes } from "../core/domain/module-entitlement";
 import type { ModuleDriver } from "./hybrid-composition";
-import { readModuleDriverModes } from "../server/module-driver-config";
+import {
+  hasRuntimeDatabaseConnection,
+  readModuleDriverModes,
+} from "../server/module-driver-config";
+
+function compositionModuleModes() {
+  try {
+    return readModuleDriverModes();
+  } catch (error) {
+    if (
+      hasRuntimeDatabaseConnection() &&
+      process.env.API_DEMO_MODE !== "true"
+    ) {
+      throw new ModuleDriverConfigurationError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível validar os modos dos módulos para o runtime PostgreSQL.",
+      );
+    }
+    throw error;
+  }
+}
 
 export function createFullPlatformDependencies(
   plugins?: readonly ApiPlugin[],
@@ -18,7 +40,7 @@ export function createFullPlatformDependencies(
     plugins ?? createRuntimeApiPlugins(),
     overrides,
     createRuntimeModuleDrivers(),
-    readModuleDriverModes(),
+    compositionModuleModes(),
   );
 }
 
@@ -26,7 +48,7 @@ export function buildFullPlatformHost(
   overrides: Partial<ApiUseCases> = {},
   moduleDrivers?: readonly ModuleDriver[],
 ) {
-  const modes = readModuleDriverModes();
+  const modes = compositionModuleModes();
   const drivers = moduleDrivers ?? createRuntimeModuleDrivers();
   const dependencies = composeHybridApiDependencies(
     createRuntimeApiPlugins(),
@@ -46,7 +68,7 @@ export function buildHostWithPlugins(
   overrides: Partial<ApiUseCases> = {},
   moduleDrivers?: readonly ModuleDriver[],
 ) {
-  const modes = readModuleDriverModes();
+  const modes = compositionModuleModes();
   const drivers = moduleDrivers ?? createRuntimeModuleDrivers();
   const dependencies = composeHybridApiDependencies(
     plugins ?? createRuntimeApiPlugins(),

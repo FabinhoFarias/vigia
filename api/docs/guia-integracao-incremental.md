@@ -16,8 +16,13 @@ MODULE_MODE_LABORATORIO=mock
 MODULE_MODE_GESTAO=mock
 ```
 
-`mock` é o padrão seguro. `real` só é aceito quando um `ModuleDriver` daquele
-módulo estiver registrado no host; caso contrário, a API falha na composição.
+Sem URL PostgreSQL ou com `API_DEMO_MODE=true`, `mock` pode ser usado
+explicitamente. Com URL PostgreSQL e `API_DEMO_MODE` diferente de `true`, os
+cinco modos precisam estar em `real`; um modo ausente, inválido ou `mock` faz a
+inicialização falhar com `ModuleDriverConfigurationError`. Não há fallback de
+runtime integrado para `mockApiPlugin`. `real` só é aceito quando o driver
+daquele módulo fornece todas as suas portas; caso contrário, a API falha na
+composição.
 O endpoint `/health` mostra o modo efetivo configurado para as cinco frentes.
 `hosts/hybrid-composition.ts` é a composição única de plugins, overrides e
 drivers. `api-plugin.ts` e `full-platform.ts` mantêm fachadas compatíveis; os
@@ -135,3 +140,22 @@ Use testes unitários para as portas dos drivers, testes de integração para
 fluxos entre módulos via portas/eventos e testes HTTP para autorização e
 isolamento municipal. Os testes da API rodam com concorrência máxima de dois
 arquivos. A suíte HTTP usa `Fastify.inject()`, sem abrir sockets.
+
+## Rastreabilidade atual da integração PostgreSQL
+
+Estado estático do repositório em 31/12/2026. `[x]` indica implementação
+presente e coberta por teste local; `[~]` indica artefato implementado cuja
+validação depende de banco conectado; `[ ]` indica execução externa ainda não
+confirmada.
+
+| Estado | Requisito                                                                                                          | Evidência no repositório                                                                                                                                                                                                    | Limite / próximo passo                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [x]    | Composição fail-closed quando há PostgreSQL e demo não está explicitamente ativa.                                  | `hosts/hybrid-composition.ts`, `hosts/full-platform.ts`, `index.ts`, `tests/unit/composition/hybrid-modules.test.ts`                                                                                                        | Os cinco `MODULE_MODE_*` precisam ser `real`; ausência, modo `mock` ou driver faltante falha antes de servir requisições. |
+| [x]    | Drivers das cinco frentes fornecem todas as portas declaradas.                                                     | `hosts/territorios-module-driver.ts`, `hosts/campo-module-driver.ts`, `hosts/estoque-module-driver.ts`, `hosts/laboratorio-module-driver.ts`, `hosts/gestao-module-driver.ts`                                               | A composição e a lista de portas são verificadas no teste unitário; isso não confirma o estado do banco remoto.           |
+| [x]    | Anexos usam referência externa e metadados; a API não recebe nem serve conteúdo binário.                           | `modules/campo/application/attachment-storage-port.ts`, `modules/campo/adapters/http/routes.ts`, `database/prisma-adapters/prisma-attachment-reference-repository.ts`, `tests/integration/http/campo-and-sync.http.test.ts` | POST binário retorna `501`; a rota de leitura lista metadados. Não há rota de download de arquivo.                        |
+| [x]    | O contrato `ExternalAttachmentReference` não inclui bytes, Base64, armazenamento binário nem URL servida pela API. | `tests/unit/composition/hybrid-modules.test.ts`, `tests/contract/ports/campo-operations.contract.ts`                                                                                                                        | O serviço externo referenciado permanece responsável por guardar e servir o arquivo.                                      |
+| [~]    | Smoke pós-deploy verifica que a rota protegida de ciclos de planejamento está montada.                             | `.github/workflows/deploy.yml` (`/v1/__deploy-smoke__/planejamento/ciclos`)                                                                                                                                                 | O workflow ainda precisa executar após publicação; a resposta `401` confirma rota/autenticação, não provisiona ciclos.    |
+| [~]    | `planning_cycles` materializa os seis ciclos do ano quando o conjunto está vazio, com escrita idempotente.         | `database/prisma-adapters/prisma-planning-cycle-repository.ts`, `tests/integration/http/gestao-and-reports.http.test.ts`                                                                                                    | A aplicação concorrente precisa ser validada no PostgreSQL conectado; ciclos existentes não são sobrescritos.             |
+| [~]    | Schema e migrações estão versionados; `prisma:migrate:test` confirmou o banco de teste atualizado.                 | `database/prisma/schema.prisma`, `database/prisma/migrations-v8/app/`                                                                                                                                                       | O estado de outros bancos não foi verificado.                                                                             |
+| [~]    | Modelos tenant, incluindo `Anexo`, declaram escopo RLS no contrato Prisma.                                         | `database/prisma/schema.prisma` (`@@rls`), políticas em `database/prisma/migrations-v8/`                                                                                                                                    | O estado efetivo de `ENABLE`/`FORCE ROW LEVEL SECURITY`, grants e isolamento depende do smoke test PostgreSQL.            |
+| [ ]    | Migrações, cadeia TLS e suíte de RLS foram confirmadas contra o banco conectado.                                   | `tests/integration/security/postgres-rls.integration.test.ts`                                                                                                                                                               | Executar `prisma:migrate:test` e `test:contract:prisma` com CA confiável e papel de runtime não proprietário.             |

@@ -119,3 +119,10 @@ jobs:
               docker compose logs --tail=80 api
               exit 1
             fi
+            planning_status=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" https://18-229-97-67.sslip.io/v1/__deploy-smoke__/planejamento/ciclos)
+            if [ "$planning_status" != "401" ]; then
+              echo "Smoke da rota protegida de planejamento falhou."
+              echo "HTTP_STATUS=$planning_status"
+              docker compose logs --tail=80 api
+              exit 1
+            fi

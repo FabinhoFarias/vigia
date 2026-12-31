@@ -17,6 +17,11 @@ import { EventPublishingStockDeductionAdapter } from "../../../modules/campo/ada
 import { aggregateVisitData } from "../../../modules/gestao/application/aggregate-report-data";
 import { calculateCoverage } from "../../../modules/territorios/application/calculate-coverage";
 import { createCampoModuleDriver } from "../../../hosts/campo-module-driver";
+import { InMemoryAttachmentStorageAdapter } from "../../../modules/campo/adapters/mock/in-memory-attachment-storage-adapter";
+import type {
+  AttachmentStoragePort,
+  ExternalAttachmentReference,
+} from "../../../modules/campo/application/attachment-storage-port";
 
 const emptyUseCases = {
   properties: {},
@@ -339,6 +344,93 @@ test("runtime PostgreSQL registra as cinco factories Prisma e todas as portas", 
         dependencies[port as keyof ApiUseCases],
         `${port} está conectado`,
       );
+});
+
+test("runtime PostgreSQL sem demo falha fechado quando modos reais faltam", () => {
+  assert.throws(
+    () =>
+      createRuntimeApiPlugins({
+        NODE_ENV: "production",
+        API_DEMO_MODE: "false",
+        POSTGRES_PRISMA_URL: "configured",
+        MODULE_MODE_TERRITORIOS: "real",
+        MODULE_MODE_CAMPO: "mock",
+        MODULE_MODE_ESTOQUE: "real",
+        MODULE_MODE_LABORATORIO: "real",
+        MODULE_MODE_GESTAO: "real",
+      }),
+    (error: unknown) =>
+      error instanceof ModuleDriverConfigurationError &&
+      error.message.includes("CAMPO"),
+  );
+  assert.throws(
+    () =>
+      createRuntimeApiPlugins({
+        NODE_ENV: "production",
+        POSTGRES_URL: "configured",
+      }),
+    ModuleDriverConfigurationError,
+  );
+});
+
+test("PostgreSQL sem demo falha se a composição serverless omitir driver real", () => {
+  const runtimeEnvironment = {
+    NODE_ENV: "production",
+    API_DEMO_MODE: "false",
+    POSTGRES_URL: "configured",
+    MODULE_MODE_TERRITORIOS: "real",
+    MODULE_MODE_CAMPO: "real",
+    MODULE_MODE_ESTOQUE: "real",
+    MODULE_MODE_LABORATORIO: "real",
+    MODULE_MODE_GESTAO: "real",
+  } as const;
+  const drivers = createRuntimeModuleDrivers(runtimeEnvironment).filter(
+    (driver) => driver.module !== "LABORATORIO",
+  );
+  assert.throws(
+    () =>
+      composeHybridApiDependencies(
+        createRuntimeApiPlugins(runtimeEnvironment),
+        {},
+        drivers,
+        {
+          territorios: "real",
+          campo: "real",
+          estoque: "real",
+          laboratorio: "real",
+          gestao: "real",
+        },
+      ),
+    ModuleDriverConfigurationError,
+  );
+});
+
+test("ExternalAttachmentReference mantém apenas referência e metadados", async () => {
+  const storage: AttachmentStoragePort = new InMemoryAttachmentStorageAdapter();
+  const input: ExternalAttachmentReference = {
+    municipalityId: "prefeitura-1",
+    visitId: "visita-1",
+    storageKey: "evidencias/foto-1",
+    mimeType: "image/jpeg",
+    checksumSha256: "a".repeat(64),
+  };
+  const saved = await storage.registerExternalReference(input, "actor-1");
+
+  assert.deepEqual(saved, input);
+  assert.equal("bytes" in saved, false);
+  assert.equal("contentBase64" in saved, false);
+  assert.equal("conteudoBase64" in saved, false);
+  assert.equal("store" in storage, false);
+  assert.equal("resolveUrl" in storage, false);
+  assert.deepEqual(
+    await storage.getReference(input.municipalityId, input.storageKey),
+    input,
+  );
+  await storage.revokeReference(input.municipalityId, input.storageKey);
+  assert.equal(
+    await storage.getReference(input.municipalityId, input.storageKey),
+    null,
+  );
 });
 
 test("runtime sem banco não registra drivers Prisma", () => {

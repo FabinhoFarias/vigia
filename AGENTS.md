@@ -28,3 +28,29 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+# Vigia+ — Diretrizes de Arquitetura e Execução (AGENTS.md)
+
+Este arquivo é o contrato operacional padrão do repositório. **Preserve os blocos gerados do Next.js acima intactos.**
+
+## 1. Arquitetura Geral e Clean Architecture
+
+- **Direção de dependências (estrita):** `domain` ← `application` (casos de uso e portas) ← `adapters` / `database/prisma-adapters` / `hosts`. Nunca importe adapters, Prisma, HTTP ou `mock` dentro de `domain` ou `application`.
+- **Módulos operacionais (`TERRITORIOS`, `CAMPO`, `ESTOQUE`, `LABORATORIO`, `GESTAO`):** cada módulo expõe suas portas em `api/hosts/hybrid-composition.ts` (`modulePorts`) e é composto por `ModuleDriver`s em `api/hosts/`.
+- **Zero contaminação em produção:** proibido `import` de `database/mock` ou `adapters/mock` dentro de `api/database/prisma-adapters/` e proibido fallback silencioso para mock quando `MODULE_MODE_*=real` ou `API_DEMO_MODE=false`.
+- **Multi-tenant e RLS:** toda operação Prisma em `prisma-adapters/` deve usar `withPrismaTenant` / `PrismaTransactionManager` (`app.current_prefeitura_id`), chaves compostas por `prefeitura_id` e tradução canônica via `prisma-errors.ts` (`PERSISTENCE_*`).
+- **Resolução de instância por URL/host:** `prefeitura_id` ativo vem da URL/host (`app_url` no banco). Não reintroduza `API_DATABASE_TENANT_IDS_JSON` no runtime.
+- **Anexos sem binário na API:** `AttachmentStoragePort` trabalha apenas com referência externa e metadados no PostgreSQL (sem S3, sem `BLOB`/`bytea` e sem upload/download hospedado pela API).
+- **Segurança e logs:** nunca leia, imprima em log ou exponha valores de segredos, tokens, credenciais, URLs com conexão ou variáveis de ambiente.
+
+## 2. Modo de Execução do Agente (Anti-Compactação e Cirúrgico)
+
+- **Ação direta:** execute as alterações pedidas em vez de responder apenas com diagnóstico ou pedir confirmação de escopo já definido.
+- **Escopo mínimo:** abra **apenas** os arquivos citados e use busca direcionada por símbolo. Não leia `api/database/prisma/generated/*`, `migrations-v8/snapshots/*` ou `openapi-*.json` salvo se a tarefa exigir explicitamente.
+- **Fatias curtas:** resolva uma fatia por sessão/prompt; separe investigação de edição quando o erro não estiver isolado.
+- **Verificação enxuta no loop:** rode testes direcionados e `typecheck` do escopo alterado durante o ciclo; reserve `npm run quality` e `git diff --check` para o fechamento.
+- **Saída concisa:** reporte arquivos alterados, comandos executados, resultado e, separadamente, o que ainda exige banco/ambiente online (migrações `migrations-v8/app/`, TLS e `postgres-rls.integration.test.ts`).
+
+## 3. Como Citar nos Próximos Prompts
+
+- _"Siga o `AGENTS.md` (Clean Architecture, RLS via `withPrismaTenant`, resolução por host sem `API_DATABASE_TENANT_IDS_JSON`, sem mocks em modo real, escopo mínimo e saída concisa)."_

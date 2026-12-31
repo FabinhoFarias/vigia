@@ -5,7 +5,8 @@ import { createHybridApiRuntime } from "./hosts/api-dependencies";
 
 export { createApiWithPlugins } from "./bootstrap";
 
-// Mantém uma única composição Fastify reutilizável nas invocações serverless.
+// Mantém uma composição Fastify reutilizável. O host valida os modos e exige
+// os cinco drivers Prisma quando o runtime tem PostgreSQL sem demo explícita.
 const appPromise = createHybridApiRuntime(() => buildHostWithPlugins());
 
 const handler = async (request: IncomingMessage, response: ServerResponse) => {

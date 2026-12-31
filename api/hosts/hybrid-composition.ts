@@ -465,11 +465,25 @@ export function createRuntimeApiPlugins(
   )
     return [mockApiPlugin];
 
-  const modes = readModuleDriverModes(environment);
-  if (Object.values(modes).every((mode) => mode === "real"))
-    return [postgresRuntimeCorePlugin];
-
-  return [mockApiPlugin];
+  let modes: ModuleDriverModes;
+  try {
+    modes = readModuleDriverModes(environment);
+  } catch (error) {
+    throw new ModuleDriverConfigurationError(
+      error instanceof Error
+        ? error.message
+        : "Não foi possível validar os modos dos módulos para o runtime PostgreSQL.",
+    );
+  }
+  const modulesNotReal = Object.entries(modes)
+    .filter(([, mode]) => mode !== "real")
+    .map(([module]) => module.toLocaleUpperCase("pt-BR"));
+  if (modulesNotReal.length > 0) {
+    throw new ModuleDriverConfigurationError(
+      `Runtime PostgreSQL sem demo exige todos os módulos em modo real: ${modulesNotReal.join(", ")}.`,
+    );
+  }
+  return [postgresRuntimeCorePlugin];
 }
 
 /** Os drivers são instalados somente quando o runtime tem banco e não está em demo. */

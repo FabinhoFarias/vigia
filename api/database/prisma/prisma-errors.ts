@@ -52,17 +52,14 @@ export function translatePrismaError(error: unknown): Error {
       404,
       { cause: error },
     );
-  if (
-    ["42501", "P0001"].includes(code ?? "") ||
-    /row-level security|permission denied/i.test(message)
-  )
+  if (code === "42501" || /row-level security|permission denied/i.test(message))
     return new PrismaPersistenceError(
       "A operação não está autorizada no escopo desta prefeitura.",
       "PERSISTENCE_TENANT_MISMATCH",
       409,
       { cause: error },
     );
-  if (["23514", "P2004"].includes(code ?? ""))
+  if (["23502", "23514", "23P01", "P0001", "P2004"].includes(code ?? ""))
     return new PrismaPersistenceError(
       "Os dados violam uma regra de integridade da operação.",
       "PERSISTENCE_CHECK_CONFLICT",

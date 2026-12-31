@@ -770,6 +770,16 @@ describe("VIGIA+ API — segurança e contratos", () => {
       "AGENTE_CAMPO",
     );
     assert.equal(binaryAttachment.status, 501);
+    const rawBinaryAttachment = await request(
+      `/v1/visitas/${visit.data.id}/anexos`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: "binary-content-not-stored",
+      },
+      "AGENTE_CAMPO",
+    );
+    assert.equal(rawBinaryAttachment.status, 501);
     const listedAttachments = await request(
       `/v1/visitas/${visit.data.id}/anexos`,
     );
@@ -778,6 +788,10 @@ describe("VIGIA+ API — segurança e contratos", () => {
     };
     assert.equal(listedAttachmentBody.data.length, 1);
     assert.equal("conteudoBase64" in listedAttachmentBody.data[0], false);
+    const binaryDownload = await request(
+      `/v1/visitas/${visit.data.id}/anexos/arquivo-externo-1`,
+    );
+    assert.equal(binaryDownload.status, 404);
     const returnCreated = await request(
       "/v1/retornos",
       {

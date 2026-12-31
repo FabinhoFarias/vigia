@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { CycleRecord } from "../../modules/gestao/domain/cycle";
 import type {
   CreateCycleActionInput,
@@ -26,6 +26,21 @@ const date = (value: unknown, field: string): Date => {
   return value;
 };
 const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
+function provisionedCycleId(
+  prefeituraId: string,
+  year: number,
+  number: number,
+) {
+  const hex = createHash("sha256")
+    .update(`vigia-cycle:${prefeituraId}:${year}:${number}`)
+    .digest("hex")
+    .slice(0, 32)
+    .split("");
+  hex[12] = "8";
+  hex[16] = ((Number.parseInt(hex[16]!, 16) & 0x3) | 0x8).toString(16);
+  const value = hex.join("");
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
 function publicName(start: Date, end: Date): string {
   const first = start.toISOString().slice(0, 10);
   const last = end.toISOString().slice(0, 10);
@@ -144,33 +159,44 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
       return invalid("O ano do ciclo é inválido.");
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
     return withPrismaTenant(municipalityId, async (client) => {
-      for (let number = 0; number < 6; number += 1) {
-        const start = new Date(Date.UTC(year, number * 2, 1));
-        const end = new Date(Date.UTC(year, number * 2 + 2, 0));
-        const found = await prismaFindMany(client, "ciclo", {
-          where: {
-            prefeitura_id: prefeituraId,
-            periodo_inicio: start,
-            periodo_fim: end,
-          },
-          take: 1,
-        });
-        if (!found.length)
-          await prismaModel(client, "ciclo").create({
-            id: randomUUID(),
-            prefeitura_id: prefeituraId,
-            periodo_inicio: start,
-            periodo_fim: end,
-            regra_calendario_versao: null,
-          });
+      const yearStart = new Date(Date.UTC(year, 0, 1));
+      const nextYearStart = new Date(Date.UTC(year + 1, 0, 1));
+      const existing = await prismaFindMany(client, "ciclo", {
+        where: {
+          prefeitura_id: prefeituraId,
+          periodo_inicio: { gte: yearStart, lt: nextYearStart },
+        },
+        orderBy: { periodo_inicio: "asc" },
+      });
+
+      // Materialize the year only when it is wholly absent. Existing cycles,
+      // including intentional partial sets and edited periods, are preserved.
+      if (existing.length === 0) {
+        const data = Array.from({ length: 6 }, (_, number) => ({
+          id: provisionedCycleId(prefeituraId, year, number),
+          prefeitura_id: prefeituraId,
+          periodo_inicio: new Date(Date.UTC(year, number * 2, 1)),
+          periodo_fim: new Date(Date.UTC(year, number * 2 + 2, 0)),
+          regra_calendario_versao: null,
+        }));
+        const cyclesModel = prismaModel(client, "ciclo");
+        await Promise.all(
+          data.map((cycle) =>
+            cyclesModel.upsert({
+              create: cycle,
+              update: {},
+              conflictOn: ["prefeitura_id", "id"],
+            }),
+          ),
+        );
       }
       const [cycles, actions] = await Promise.all([
         prismaFindMany(client, "ciclo", {
           where: {
             prefeitura_id: prefeituraId,
             periodo_inicio: {
-              gte: new Date(Date.UTC(year, 0, 1)),
-              lte: new Date(Date.UTC(year, 11, 31)),
+              gte: yearStart,
+              lt: nextYearStart,
             },
           },
           orderBy: { periodo_inicio: "asc" },
