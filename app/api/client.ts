@@ -8,16 +8,47 @@ export class ApiServerFetchError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly requestId?: string,
+    readonly apiRequestId?: string,
+    readonly diagnosticCode?: string,
   ) {
     super(message);
     this.name = "ApiServerFetchError";
   }
 }
 
-async function token() {
+function safeDiagnosticCode(value: unknown): string | undefined {
+  return typeof value === "string" && /^[A-Z0-9_.-]{1,80}$/.test(value)
+    ? value
+    : undefined;
+}
+
+function safeCorrelationId(value: unknown): string | undefined {
+  return typeof value === "string" && /^[A-Za-z0-9._:-]{1,100}$/.test(value)
+    ? value
+    : undefined;
+}
+
+function routeCategory(path: string): string {
+  if (path.includes("/auth/me")) return "auth_me";
+  if (path.includes("/planejamento/ciclos")) return "planning_cycles";
+  if (path.includes("/contexto-municipal")) return "municipal_context";
+  if (path.includes("/cobertura")) return "dashboard_coverage";
+  return "api_resource";
+}
+
+async function token(requestId: string) {
   const cookieToken = (await cookies()).get("vigia_access_token")?.value;
   if (!cookieToken) {
-    throw new ApiServerFetchError("Sessão ausente ou expirada", 401);
+    console.warn(
+      JSON.stringify({
+        event: "bff_session_missing",
+        requestId,
+        outcome: "denied",
+        status: 401,
+      }),
+    );
+    throw new ApiServerFetchError("Sessão ausente ou expirada", 401, requestId);
   }
   return cookieToken;
 }
@@ -56,14 +87,6 @@ export async function apiServerFetch<T>(
   // cacheComponents exige uma marcação explícita antes de dados dependentes
   // de tempo, autenticação ou rede.
   await connection();
-  const accessToken = await token();
-  const municipalityId = municipalityIdFromToken(accessToken);
-  const claims = JSON.parse(
-    Buffer.from(accessToken.split(".")[1]!, "base64url").toString("utf8"),
-  ) as { role?: unknown };
-  const role = typeof claims.role === "string" ? claims.role : "unknown";
-  const scopedPath = pathForMunicipality(path, municipalityId);
-  const baseUrl = apiOrigin();
   let requestId: string;
   try {
     requestId = resolveShortRequestId(
@@ -72,6 +95,34 @@ export async function apiServerFetch<T>(
   } catch {
     requestId = resolveShortRequestId();
   }
+  const category = routeCategory(path);
+  const accessToken = await token(requestId);
+  let municipalityId: string;
+  let role: string;
+  try {
+    municipalityId = municipalityIdFromToken(accessToken);
+    const claims = JSON.parse(
+      Buffer.from(accessToken.split(".")[1]!, "base64url").toString("utf8"),
+    ) as { role?: unknown };
+    role = typeof claims.role === "string" ? claims.role : "unknown";
+  } catch {
+    console.warn(
+      JSON.stringify({
+        event: "bff_session_claims_invalid",
+        requestId,
+        route: category,
+        outcome: "denied",
+        status: 401,
+      }),
+    );
+    throw new ApiServerFetchError(
+      "Sessão inválida ou expirada",
+      401,
+      requestId,
+    );
+  }
+  const scopedPath = pathForMunicipality(path, municipalityId);
+  const baseUrl = apiOrigin();
   const outgoingHeaders = new Headers(options.headers);
   outgoingHeaders.set("Authorization", `Bearer ${accessToken}`);
   outgoingHeaders.set("X-Vigia-Origin", "next-bff");
@@ -98,9 +149,38 @@ export async function apiServerFetch<T>(
       headers: outgoingHeaders,
     });
   } catch (cause) {
-    throw new Error(
-      `Não foi possível conectar à API em ${baseUrl}. Confira se o serviço está ativo e se API_BASE_URL aponta para ele.`,
-      { cause },
+    const causeCode =
+      typeof cause === "object" && cause !== null && "code" in cause
+        ? safeDiagnosticCode((cause as { code?: unknown }).code)
+        : undefined;
+    console.error(
+      JSON.stringify({
+        event: "bff_api_transport_failed",
+        requestId,
+        route: category,
+        method: options.method ?? "GET",
+        outcome: "unavailable",
+        diagnosticCode: causeCode,
+      }),
+    );
+    throw new Error("Não foi possível conectar à API. Tente novamente.", {
+      cause,
+    });
+  }
+  const apiRequestId = safeCorrelationId(response.headers.get("x-request-id"));
+  if (
+    response.ok &&
+    ["auth_me", "planning_cycles", "dashboard_coverage"].includes(category)
+  ) {
+    console.info(
+      JSON.stringify({
+        event: "bff_api_response_ok",
+        requestId,
+        apiRequestId,
+        route: category,
+        method: options.method ?? "GET",
+        status: response.status,
+      }),
     );
   }
   if (!response.ok) {
@@ -108,6 +188,28 @@ export async function apiServerFetch<T>(
       error?: { message?: unknown } | string;
       message?: unknown;
     } | null;
+    const diagnosticCode = safeDiagnosticCode(
+      typeof errorBody?.error === "object" && errorBody.error !== null
+        ? (errorBody.error as { code?: unknown }).code
+        : undefined,
+    );
+    const responseApiRequestId = safeCorrelationId(
+      apiRequestId ??
+        (typeof errorBody?.error === "object" && errorBody.error !== null
+          ? (errorBody.error as { request_id?: unknown }).request_id
+          : undefined),
+    );
+    console.error(
+      JSON.stringify({
+        event: "bff_api_response_failed",
+        requestId,
+        apiRequestId: responseApiRequestId,
+        route: category,
+        method: options.method ?? "GET",
+        status: response.status,
+        diagnosticCode,
+      }),
+    );
     const errorMessage =
       (typeof errorBody?.error === "object" &&
       typeof errorBody.error.message === "string"
@@ -117,7 +219,13 @@ export async function apiServerFetch<T>(
           : typeof errorBody?.message === "string"
             ? errorBody.message
             : undefined) ?? `API retornou HTTP ${response.status}`;
-    throw new ApiServerFetchError(errorMessage, response.status);
+    throw new ApiServerFetchError(
+      errorMessage,
+      response.status,
+      requestId,
+      responseApiRequestId,
+      diagnosticCode,
+    );
   }
   if (response.status === 204) return undefined as T;
   const body = (await response.json()) as { data: T };
