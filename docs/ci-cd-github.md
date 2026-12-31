@@ -27,34 +27,38 @@ verificações e executa `npm run build` com Node.js 22.
 
 ## Ativação do deploy automático
 
-A entrega só é avaliada após um push aprovado na `main`. O job sincroniza a URL
-do PostgreSQL do GitHub com a variável secreta `POSTGRES_PRISMA_URL` do ambiente
-Production da Vercel e, depois, aciona o deploy hook. O valor não é escrito em
-arquivo nem exibido nos logs.
+A API é implantada na Lightsail pelo workflow `.github/workflows/deploy.yml`.
+Esse workflow grava as variáveis de runtime no `.env.production` remoto com
+permissão restrita e reinicia o serviço. A Vercel hospeda o frontend; `API_BASE_URL`
+no ambiente Production da Vercel deve apontar para a origem HTTPS da API.
 
-No ambiente `production` do GitHub, configure estes secrets:
+No GitHub, crie ou selecione o ambiente `production` e configure estes secrets:
 
-- `VERCEL_TOKEN`, `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID`, para autenticar e
-  identificar o projeto Vercel;
+- `LIGHTSAIL_SSH_KEY`, para o acesso SSH ao host da API;
+- `API_JWT_SECRET` e `VIGIA_RESIDENT_DATA_PROTECTION_KEY`, obrigatórias para a
+  API em produção;
 - uma URL de banco entre `POSTGRES_PRISMA_URL`, `POSTGRES_URL`, `DATABASE_URL`
-  e `POSTGRES_URL_NON_POOLING`; se mais de uma existir, o workflow usa a
-  primeira nessa ordem;
-- `DEPLOY_HOOK_URL`, para solicitar um novo deployment depois da sincronização.
+- e `POSTGRES_URL_NON_POOLING`; se mais de uma existir, o workflow usa a
+  primeira nessa ordem e a instala no runtime da API como
+  `POSTGRES_PRISMA_URL`;
+- `BREVO_API_KEY` para envio de e-mails e, se necessário, `VIGIA_EMAIL_FROM` e
+  `VIGIA_EMAIL_SENDER_NAME` como remetente padrão;
+- `API_PORT` e `SENHA_DEMO` conforme o workflow atual;
+- `DEPLOY_HOOK_URL`, para o workflow `ci-cd.yml` solicitar o deployment do
+  frontend na Vercel.
 
-O workflow grava o valor como Secret na Vercel. Isso deixa o GitHub como fonte
-de manutenção, mas a Vercel continua armazenando a cópia necessária ao runtime.
-Uma alteração de variável só vale para novos deployments.
+O banco e as chaves da API **não precisam ser cadastrados na Vercel** quando o
+frontend chama a API da Lightsail. O workflow envia os secrets por SSH sem
+imprimir os valores e grava o `.env.production` com modo `600`.
 
-Para obter as credenciais de integração da Vercel:
+Na Vercel, configure `API_BASE_URL` para a origem HTTPS da API. A variável
+pertence ao runtime do frontend, não ao serviço da API.
 
-1. Crie um token de acesso Vercel com permissão para editar variáveis do projeto;
-2. Copie o Team ID para `VERCEL_ORG_ID` e o Project ID para
-   `VERCEL_PROJECT_ID`;
-3. No repositório do GitHub, acesse **Settings > Environments > production** e
-   adicione os secrets listados acima.
-
-Sem esses secrets, a etapa de entrega falha intencionalmente após as verificações
-de qualidade, em vez de publicar uma aplicação sem acesso ao banco.
+O workflow de deploy da API falha antes de reiniciar o serviço se faltar a URL
+do banco ou qualquer uma das duas chaves obrigatórias. Depois de alterar um
+secret, execute manualmente **Actions > Deploy API Lightsail > Run workflow**
+para gravar o novo valor no serviço; a alteração do secret, sozinha, não dispara
+um workflow.
 
 ## Proteção recomendada da `main`
 

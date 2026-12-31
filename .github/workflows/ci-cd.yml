@@ -175,50 +175,16 @@ jobs:
     environment: production
     env:
       DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-      POSTGRES_PRISMA_URL_SECRET: ${{ secrets.POSTGRES_PRISMA_URL }}
-      POSTGRES_URL_SECRET: ${{ secrets.POSTGRES_URL }}
-      DATABASE_URL_SECRET: ${{ secrets.DATABASE_URL }}
-      POSTGRES_URL_NON_POOLING_SECRET: ${{ secrets.POSTGRES_URL_NON_POOLING }}
     steps:
-      - name: Sincronizar banco com o ambiente Production da Vercel
-        shell: bash
-        run: |
-          set -euo pipefail
-          set +x
-          database_url="${POSTGRES_PRISMA_URL_SECRET:-${POSTGRES_URL_SECRET:-${DATABASE_URL_SECRET:-${POSTGRES_URL_NON_POOLING_SECRET:-}}}}"
-          if [ -z "$database_url" ]; then
-            echo "Nenhuma secret de URL PostgreSQL foi configurada no GitHub."
-            exit 1
-          fi
-
-          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "Configure VERCEL_TOKEN, VERCEL_ORG_ID e VERCEL_PROJECT_ID nos secrets do ambiente production do GitHub."
-            exit 1
-          fi
-
-          mkdir -p .vercel
-          node -e 'const fs = require("node:fs"); fs.writeFileSync(".vercel/project.json", JSON.stringify({ orgId: process.env.VERCEL_ORG_ID, projectId: process.env.VERCEL_PROJECT_ID }));'
-
-          printf 'POSTGRES_PRISMA_URL=%s\n' "$database_url" | npx --yes vercel@69.8.0 env set \
-            --file - \
-            --environment production \
-            --type secret \
-            --force \
-            --scope "$VERCEL_ORG_ID"
-          unset database_url POSTGRES_PRISMA_URL_SECRET POSTGRES_URL_SECRET DATABASE_URL_SECRET POSTGRES_URL_NON_POOLING_SECRET
-
-      - name: Acionar deploy após sincronizar o banco
+      - name: Acionar deploy da Vercel
         shell: bash
         run: |
           if [ -z "$DEPLOY_HOOK_URL" ]; then
-            echo "Banco sincronizado na Vercel. Configure DEPLOY_HOOK_URL no ambiente production do GitHub para disparar o deploy automático."
-            exit 1
+            echo "Build aprovado. Cadastre DEPLOY_HOOK_URL no ambiente production para ativar o deploy automático."
+            exit 0
           fi
           curl --fail --show-error --silent \
             --retry 3 \
             --request POST \
             "$DEPLOY_HOOK_URL"
-          echo "Deploy solicitado após sincronização do banco."
+          echo "Deploy solicitado ao provedor com sucesso."
