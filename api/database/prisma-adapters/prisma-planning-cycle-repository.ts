@@ -21,9 +21,13 @@ const invalid = (message: string): never => {
   throw new PrismaPersistenceError(message, "PERSISTENCE_CHECK_CONFLICT", 409);
 };
 const date = (value: unknown, field: string): Date => {
-  if (!(value instanceof Date) || !Number.isFinite(value.getTime()))
-    return invalid(`A data persistida ${field} é inválida.`);
-  return value;
+  if (value instanceof Date && Number.isFinite(value.getTime())) return value;
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    if (Number.isFinite(parsed.getTime()) && dateOnly(parsed) === value)
+      return parsed;
+  }
+  return invalid(`A data persistida ${field} é inválida.`);
 };
 const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
 function provisionedCycleId(
