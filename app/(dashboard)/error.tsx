@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 export default function DashboardError({
+  error,
   retry,
 }: {
   error: Error & { digest?: string };
@@ -16,8 +17,14 @@ export default function DashboardError({
           Não foi possível carregar esta página
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          Sua sessão pode continuar ativa. Tente carregar os dados novamente.
+          Não foi possível carregar os dados desta tela. Isso não significa,
+          necessariamente, que sua sessão expirou. Tente novamente.
         </p>
+        {error.digest ? (
+          <p className="mt-3 text-xs text-slate-500">
+            Código para suporte: {error.digest}
+          </p>
+        ) : null}
         <button
           type="button"
           onClick={retry}

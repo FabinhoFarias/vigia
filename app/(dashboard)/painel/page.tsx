@@ -34,15 +34,42 @@ type ApiCoverage = ManagerDashboardData["coverage"] & {
 };
 type ApiBlock = ManagerDashboardData["blocks"][number];
 
+async function dashboardRequest<T>(resource: string, request: Promise<T>) {
+  try {
+    return await request;
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        event: "dashboard_data_fetch_failed",
+        resource,
+        status: error instanceof ApiServerFetchError ? error.status : undefined,
+        failureType:
+          error instanceof ApiServerFetchError
+            ? "api_response"
+            : "request_failed",
+      }),
+    );
+    throw error;
+  }
+}
+
 export default async function OverviewPage({
   searchParams,
 }: {
   searchParams: Promise<{ cicloId?: string }>;
 }) {
   const query = await searchParams;
-  const cycles = await apiServerFetch<Array<Record<string, unknown>>>(
-    "/v1/planejamento/ciclos",
-  );
+  let cycles: Array<Record<string, unknown>>;
+  try {
+    cycles = await dashboardRequest(
+      "planning_cycles",
+      apiServerFetch<Array<Record<string, unknown>>>("/v1/planejamento/ciclos"),
+    );
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fpainel&sessao=expirada");
+    throw error;
+  }
   const activeCycle = cycles.find((cycle) => cycle.status === "ATIVO");
   const cicloId = query.cicloId ?? String(activeCycle?.id ?? "");
   const cycleQuery = cicloId ? `?cicloId=${encodeURIComponent(cicloId)}` : "";
@@ -63,6 +90,74 @@ export default async function OverviewPage({
     municipalContextUnavailable = true;
   }
 
+  let dashboardData: [
+    ApiCoverage,
+    ApiCoverageTerritory[],
+    ApiAce[],
+    ApiBlock[],
+    ApiTerritory[],
+    Record<string, unknown>,
+    Array<Record<string, unknown>>,
+    Array<Record<string, unknown>>,
+    Array<Record<string, unknown>>,
+  ];
+  try {
+    dashboardData = await Promise.all([
+      dashboardRequest(
+        "coverage",
+        apiServerFetch<ApiCoverage>(`/v1/cobertura${cycleQuery}`, readOptions),
+      ),
+      dashboardRequest(
+        "territory_coverage",
+        apiServerFetch<ApiCoverageTerritory[]>(
+          `/v1/cobertura/territorios${cycleQuery}`,
+          readOptions,
+        ),
+      ),
+      dashboardRequest(
+        "ace_coverage",
+        apiServerFetch<ApiAce[]>(`/v1/cobertura/aces${cycleQuery}`),
+      ),
+      dashboardRequest(
+        "blocks",
+        apiServerFetch<ApiBlock[]>(`/v1/quarteiroes${cycleQuery}`, readOptions),
+      ),
+      dashboardRequest(
+        "territories",
+        apiServerFetch<ApiTerritory[]>("/v1/territorios", readOptions),
+      ),
+      dashboardRequest(
+        "daily_report",
+        apiServerFetch<Record<string, unknown>>(
+          `/v1/relatorios/diario${cycleQuery}`,
+          readOptions,
+        ),
+      ),
+      dashboardRequest(
+        "visits",
+        apiServerFetch<Array<Record<string, unknown>>>(
+          `/v1/visitas${cycleQuery}`,
+        ),
+      ),
+      dashboardRequest(
+        "synchronizations",
+        apiServerFetch<Array<Record<string, unknown>>>(
+          "/v1/sincronizacao",
+          readOptions,
+        ),
+      ),
+      dashboardRequest(
+        "returns",
+        apiServerFetch<Array<Record<string, unknown>>>(
+          `/v1/retornos${cycleQuery}`,
+        ),
+      ),
+    ]);
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fpainel&sessao=expirada");
+    throw error;
+  }
   const [
     coverage,
     territories,
@@ -73,29 +168,7 @@ export default async function OverviewPage({
     visits,
     synchronizations,
     returns,
-  ] = await Promise.all([
-    apiServerFetch<ApiCoverage>(`/v1/cobertura${cycleQuery}`, readOptions),
-    apiServerFetch<ApiCoverageTerritory[]>(
-      `/v1/cobertura/territorios${cycleQuery}`,
-      readOptions,
-    ),
-    apiServerFetch<ApiAce[]>(`/v1/cobertura/aces${cycleQuery}`),
-    apiServerFetch<ApiBlock[]>(`/v1/quarteiroes${cycleQuery}`, readOptions),
-    apiServerFetch<ApiTerritory[]>("/v1/territorios", readOptions),
-    apiServerFetch<Record<string, unknown>>(
-      `/v1/relatorios/diario${cycleQuery}`,
-      readOptions,
-    ),
-    apiServerFetch<Array<Record<string, unknown>>>(`/v1/visitas${cycleQuery}`),
-    apiServerFetch<Array<Record<string, unknown>>>(
-      "/v1/sincronizacao",
-      readOptions,
-    ),
-    apiServerFetch<Array<Record<string, unknown>>>(
-      `/v1/retornos${cycleQuery}`,
-      readOptions,
-    ),
-  ]);
+  ] = dashboardData;
 
   const uniqueVisitedPropertyIds = new Set(
     visits.map((visit) => String(visit.imovelId ?? "")).filter(Boolean),
