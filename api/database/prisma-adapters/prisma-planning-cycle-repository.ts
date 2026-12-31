@@ -161,10 +161,11 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
     return withPrismaTenant(municipalityId, async (client) => {
       const yearStart = new Date(Date.UTC(year, 0, 1));
       const nextYearStart = new Date(Date.UTC(year + 1, 0, 1));
+      const yearEnd = new Date(nextYearStart.getTime() - 1);
       const existing = await prismaFindMany(client, "ciclo", {
         where: {
           prefeitura_id: prefeituraId,
-          periodo_inicio: { gte: yearStart, lt: nextYearStart },
+          periodo_inicio: { gte: yearStart, lte: yearEnd },
         },
         orderBy: { periodo_inicio: "asc" },
       });
@@ -196,7 +197,7 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
             prefeitura_id: prefeituraId,
             periodo_inicio: {
               gte: yearStart,
-              lt: nextYearStart,
+              lte: yearEnd,
             },
           },
           orderBy: { periodo_inicio: "asc" },
