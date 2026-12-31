@@ -64,7 +64,10 @@ test("falha de API não encerra uma sessão válida e o painel não depende da c
     readFile(path.join(root, "app/(dashboard)/painel/page.tsx"), "utf8"),
   ]);
   assert.doesNotMatch(errorBoundary, /router\.replace\("\/login"\)/);
-  assert.match(errorBoundary, /onClick=\{retry\}/);
+  assert.match(errorBoundary, /startRetry\(\(\) => retry\(\)\)/);
+  assert.match(errorBoundary, /disabled=\{isRetrying\}/);
+  assert.match(errorBoundary, /isRetrying \? "Carregando/);
+  assert.match(errorBoundary, /animate-spin/);
   assert.match(dashboard, /apiServices\.municipalContext\(\)/);
   assert.doesNotMatch(dashboard, /"\/v1\/configuracao-municipal"/);
   assert.match(dashboard, /municipalContextUnavailable/);

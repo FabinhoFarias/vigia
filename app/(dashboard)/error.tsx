@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { RefreshCw } from "lucide-react";
+import { useTransition } from "react";
 
 export default function DashboardError({
   error,
@@ -10,6 +12,8 @@ export default function DashboardError({
   retry: () => void;
 }) {
   const router = useRouter();
+  const [isRetrying, startRetry] = useTransition();
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4">
       <section className="max-w-md border border-slate-200 bg-white p-8 text-center">
@@ -27,10 +31,16 @@ export default function DashboardError({
         ) : null}
         <button
           type="button"
-          onClick={retry}
-          className="mt-5 bg-emerald-800 px-4 py-2 font-semibold text-white"
+          onClick={() => startRetry(() => retry())}
+          disabled={isRetrying}
+          aria-live="polite"
+          className="mt-5 inline-flex items-center justify-center gap-2 bg-emerald-800 px-4 py-2 font-semibold text-white disabled:cursor-wait disabled:opacity-75"
         >
-          Tentar novamente
+          <RefreshCw
+            className={`h-4 w-4 ${isRetrying ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          {isRetrying ? "Carregando…" : "Tentar novamente"}
         </button>
         <button
           type="button"
