@@ -44,6 +44,10 @@ No GitHub, crie ou selecione o ambiente `production` e configure estes secrets:
 - `BREVO_API_KEY` para envio de e-mails e, se necessário, `VIGIA_EMAIL_FROM` e
   `VIGIA_EMAIL_SENDER_NAME` como remetente padrão;
 - `API_PORT` e `SENHA_DEMO` conforme o workflow atual;
+- `API_DEMO_MODE=true` enquanto os módulos operacionais ainda não têm drivers
+  Prisma registrados no host de produção. A autenticação institucional pode
+  usar o PostgreSQL, mas os módulos sem driver seguem mockados; o workflow
+  valida essa configuração antes de reiniciar a API;
 - `DEPLOY_HOOK_URL`, para o workflow `ci-cd.yml` solicitar o deployment do
   frontend na Vercel.
 
@@ -55,8 +59,8 @@ Na Vercel, configure `API_BASE_URL` para a origem HTTPS da API. A variável
 pertence ao runtime do frontend, não ao serviço da API.
 
 O workflow de deploy da API falha antes de reiniciar o serviço se faltar a URL
-do banco ou qualquer uma das duas chaves obrigatórias. Depois de alterar um
-secret, execute manualmente **Actions > Deploy API Lightsail > Run workflow**
+do banco, qualquer uma das duas chaves obrigatórias ou `API_DEMO_MODE=true`.
+Depois de alterar um secret, execute manualmente **Actions > Deploy API Lightsail > Run workflow**
 para gravar o novo valor no serviço; a alteração do secret, sozinha, não dispara
 um workflow.
 
