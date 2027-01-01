@@ -68,6 +68,7 @@ export function proxy(request: NextRequest) {
       sessionExpired ? "expirada" : "necessaria",
     );
     response = NextResponse.redirect(login);
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
     if (sessionExpired) {
       response.cookies.set("vigia_access_token", "", {
         httpOnly: true,

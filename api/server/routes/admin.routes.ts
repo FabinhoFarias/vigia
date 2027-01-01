@@ -5,6 +5,75 @@ import type { ApiUseCases } from "../../hosts/api-use-cases";
 import type { ApiRouteServices, RouteUtilities } from "../../http-contracts";
 import { createApiRouteServices } from "../../hosts/http-services";
 
+function userMutationFailure(error: unknown) {
+  if (error instanceof PersistenceError)
+    return {
+      status: error.statusCode,
+      body: { error: { code: error.code, message: error.message } },
+    };
+  const code = error instanceof Error ? error.message : "";
+  if (code === "INSTITUTIONAL_USER_FORBIDDEN")
+    return {
+      status: 403,
+      body: {
+        error: { code: "FORBIDDEN", message: "Operação não autorizada." },
+      },
+    };
+  if (
+    code === "INSTITUTIONAL_ACCOUNT_NOT_FOUND" ||
+    code === "INSTITUTIONAL_UNIT_NOT_FOUND"
+  )
+    return {
+      status: 404,
+      body: {
+        error: {
+          code: "NOT_FOUND",
+          message: "Usuário ou unidade não encontrado nesta prefeitura.",
+        },
+      },
+    };
+  if (
+    code === "INSTITUTIONAL_EMAIL_ALREADY_EXISTS" ||
+    code === "INSTITUTIONAL_CPF_ALREADY_EXISTS" ||
+    code === "INSTITUTIONAL_MFA_POLICY_UNSUPPORTED"
+  )
+    return {
+      status: 409,
+      body: {
+        error: {
+          code,
+          message:
+            code === "INSTITUTIONAL_MFA_POLICY_UNSUPPORTED"
+              ? "A exigência de MFA ainda não está disponível no cadastro institucional."
+              : "Já existe um cadastro com os dados informados.",
+        },
+      },
+    };
+  if (
+    [
+      "INSTITUTIONAL_USER_INVALID_INPUT",
+      "INSTITUTIONAL_ROLE_INVALID",
+      "INSTITUTIONAL_CPF_INVALID",
+      "INSTITUTIONAL_OPERATIONAL_FUNCTION_INVALID",
+    ].includes(code)
+  )
+    return {
+      status: 400,
+      body: {
+        error: { code, message: "Confira os dados informados para o usuário." },
+      },
+    };
+  return {
+    status: 503,
+    body: {
+      error: {
+        code: "IDENTITY_UNAVAILABLE",
+        message: "Não foi possível concluir a operação de usuário.",
+      },
+    },
+  };
+}
+
 function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
     organizationDirectory,
@@ -74,14 +143,14 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
             nome: user.name,
             name: user.name,
             email: user.email,
-            cpf: "",
+            cpf: user.cpf,
             funcao: user.role,
             role: user.role,
             territory: "Escopo municipal",
             municipality: municipalityName(request.user!.municipalityId),
-            mfa: false,
+            mfa: user.mfaEnabled,
             lastAccess: "Ainda não acessou",
-            operationalFunctions: [user.role],
+            operationalFunctions: user.operationalFunctions,
             secretariaId: user.secretariaId,
             unidadeIds: [user.unitId],
             status: user.active ? "ATIVO" : "INATIVO",
@@ -148,6 +217,20 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
             "EPIDEMIOLOGISTA",
             "PROFISSIONAL_APS",
           ]),
+          cpf: z.string().max(32).optional(),
+          operationalFunctions: z
+            .array(
+              z.enum([
+                "CAMPO",
+                "DIGITACAO",
+                "LABORATORIO",
+                "LARVICIDA",
+                "PONTO_ESTRATEGICO",
+              ]),
+            )
+            .max(5)
+            .optional(),
+          mfaRequired: z.boolean().optional().default(false),
         })
         .safeParse(request.body);
       if (!input.success)
@@ -161,23 +244,91 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
         );
         return response.status(201).json({ data: user });
       } catch (error) {
-        if (
-          error instanceof Error &&
-          error.message === "INSTITUTIONAL_USER_FORBIDDEN"
-        )
-          return response.status(403).json({
-            error: "Somente ADMIN pode cadastrar usuários institucionais.",
-          });
-        if (
-          error instanceof Error &&
-          error.message === "INSTITUTIONAL_EMAIL_ALREADY_EXISTS"
-        )
-          return response.status(409).json({
-            error: "Já existe um vínculo com este e-mail nesta instituição.",
-          });
-        return response
-          .status(503)
-          .json({ error: "Não foi possível criar o usuário institucional." });
+        const failure = userMutationFailure(error);
+        return response.status(failure.status).json(failure.body);
+      }
+    },
+  );
+
+  app.patch(
+    "/v1/:municipalityId/usuarios/:id",
+    requirePermission("users:manage"),
+    async (request, response) => {
+      const input = z
+        .object({
+          name: z.string().trim().min(2).max(160),
+          email: z.string().email().max(254),
+          unitId: z.string().min(1).max(100),
+          role: z.enum([
+            "ADMIN",
+            "GESTOR",
+            "AGENTE_CAMPO",
+            "LABORATORISTA",
+            "DIGITADOR",
+            "EPIDEMIOLOGISTA",
+            "PROFISSIONAL_APS",
+          ]),
+          cpf: z.string().max(32).optional(),
+          operationalFunctions: z
+            .array(
+              z.enum([
+                "CAMPO",
+                "DIGITACAO",
+                "LABORATORIO",
+                "LARVICIDA",
+                "PONTO_ESTRATEGICO",
+              ]),
+            )
+            .max(5)
+            .optional(),
+          mfaRequired: z.boolean().optional().default(false),
+        })
+        .safeParse(request.body);
+      if (!input.success)
+        return response.status(400).json({
+          error: {
+            code: "INVALID_INPUT",
+            message: "Dados do usuário inválidos.",
+          },
+        });
+      try {
+        const user = await context.identity!.updateInstitutionalUser(
+          request.user!,
+          String(request.params.id),
+          input.data,
+        );
+        return response.json({ data: user });
+      } catch (error) {
+        const failure = userMutationFailure(error);
+        return response.status(failure.status).json(failure.body);
+      }
+    },
+  );
+
+  app.patch(
+    "/v1/:municipalityId/usuarios/:id/status",
+    requirePermission("users:manage"),
+    async (request, response) => {
+      const input = z
+        .object({ status: z.enum(["ATIVO", "INATIVO"]) })
+        .safeParse(request.body);
+      if (!input.success)
+        return response.status(400).json({
+          error: {
+            code: "INVALID_STATUS",
+            message: "Status do usuário inválido.",
+          },
+        });
+      try {
+        const result = await context.identity!.setInstitutionalUserStatus(
+          request.user!,
+          String(request.params.id),
+          input.data.status,
+        );
+        return response.json({ data: result });
+      } catch (error) {
+        const failure = userMutationFailure(error);
+        return response.status(failure.status).json(failure.body);
       }
     },
   );

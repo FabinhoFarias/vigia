@@ -33,8 +33,10 @@ jobs:
           VIGIA_EMAIL_SENDER_NAME: ${{ secrets.VIGIA_EMAIL_SENDER_NAME }}
         with:
           host: 18.229.97.67
+          port: 22
           username: ubuntu
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+          timeout: 120s
           envs: API_JWT_SECRET,API_PORT,SENHA_DEMO,VIGIA_RESIDENT_DATA_PROTECTION_KEY,POSTGRES_PRISMA_URL,POSTGRES_URL,POSTGRES_URL_NON_POOLING,SUPABASE_CA_CERT,BREVO_API_KEY,VIGIA_EMAIL_FROM,VIGIA_EMAIL_SENDER_NAME
           script: |
             set -e

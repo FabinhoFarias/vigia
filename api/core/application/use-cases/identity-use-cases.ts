@@ -85,6 +85,24 @@ export class IdentityUseCases implements IdentityOperationsPort {
     return this.institutional.createUser(actor, input);
   }
 
+  updateInstitutionalUser(
+    actor: IdentityPrincipal,
+    userId: string,
+    input: Parameters<InstitutionalIdentityOperationsPort["updateUser"]>[2],
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.updateUser(actor, userId, input);
+  }
+
+  setInstitutionalUserStatus(
+    actor: IdentityPrincipal,
+    userId: string,
+    status: "ATIVO" | "INATIVO",
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.setUserStatus(actor, userId, status);
+  }
+
   async authenticateInstitutionalUserByHost(
     input: Parameters<
       InstitutionalIdentityOperationsPort["authenticateByHost"]

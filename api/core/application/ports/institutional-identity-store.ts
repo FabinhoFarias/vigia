@@ -19,6 +19,12 @@ export interface InstitutionalAccountRecord {
   authVersion: number;
   isPlatformAdmin: boolean;
   active: boolean;
+  /** Encrypted with a tenant-scoped field cipher; raw CPF is never stored. */
+  cpfEncrypted?: string | null;
+  cpfLookupHash?: string | null;
+  /** MFA enrollment state, not the municipality's enforcement policy. */
+  mfaEnabled?: boolean;
+  operationalFunctions?: string[];
 }
 
 export type InstitutionalAuthFailureReason =
@@ -108,6 +114,9 @@ export interface InstitutionalUserCreationInput {
   email: string;
   role: string;
   unitId: string;
+  cpf?: string;
+  operationalFunctions?: string[];
+  mfaRequired?: boolean;
 }
 
 export interface InstitutionalUserCreationResult {
@@ -116,6 +125,9 @@ export interface InstitutionalUserCreationResult {
   email: string;
   role: string;
   emailStatus: "ENVIADO" | "FALHOU";
+  cpf?: string;
+  operationalFunctions?: string[];
+  mfaEnabled?: boolean;
 }
 
 export interface InstitutionalIdentityOperationsPort {
@@ -129,6 +141,9 @@ export interface InstitutionalIdentityOperationsPort {
       active: boolean;
       unitId: string;
       secretariaId: string;
+      cpf: string;
+      mfaEnabled: boolean;
+      operationalFunctions: string[];
     }>
   >;
   configureEmail(
@@ -151,6 +166,16 @@ export interface InstitutionalIdentityOperationsPort {
     actor: IdentityPrincipal,
     input: InstitutionalUserCreationInput,
   ): Promise<InstitutionalUserCreationResult>;
+  updateUser(
+    actor: IdentityPrincipal,
+    userId: string,
+    input: Omit<InstitutionalUserCreationInput, "municipalityId">,
+  ): Promise<Omit<InstitutionalUserCreationResult, "emailStatus">>;
+  setUserStatus(
+    actor: IdentityPrincipal,
+    userId: string,
+    status: "ATIVO" | "INATIVO",
+  ): Promise<{ id: string; active: boolean }>;
   reissueTemporaryPassword(
     actor: IdentityPrincipal,
     userId: string,

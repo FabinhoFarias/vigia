@@ -41,9 +41,19 @@ function LoggedOutState({ onResume }: { onResume: () => void }) {
 export function DashboardShell({
   children,
   initialRole = "GESTOR",
+  userName,
+  userEmail,
+  municipalityName,
+  municipalityId,
+  allowDemoRoleSelection = false,
 }: {
   children: React.ReactNode;
   initialRole?: Role;
+  userName: string;
+  userEmail: string;
+  municipalityName?: string;
+  municipalityId?: string;
+  allowDemoRoleSelection?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -58,6 +68,7 @@ export function DashboardShell({
   const handleLogout = () => setLoggedOut(true);
   const handleResume = () => setLoggedOut(false);
   const handleRoleChange = async (nextRole: Role) => {
+    if (!allowDemoRoleSelection) return;
     if (nextRole === role) return;
     await browserApi.switchRole(nextRole);
 
@@ -85,6 +96,11 @@ export function DashboardShell({
       <div className="min-w-0 flex-1">
         <DashboardHeader
           role={role}
+          userName={userName}
+          userEmail={userEmail}
+          municipalityName={municipalityName}
+          municipalityId={municipalityId}
+          allowDemoRoleSelection={allowDemoRoleSelection}
           onRoleChange={handleRoleChange}
           onLogout={handleLogout}
         />

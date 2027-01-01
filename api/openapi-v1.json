@@ -251,7 +251,7 @@
     "/v1/{municipalityId}/auth/first-access/password": {
       "post": {
         "operationId": "postV1MunicipalityIdAuthFirstAccessPassword",
-        "summary": "Trocar senha temporária no primeiro acesso",
+        "summary": "Registrar sessão e credenciais",
         "tags": ["CorePlataforma", "Autenticação"],
         "parameters": [
           {
@@ -288,19 +288,52 @@
         },
         "responses": {
           "200": {
-            "description": "Senha alterada. A resposta renova o cookie de sessão HttpOnly.",
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
               }
-            }
+            },
+            "x-mensagem-retorno": "Operação realizada com sucesso."
           },
-          "400": { "$ref": "#/components/responses/ApiError" },
-          "401": { "$ref": "#/components/responses/ApiError" },
-          "403": { "$ref": "#/components/responses/ApiError" }
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Troca de senha inválida.\nA senha temporária não confere ou não pode ser alterada.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Exige a senha temporária atual e só é permitida enquanto a sessão autenticada estiver marcada para troca de senha."
+        "description": "Executa ou registra sessão e credenciais. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
       }
     },
     "/v1/{municipalityId}/auth/me": {
@@ -437,8 +470,8 @@
     "/v1/{municipalityId}/configuracao-email": {
       "put": {
         "operationId": "putV1MunicipalityIdConfiguracaoEmail",
-        "summary": "Configurar e-mail institucional",
-        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "summary": "Substituir configuracao email",
+        "tags": ["Territorios", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -499,17 +532,55 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Configuração salva. Segredos não são devolvidos."
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
           },
-          "400": { "$ref": "#/components/responses/ApiError" },
-          "401": { "$ref": "#/components/responses/ApiError" },
-          "403": { "$ref": "#/components/responses/ApiError" }
+          "204": {
+            "description": "Operação concluída sem conteúdo de resposta. Este status não possui corpo JSON.",
+            "x-mensagem-retorno": ""
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Configuração de e-mail inválida.\nNão foi possível salvar a configuração de e-mail.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Somente ADMIN pode configurar o e-mail institucional.\nPermissão insuficiente"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Salva branding e remetente institucional. A chave do provedor é cifrada antes da persistência.",
+        "description": "Atualiza configuracao email. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["users:manage"],
-        "x-integration-scopes": []
+        "x-integration-scopes": [],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/usuarios": {
@@ -549,7 +620,7 @@
           "403": {
             "$ref": "#/components/responses/ApiError",
             "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
-            "x-mensagem-retorno": "Permissão insuficiente"
+            "x-mensagem-retorno": "Somente ADMIN pode consultar usuários institucionais.\nPermissão insuficiente"
           },
           "413": {
             "$ref": "#/components/responses/ApiError",
@@ -579,7 +650,7 @@
       },
       "post": {
         "operationId": "postV1MunicipalityIdUsuarios",
-        "summary": "Cadastrar usuário institucional",
+        "summary": "Registrar usuários",
         "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
@@ -632,17 +703,57 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Conta criada; senha temporária encaminhada por e-mail ou marcada como falha de envio."
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
           },
-          "400": { "$ref": "#/components/responses/ApiError" },
-          "401": { "$ref": "#/components/responses/ApiError" },
-          "403": { "$ref": "#/components/responses/ApiError" },
-          "409": { "$ref": "#/components/responses/ApiError" },
-          "503": { "$ref": "#/components/responses/ApiError" }
+          "201": {
+            "description": "Registro criado. O corpo contém o registro criado e a mensagem ‘Registro criado com sucesso.’.",
+            "x-mensagem-retorno": "Registro criado com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Dados do usuário inválidos.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": ""
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Cria vínculo local com hash de senha, troca obrigatória e entrega de credencial temporária por e-mail.",
+        "description": "Executa ou registra usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["users:manage"],
         "x-integration-scopes": []
       }
@@ -650,7 +761,7 @@
     "/v1/{municipalityId}/usuarios/{id}/credenciais-temporarias": {
       "post": {
         "operationId": "postV1MunicipalityIdUsuariosIdCredenciaisTemporarias",
-        "summary": "Reenviar senha temporária de usuário",
+        "summary": "Registrar usuários",
         "tags": ["CorePlataforma", "Usuários e permissões"],
         "parameters": [
           {
@@ -670,14 +781,52 @@
         ],
         "responses": {
           "200": {
-            "description": "Senha temporária renovada; retorna apenas o status do envio."
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
           },
-          "401": { "$ref": "#/components/responses/ApiError" },
-          "403": { "$ref": "#/components/responses/ApiError" },
-          "404": { "$ref": "#/components/responses/ApiError" }
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Somente ADMIN pode reenviar credenciais.\nPermissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Conta institucional não encontrada.\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Gera outra senha temporária e exige nova troca no primeiro acesso.",
+        "description": "Executa ou registra usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["users:manage"],
         "x-integration-scopes": []
       }
@@ -824,6 +973,81 @@
         "description": "Retorna usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["users:read"],
         "x-integration-scopes": []
+      },
+      "patch": {
+        "operationId": "patchV1MunicipalityIdUsuariosId}",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do recurso id informado no caminho.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "201": {
+            "description": "Registro criado. O corpo contém o registro criado e a mensagem ‘Registro criado com sucesso.’.",
+            "x-mensagem-retorno": "Registro criado com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Dados do usuário inválidos.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": ""
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "x-required-permissions": ["users:manage"],
+        "x-integration-scopes": [],
+        "summary": "Atualizar parcialmente usuários",
+        "description": "Atualiza usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
       }
     },
     "/v1/{municipalityId}/permissoes": {
@@ -895,8 +1119,8 @@
     "/v1/{municipalityId}/contexto-municipal": {
       "get": {
         "operationId": "getMunicipalContext",
-        "summary": "Consultar identificação municipal",
-        "tags": ["CorePlataforma", "Configuração municipal"],
+        "summary": "Consultar contexto municipal",
+        "tags": ["Territorios", "Visitas e imóveis"],
         "parameters": [
           {
             "name": "municipalityId",
@@ -908,22 +1132,65 @@
         ],
         "responses": {
           "200": {
-            "description": "Retorna somente o nome oficial e a UF persistidos da prefeitura atual.",
+            "description": "Consulta concluída. O corpo contém os dados solicitados e a mensagem ‘Consulta realizada com sucesso.’.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/SuccessEnvelope" }
               }
-            }
+            },
+            "x-mensagem-retorno": "Consulta realizada com sucesso."
           },
-          "401": { "$ref": "#/components/responses/ApiError" },
-          "403": { "$ref": "#/components/responses/ApiError" },
-          "404": { "$ref": "#/components/responses/ApiError" },
-          "503": { "$ref": "#/components/responses/ApiError" }
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "O corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Prefeitura não encontrada.\nRota não encontrada"
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Serviço temporariamente indisponível. Aguarde alguns instantes e tente novamente.",
+            "x-mensagem-retorno": "Identificação municipal indisponível."
+          }
         },
         "security": [{ "BearerAuth": [] }],
-        "description": "Retorna apenas a identidade da prefeitura autenticada, sem expor parâmetros administrativos, usuários, unidades ou configurações de privacidade.",
+        "description": "Retorna contexto municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI.",
         "x-required-permissions": ["territory:read"],
-        "x-integration-scopes": []
+        "x-integration-scopes": ["campo:read", "campo:write", "gestao:read"],
+        "x-required-module": "TERRITORIOS"
       }
     },
     "/v1/{municipalityId}/configuracao-municipal": {
@@ -963,7 +1230,12 @@
           "403": {
             "$ref": "#/components/responses/ApiError",
             "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
-            "x-mensagem-retorno": "Permissão insuficiente"
+            "x-mensagem-retorno": "Somente ADMIN pode consultar a configuração municipal.\nPermissão insuficiente"
+          },
+          "404": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
+            "x-mensagem-retorno": "Identidade visual da prefeitura não encontrada.\nPrefeitura não encontrada.\nRota não encontrada"
           },
           "413": {
             "$ref": "#/components/responses/ApiError",
@@ -984,6 +1256,11 @@
             "$ref": "#/components/responses/ApiError",
             "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
             "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Serviço temporariamente indisponível. Aguarde alguns instantes e tente novamente.",
+            "x-mensagem-retorno": "Configuração municipal indisponível."
           }
         },
         "security": [{ "BearerAuth": [] }],
@@ -1189,10 +1466,14 @@
             "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
             "x-mensagem-retorno": "Operação realizada com sucesso."
           },
+          "201": {
+            "description": "Registro criado. O corpo contém o registro criado e a mensagem ‘Registro criado com sucesso.’.",
+            "x-mensagem-retorno": "Registro criado com sucesso."
+          },
           "400": {
             "$ref": "#/components/responses/ApiError",
             "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
-            "x-mensagem-retorno": "Política municipal inválida.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+            "x-mensagem-retorno": "Configuração municipal inválida.\nEnvie a configuração municipal completa para salvar no PostgreSQL.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
           },
           "401": {
             "$ref": "#/components/responses/ApiError",
@@ -1202,12 +1483,17 @@
           "403": {
             "$ref": "#/components/responses/ApiError",
             "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
-            "x-mensagem-retorno": "Permissão insuficiente"
+            "x-mensagem-retorno": "Somente ADMIN pode alterar a configuração municipal.\nPermissão insuficiente"
           },
           "404": {
             "$ref": "#/components/responses/ApiError",
             "description": "Rota ou recurso não encontrado. Confira o caminho e os identificadores enviados, inclusive o da prefeitura.",
             "x-mensagem-retorno": "Prefeitura não encontrada.\nRota não encontrada"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": ""
           },
           "413": {
             "$ref": "#/components/responses/ApiError",
@@ -1232,7 +1518,7 @@
           "503": {
             "$ref": "#/components/responses/ApiError",
             "description": "Serviço temporariamente indisponível. Aguarde alguns instantes e tente novamente.",
-            "x-mensagem-retorno": "Configuração indisponível."
+            "x-mensagem-retorno": "Escrita da configuração municipal indisponível."
           }
         },
         "security": [{ "BearerAuth": [] }],
@@ -1246,7 +1532,7 @@
     "/v1/{municipalityId}/configuracao-municipal/dominio": {
       "put": {
         "operationId": "putV1MunicipalityIdConfiguracaoMunicipalDominio",
-        "summary": "Atualizar domínio institucional da prefeitura",
+        "summary": "Substituir configuração municipal",
         "tags": ["CorePlataforma", "Configuração municipal"],
         "parameters": [
           {
@@ -1277,17 +1563,59 @@
           }
         },
         "responses": {
-          "204": { "description": "Domínio institucional atualizado." },
-          "400": { "$ref": "#/components/responses/ApiError" },
-          "401": { "$ref": "#/components/responses/ApiError" },
-          "403": { "$ref": "#/components/responses/ApiError" },
-          "409": { "$ref": "#/components/responses/ApiError" },
-          "500": { "$ref": "#/components/responses/ApiError" }
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "204": {
+            "description": "Operação concluída sem conteúdo de resposta. Este status não possui corpo JSON.",
+            "x-mensagem-retorno": ""
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Domínio inválido.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Somente ADMIN pode configurar o domínio institucional.\nAcesso negado.\nPermissão insuficiente"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": "Configure primeiro os dados institucionais de e-mail e marca desta prefeitura.\nEste domínio já está cadastrado para outra prefeitura."
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Não foi possível salvar o domínio institucional.\nOcorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
         },
         "security": [{ "BearerAuth": [] }],
         "x-required-permissions": ["territory:manage"],
         "x-integration-scopes": ["gestao:write"],
-        "description": "Atualiza o domínio canônico em tenant_host_directory para o tenant efetivo da sessão. A leitura de host é permitida para autenticação; alterações continuam limitadas pelo RLS ao tenant autenticado. O domínio precisa ser único entre prefeituras."
+        "description": "Atualiza configuração municipal. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
       }
     },
     "/v1/{municipalityId}/territorios": {
@@ -1584,37 +1912,28 @@
             "name": "municipalityId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            },
+            "schema": { "type": "string" },
             "description": "Prefeitura vinculada à sessão autenticada."
           },
           {
             "name": "cycleId",
             "in": "query",
             "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
+            "schema": { "type": "string", "minLength": 1 },
             "description": "Ciclo operacional obrigatório."
           },
           {
             "name": "assigneeId",
             "in": "query",
             "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filtro por ACE; agentes de campo recebem somente as próprias atividades."
+            "schema": { "type": "string" },
+            "description": "Filtro por ACE; ignorado para perfis de campo, que recebem somente as próprias atividades."
           },
           {
             "name": "status",
             "in": "query",
             "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/TaskStatus"
-            }
+            "schema": { "$ref": "#/components/schemas/TaskStatus" }
           }
         ],
         "responses": {
@@ -1628,9 +1947,11 @@
                   "properties": {
                     "data": {
                       "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/TaskDTO"
-                      }
+                      "items": { "$ref": "#/components/schemas/TaskDTO" }
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Texto literal retornado pela API para esta resposta HTTP."
                     }
                   }
                 }
@@ -1638,23 +1959,17 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/ApiError"
+            "$ref": "#/components/responses/ApiError",
+            "description": "Ciclo ausente ou filtro de situação inválido."
           },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ApiError"
-          },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" },
           "404": {
-            "$ref": "#/components/responses/ApiError"
+            "$ref": "#/components/responses/ApiError",
+            "description": "Ciclo não encontrado no município."
           }
         },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
+        "security": [{ "BearerAuth": [] }],
         "description": "Gestor e administrador consultam a fila municipal; agente de campo vê somente atividades atribuídas a si.",
         "x-required-permissions": ["tasks:read"],
         "x-integration-scopes": ["gestao:read"],
@@ -1669,9 +1984,7 @@
             "name": "municipalityId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            },
+            "schema": { "type": "string" },
             "description": "Prefeitura vinculada à sessão autenticada."
           }
         ],
@@ -1679,9 +1992,7 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTaskInput"
-              }
+              "schema": { "$ref": "#/components/schemas/CreateTaskInput" }
             }
           }
         },
@@ -1694,35 +2005,26 @@
                   "type": "object",
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TaskDTO"
+                    "data": { "$ref": "#/components/schemas/TaskDTO" },
+                    "message": {
+                      "type": "string",
+                      "description": "Texto literal retornado pela API para esta resposta HTTP."
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
+          "400": { "$ref": "#/components/responses/ApiError" },
+          "401": { "$ref": "#/components/responses/ApiError" },
           "403": {
-            "$ref": "#/components/responses/ApiError"
+            "$ref": "#/components/responses/ApiError",
+            "description": "Cadastro restrito a gestor e administrador."
           },
-          "404": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "409": {
-            "$ref": "#/components/responses/ApiError"
-          }
+          "404": { "$ref": "#/components/responses/ApiError" },
+          "409": { "$ref": "#/components/responses/ApiError" }
         },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
+        "security": [{ "BearerAuth": [] }],
         "description": "Cria uma atividade no ciclo municipal e invalida as leituras em cache do município.",
         "x-required-permissions": ["tasks:manage"],
         "x-integration-scopes": ["gestao:write"],
@@ -1739,17 +2041,13 @@
             "name": "municipalityId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           },
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           }
         ],
         "responses": {
@@ -1761,32 +2059,25 @@
                   "type": "object",
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TaskDTO"
+                    "data": { "$ref": "#/components/schemas/TaskDTO" },
+                    "message": {
+                      "type": "string",
+                      "description": "Texto literal retornado pela API para esta resposta HTTP."
                     }
                   }
                 }
               }
             }
           },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "404": {
-            "$ref": "#/components/responses/ApiError"
-          },
+          "401": { "$ref": "#/components/responses/ApiError" },
+          "403": { "$ref": "#/components/responses/ApiError" },
+          "404": { "$ref": "#/components/responses/ApiError" },
           "409": {
-            "$ref": "#/components/responses/ApiError"
+            "$ref": "#/components/responses/ApiError",
+            "description": "Estado incompatível com envio para aprovação."
           }
         },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
+        "security": [{ "BearerAuth": [] }],
         "description": "Somente o ACE responsável pode enviar uma atividade aberta ou em andamento para aprovação.",
         "x-required-permissions": ["tasks:execute"],
         "x-integration-scopes": ["gestao:write"],
@@ -1803,26 +2094,20 @@
             "name": "municipalityId",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           },
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": {
-              "type": "string"
-            }
+            "schema": { "type": "string" }
           }
         ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskReviewInput"
-              }
+              "schema": { "$ref": "#/components/schemas/TaskReviewInput" }
             }
           }
         },
@@ -1835,36 +2120,30 @@
                   "type": "object",
                   "required": ["data"],
                   "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TaskDTO"
+                    "data": { "$ref": "#/components/schemas/TaskDTO" },
+                    "message": {
+                      "type": "string",
+                      "description": "Texto literal retornado pela API para esta resposta HTTP."
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
+          "400": { "$ref": "#/components/responses/ApiError" },
+          "401": { "$ref": "#/components/responses/ApiError" },
           "403": {
-            "$ref": "#/components/responses/ApiError"
+            "$ref": "#/components/responses/ApiError",
+            "description": "Revisão restrita a gestor e administrador."
           },
-          "404": {
-            "$ref": "#/components/responses/ApiError"
-          },
+          "404": { "$ref": "#/components/responses/ApiError" },
           "409": {
-            "$ref": "#/components/responses/ApiError"
+            "$ref": "#/components/responses/ApiError",
+            "description": "Somente atividades aguardando aprovação podem ser revisadas."
           }
         },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "description": "Gestor ou administrador aprova a atividade ou a devolve para ajuste com uma nota opcional.",
+        "security": [{ "BearerAuth": [] }],
+        "description": "O gestor ou administrador aprova a atividade ou a devolve para ajuste com uma nota opcional.",
         "x-required-permissions": ["tasks:review"],
         "x-integration-scopes": ["gestao:write"],
         "x-required-module": "GESTAO"
@@ -4529,6 +4808,11 @@
             "$ref": "#/components/responses/ApiError",
             "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
             "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          },
+          "501": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Resposta HTTP 501. Consulte o campo message para entender o resultado.",
+            "x-mensagem-retorno": "Registre apenas a referência externa do arquivo."
           }
         },
         "security": [{ "BearerAuth": [] }],
@@ -5398,308 +5682,6 @@
         "x-required-permissions": ["visits:read"],
         "x-integration-scopes": ["campo:read", "campo:write"],
         "x-required-module": "CAMPO"
-      }
-    },
-    "/v1/{municipalityId}/tarefas": {
-      "get": {
-        "operationId": "getV1MunicipalityIdTarefas",
-        "summary": "Consultar atividades do ciclo",
-        "tags": ["Gestao", "Atividades do ciclo"],
-        "parameters": [
-          {
-            "name": "municipalityId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Prefeitura vinculada à sessão autenticada."
-          },
-          {
-            "name": "cycleId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "description": "Ciclo operacional obrigatório."
-          },
-          {
-            "name": "assigneeId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Filtro por ACE; ignorado para perfis de campo, que recebem somente as próprias atividades."
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/TaskStatus"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Atividades do ciclo no escopo municipal.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["data"],
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/TaskDTO"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ApiError",
-            "description": "Ciclo ausente ou filtro de situação inválido."
-          },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "404": {
-            "$ref": "#/components/responses/ApiError",
-            "description": "Ciclo não encontrado no município."
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "description": "Gestor e administrador consultam a fila municipal; agente de campo vê somente atividades atribuídas a si.",
-        "x-required-permissions": ["tasks:read"],
-        "x-integration-scopes": ["gestao:read"],
-        "x-required-module": "GESTAO"
-      },
-      "post": {
-        "operationId": "postV1MunicipalityIdTarefas",
-        "summary": "Cadastrar atividade no ciclo",
-        "tags": ["Gestao", "Atividades do ciclo"],
-        "parameters": [
-          {
-            "name": "municipalityId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Prefeitura vinculada à sessão autenticada."
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTaskInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Atividade cadastrada.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["data"],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TaskDTO"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ApiError",
-            "description": "Cadastro restrito a gestor e administrador."
-          },
-          "404": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "409": {
-            "$ref": "#/components/responses/ApiError"
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "description": "Cria uma atividade no ciclo municipal e invalida as leituras em cache do município.",
-        "x-required-permissions": ["tasks:manage"],
-        "x-integration-scopes": ["gestao:write"],
-        "x-required-module": "GESTAO"
-      }
-    },
-    "/v1/{municipalityId}/tarefas/{id}/submit": {
-      "patch": {
-        "operationId": "patchV1MunicipalityIdTarefasIdSubmit",
-        "summary": "Enviar atividade para aprovação",
-        "tags": ["Gestao", "Atividades do ciclo"],
-        "parameters": [
-          {
-            "name": "municipalityId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Atividade enviada para aprovação.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["data"],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TaskDTO"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "404": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "409": {
-            "$ref": "#/components/responses/ApiError",
-            "description": "Estado incompatível com envio para aprovação."
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "description": "Somente o ACE responsável pode enviar uma atividade aberta ou em andamento para aprovação.",
-        "x-required-permissions": ["tasks:execute"],
-        "x-integration-scopes": ["gestao:write"],
-        "x-required-module": "GESTAO"
-      }
-    },
-    "/v1/{municipalityId}/tarefas/{id}/review": {
-      "patch": {
-        "operationId": "patchV1MunicipalityIdTarefasIdReview",
-        "summary": "Aprovar ou devolver atividade",
-        "tags": ["Gestao", "Atividades do ciclo"],
-        "parameters": [
-          {
-            "name": "municipalityId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskReviewInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Atividade revisada.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["data"],
-                  "properties": {
-                    "data": {
-                      "$ref": "#/components/schemas/TaskDTO"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "401": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "403": {
-            "$ref": "#/components/responses/ApiError",
-            "description": "Revisão restrita a gestor e administrador."
-          },
-          "404": {
-            "$ref": "#/components/responses/ApiError"
-          },
-          "409": {
-            "$ref": "#/components/responses/ApiError",
-            "description": "Somente atividades aguardando aprovação podem ser revisadas."
-          }
-        },
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "description": "O gestor ou administrador aprova a atividade ou a devolve para ajuste com uma nota opcional.",
-        "x-required-permissions": ["tasks:review"],
-        "x-integration-scopes": ["gestao:write"],
-        "x-required-module": "GESTAO"
       }
     },
     "/v1/{municipalityId}/fichas-manuais": {
@@ -6589,6 +6571,83 @@
         "x-integration-scopes": ["laboratorio:results:write"],
         "x-required-module": "LABORATORIO"
       }
+    },
+    "/v1/{municipalityId}/usuarios/{id}/status": {
+      "patch": {
+        "operationId": "patchV1MunicipalityIdUsuariosIdStatus",
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "description": "Identificador da prefeitura. Deve corresponder à prefeitura autorizada na sessão.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Identificador do recurso id informado no caminho.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída. O corpo contém o resultado e a mensagem ‘Operação realizada com sucesso.’.",
+            "x-mensagem-retorno": "Operação realizada com sucesso."
+          },
+          "201": {
+            "description": "Registro criado. O corpo contém o registro criado e a mensagem ‘Registro criado com sucesso.’.",
+            "x-mensagem-retorno": "Registro criado com sucesso."
+          },
+          "400": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Solicitação inválida. A mensagem explica o problema; quando for uma validação de campos, a resposta também aponta os campos que precisam de correção.",
+            "x-mensagem-retorno": "Status do usuário inválido.\nO corpo da solicitação está inválido. Confira o JSON enviado e tente novamente."
+          },
+          "401": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Autenticação necessária ou inválida. Entre novamente ou envie uma credencial válida.",
+            "x-mensagem-retorno": "Token de acesso ausente\nToken inválido, revogado ou expirado"
+          },
+          "403": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Acesso negado. A sessão foi reconhecida, mas não possui perfil, permissão ou escopo para esta operação.",
+            "x-mensagem-retorno": "Permissão insuficiente"
+          },
+          "409": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conflito com o estado atual do recurso ou com uma operação já registrada. Atualize os dados antes de tentar novamente.",
+            "x-mensagem-retorno": ""
+          },
+          "413": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Conteúdo enviado muito grande. Reduza o tamanho do arquivo ou do corpo da solicitação e tente novamente.",
+            "x-mensagem-retorno": "O corpo da solicitação ultrapassa o tamanho permitido. Reduza os dados enviados e tente novamente."
+          },
+          "426": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Esta operação exige uma conexão segura HTTPS.",
+            "x-mensagem-retorno": "Esta operação exige uma conexão segura HTTPS."
+          },
+          "429": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Muitas tentativas em pouco tempo. Aguarde o período indicado antes de tentar novamente.",
+            "x-mensagem-retorno": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente."
+          },
+          "500": {
+            "$ref": "#/components/responses/ApiError",
+            "description": "Erro interno inesperado. Tente novamente mais tarde e informe o identificador da solicitação ao suporte.",
+            "x-mensagem-retorno": "Ocorreu um erro interno ao processar a solicitação. Tente novamente mais tarde."
+          }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "tags": ["CorePlataforma", "Usuários e permissões"],
+        "x-required-permissions": ["users:manage"],
+        "x-integration-scopes": [],
+        "summary": "Atualizar situação da ocorrência",
+        "description": "Atualiza usuários. A operação é limitada à prefeitura informada no caminho; a API também valida que ela corresponde ao escopo autorizado da sessão. Os parâmetros de caminho, consulta, cabeçalho e corpo estão detalhados abaixo conforme o contrato OpenAPI."
+      }
     }
   },
   "components": {
@@ -6636,65 +6695,24 @@
           "updatedAt"
         ],
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "municipalityId": {
-            "type": "string"
-          },
-          "cycleId": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "assigneeId": {
-            "type": "string"
-          },
-          "createdById": {
-            "type": "string"
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/TaskPriority"
-          },
-          "originType": {
-            "$ref": "#/components/schemas/TaskOriginType"
-          },
-          "originId": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/TaskStatus"
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "approvedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "approvedById": {
-            "type": "string"
-          },
-          "reviewNote": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
+          "id": { "type": "string" },
+          "municipalityId": { "type": "string" },
+          "cycleId": { "type": "string" },
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "assigneeId": { "type": "string" },
+          "createdById": { "type": "string" },
+          "dueDate": { "type": "string", "format": "date" },
+          "priority": { "$ref": "#/components/schemas/TaskPriority" },
+          "originType": { "$ref": "#/components/schemas/TaskOriginType" },
+          "originId": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/TaskStatus" },
+          "completedAt": { "type": "string", "format": "date-time" },
+          "approvedAt": { "type": "string", "format": "date-time" },
+          "approvedById": { "type": "string" },
+          "reviewNote": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "CreateTaskInput": {
@@ -6709,34 +6727,14 @@
           "priority"
         ],
         "properties": {
-          "cycleId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": {
-            "type": "string"
-          },
-          "assigneeId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/TaskPriority"
-          },
-          "originType": {
-            "$ref": "#/components/schemas/TaskOriginType"
-          },
-          "originId": {
-            "type": "string"
-          }
+          "cycleId": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "assigneeId": { "type": "string", "minLength": 1 },
+          "dueDate": { "type": "string", "format": "date" },
+          "priority": { "$ref": "#/components/schemas/TaskPriority" },
+          "originType": { "$ref": "#/components/schemas/TaskOriginType" },
+          "originId": { "type": "string" }
         }
       },
       "TaskReviewInput": {
@@ -6744,167 +6742,8 @@
         "additionalProperties": false,
         "required": ["decision"],
         "properties": {
-          "decision": {
-            "type": "string",
-            "enum": ["APPROVE", "RETURN"]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        }
-      },
-      "TaskStatus": {
-        "type": "string",
-        "enum": ["OPEN", "IN_PROGRESS", "AWAITING_APPROVAL", "APPROVED"]
-      },
-      "TaskPriority": {
-        "type": "string",
-        "enum": ["LOW", "NORMAL", "HIGH", "URGENT"]
-      },
-      "TaskOriginType": {
-        "type": "string",
-        "enum": [
-          "CYCLE_ACTION",
-          "VISIT_RETURN",
-          "REPORT_REVIEW",
-          "TERRITORY_DIVERGENCE"
-        ]
-      },
-      "TaskDTO": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "municipalityId",
-          "cycleId",
-          "title",
-          "description",
-          "assigneeId",
-          "createdById",
-          "dueDate",
-          "priority",
-          "status",
-          "createdAt",
-          "updatedAt"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "municipalityId": {
-            "type": "string"
-          },
-          "cycleId": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "assigneeId": {
-            "type": "string"
-          },
-          "createdById": {
-            "type": "string"
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/TaskPriority"
-          },
-          "originType": {
-            "$ref": "#/components/schemas/TaskOriginType"
-          },
-          "originId": {
-            "type": "string"
-          },
-          "status": {
-            "$ref": "#/components/schemas/TaskStatus"
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "approvedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "approvedById": {
-            "type": "string"
-          },
-          "reviewNote": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "CreateTaskInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "cycleId",
-          "title",
-          "description",
-          "assigneeId",
-          "dueDate",
-          "priority"
-        ],
-        "properties": {
-          "cycleId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "title": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": {
-            "type": "string"
-          },
-          "assigneeId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "dueDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "priority": {
-            "$ref": "#/components/schemas/TaskPriority"
-          },
-          "originType": {
-            "$ref": "#/components/schemas/TaskOriginType"
-          },
-          "originId": {
-            "type": "string"
-          }
-        }
-      },
-      "TaskReviewInput": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["decision"],
-        "properties": {
-          "decision": {
-            "type": "string",
-            "enum": ["APPROVE", "RETURN"]
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 2000
-          }
+          "decision": { "type": "string", "enum": ["APPROVE", "RETURN"] },
+          "note": { "type": "string", "maxLength": 2000 }
         }
       },
       "SuccessEnvelope": {

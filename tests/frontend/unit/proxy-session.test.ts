@@ -20,6 +20,10 @@ test("redireciona atividades do ciclo sem sessão antes de renderizar a página"
     "/atividades-do-ciclo?ciclo=ciclo-teste",
   );
   assert.equal(location.searchParams.get("sessao"), "necessaria");
+  assert.equal(
+    response.headers.get("cache-control"),
+    "private, no-store, max-age=0",
+  );
 });
 
 test("mostra a expiração amigável e remove o cookie vencido no redirecionamento", () => {
@@ -32,6 +36,10 @@ test("mostra a expiração amigável e remove o cookie vencido no redirecionamen
   assert.equal(location.pathname, "/login");
   assert.equal(location.searchParams.get("sessao"), "expirada");
   assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/i);
+  assert.equal(
+    response.headers.get("cache-control"),
+    "private, no-store, max-age=0",
+  );
 });
 
 test("permite renderizar rotas protegidas com token ainda válido", () => {

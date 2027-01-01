@@ -235,6 +235,92 @@ test("cadastro envia senha temporária, persiste somente hash e exige troca no p
   );
 });
 
+test("cadastro persiste CPF cifrado e funções operacionais sem ativar MFA", async () => {
+  const { operations, store } = makeOperations();
+  const created = await operations.createUser(admin, {
+    municipalityId: "tenant-a",
+    name: "Usuário Operacional",
+    email: "operacional@tenant.test",
+    role: "AGENTE_CAMPO",
+    unitId: "unidade-a",
+    cpf: "529.982.247-25",
+    operationalFunctions: ["CAMPO", "LARVICIDA", "CAMPO"],
+  });
+  const account = await store.findById("tenant-a", created.id);
+  assert.ok(account);
+  assert.equal(account.cpfEncrypted?.includes("52998224725"), false);
+  assert.equal(account.cpfLookupHash?.length, 64);
+  assert.equal(account.mfaEnabled, false);
+  assert.deepEqual(account.operationalFunctions, ["CAMPO", "LARVICIDA"]);
+  assert.equal(
+    (await operations.listUsers("tenant-a")).find(
+      (user) => user.id === created.id,
+    )?.cpf,
+    "52998224725",
+  );
+});
+
+test("edição e ativação/desativação persistem no vínculo do município do ator", async () => {
+  const { operations, store } = makeOperations();
+  const created = await operations.createUser(admin, {
+    municipalityId: "tenant-a",
+    name: "Usuário Editável",
+    email: "editavel@tenant.test",
+    role: "AGENTE_CAMPO",
+    unitId: "unidade-a",
+  });
+  const updated = await operations.updateUser(admin, created.id, {
+    name: "Usuário Atualizado",
+    email: "atualizado@tenant.test",
+    role: "GESTOR",
+    unitId: "unidade-b",
+    operationalFunctions: ["DIGITACAO"],
+  });
+  assert.equal(updated.name, "Usuário Atualizado");
+  assert.deepEqual(updated.operationalFunctions, ["DIGITACAO"]);
+  assert.equal(
+    (await store.findById("tenant-a", created.id))?.unitId,
+    "unidade-b",
+  );
+  assert.deepEqual(
+    await operations.setUserStatus(admin, created.id, "INATIVO"),
+    {
+      id: created.id,
+      active: false,
+    },
+  );
+  assert.equal((await store.findById("tenant-a", created.id))?.active, false);
+  await assert.rejects(
+    operations.updateUser(
+      { ...admin, municipalityId: "tenant-b" },
+      created.id,
+      {
+        name: "Outro Município",
+        email: "outro@tenant.test",
+        role: "GESTOR",
+        unitId: "unidade-b",
+      },
+    ),
+    { message: "INSTITUTIONAL_ACCOUNT_NOT_FOUND" },
+  );
+});
+
+test("exigência de MFA é rejeitada enquanto a política não existe no schema", async () => {
+  const { operations, store } = makeOperations();
+  await assert.rejects(
+    operations.createUser(admin, {
+      municipalityId: "tenant-a",
+      name: "Usuário MFA",
+      email: "mfa@tenant.test",
+      role: "GESTOR",
+      unitId: "unidade-a",
+      mfaRequired: true,
+    }),
+    { message: "INSTITUTIONAL_MFA_POLICY_UNSUPPORTED" },
+  );
+  assert.equal((await store.listAccounts("tenant-a")).length, 0);
+});
+
 test("reemitir credencial invalida sessões anteriores e senha temporária expirada", async () => {
   const { operations, store, sent } = makeOperations();
   const created = await operations.createUser(admin, {

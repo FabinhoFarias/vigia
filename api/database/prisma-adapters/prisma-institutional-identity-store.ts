@@ -21,6 +21,8 @@ const accountRoles = new Set([
   "EPIDEMIOLOGISTA",
   "AGENTE_CAMPO",
   "DIGITADOR",
+  "LABORATORISTA",
+  "PROFISSIONAL_APS",
 ]);
 
 function invalidAccountRecord(): never {
@@ -76,6 +78,23 @@ function toAccount(
     Number(link.auth_version) < 1
   )
     return invalidAccountRecord();
+  const cpfEncrypted = user.cpf_ciphertext;
+  const cpfLookupHash = user.cpf_blind_index;
+  const functions = link.funcoes_operacionais;
+  if (
+    (cpfEncrypted != null && typeof cpfEncrypted !== "string") ||
+    (cpfLookupHash != null && typeof cpfLookupHash !== "string") ||
+    typeof user.mfa_enabled !== "boolean" ||
+    (functions != null && !Array.isArray(functions))
+  )
+    return invalidAccountRecord();
+  if (
+    (typeof cpfEncrypted === "string") !==
+      (typeof cpfLookupHash === "string") ||
+    (Array.isArray(functions) &&
+      functions.some((value) => typeof value !== "string"))
+  )
+    return invalidAccountRecord();
   return {
     id: String(link.usuario_id),
     linkId: String(link.id),
@@ -98,6 +117,12 @@ function toAccount(
     authVersion: Number(link.auth_version),
     isPlatformAdmin: user.is_platform_admin,
     active: link.status === "ATIVO" && user.ativo,
+    cpfEncrypted: typeof cpfEncrypted === "string" ? cpfEncrypted : null,
+    cpfLookupHash: typeof cpfLookupHash === "string" ? cpfLookupHash : null,
+    mfaEnabled: user.mfa_enabled,
+    operationalFunctions: Array.isArray(functions)
+      ? ([...functions] as string[])
+      : [],
   };
 }
 
@@ -236,6 +261,8 @@ export class PrismaInstitutionalIdentityStore
         ativo: account.active,
         email: null,
         identidade_externa: `local:${account.id}@vigia.invalid`,
+        cpf_ciphertext: account.cpfEncrypted ?? null,
+        cpf_blind_index: account.cpfLookupHash ?? null,
         mfa_enabled: false,
         is_platform_admin: account.isPlatformAdmin,
       });
@@ -245,7 +272,7 @@ export class PrismaInstitutionalIdentityStore
         usuario_id: account.id,
         status: account.active ? "ATIVO" : "INATIVO",
         vinculo_institucional: account.role,
-        funcoes_operacionais: [account.role],
+        funcoes_operacionais: account.operationalFunctions ?? [],
         email_encrypted: account.emailEncrypted,
         email_lookup_hash: account.emailLookupHash,
         password_hash: account.passwordHash,
@@ -498,16 +525,14 @@ export class PrismaInstitutionalIdentityStore
           take: 1,
         })
       )[0];
-      const allocation = (
-        await prismaFindMany(client, "alocacao_usuario", {
-          where: {
-            prefeitura_id: prefeituraId,
-            vinculo_usuario_id: link.id,
-            status: "ATIVO",
-          },
-          take: 1,
-        })
-      )[0];
+      const allocations = await prismaFindMany(client, "alocacao_usuario", {
+        where: {
+          prefeitura_id: prefeituraId,
+          vinculo_usuario_id: link.id,
+        },
+        orderBy: { inicio: "desc" },
+      });
+      const allocation = allocations[0];
       return toAccount(municipalityId, link, user, allocation);
     });
   }
@@ -528,16 +553,14 @@ export class PrismaInstitutionalIdentityStore
           take: 1,
         })
       )[0];
-      const allocation = (
-        await prismaFindMany(client, "alocacao_usuario", {
-          where: {
-            prefeitura_id: prefeituraId,
-            vinculo_usuario_id: link.id,
-            status: "ATIVO",
-          },
-          take: 1,
-        })
-      )[0];
+      const allocations = await prismaFindMany(client, "alocacao_usuario", {
+        where: {
+          prefeitura_id: prefeituraId,
+          vinculo_usuario_id: link.id,
+        },
+        orderBy: { inicio: "desc" },
+      });
+      const allocation = allocations[0];
       return toAccount(municipalityId, link, user, allocation);
     });
   }
@@ -556,16 +579,14 @@ export class PrismaInstitutionalIdentityStore
               take: 1,
             })
           )[0];
-          const allocation = (
-            await prismaFindMany(client, "alocacao_usuario", {
-              where: {
-                prefeitura_id: prefeituraId,
-                vinculo_usuario_id: link.id,
-                status: "ATIVO",
-              },
-              take: 1,
-            })
-          )[0];
+          const allocations = await prismaFindMany(client, "alocacao_usuario", {
+            where: {
+              prefeitura_id: prefeituraId,
+              vinculo_usuario_id: link.id,
+            },
+            orderBy: { inicio: "desc" },
+          });
+          const allocation = allocations[0];
           return toAccount(municipalityId, link, user, allocation);
         }),
       );
@@ -578,6 +599,26 @@ export class PrismaInstitutionalIdentityStore
   async saveAccount(account: InstitutionalAccountRecord) {
     const prefeituraId = resolveDatabasePrefeituraId(account.municipalityId);
     await withPrismaTenant(account.municipalityId, async (client) => {
+      await prismaModel(client, "usuario").upsert({
+        create: {
+          id: account.id,
+          nome: account.name,
+          ativo: account.active,
+          email: null,
+          identidade_externa: `local:${account.id}@vigia.invalid`,
+          cpf_ciphertext: account.cpfEncrypted ?? null,
+          cpf_blind_index: account.cpfLookupHash ?? null,
+          mfa_enabled: account.mfaEnabled ?? false,
+          is_platform_admin: account.isPlatformAdmin,
+        },
+        update: {
+          nome: account.name,
+          ativo: account.active,
+          cpf_ciphertext: account.cpfEncrypted ?? null,
+          cpf_blind_index: account.cpfLookupHash ?? null,
+        },
+        conflictOn: ["id"],
+      });
       await prismaModel(client, "vinculo_usuario").upsert({
         create: {
           id: account.linkId,
@@ -585,6 +626,7 @@ export class PrismaInstitutionalIdentityStore
           usuario_id: account.id,
           status: account.active ? "ATIVO" : "INATIVO",
           vinculo_institucional: account.role,
+          funcoes_operacionais: account.operationalFunctions ?? [],
           email_encrypted: account.emailEncrypted,
           email_lookup_hash: account.emailLookupHash,
           password_hash: account.passwordHash,
@@ -596,6 +638,11 @@ export class PrismaInstitutionalIdentityStore
           auth_version: account.authVersion,
         },
         update: {
+          status: account.active ? "ATIVO" : "INATIVO",
+          vinculo_institucional: account.role,
+          email_encrypted: account.emailEncrypted,
+          email_lookup_hash: account.emailLookupHash,
+          funcoes_operacionais: account.operationalFunctions ?? [],
           password_hash: account.passwordHash,
           must_change_password: account.mustChangePassword,
           temp_password_expires_at: account.tempPasswordExpiresAt,
@@ -605,6 +652,56 @@ export class PrismaInstitutionalIdentityStore
         },
         conflictOn: ["prefeitura_id", "id"],
       });
+
+      const allocations = await prismaFindMany(client, "alocacao_usuario", {
+        where: {
+          prefeitura_id: prefeituraId,
+          vinculo_usuario_id: account.linkId,
+        },
+        orderBy: { inicio: "desc" },
+      });
+      const latest = allocations[0];
+      const currentUnitId = latest?.unidade_id ?? null;
+      const currentSecretariaId = latest?.secretaria_id ?? null;
+      const needsNewAllocation =
+        !latest ||
+        currentUnitId !== account.unitId ||
+        currentSecretariaId !== account.secretariaId;
+      if (
+        latest &&
+        (needsNewAllocation || !account.active) &&
+        latest.status === "ATIVO"
+      ) {
+        await prismaModel(client, "alocacao_usuario").upsert({
+          create: {
+            id: latest.id,
+            prefeitura_id: prefeituraId,
+            vinculo_usuario_id: account.linkId,
+            secretaria_id: currentSecretariaId,
+            unidade_id: currentUnitId,
+            inicio: latest.inicio,
+            fim: new Date(),
+            status: "INATIVO",
+          },
+          update: { status: "INATIVO", fim: new Date() },
+          conflictOn: ["id"],
+        });
+      }
+      if (
+        needsNewAllocation ||
+        (account.active && latest?.status !== "ATIVO")
+      ) {
+        await prismaModel(client, "alocacao_usuario").create({
+          id: crypto.randomUUID(),
+          prefeitura_id: prefeituraId,
+          vinculo_usuario_id: account.linkId,
+          secretaria_id: account.secretariaId,
+          unidade_id: account.unitId,
+          inicio: new Date(),
+          fim: null,
+          status: account.active ? "ATIVO" : "INATIVO",
+        });
+      }
     });
   }
 

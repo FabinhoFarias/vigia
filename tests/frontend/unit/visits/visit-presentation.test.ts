@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { FieldVisitDTO, SectorPropertyDTO } from "@/app/api/contracts";
+import { municipalDateIso } from "@/app/shared/date-time";
 import {
   countUnvisitedProperties,
   cycleKey,
@@ -99,10 +100,7 @@ function makeProperty(
 }
 
 function localDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return municipalDateIso(date);
 }
 
 describe("regras da listagem de imóveis do ACE", () => {
@@ -116,21 +114,19 @@ describe("regras da listagem de imóveis do ACE", () => {
     const now = new Date();
     const currentCycle = cycleKey(now);
     const currentDate = localDate(now);
-    const previousCycleDate = localDate(
-      new Date(now.getFullYear(), now.getMonth() - 2, 15),
-    );
+    const [currentYear, currentCycleNumber] = currentCycle
+      .split("-")
+      .map(Number);
+    const previousCycle =
+      currentCycleNumber === 1
+        ? `${currentYear - 1}-6`
+        : `${currentYear}-${currentCycleNumber - 1}`;
     const property = makeProperty("property-current", {
       ultimaVisita: makeVisit(currentDate, "RECUSA"),
     });
 
     assert.equal(outcomeForProperty(property, currentCycle), "RECUSA");
-    assert.equal(
-      outcomeForProperty(
-        property,
-        cycleKey(new Date(`${previousCycleDate}T12:00:00`)),
-      ),
-      "NAO_VISITADO",
-    );
+    assert.equal(outcomeForProperty(property, previousCycle), "NAO_VISITADO");
     assert.equal(
       outcomeForProperty(makeProperty("property-empty"), currentCycle),
       "NAO_VISITADO",

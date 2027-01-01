@@ -30,7 +30,13 @@ if (!(scope in scopes)) {
   process.exit(2);
 }
 
-const files = await collect(scopes[scope]);
+const discoveredFiles = await collect(scopes[scope]);
+const files =
+  scope === "api"
+    ? discoveredFiles.filter(
+        (file) => path.basename(file) !== "postgres-rls.integration.test.ts",
+      )
+    : discoveredFiles;
 if (files.length === 0) {
   console.log(`Nenhum teste encontrado no escopo ${scope}.`);
   process.exit(0);

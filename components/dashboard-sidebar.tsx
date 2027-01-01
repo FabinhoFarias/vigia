@@ -106,6 +106,7 @@ export function DashboardSidebar({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 title={item.label}
                 className={`flex h-12 shrink-0 items-center gap-3 rounded-lg border px-3 text-sm transition-colors ${expanded ? "" : "w-12 justify-center"} ${active ? "border-verde-escuro bg-verde-escuro font-semibold text-white" : "border-color-border bg-white text-slate-600 hover:border-verde-escuro hover:bg-verde-claro hover:text-verde-escuro"}`}
@@ -136,6 +137,7 @@ export function DashboardSidebar({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               aria-current={active ? "page" : undefined}
               aria-label={item.label}
               className={`grid h-11 min-w-[2.75rem] flex-1 shrink-0 place-items-center rounded-lg transition-colors ${active ? "bg-verde-escuro text-white shadow-sm" : "text-slate-500 hover:bg-verde-claro hover:text-verde-escuro"}`}

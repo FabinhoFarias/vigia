@@ -239,6 +239,23 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
       );
       assert.equal(domainUpdate.status, 204);
 
+      const unsupportedMfaPolicy = await request(
+        "/v1/usuarios",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: "Usuário com Política MFA",
+            email: "mfa-policy@example.test",
+            role: "GESTOR",
+            unitId: "li-vigilancia-urbana",
+            mfaRequired: true,
+          }),
+        },
+        "ADMIN",
+      );
+      assert.equal(unsupportedMfaPolicy.status, 409);
+      await unsupportedMfaPolicy.body?.cancel();
+
       const create = await request(
         "/v1/usuarios",
         {
@@ -248,16 +265,30 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
             email: "local-auth-test@example.test",
             role: "AGENTE_CAMPO",
             unitId: "li-vigilancia-urbana",
+            cpf: "529.982.247-25",
+            operationalFunctions: ["CAMPO", "DIGITACAO"],
+            mfaRequired: false,
           }),
         },
         "ADMIN",
       );
       assert.equal(create.status, 201);
-      assert.equal(
-        ((await create.json()) as { data: { emailStatus: string } }).data
-          .emailStatus,
-        "ENVIADO",
-      );
+      const createdUser = (await create.json()) as {
+        data: {
+          id: string;
+          emailStatus: string;
+          cpf: string;
+          operationalFunctions: string[];
+          mfaEnabled: boolean;
+        };
+      };
+      assert.equal(createdUser.data.emailStatus, "ENVIADO");
+      assert.equal(createdUser.data.cpf, "52998224725");
+      assert.deepEqual(createdUser.data.operationalFunctions, [
+        "CAMPO",
+        "DIGITACAO",
+      ]);
+      assert.equal(createdUser.data.mfaEnabled, false);
       const message = outbound as { htmlContent?: string };
       const temporaryPassword = message.htmlContent?.match(
         /Senha temporária: <strong>([^<]+)<\/strong>/,
@@ -313,6 +344,56 @@ describe("VIGIA+ API — autenticação e RBAC", () => {
       );
       assert.equal(oldIdentity.status, 401);
       await oldIdentity.body?.cancel();
+
+      const updated = await request(
+        `/v1/usuarios/${createdUser.data.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            name: "Usuário Institucional Editado",
+            email: "local-auth-editado@example.test",
+            role: "GESTOR",
+            unitId: "li-vigilancia-urbana",
+            cpf: "52998224725",
+            operationalFunctions: ["LABORATORIO"],
+          }),
+        },
+        "ADMIN",
+      );
+      assert.equal(updated.status, 200);
+      const updatedUser = (await updated.json()) as {
+        data: { name: string; role: string; operationalFunctions: string[] };
+      };
+      assert.equal(updatedUser.data.name, "Usuário Institucional Editado");
+      assert.equal(updatedUser.data.role, "GESTOR");
+      assert.deepEqual(updatedUser.data.operationalFunctions, ["LABORATORIO"]);
+
+      const inactive = await request(
+        `/v1/usuarios/${createdUser.data.id}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: "INATIVO" }),
+        },
+        "ADMIN",
+      );
+      assert.equal(inactive.status, 200);
+      assert.equal(
+        ((await inactive.json()) as { data: { active: boolean } }).data.active,
+        false,
+      );
+      const activated = await request(
+        `/v1/usuarios/${createdUser.data.id}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status: "ATIVO" }),
+        },
+        "ADMIN",
+      );
+      assert.equal(activated.status, 200);
+      assert.equal(
+        ((await activated.json()) as { data: { active: boolean } }).data.active,
+        true,
+      );
     } finally {
       globalThis.fetch = originalFetch;
       if (originalBrevoKey === undefined) delete process.env.BREVO_API_KEY;

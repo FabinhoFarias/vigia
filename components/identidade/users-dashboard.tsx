@@ -19,6 +19,8 @@ import {
 import {
   createInstitutionalUserAction,
   reissueInstitutionalCredentialsAction,
+  setInstitutionalUserStatusAction,
+  updateInstitutionalUserAction,
 } from "@/app/(dashboard)/usuarios/actions";
 
 const functionLabels: Record<OperationalFunction, string> = {
@@ -35,7 +37,7 @@ const blankForm: UserForm = {
   cpf: "",
   role: "PROFISSIONAL_APS",
   territory: "",
-  mfa: true,
+  mfa: false,
   operationalFunctions: [],
 };
 
@@ -171,14 +173,21 @@ export function UsersDashboard({
   };
 
   const openEditForm = (user: UserAccount) => {
+    const persistedUnitIds = (user as UserAccount & { unidadeIds?: string[] })
+      .unidadeIds;
+    const selectedUnitId =
+      persistedUnitIds?.[0] ??
+      unitOptions.find((unit) => unit.name === user.territory)?.id ??
+      "";
     setEditingUser(user);
     setForm({
       name: user.name,
       email: user.email,
       cpf: user.cpf,
       role: user.role,
-      territory: user.territory,
-      mfa: user.mfa,
+      territory: selectedUnitId,
+      // The stored flag is enrollment state; it is not an enforcement policy.
+      mfa: false,
       operationalFunctions: user.operationalFunctions ?? [],
     });
     setFormError("");
@@ -225,26 +234,52 @@ export function UsersDashboard({
       return;
     }
 
+    const unit = unitOptions.find((item) => item.id === form.territory);
+    if (!unit) {
+      setFormError(`Selecione uma unidade vinculada a ${municipalityName}.`);
+      return;
+    }
     if (editingUser) {
+      const result = await updateInstitutionalUserAction(editingUser.id, {
+        name,
+        email,
+        role: form.role,
+        unitId: unit.id,
+        cpf: form.cpf,
+        operationalFunctions: form.operationalFunctions,
+        mfaRequired: form.mfa,
+      });
+      if (!result.ok) {
+        setFormError(result.message);
+        return;
+      }
       setUsers((current) =>
         current.map((user) =>
           user.id === editingUser.id
-            ? { ...user, ...form, name, email, municipality: municipalityName }
+            ? {
+                ...user,
+                name: result.user.name,
+                email: result.user.email,
+                cpf: result.user.cpf,
+                role: result.user.role,
+                territory: unit.name,
+                mfa: result.user.mfaEnabled,
+                operationalFunctions: result.user.operationalFunctions,
+                municipality: municipalityName,
+              }
             : user,
         ),
       );
       setActionNotice(`Perfil de ${name} atualizado.`);
     } else {
-      const unit = unitOptions.find((item) => item.id === form.territory);
-      if (!unit) {
-        setFormError(`Selecione uma unidade vinculada a ${municipalityName}.`);
-        return;
-      }
       const result = await createInstitutionalUserAction({
         name,
         email,
         role: form.role,
         unitId: unit.id,
+        cpf: form.cpf,
+        operationalFunctions: form.operationalFunctions,
+        mfaRequired: form.mfa,
       });
       if (!result.ok) {
         setFormError(result.message);
@@ -271,12 +306,22 @@ export function UsersDashboard({
     setIsEditorOpen(false);
   };
 
-  const toggleUserStatus = (user: UserAccount) => {
+  const toggleUserStatus = async (user: UserAccount) => {
     const nextStatus: AccountStatus =
       user.status === "Ativo" ? "Inativo" : "Ativo";
+    const result = await setInstitutionalUserStatusAction(
+      user.id,
+      nextStatus === "Ativo" ? "ATIVO" : "INATIVO",
+    );
+    if (!result.ok) {
+      setActionNotice(result.message);
+      return;
+    }
     setUsers((current) =>
       current.map((item) =>
-        item.id === user.id ? { ...item, status: nextStatus } : item,
+        item.id === user.id
+          ? { ...item, status: result.active ? "Ativo" : "Inativo" }
+          : item,
       ),
     );
     setActionNotice(

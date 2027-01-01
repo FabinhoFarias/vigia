@@ -598,6 +598,7 @@ describe("VIGIA+ API — segurança e contratos", () => {
           imovelId: "property-1",
           cicloId: "ciclo-2026-6",
           acesso: "REALIZADO",
+          dataAtividade: "2026-12-10",
           operationUuid: `cache-invalidation-${Date.now()}`,
         }),
       },

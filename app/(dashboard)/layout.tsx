@@ -37,8 +37,31 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
   const initialRole = userRoles.includes(identity.role as Role)
     ? (identity.role as Role)
     : "GESTOR";
+  const sessionIdentity = identity as typeof identity & {
+    name?: string;
+    municipalityName?: string;
+    municipalityId?: string;
+  };
+  const userName =
+    sessionIdentity.name?.trim() ||
+    sessionIdentity.email
+      .split("@")[0]
+      ?.replace(/[._-]+/g, " ")
+      .trim() ||
+    "Usuário";
 
-  return <DashboardShell initialRole={initialRole}>{children}</DashboardShell>;
+  return (
+    <DashboardShell
+      initialRole={initialRole}
+      userName={userName}
+      userEmail={identity.email}
+      municipalityName={sessionIdentity.municipalityName}
+      municipalityId={sessionIdentity.municipalityId}
+      allowDemoRoleSelection={process.env.API_DEMO_MODE === "true"}
+    >
+      {children}
+    </DashboardShell>
+  );
 }
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {

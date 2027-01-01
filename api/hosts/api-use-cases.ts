@@ -28,6 +28,11 @@ import type { TerritoryReader } from "../modules/territorios/application/territo
 import type { TaskOperations } from "../modules/gestao/application/task-operations";
 import type { MunicipalAdminConfigurationReader } from "../core/application/ports/municipal-admin-configuration-reader";
 import type { MunicipalAdminConfigurationOperations } from "../core/application/municipal-admin-configuration-operations";
+import type { IdentityPrincipal } from "../core/domain/identity/session";
+import type {
+  InstitutionalUserCreationInput,
+  InstitutionalUserCreationResult,
+} from "../core/application/ports/institutional-identity-store";
 
 export interface ApiUseCases {
   readCache?: ReadCachePort;
@@ -37,7 +42,36 @@ export interface ApiUseCases {
     get: GetManagementPropertyPort;
     list: ListManagementPropertiesPort;
   };
-  identity: IdentityOperationsPort;
+  identity: Omit<IdentityOperationsPort, "listInstitutionalUsers"> & {
+    listInstitutionalUsers(municipalityId: string): Promise<
+      Array<{
+        id: string;
+        name: string;
+        email: string;
+        role: string;
+        active: boolean;
+        unitId: string;
+        secretariaId: string;
+        cpf: string;
+        mfaEnabled: boolean;
+        operationalFunctions: string[];
+      }>
+    >;
+    createInstitutionalUser(
+      actor: IdentityPrincipal,
+      input: InstitutionalUserCreationInput,
+    ): Promise<InstitutionalUserCreationResult>;
+    updateInstitutionalUser(
+      actor: IdentityPrincipal,
+      userId: string,
+      input: Omit<InstitutionalUserCreationInput, "municipalityId">,
+    ): Promise<Omit<InstitutionalUserCreationResult, "emailStatus">>;
+    setInstitutionalUserStatus(
+      actor: IdentityPrincipal,
+      userId: string,
+      status: "ATIVO" | "INATIVO",
+    ): Promise<{ id: string; active: boolean }>;
+  };
   loginAttempts: LoginAttemptOperationsPort;
   operationalReports: GetOperationalReportSnapshotPort;
   resolveReportPeriod: ResolveReportPeriodPort;

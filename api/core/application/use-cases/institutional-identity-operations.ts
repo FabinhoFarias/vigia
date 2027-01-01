@@ -35,6 +35,44 @@ const localRoles = new Set([
 const lockAfterFailures = 5;
 const lockDurationMs = 15 * 60_000;
 const temporaryPasswordLifetimeMs = 48 * 60 * 60_000;
+// CPF columns live on the global Usuario row, so their cipher and blind index
+// must remain stable across municipal vínculos.
+const institutionalCpfStorageScope = "global-institutional-user";
+const operationalFunctionCodes = new Set([
+  "CAMPO",
+  "DIGITACAO",
+  "LABORATORIO",
+  "LARVICIDA",
+  "PONTO_ESTRATEGICO",
+]);
+
+function normalizeCpf(raw: string | undefined): string | null {
+  if (!raw?.trim()) return null;
+  const cpf = raw.replace(/\D/g, "");
+  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf))
+    throw new Error("INSTITUTIONAL_CPF_INVALID");
+  const digit = (length: number) => {
+    const sum = cpf
+      .slice(0, length)
+      .split("")
+      .reduce(
+        (total, value, index) => total + Number(value) * (length + 1 - index),
+        0,
+      );
+    const result = (sum * 10) % 11;
+    return result === 10 ? 0 : result;
+  };
+  if (digit(9) !== Number(cpf[9]) || digit(10) !== Number(cpf[10]))
+    throw new Error("INSTITUTIONAL_CPF_INVALID");
+  return cpf;
+}
+
+function validateOperationalFunctions(functions: string[] | undefined) {
+  const normalized = [...new Set(functions ?? [])];
+  if (normalized.some((item) => !operationalFunctionCodes.has(item)))
+    throw new Error("INSTITUTIONAL_OPERATIONAL_FUNCTION_INVALID");
+  return normalized;
+}
 
 function createTemporaryPassword() {
   return crypto.randomBytes(18).toString("base64url");
@@ -110,6 +148,14 @@ export class InstitutionalIdentityOperations
       active: account.active,
       unitId: account.unitId,
       secretariaId: account.secretariaId,
+      cpf: account.cpfEncrypted
+        ? decryptInstitutionalEmail(
+            account.cpfEncrypted,
+            institutionalCpfStorageScope,
+          )
+        : "",
+      mfaEnabled: account.mfaEnabled === true,
+      operationalFunctions: account.operationalFunctions ?? [],
     }));
   }
 
@@ -200,6 +246,9 @@ export class InstitutionalIdentityOperations
       email: string;
       role: string;
       unitId: string;
+      cpf?: string;
+      operationalFunctions?: string[];
+      mfaRequired?: boolean;
     },
   ) {
     if (actor.role !== "ADMIN" || actor.municipalityId !== input.municipalityId)
@@ -210,6 +259,12 @@ export class InstitutionalIdentityOperations
       throw new Error("INSTITUTIONAL_USER_INVALID_INPUT");
     if (!localRoles.has(input.role))
       throw new Error("INSTITUTIONAL_ROLE_INVALID");
+    if (input.mfaRequired === true)
+      throw new Error("INSTITUTIONAL_MFA_POLICY_UNSUPPORTED");
+    const cpf = normalizeCpf(input.cpf);
+    const operationalFunctions = validateOperationalFunctions(
+      input.operationalFunctions,
+    );
     const secretariaId = await this.store.resolveUnit(
       input.municipalityId,
       input.unitId,
@@ -244,6 +299,14 @@ export class InstitutionalIdentityOperations
       authVersion: 1,
       isPlatformAdmin: false,
       active: true,
+      cpfEncrypted: cpf
+        ? encryptInstitutionalEmail(cpf, institutionalCpfStorageScope)
+        : null,
+      cpfLookupHash: cpf
+        ? computeInstitutionalEmailLookupHash(cpf, institutionalCpfStorageScope)
+        : null,
+      mfaEnabled: false,
+      operationalFunctions,
     };
     await this.store.createAccount(account);
 
@@ -309,7 +372,99 @@ export class InstitutionalIdentityOperations
       email,
       role: input.role,
       emailStatus: status,
+      cpf: cpf ?? "",
+      operationalFunctions,
+      mfaEnabled: false,
     };
+  }
+
+  async updateUser(
+    actor: IdentityPrincipal,
+    userId: string,
+    input: {
+      name: string;
+      email: string;
+      role: string;
+      unitId: string;
+      cpf?: string;
+      operationalFunctions?: string[];
+      mfaRequired?: boolean;
+    },
+  ) {
+    if (actor.role !== "ADMIN") throw new Error("INSTITUTIONAL_USER_FORBIDDEN");
+    if (input.mfaRequired === true)
+      throw new Error("INSTITUTIONAL_MFA_POLICY_UNSUPPORTED");
+    const account = await this.store.findById(actor.municipalityId, userId);
+    if (!account) throw new Error("INSTITUTIONAL_ACCOUNT_NOT_FOUND");
+    const name = input.name.trim();
+    const email = input.email.trim().toLocaleLowerCase("pt-BR");
+    if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      throw new Error("INSTITUTIONAL_USER_INVALID_INPUT");
+    if (!localRoles.has(input.role))
+      throw new Error("INSTITUTIONAL_ROLE_INVALID");
+    const cpfWasProvided = Object.prototype.hasOwnProperty.call(input, "cpf");
+    const cpf = cpfWasProvided ? normalizeCpf(input.cpf) : null;
+    const operationalFunctions = validateOperationalFunctions(
+      input.operationalFunctions,
+    );
+    const secretariaId = await this.store.resolveUnit(
+      actor.municipalityId,
+      input.unitId,
+    );
+    if (!secretariaId) throw new Error("INSTITUTIONAL_UNIT_NOT_FOUND");
+    account.name = name;
+    account.emailEncrypted = encryptInstitutionalEmail(
+      email,
+      actor.municipalityId,
+    );
+    account.emailLookupHash = computeInstitutionalEmailLookupHash(
+      email,
+      actor.municipalityId,
+    );
+    account.role = input.role;
+    account.unitId = input.unitId;
+    account.secretariaId = secretariaId;
+    if (cpfWasProvided) {
+      account.cpfEncrypted = cpf
+        ? encryptInstitutionalEmail(cpf, institutionalCpfStorageScope)
+        : null;
+      account.cpfLookupHash = cpf
+        ? computeInstitutionalEmailLookupHash(cpf, institutionalCpfStorageScope)
+        : null;
+    }
+    account.operationalFunctions = operationalFunctions;
+    account.authVersion += 1;
+    await this.store.saveAccount(account);
+    return {
+      id: account.id,
+      name,
+      email,
+      role: account.role,
+      cpf: cpfWasProvided
+        ? (cpf ?? "")
+        : account.cpfEncrypted
+          ? decryptInstitutionalEmail(
+              account.cpfEncrypted,
+              institutionalCpfStorageScope,
+            )
+          : "",
+      operationalFunctions,
+      mfaEnabled: account.mfaEnabled === true,
+    };
+  }
+
+  async setUserStatus(
+    actor: IdentityPrincipal,
+    userId: string,
+    status: "ATIVO" | "INATIVO",
+  ) {
+    if (actor.role !== "ADMIN") throw new Error("INSTITUTIONAL_USER_FORBIDDEN");
+    const account = await this.store.findById(actor.municipalityId, userId);
+    if (!account) throw new Error("INSTITUTIONAL_ACCOUNT_NOT_FOUND");
+    account.active = status === "ATIVO";
+    account.authVersion += 1;
+    await this.store.saveAccount(account);
+    return { id: account.id, active: account.active };
   }
 
   async reissueTemporaryPassword(actor: IdentityPrincipal, userId: string) {

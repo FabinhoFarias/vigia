@@ -3,7 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 import { redirect } from "next/navigation";
-import type { Role } from "@/app/shared/identidade/permissions";
+import type { OperationalFunction, Role } from "@/app/api/contracts";
 
 export type CreateInstitutionalUserResult =
   | {
@@ -27,6 +27,9 @@ export async function createInstitutionalUserAction(input: {
   email: string;
   role: Role;
   unitId: string;
+  cpf?: string;
+  operationalFunctions?: OperationalFunction[];
+  mfaRequired?: boolean;
 }): Promise<CreateInstitutionalUserResult> {
   try {
     const identity = await apiServerFetch<{
@@ -57,6 +60,102 @@ export async function createInstitutionalUserAction(input: {
     return {
       ok: false,
       message: actionErrorMessage(error, "Não foi possível criar o usuário."),
+    };
+  }
+}
+
+export async function updateInstitutionalUserAction(
+  userId: string,
+  input: {
+    name: string;
+    email: string;
+    role: Role;
+    unitId: string;
+    cpf?: string;
+    operationalFunctions?: OperationalFunction[];
+    mfaRequired?: boolean;
+  },
+): Promise<
+  | {
+      ok: true;
+      user: {
+        id: string;
+        name: string;
+        email: string;
+        role: Role;
+        cpf: string;
+        operationalFunctions: OperationalFunction[];
+        mfaEnabled: boolean;
+      };
+    }
+  | { ok: false; message: string }
+> {
+  try {
+    const identity = await apiServerFetch<{
+      role: Role;
+      municipalityId: string;
+    }>("/v1/auth/me");
+    if (identity.role !== "ADMIN")
+      return {
+        ok: false,
+        message: "Somente ADMIN pode editar usuários institucionais.",
+      };
+    const user = await apiServerFetch<{
+      id: string;
+      name: string;
+      email: string;
+      role: Role;
+      cpf: string;
+      operationalFunctions: OperationalFunction[];
+      mfaEnabled: boolean;
+    }>(`/v1/usuarios/${encodeURIComponent(userId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    revalidateTag(`vigia:${identity.municipalityId}`, { expire: 0 });
+    revalidatePath("/usuarios");
+    return { ok: true, user };
+  } catch (error) {
+    return {
+      ok: false,
+      message: actionErrorMessage(error, "Não foi possível editar o usuário."),
+    };
+  }
+}
+
+export async function setInstitutionalUserStatusAction(
+  userId: string,
+  status: "ATIVO" | "INATIVO",
+): Promise<{ ok: true; active: boolean } | { ok: false; message: string }> {
+  try {
+    const identity = await apiServerFetch<{
+      role: Role;
+      municipalityId: string;
+    }>("/v1/auth/me");
+    if (identity.role !== "ADMIN")
+      return {
+        ok: false,
+        message: "Somente ADMIN pode alterar o status de usuários.",
+      };
+    const result = await apiServerFetch<{ id: string; active: boolean }>(
+      `/v1/usuarios/${encodeURIComponent(userId)}/status`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      },
+    );
+    revalidateTag(`vigia:${identity.municipalityId}`, { expire: 0 });
+    revalidatePath("/usuarios");
+    return { ok: true, active: result.active };
+  } catch (error) {
+    return {
+      ok: false,
+      message: actionErrorMessage(
+        error,
+        "Não foi possível alterar o status do usuário.",
+      ),
     };
   }
 }
