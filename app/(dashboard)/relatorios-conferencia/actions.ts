@@ -1,6 +1,8 @@
 "use server";
 
 import { apiServices } from "@/app/api/services";
+import { ApiServerFetchError } from "@/app/api/client";
+import { redirect } from "next/navigation";
 
 type Period = "SEMANA" | "MES" | "CICLO" | "SEMANA_EPIDEMIOLOGICA";
 
@@ -10,5 +12,11 @@ export async function generateConsolidatedReport(
   reference: string,
   aceId = "",
 ) {
-  return apiServices.reportForPeriod(period, reference, aceId);
+  try {
+    return await apiServices.reportForPeriod(period, reference, aceId);
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Frelatorios-conferencia&sessao=expirada");
+    throw error;
+  }
 }

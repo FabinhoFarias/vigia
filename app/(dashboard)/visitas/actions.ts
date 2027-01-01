@@ -28,8 +28,12 @@ async function mutateVisit<T>(
     revalidatePath("/painel");
     return { ok: true, data };
   } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fvisitas&sessao=expirada");
     const status =
-      error instanceof ApiServerFetchError ? ` (${error.status})` : "";
+      error instanceof ApiServerFetchError
+        ? ` (HTTP ${error.status}${error.diagnosticCode ? ` · ${error.diagnosticCode}` : ""})`
+        : "";
     return {
       ok: false,
       message: `${error instanceof Error ? error.message : "Não foi possível salvar a operação."}${status}`,
@@ -202,21 +206,27 @@ export async function saveVisitThroughApi(
     revalidatePath(`/visitas/${imovelId}`);
     revalidatePath("/painel");
   } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fvisitas&sessao=expirada");
+    const apiDetails =
+      error instanceof ApiServerFetchError
+        ? ` (HTTP ${error.status}${error.diagnosticCode ? ` · ${error.diagnosticCode}` : ""})`
+        : "";
     if (error instanceof ApiServerFetchError && error.status === 403)
       return {
         ok: false,
-        message: `A visita não foi autorizada. ${error.message}`,
+        message: `A visita não foi autorizada. ${error.message}${apiDetails}`,
       };
     if (error instanceof ApiServerFetchError && error.status === 400)
       return {
         ok: false,
-        message: `Confira os dados da ficha. ${error.message}`,
+        message: `Confira os dados da ficha. ${error.message}${apiDetails}`,
       };
     return {
       ok: false,
       message:
         error instanceof Error
-          ? error.message
+          ? `${error.message}${apiDetails}`
           : "Não foi possível registrar a visita. Tente novamente.",
     };
   }

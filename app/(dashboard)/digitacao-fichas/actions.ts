@@ -2,6 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 
 export type ManualEntryResult =
@@ -62,8 +63,12 @@ export async function createManualEntryAction(input: {
     revalidatePath("/painel");
     return { ok: true, data };
   } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fdigitacao-fichas&sessao=expirada");
     const status =
-      error instanceof ApiServerFetchError ? ` (${error.status})` : "";
+      error instanceof ApiServerFetchError
+        ? ` (HTTP ${error.status}${error.diagnosticCode ? ` · ${error.diagnosticCode}` : ""})`
+        : "";
     return {
       ok: false,
       message: `${error instanceof Error ? error.message : "Não foi possível salvar a ficha."}${status}`,

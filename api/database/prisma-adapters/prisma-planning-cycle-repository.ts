@@ -7,6 +7,11 @@ import type {
   UpdateCycleInput,
 } from "../../modules/gestao/application/planning-contracts";
 import type { PlanningCycleRepository } from "../../modules/gestao/application/planning-cycle-repository";
+import {
+  municipalDateIso,
+  municipalYear,
+  resolveMunicipalTimeZone,
+} from "../../core/domain/brazil-date-time";
 import { PrismaPersistenceError } from "../prisma/prisma-errors";
 import { prismaFindMany, prismaModel } from "../prisma/prisma-operations";
 import {
@@ -30,6 +35,10 @@ const date = (value: unknown, field: string): Date => {
   return invalid(`A data persistida ${field} é inválida.`);
 };
 const dateOnly = (value: Date) => value.toISOString().slice(0, 10);
+// PostgreSQL DATE parameters are encoded from Date values by the Prisma
+// runtime. Noon UTC avoids a previous-day conversion in negative UTC offsets.
+const databaseDate = (year: number, month: number, day: number) =>
+  new Date(Date.UTC(year, month, day, 12));
 function provisionedCycleId(
   prefeituraId: string,
   year: number,
@@ -53,17 +62,24 @@ function publicName(start: Date, end: Date): string {
 function currentStatus(
   start: Date,
   end: Date,
+  timeZone: string,
   now = new Date(),
 ): CycleRecord["status"] {
-  const today = dateOnly(now);
+  const today = municipalDateIso(now, timeZone);
   if (today < dateOnly(start)) return "PLANEJADO";
   if (today > dateOnly(end)) return "ENCERRADO";
   return "ATIVO";
+}
+function overlapsYear(row: Row, year: number): boolean {
+  const start = dateOnly(date(row.periodo_inicio, "periodo_inicio"));
+  const end = dateOnly(date(row.periodo_fim, "periodo_fim"));
+  return start <= `${year}-12-31` && end >= `${year}-01-01`;
 }
 function mapCycle(
   row: Row,
   municipalityId: string,
   actions: readonly Row[],
+  timeZone: string,
 ): CycleRecord {
   if (typeof row.id !== "string")
     return invalid("O ciclo persistido possui identificador inválido.");
@@ -76,7 +92,7 @@ function mapCycle(
     nome: publicName(start, end),
     inicio: dateOnly(start),
     fim: dateOnly(end),
-    status: currentStatus(start, end),
+    status: currentStatus(start, end, timeZone),
     atividades: actions
       .filter((item) => item.ciclo_id === row.id)
       .map((item) => {
@@ -94,7 +110,11 @@ function dateInput(value: string, field: string): Date {
     dateOnly(parsed) !== value
   )
     return invalid(`O campo ${field} deve conter uma data ISO válida.`);
-  return parsed;
+  return databaseDate(
+    parsed.getUTCFullYear(),
+    parsed.getUTCMonth(),
+    parsed.getUTCDate(),
+  );
 }
 function assertRepresentable(values: Partial<CreateCycleInput>): void {
   if (values.modalidades?.length || values.observacao?.trim())
@@ -141,8 +161,80 @@ function mapAction(row: Row, municipalityId: string): CycleActionRecord {
 
 /** Repositório relacional de ciclos e ações, sempre dentro do escopo RLS da prefeitura. */
 export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
+  private async municipalityTimeZone(
+    municipalityId: string,
+    prefeituraId: string,
+  ): Promise<string> {
+    return withPrismaTenant(municipalityId, async (client) => {
+      const prefeitura = (
+        await prismaFindMany(client, "prefeitura", {
+          where: { id: prefeituraId },
+          take: 1,
+        })
+      )[0];
+      const municipio = prefeitura?.municipio_id
+        ? (
+            await prismaFindMany(client, "municipio", {
+              where: { id: prefeitura.municipio_id },
+              take: 1,
+            })
+          )[0]
+        : undefined;
+      const configurations = await prismaFindMany(
+        client,
+        "versao_configuracao_municipal",
+        {
+          where: {
+            prefeitura_id: prefeituraId,
+            chave: "PARAMETROS_MUNICIPAIS",
+          },
+        },
+      );
+      const latest = configurations.reduce<Row | null>((current, candidate) => {
+        if (!current) return candidate;
+        return Number(candidate.versao) > Number(current.versao)
+          ? candidate
+          : current;
+      }, null);
+      const parameters =
+        latest?.parametros &&
+        typeof latest.parametros === "object" &&
+        !Array.isArray(latest.parametros)
+          ? (latest.parametros as Row)
+          : {};
+      return resolveMunicipalTimeZone(
+        prefeitura?.fuso_horario ??
+          prefeitura?.time_zone ??
+          prefeitura?.timezone ??
+          municipio?.fuso_horario ??
+          municipio?.time_zone ??
+          municipio?.timezone ??
+          parameters.timeZone ??
+          parameters.timezone ??
+          parameters.fusoHorario ??
+          parameters.defaultZone,
+      );
+    });
+  }
+
+  async resolveYearForMunicipality(
+    municipalityId: string,
+    now = new Date(),
+  ): Promise<number> {
+    const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    const timeZone = await this.municipalityTimeZone(
+      municipalityId,
+      prefeituraId,
+    );
+    return municipalYear(now, timeZone);
+  }
+
   async listCycles(municipalityId: string): Promise<readonly CycleRecord[]> {
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    const timeZone = await this.municipalityTimeZone(
+      municipalityId,
+      prefeituraId,
+    );
     return withPrismaTenant(municipalityId, async (client) => {
       const cycles = await prismaFindMany(client, "ciclo", {
         where: { prefeitura_id: prefeituraId },
@@ -151,7 +243,9 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
       const actions = await prismaFindMany(client, "acao_ciclo", {
         where: { prefeitura_id: prefeituraId },
       });
-      return cycles.map((row) => mapCycle(row, municipalityId, actions));
+      return cycles.map((row) =>
+        mapCycle(row, municipalityId, actions, timeZone),
+      );
     });
   }
 
@@ -162,16 +256,23 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
     if (!Number.isInteger(year) || year < 1900 || year > 9998)
       return invalid("O ano do ciclo é inválido.");
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    const timeZone = await this.municipalityTimeZone(
+      municipalityId,
+      prefeituraId,
+    );
     return withPrismaTenant(municipalityId, async (client) => {
-      const yearStart = new Date(Date.UTC(year, 0, 1));
-      const nextYearStart = new Date(Date.UTC(year + 1, 0, 1));
-      const yearEnd = new Date(nextYearStart.getTime() - 1);
-      const existing = await prismaFindMany(client, "ciclo", {
-        where: {
-          prefeitura_id: prefeituraId,
-          periodo_inicio: { gte: yearStart, lte: yearEnd },
-        },
+      const allCycles = await prismaFindMany(client, "ciclo", {
+        where: { prefeitura_id: prefeituraId },
         orderBy: { periodo_inicio: "asc" },
+      });
+      const generatedIds = Array.from({ length: 6 }, (_, number) =>
+        provisionedCycleId(prefeituraId, year, number),
+      );
+      const generatedIdSet = new Set(generatedIds);
+      const existing = allCycles.filter((row) => {
+        if (typeof row.id !== "string") return false;
+        if (generatedIdSet.has(row.id)) return true;
+        return overlapsYear(row, year);
       });
 
       // Materialize the year only when it is wholly absent. Existing cycles,
@@ -180,8 +281,8 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
         const data = Array.from({ length: 6 }, (_, number) => ({
           id: provisionedCycleId(prefeituraId, year, number),
           prefeitura_id: prefeituraId,
-          periodo_inicio: new Date(Date.UTC(year, number * 2, 1)),
-          periodo_fim: new Date(Date.UTC(year, number * 2 + 2, 0)),
+          periodo_inicio: databaseDate(year, number * 2, 1),
+          periodo_fim: databaseDate(year, number * 2 + 2, 0),
           regra_calendario_versao: null,
         }));
         const cyclesModel = prismaModel(client, "ciclo");
@@ -194,23 +295,62 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
             }),
           ),
         );
+      } else {
+        // Repair only untouched system-provisioned rows with the exact prior
+        // one-day-shifted ranges. Customized cycles are left intact.
+        const cyclesModel = prismaModel(client, "ciclo");
+        await Promise.all(
+          Array.from({ length: 6 }, (_, number) => {
+            const id = provisionedCycleId(prefeituraId, year, number);
+            const row = allCycles.find((item) => item.id === id);
+            if (!row) return Promise.resolve();
+            const expectedStart = databaseDate(year, number * 2, 1);
+            const expectedEnd = databaseDate(year, number * 2 + 2, 0);
+            const shiftedStart = dateOnly(
+              new Date(expectedStart.getTime() - 24 * 60 * 60 * 1000),
+            );
+            const shiftedEnd = dateOnly(
+              new Date(expectedEnd.getTime() - 24 * 60 * 60 * 1000),
+            );
+            if (
+              dateOnly(date(row.periodo_inicio, "periodo_inicio")) !==
+                shiftedStart ||
+              dateOnly(date(row.periodo_fim, "periodo_fim")) !== shiftedEnd
+            )
+              return Promise.resolve();
+            return cyclesModel.upsert({
+              create: {
+                id,
+                prefeitura_id: prefeituraId,
+                periodo_inicio: expectedStart,
+                periodo_fim: expectedEnd,
+                regra_calendario_versao: null,
+              },
+              update: {
+                periodo_inicio: expectedStart,
+                periodo_fim: expectedEnd,
+              },
+              conflictOn: ["prefeitura_id", "id"],
+            });
+          }),
+        );
       }
       const [cycles, actions] = await Promise.all([
         prismaFindMany(client, "ciclo", {
-          where: {
-            prefeitura_id: prefeituraId,
-            periodo_inicio: {
-              gte: yearStart,
-              lte: yearEnd,
-            },
-          },
+          where: { prefeitura_id: prefeituraId },
           orderBy: { periodo_inicio: "asc" },
         }),
         prismaFindMany(client, "acao_ciclo", {
           where: { prefeitura_id: prefeituraId },
         }),
       ]);
-      return cycles.map((row) => mapCycle(row, municipalityId, actions));
+      return cycles
+        .filter((row) => {
+          if (typeof row.id !== "string") return false;
+          if (generatedIdSet.has(row.id)) return true;
+          return overlapsYear(row, year);
+        })
+        .map((row) => mapCycle(row, municipalityId, actions, timeZone));
     });
   }
 
@@ -220,6 +360,10 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
   ): Promise<CycleRecord | null> {
     if (!uuidPattern.test(cycleId)) return null;
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    const timeZone = await this.municipalityTimeZone(
+      municipalityId,
+      prefeituraId,
+    );
     return withPrismaTenant(municipalityId, async (client) => {
       const row = (
         await prismaFindMany(client, "ciclo", {
@@ -231,7 +375,7 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
       const actions = await prismaFindMany(client, "acao_ciclo", {
         where: { prefeitura_id: prefeituraId, ciclo_id: cycleId },
       });
-      return mapCycle(row, municipalityId, actions);
+      return mapCycle(row, municipalityId, actions, timeZone);
     });
   }
 
@@ -246,6 +390,10 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
     const end = dateInput(values.fim, "fim");
     if (start > end)
       return invalid("O início do ciclo deve ser anterior ao fim.");
+    const timeZone = await this.municipalityTimeZone(
+      municipalityId,
+      prefeituraId,
+    );
     return withPrismaTenant(municipalityId, async (client) => {
       const row = await prismaModel(client, "ciclo").create({
         id: randomUUID(),
@@ -254,7 +402,7 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
         periodo_fim: end,
         regra_calendario_versao: null,
       });
-      return mapCycle(row, municipalityId, []);
+      return mapCycle(row, municipalityId, [], timeZone);
     });
   }
 
@@ -271,6 +419,10 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
     if (start > end)
       return invalid("O início do ciclo deve ser anterior ao fim.");
     const prefeituraId = resolveDatabasePrefeituraId(municipalityId);
+    const timeZone = await this.municipalityTimeZone(
+      municipalityId,
+      prefeituraId,
+    );
     return withPrismaTenant(municipalityId, async (client) => {
       await prismaModel(client, "ciclo").upsert({
         create: {
@@ -292,7 +444,7 @@ export class PrismaPlanningCycleRepository implements PlanningCycleRepository {
           take: 1,
         })
       )[0];
-      return row ? mapCycle(row, municipalityId, actions) : null;
+      return row ? mapCycle(row, municipalityId, actions, timeZone) : null;
     });
   }
 

@@ -8,6 +8,7 @@ import {
 } from "../prisma/prisma-client";
 import { PrismaPersistenceError } from "../prisma/prisma-errors";
 import { prismaFindMany } from "../prisma/prisma-operations";
+import { resolveMunicipalTimeZone } from "../../core/domain/brazil-date-time";
 
 type Row = Record<string, unknown>;
 
@@ -99,6 +100,12 @@ function municipalParameters(rows: Row[]) {
     strategicInspectionDays: parameters.strategicInspectionDays,
     defaultZone: parameters.defaultZone,
     epidemiologicalWeekStart: parameters.epidemiologicalWeekStart,
+    timeZone: resolveMunicipalTimeZone(
+      parameters.timeZone ??
+        parameters.timezone ??
+        parameters.fusoHorario ??
+        parameters.defaultZone,
+    ),
   };
 }
 

@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { apiServerFetch } from "@/app/api/client";
+import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
+import { redirect } from "next/navigation";
 import type { Role } from "@/app/shared/identidade/permissions";
 
 export type CreateInstitutionalUserResult =
@@ -11,6 +12,15 @@ export type CreateInstitutionalUserResult =
       emailStatus: "ENVIADO" | "FALHOU";
     }
   | { ok: false; message: string };
+
+function actionErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiServerFetchError && error.status === 401)
+    redirect("/login?redirect=%2Fusuarios&sessao=expirada");
+  const message = error instanceof Error ? error.message : fallback;
+  if (!(error instanceof ApiServerFetchError)) return message;
+  const diagnostic = error.diagnosticCode ? ` · ${error.diagnosticCode}` : "";
+  return `${message} (HTTP ${error.status}${diagnostic})`;
+}
 
 export async function createInstitutionalUserAction(input: {
   name: string;
@@ -46,10 +56,7 @@ export async function createInstitutionalUserAction(input: {
   } catch (error) {
     return {
       ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível criar o usuário.",
+      message: actionErrorMessage(error, "Não foi possível criar o usuário."),
     };
   }
 }
@@ -78,10 +85,10 @@ export async function reissueInstitutionalCredentialsAction(
   } catch (error) {
     return {
       ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível reenviar as credenciais.",
+      message: actionErrorMessage(
+        error,
+        "Não foi possível reenviar as credenciais.",
+      ),
     };
   }
 }

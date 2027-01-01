@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 import type { CreateTaskDTO, TaskDTO } from "@/app/api/contracts";
 
@@ -21,8 +22,12 @@ async function withPlanning<T>(
     revalidatePath("/painel");
     return { ok: true, data };
   } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Fatividades-do-ciclo&sessao=expirada");
     const status =
-      error instanceof ApiServerFetchError ? ` (${error.status})` : "";
+      error instanceof ApiServerFetchError
+        ? ` (HTTP ${error.status}${error.diagnosticCode ? ` · ${error.diagnosticCode}` : ""})`
+        : "";
     return {
       ok: false,
       message: `${error instanceof Error ? error.message : "Não foi possível salvar o planejamento."}${status}`,

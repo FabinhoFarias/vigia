@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { apiServerFetch } from "@/app/api/client";
+import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
+import { redirect } from "next/navigation";
 import type {
   MunicipalAdminConfigurationInputDTO,
   Role,
@@ -36,6 +37,15 @@ export type InstitutionalEmailConfigurationInput = {
 };
 
 export type MunicipalConfigurationInput = MunicipalAdminConfigurationInputDTO;
+
+function actionErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiServerFetchError && error.status === 401)
+    redirect("/login?redirect=%2Fconfiguracao-municipal&sessao=expirada");
+  const message = error instanceof Error ? error.message : fallback;
+  if (!(error instanceof ApiServerFetchError)) return message;
+  const diagnostic = error.diagnosticCode ? ` · ${error.diagnosticCode}` : "";
+  return `${message} (HTTP ${error.status}${diagnostic})`;
+}
 
 export type MunicipalConfigurationSavedData = {
   municipalityId: string;
@@ -103,10 +113,10 @@ export async function updateMunicipalConfiguration(
   } catch (error) {
     return {
       ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível salvar a configuração municipal.",
+      message: actionErrorMessage(
+        error,
+        "Não foi possível salvar a configuração municipal.",
+      ),
     };
   }
 }
@@ -140,10 +150,10 @@ export async function createInstitutionalEmailConfiguration(
   } catch (error) {
     return {
       ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível configurar o acesso institucional.",
+      message: actionErrorMessage(
+        error,
+        "Não foi possível configurar o acesso institucional.",
+      ),
     };
   }
 }
@@ -174,10 +184,10 @@ export async function updateInstitutionalDomain(
   } catch (error) {
     return {
       ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível salvar o domínio institucional.",
+      message: actionErrorMessage(
+        error,
+        "Não foi possível salvar o domínio institucional.",
+      ),
     };
   }
 }
@@ -215,10 +225,10 @@ export async function updateMunicipalWorkSchedule(
   } catch (error) {
     return {
       ok: false,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Não foi possível salvar o expediente municipal.",
+      message: actionErrorMessage(
+        error,
+        "Não foi possível salvar o expediente municipal.",
+      ),
     };
   }
 }

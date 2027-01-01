@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { ApiServerFetchError, apiServerFetch } from "@/app/api/client";
 import type { LaboratorySampleDTO } from "@/app/api/contracts";
 
@@ -29,9 +30,11 @@ async function updateSample(
     );
     return { ok: true, sample };
   } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login?redirect=%2Flaboratorio&sessao=expirada");
     const prefix =
       error instanceof ApiServerFetchError
-        ? `A API recusou a operação (${error.status}). `
+        ? `A API recusou a operação (HTTP ${error.status}${error.diagnosticCode ? ` · ${error.diagnosticCode}` : ""}). `
         : "";
     return {
       ok: false,

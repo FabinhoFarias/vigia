@@ -1,8 +1,24 @@
-export const BRAZIL_REFERENCE_TIME_ZONE = "America/Recife";
+export const DEFAULT_MUNICIPAL_TIME_ZONE = "America/Sao_Paulo";
 
-export function brazilDateIso(date = new Date()) {
+export function resolveMunicipalTimeZone(value?: unknown): string {
+  if (typeof value === "string" && value.trim()) {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: value.trim() });
+      return value.trim();
+    } catch {
+      // Invalid persisted values use the documented municipal default.
+    }
+  }
+  return DEFAULT_MUNICIPAL_TIME_ZONE;
+}
+
+export function municipalDateIso(
+  date = new Date(),
+  configuredTimeZone?: unknown,
+) {
+  const timeZone = resolveMunicipalTimeZone(configuredTimeZone);
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: BRAZIL_REFERENCE_TIME_ZONE,
+    timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -13,11 +29,14 @@ export function brazilDateIso(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+export function municipalYear(date = new Date(), configuredTimeZone?: unknown) {
+  return Number(municipalDateIso(date, configuredTimeZone).slice(0, 4));
+}
+
+export function brazilDateIso(date = new Date()) {
+  return municipalDateIso(date);
+}
+
 export function brazilYear(date = new Date()) {
-  return Number(
-    new Intl.DateTimeFormat("en", {
-      timeZone: BRAZIL_REFERENCE_TIME_ZONE,
-      year: "numeric",
-    }).format(date),
-  );
+  return municipalYear(date);
 }

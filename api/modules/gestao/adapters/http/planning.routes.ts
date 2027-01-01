@@ -5,7 +5,7 @@ import type {
   CreateCycleActionInput,
   UpdateCycleInput,
 } from "../../application/planning-contracts";
-import { brazilYear } from "../../../../core/domain/brazil-date-time";
+import { municipalYear } from "../../../../core/domain/brazil-date-time";
 
 export function registerRoutes(app: Express, context: ApiRouteServices) {
   const {
@@ -37,7 +37,19 @@ export function registerRoutes(app: Express, context: ApiRouteServices) {
     "/v1/:municipalityId/planejamento/ciclos",
     requirePermission("planning:read"),
     async (request, response) => {
-      const requestedYear = Number(request.query.ano ?? brazilYear());
+      const cycleReader = planningCycleReader as typeof planningCycleReader & {
+        resolveYearForMunicipality?: (
+          municipalityId: string,
+        ) => Promise<number>;
+      };
+      const requestedYear =
+        request.query.ano !== undefined
+          ? Number(request.query.ano)
+          : cycleReader?.resolveYearForMunicipality
+            ? await cycleReader.resolveYearForMunicipality(
+                request.user!.municipalityId,
+              )
+            : municipalYear();
       if (
         !Number.isInteger(requestedYear) ||
         requestedYear < 2000 ||
