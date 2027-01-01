@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { browserApi } from "@/app/api/browser-services";
+import { LoginWelcomeMessage } from "@/components/plataforma/login-welcome-message";
 import {
   getPostLoginRoute,
   roleLabels,
@@ -24,6 +25,7 @@ export function LoginForm({
   );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [welcomeName, setWelcomeName] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,23 +37,29 @@ export function LoginForm({
         password,
         ...(allowDemoRoleSelection ? { role } : {}),
       });
-      if (session.user.mustChangePassword) {
-        router.replace(
-          `/primeiro-acesso?municipalityId=${encodeURIComponent(session.user.municipalityId)}`,
-        );
-        return;
-      }
-      router.replace(
-        getPostLoginRoute(
-          session.user.role as Role,
-          searchParams.get("redirect"),
-        ),
-      );
+      const destination = session.user.mustChangePassword
+        ? `/primeiro-acesso?municipalityId=${encodeURIComponent(session.user.municipalityId)}`
+        : getPostLoginRoute(
+            session.user.role as Role,
+            searchParams.get("redirect"),
+          );
+      const emailName =
+        email
+          .trim()
+          .split("@")[0]
+          ?.replace(/[._-]+/g, " ")
+          .trim() || "usuário";
+      setWelcomeName(session.user.name?.trim() || emailName);
+      window.setTimeout(() => router.replace(destination), 2500);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao entrar.");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (welcomeName) {
+    return <LoginWelcomeMessage userName={welcomeName} />;
   }
 
   return (

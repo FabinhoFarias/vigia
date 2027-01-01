@@ -8,6 +8,7 @@ import type {
 } from "../../domain/identity/session";
 import type { IdentityOperationsPort } from "../ports/identity-operations";
 import type { InstitutionalIdentityOperationsPort } from "../ports/institutional-identity-store";
+import type { OwnProfileUpdateInput } from "../ports/institutional-identity-store";
 
 /** Casos de uso de identidade: a camada HTTP conhece esta aplicação, não o adapter. */
 export class IdentityUseCases implements IdentityOperationsPort {
@@ -133,5 +134,23 @@ export class IdentityUseCases implements IdentityOperationsPort {
       authVersion: (input.principal.authVersion ?? 0) + 1,
     };
     return this.identity.issueSession(next);
+  }
+
+  async getOwnInstitutionalProfile(principal: IdentityPrincipal) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    return this.institutional.getOwnProfile(principal);
+  }
+
+  async updateOwnInstitutionalProfile(
+    principal: IdentityPrincipal,
+    input: OwnProfileUpdateInput,
+  ) {
+    if (!this.institutional) throw new Error("INSTITUTIONAL_AUTH_UNAVAILABLE");
+    const profile = await this.institutional.updateOwnProfile(principal, input);
+    const session = await this.identity.issueSession({
+      ...principal,
+      authVersion: profile.authVersion,
+    });
+    return { name: profile.name, session };
   }
 }

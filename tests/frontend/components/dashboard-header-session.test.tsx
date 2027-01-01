@@ -4,8 +4,13 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   DashboardHeader,
-  ProfileIdentityDetails,
+  ProfileActionsMenu,
 } from "@/components/dashboard-header";
+import {
+  createProfileUpdatePayload,
+  ProfileEditor,
+} from "@/components/identidade/profile-editor";
+import { LoginWelcomeMessage } from "@/components/plataforma/login-welcome-message";
 import { roleLabels } from "@/app/shared/identidade/permissions";
 
 test("cabeçalho renderiza identidade da sessão sem nome demonstrativo fixo", () => {
@@ -33,16 +38,62 @@ test("cabeçalho renderiza identidade da sessão sem nome demonstrativo fixo", (
         onLogout: () => undefined,
       }),
     );
-    const profile = renderToStaticMarkup(
-      React.createElement(ProfileIdentityDetails, {
-        name: session.name,
-        email: session.email,
-      }),
-    );
     assert.match(header, new RegExp(session.name));
     assert.match(header, new RegExp(`>${session.initials}<`));
     assert.match(header, new RegExp(roleLabels[session.role]));
+    assert.match(header, /aria-haspopup="menu"/);
+    assert.match(header, /aria-controls="profile-actions-panel"/);
+    assert.match(header, /aria-expanded="false"/);
+    assert.doesNotMatch(header, /ChevronDown/);
     assert.doesNotMatch(header, /Mariana Santos|Perfil de demonstração/);
-    assert.match(profile, new RegExp(session.email.replaceAll(".", "\\.")));
   }
+
+  const welcome = renderToStaticMarkup(
+    React.createElement(LoginWelcomeMessage, { userName: "Ana Lima" }),
+  );
+  assert.match(welcome, /role="status"/);
+  assert.match(welcome, /Boas-vindas, Ana Lima!/);
+  assert.match(welcome, /preparando sua interface/i);
+  assert.match(welcome, /min-h-screen.*items-center.*justify-center/);
+  assert.doesNotMatch(welcome, /animate-spin|loader/i);
+});
+
+test("menu do cabeçalho contém somente editar perfil e sair", () => {
+  const menu = renderToStaticMarkup(
+    React.createElement(ProfileActionsMenu, {
+      id: "profile-actions-panel",
+      onLogout: () => undefined,
+    }),
+  );
+  assert.equal((menu.match(/role="menuitem"/g) ?? []).length, 2);
+  assert.match(menu, /href="\/perfil"/);
+  assert.match(menu, /Editar perfil/);
+  assert.match(menu, /Sair da plataforma/);
+  assert.doesNotMatch(menu, /Prévia local|Perfil demonstrativo|@example/);
+});
+
+test("formulário de perfil envia nome e senhas sem IDs e exibe contexto somente leitura", () => {
+  const editor = renderToStaticMarkup(
+    React.createElement(ProfileEditor, {
+      initialName: "Ana Lima",
+      email: "ana@example.test",
+      initialRole: "GESTOR",
+      municipalityName: "Prefeitura de Teste",
+    }),
+  );
+  assert.match(editor, /Nome completo/);
+  assert.match(editor, /Senha atual/);
+  assert.match(editor, /Nova senha/);
+  assert.match(editor, /Confirmar nova senha/);
+  assert.match(editor, /Prefeitura de Teste/);
+  assert.match(editor, /Upload e armazenamento ainda não estão disponíveis/);
+  assert.doesNotMatch(editor, /type="file"|Selecionar perfil demonstrativo/);
+  assert.deepEqual(
+    createProfileUpdatePayload("Ana Lima", "senha-atual", "senha-nova-12"),
+    {
+      name: "Ana Lima",
+      currentPassword: "senha-atual",
+      newPassword: "senha-nova-12",
+    },
+  );
 });

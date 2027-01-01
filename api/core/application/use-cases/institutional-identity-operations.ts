@@ -7,6 +7,8 @@ import type {
   InstitutionalAuthFailureReason,
   InstitutionalHostAuthenticationResult,
   InstitutionalIdentityOperationsPort,
+  OwnProfileUpdateInput,
+  OwnProfileUpdateResult,
 } from "../ports/institutional-identity-store";
 import type {
   IdentityPrincipal,
@@ -136,6 +138,74 @@ export class InstitutionalIdentityOperations
         principal.authVersion!,
       ))
     );
+  }
+
+  async getOwnProfile(principal: IdentityPrincipal) {
+    if (principal.authType !== "LOCAL")
+      throw new Error("INSTITUTIONAL_PROFILE_FORBIDDEN");
+    const account = await this.store.findById(
+      principal.credentialMunicipalityId ?? principal.municipalityId,
+      principal.id,
+    );
+    if (!account || !account.active)
+      throw new Error("INSTITUTIONAL_ACCOUNT_NOT_FOUND");
+    return { name: account.name };
+  }
+
+  async updateOwnProfile(
+    principal: IdentityPrincipal,
+    input: OwnProfileUpdateInput,
+  ): Promise<OwnProfileUpdateResult> {
+    if (principal.authType !== "LOCAL")
+      throw new Error("INSTITUTIONAL_PROFILE_FORBIDDEN");
+    if (input.avatarReference !== undefined)
+      throw new Error("INSTITUTIONAL_AVATAR_REFERENCE_UNSUPPORTED");
+    const name = input.name.trim();
+    if (name.length < 2 || name.length > 120)
+      throw new Error("INSTITUTIONAL_PROFILE_INVALID_INPUT");
+    const hasCurrentPassword = input.currentPassword !== undefined;
+    const hasNewPassword = input.newPassword !== undefined;
+    if (hasCurrentPassword !== hasNewPassword)
+      throw new Error("INSTITUTIONAL_PROFILE_INVALID_INPUT");
+    if (
+      (hasCurrentPassword &&
+        (input.currentPassword!.length < 8 ||
+          input.currentPassword!.length > 256)) ||
+      (hasNewPassword &&
+        (input.newPassword!.length < 12 || input.newPassword!.length > 256))
+    )
+      throw new Error("INSTITUTIONAL_PROFILE_INVALID_INPUT");
+
+    const municipalityId =
+      principal.credentialMunicipalityId ?? principal.municipalityId;
+    const account = await this.store.findById(municipalityId, principal.id);
+    if (!account || !account.active)
+      throw new Error("INSTITUTIONAL_ACCOUNT_NOT_FOUND");
+    if (account.mustChangePassword)
+      throw new Error("INSTITUTIONAL_PROFILE_FIRST_ACCESS_REQUIRED");
+
+    const passwordChanged = hasCurrentPassword && hasNewPassword;
+    if (
+      passwordChanged &&
+      !(await this.hasher.verify(input.currentPassword!, account.passwordHash))
+    )
+      throw new Error("INSTITUTIONAL_PROFILE_CURRENT_PASSWORD_INVALID");
+    if (passwordChanged && input.currentPassword === input.newPassword)
+      throw new Error("INSTITUTIONAL_PROFILE_INVALID_INPUT");
+
+    const changed = account.name !== name || passwordChanged;
+    account.name = name;
+    if (passwordChanged) {
+      account.passwordHash = await this.hasher.hash(input.newPassword!);
+      account.passwordChangedAt = new Date();
+      account.mustChangePassword = false;
+      account.tempPasswordExpiresAt = null;
+      account.failedLoginAttempts = 0;
+      account.lockedUntil = null;
+    }
+    if (changed) account.authVersion += 1;
+    await this.store.saveAccount(account);
+    return { name: account.name, authVersion: account.authVersion };
   }
 
   async listUsers(municipalityId: string) {

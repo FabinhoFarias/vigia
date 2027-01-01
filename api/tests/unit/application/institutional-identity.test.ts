@@ -179,6 +179,69 @@ test("e-mail institucional é cifrado e seu lookup é estável e isolado por pre
   );
 });
 
+test("autoedição valida senha atual e persiste nome e nova senha no vínculo autenticado", async () => {
+  const { operations, store, sent } = makeOperations();
+  const created = await operations.createUser(admin, {
+    municipalityId: "tenant-a",
+    name: "Pessoa de Teste",
+    email: "perfil@tenant.test",
+    role: "GESTOR",
+    unitId: "unidade-a",
+  });
+  const temporaryPassword = sent[0]!.html.match(
+    /Senha temporária: <strong>([^<]+)<\/strong>/,
+  )?.[1];
+  assert.ok(temporaryPassword);
+  const initial = await operations.authenticate({
+    municipalityId: "tenant-a",
+    email: "perfil@tenant.test",
+    password: temporaryPassword,
+    clientType: "WEB",
+  });
+  assert.ok(initial);
+  assert.equal(
+    await operations.changeFirstAccessPassword({
+      principal: initial,
+      currentPassword: temporaryPassword,
+      newPassword: "SenhaInicialForte-2027",
+    }),
+    true,
+  );
+  const principal = await operations.authenticate({
+    municipalityId: "tenant-a",
+    email: "perfil@tenant.test",
+    password: "SenhaInicialForte-2027",
+    clientType: "WEB",
+  });
+  assert.ok(principal);
+
+  await assert.rejects(
+    operations.updateOwnProfile(principal, {
+      name: "Pessoa Atualizada",
+      currentPassword: "SenhaErrada-2027",
+      newPassword: "SenhaNovaForte-2027",
+    }),
+    /INSTITUTIONAL_PROFILE_CURRENT_PASSWORD_INVALID/,
+  );
+  const updated = await operations.updateOwnProfile(principal, {
+    name: "Pessoa Atualizada",
+    currentPassword: "SenhaInicialForte-2027",
+    newPassword: "SenhaNovaForte-2027",
+  });
+  const account = await store.findById("tenant-a", created.id);
+  assert.equal(updated.name, "Pessoa Atualizada");
+  assert.ok(account);
+  assert.equal(account.name, "Pessoa Atualizada");
+  assert.equal(account.authVersion, principal.authVersion! + 1);
+  assert.equal(
+    await new BcryptPasswordHasher(4).verify(
+      "SenhaNovaForte-2027",
+      account.passwordHash,
+    ),
+    true,
+  );
+});
+
 test("cadastro envia senha temporária, persiste somente hash e exige troca no primeiro acesso", async () => {
   const { operations, store, sent } = makeOperations();
   const created = await operations.createUser(admin, {

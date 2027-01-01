@@ -34,6 +34,7 @@ export const browserApi = {
     post<{
       user: {
         id: string;
+        name?: string;
         role: string;
         municipalityId: string;
         mustChangePassword?: boolean;

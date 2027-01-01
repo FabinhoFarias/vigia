@@ -23,6 +23,11 @@ test("cada perfil tem uma página inicial que pode acessar", () => {
   }
 });
 
+test("todo perfil autenticado pode abrir a própria página de perfil", () => {
+  for (const role of userRoles)
+    assert.equal(canAccessPath(role, "/perfil"), true, role);
+});
+
 test("ADMIN entra no painel e redirects de outros perfis respeitam permissões", () => {
   assert.equal(getPostLoginRoute("ADMIN", "/laboratorio"), "/painel");
   assert.equal(

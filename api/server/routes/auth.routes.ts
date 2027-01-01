@@ -201,9 +201,89 @@ export function registerMunicipalAuthRoutes(
     },
   );
 
-  app.get("/v1/:municipalityId/auth/me", (request, response) =>
-    response.json({ data: request.user }),
-  );
+  app.patch("/v1/:municipalityId/auth/profile", async (request, response) => {
+    const input = z
+      .object({
+        name: z.string().trim().min(2).max(120),
+        currentPassword: z.string().min(8).max(256).optional(),
+        newPassword: z.string().min(12).max(256).optional(),
+        avatarReference: z.string().max(2048).nullable().optional(),
+      })
+      .strict()
+      .safeParse(request.body);
+    if (!input.success)
+      return response.status(400).json({ error: "Dados de perfil inválidos." });
+    const principal = request.user;
+    if (!principal || principal.authType !== "LOCAL")
+      return response
+        .status(403)
+        .json({ error: "Perfil institucional necessário." });
+
+    try {
+      const updated = await identity.updateOwnInstitutionalProfile(
+        principal,
+        input.data,
+      );
+      if (request.accessToken)
+        await identity.revokeAccessToken(request.accessToken);
+      response.cookie("vigia_access_token", updated.session.accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: updated.session.expiresIn * 1000,
+        path: "/",
+      });
+      response.setHeader("Cache-Control", "no-store");
+      return response.json({
+        data: {
+          user: { ...updated.session.principal, name: updated.name },
+          expiresIn: updated.session.expiresIn,
+        },
+      });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      const knownErrors: Record<string, { status: number; message: string }> = {
+        INSTITUTIONAL_PROFILE_INVALID_INPUT: {
+          status: 400,
+          message: "Confira o nome e os campos de senha.",
+        },
+        INSTITUTIONAL_PROFILE_CURRENT_PASSWORD_INVALID: {
+          status: 400,
+          message: "A senha atual não confere.",
+        },
+        INSTITUTIONAL_PROFILE_FIRST_ACCESS_REQUIRED: {
+          status: 403,
+          message: "Conclua a troca obrigatória de senha primeiro.",
+        },
+        INSTITUTIONAL_PROFILE_FORBIDDEN: {
+          status: 403,
+          message: "Este perfil não pode editar uma conta institucional.",
+        },
+        INSTITUTIONAL_ACCOUNT_NOT_FOUND: {
+          status: 404,
+          message: "Conta institucional não encontrada.",
+        },
+        INSTITUTIONAL_AVATAR_REFERENCE_UNSUPPORTED: {
+          status: 501,
+          message: "A edição de foto ainda não está disponível.",
+        },
+      };
+      const failure = knownErrors[code];
+      if (!failure) throw error;
+      return response.status(failure.status).json({ error: failure.message });
+    }
+  });
+
+  app.get("/v1/:municipalityId/auth/me", async (request, response) => {
+    const principal = request.user;
+    if (!principal)
+      return response.status(401).json({ error: "Sessão ausente." });
+    if (principal.authType !== "LOCAL")
+      return response.json({ data: principal });
+    const profile = await identity.getOwnInstitutionalProfile(principal);
+    response.setHeader("Cache-Control", "private, no-store, max-age=0");
+    return response.json({ data: { ...principal, ...profile } });
+  });
 
   app.post("/v1/:municipalityId/auth/logout", async (request, response) => {
     if (request.accessToken) {

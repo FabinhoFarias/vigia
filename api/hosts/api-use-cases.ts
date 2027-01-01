@@ -28,10 +28,14 @@ import type { TerritoryReader } from "../modules/territorios/application/territo
 import type { TaskOperations } from "../modules/gestao/application/task-operations";
 import type { MunicipalAdminConfigurationReader } from "../core/application/ports/municipal-admin-configuration-reader";
 import type { MunicipalAdminConfigurationOperations } from "../core/application/municipal-admin-configuration-operations";
-import type { IdentityPrincipal } from "../core/domain/identity/session";
+import type {
+  IdentityPrincipal,
+  IssuedIdentitySession,
+} from "../core/domain/identity/session";
 import type {
   InstitutionalUserCreationInput,
   InstitutionalUserCreationResult,
+  OwnProfileUpdateInput,
 } from "../core/application/ports/institutional-identity-store";
 
 export interface ApiUseCases {
@@ -71,6 +75,13 @@ export interface ApiUseCases {
       userId: string,
       status: "ATIVO" | "INATIVO",
     ): Promise<{ id: string; active: boolean }>;
+    getOwnInstitutionalProfile(
+      principal: IdentityPrincipal,
+    ): Promise<{ name: string }>;
+    updateOwnInstitutionalProfile(
+      principal: IdentityPrincipal,
+      input: OwnProfileUpdateInput,
+    ): Promise<{ name: string; session: IssuedIdentitySession }>;
   };
   loginAttempts: LoginAttemptOperationsPort;
   operationalReports: GetOperationalReportSnapshotPort;

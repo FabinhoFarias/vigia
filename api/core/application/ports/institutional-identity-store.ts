@@ -108,6 +108,19 @@ export interface InstitutionalAccountStorePort {
   ): Promise<void>;
 }
 
+export interface OwnProfileUpdateInput {
+  name: string;
+  currentPassword?: string;
+  newPassword?: string;
+  /** Reserved reference only; file upload and avatar persistence are unsupported. */
+  avatarReference?: string | null;
+}
+
+export interface OwnProfileUpdateResult {
+  name: string;
+  authVersion: number;
+}
+
 export interface InstitutionalUserCreationInput {
   municipalityId: string;
   name: string;
@@ -132,6 +145,11 @@ export interface InstitutionalUserCreationResult {
 
 export interface InstitutionalIdentityOperationsPort {
   isSessionCurrent(principal: IdentityPrincipal): Promise<boolean>;
+  getOwnProfile(principal: IdentityPrincipal): Promise<{ name: string }>;
+  updateOwnProfile(
+    principal: IdentityPrincipal,
+    input: OwnProfileUpdateInput,
+  ): Promise<OwnProfileUpdateResult>;
   listUsers(municipalityId: string): Promise<
     Array<{
       id: string;

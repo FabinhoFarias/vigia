@@ -138,6 +138,10 @@ export function hasPermission(role: Role, permission: Permission) {
 }
 
 export function canAccessPath(role: Role, pathname: string) {
+  // A página pessoal é uma configuração da própria conta e está disponível
+  // para qualquer identidade autenticada, sem depender das permissões do módulo.
+  if (pathname === "/perfil") return true;
+
   const routePermissions: Record<string, Permission> = {
     "/painel": "dashboard:view",
     // A gestão pode consultar qualquer imóvel e o histórico do ACE; o

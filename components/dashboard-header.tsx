@@ -1,40 +1,24 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Bell, Camera, ChevronDown, LogOut, Mail } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Bell, LogOut, PencilLine } from "lucide-react";
 import Image from "next/image";
 import { riskColors } from "@/components/territorios/risk-colors";
-import {
-  roleLabels,
-  roles,
-  type Role,
-} from "@/app/shared/identidade/permissions";
+import { roleLabels, type Role } from "@/app/shared/identidade/permissions";
 import { getRouteLabel } from "@/app/shared/plataforma/route-labels";
 
 function ProfileActions({
   role,
   userName,
-  userEmail,
-  municipalityName,
-  municipalityId,
-  allowDemoRoleSelection,
-  onRoleChange,
   onLogout,
 }: {
   role: Role;
   userName: string;
-  userEmail: string;
-  municipalityName?: string;
-  municipalityId?: string;
-  allowDemoRoleSelection: boolean;
-  onRoleChange: (role: Role) => Promise<void>;
   onLogout: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [roleError, setRoleError] = useState("");
-  const [changingRole, setChangingRole] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,24 +39,6 @@ function ProfileActions({
     };
   }, []);
 
-  useEffect(
-    () => () => {
-      if (avatarUrl) URL.revokeObjectURL(avatarUrl);
-    },
-    [avatarUrl],
-  );
-
-  const changeAvatar = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    setAvatarUrl((currentUrl) => {
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      return URL.createObjectURL(file);
-    });
-    event.target.value = "";
-  };
-
   const initials =
     userName
       .trim()
@@ -90,6 +56,7 @@ function ProfileActions({
         onClick={() => setMenuOpen((open) => !open)}
         aria-expanded={menuOpen}
         aria-haspopup="menu"
+        aria-controls="profile-actions-panel"
         aria-label={`Abrir opções do perfil de ${userName}`}
         className="flex min-h-10 items-center gap-2 rounded-full p-0.5 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:rounded-lg sm:pl-2"
       >
@@ -103,160 +70,65 @@ function ProfileActions({
         </span>
         <span
           aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white bg-cover bg-center text-xs font-bold text-blue-700 shadow-sm"
-          style={
-            avatarUrl ? { backgroundImage: `url(${avatarUrl})` } : undefined
-          }
+          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white text-xs font-bold text-blue-700 shadow-sm"
         >
-          {!avatarUrl && initials}
+          {initials}
         </span>
-        <ChevronDown
-          className={`hidden h-4 w-4 text-slate-500 transition-transform sm:block ${menuOpen ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        />
       </button>
 
       {menuOpen && (
         <>
-          <button
-            type="button"
-            aria-label="Fechar opções do perfil"
-            onClick={() => setMenuOpen(false)}
-            className="fixed inset-0 z-300 bg-slate-950/20 sm:hidden"
+          <ProfileActionsMenu
+            id="profile-actions-panel"
+            onLogout={() => {
+              setMenuOpen(false);
+              onLogout();
+            }}
           />
-          <section
-            role="menu"
-            aria-label="Opções do perfil"
-            className="fixed right-3 top-18 z-310 w-[min(19rem,calc(100vw-1.5rem))] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl sm:absolute sm:right-0 sm:top-12 sm:z-210 sm:shadow-xl"
-          >
-            <ProfileIdentityDetails
-              name={userName}
-              email={userEmail}
-              municipalityName={municipalityName}
-              municipalityId={municipalityId}
-            />
-
-            <div className="space-y-3 p-3">
-              <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100">
-                <Camera className="h-4 w-4" aria-hidden="true" />
-                Trocar foto de perfil
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={changeAvatar}
-                  className="sr-only"
-                />
-              </label>
-
-              {allowDemoRoleSelection ? (
-                <div>
-                  <label
-                    htmlFor="header-role"
-                    className="mb-1 block px-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500"
-                  >
-                    Perfil demonstrativo
-                  </label>
-                  <select
-                    id="header-role"
-                    value={role}
-                    disabled={changingRole}
-                    onChange={(event) => {
-                      const nextRole = event.target.value as Role;
-                      setRoleError("");
-                      setChangingRole(true);
-                      void onRoleChange(nextRole)
-                        .catch((error: unknown) => {
-                          setRoleError(
-                            error instanceof Error
-                              ? error.message
-                              : "Não foi possível trocar de perfil.",
-                          );
-                        })
-                        .finally(() => setChangingRole(false));
-                    }}
-                    aria-label="Escolher perfil para testar o protótipo"
-                    className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 outline-none focus:border-blue-600"
-                  >
-                    {roles.map((item) => (
-                      <option key={item} value={item}>
-                        {roleLabels[item]}
-                      </option>
-                    ))}
-                  </select>
-                  {roleError && (
-                    <p role="alert" className="mt-2 px-3 text-xs text-red-700">
-                      {roleError}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="px-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    Perfil ativo
-                  </p>
-                  <p className="mt-1 text-sm text-slate-700">
-                    {roleLabels[role]}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="border-t border-slate-200 p-3">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onLogout();
-                }}
-                className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Sair da plataforma
-              </button>
-            </div>
-          </section>
         </>
       )}
     </div>
   );
 }
 
-export function ProfileIdentityDetails({
-  name,
-  email,
-  municipalityName,
-  municipalityId,
+export function ProfileActionsMenu({
+  id,
+  onLogout,
 }: {
-  name: string;
-  email: string;
-  municipalityName?: string;
-  municipalityId?: string;
+  id: string;
+  onLogout: () => void;
 }) {
   return (
-    <div className="border-b border-slate-200 p-4">
-      <p className="font-semibold text-slate-950">{name}</p>
-      <p className="mt-1 flex items-center gap-2 text-xs text-slate-600">
-        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-        {email}
-      </p>
-      {(municipalityName || municipalityId) && (
-        <p className="mt-2 text-xs text-slate-500">
-          {municipalityName ?? municipalityId}
-        </p>
-      )}
-    </div>
+    <section
+      id={id}
+      role="menu"
+      aria-label="Opções do perfil"
+      className="absolute right-0 top-12 z-[210] w-52 overflow-hidden rounded-lg border border-slate-200 bg-white p-1 shadow-xl"
+    >
+      <Link
+        href="/perfil"
+        role="menuitem"
+        className="flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700"
+      >
+        <PencilLine className="h-4 w-4" aria-hidden="true" />
+        Editar perfil
+      </Link>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={onLogout}
+        className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700"
+      >
+        <LogOut className="h-4 w-4" aria-hidden="true" />
+        Sair da plataforma
+      </button>
+    </section>
   );
 }
 
 export function DashboardHeader({
   role,
   userName,
-  userEmail,
-  municipalityName,
-  municipalityId,
-  allowDemoRoleSelection = false,
-  onRoleChange,
   onLogout,
 }: {
   role: Role;
@@ -319,16 +191,7 @@ export function DashboardHeader({
             </section>
           )}
         </div>
-        <ProfileActions
-          role={role}
-          userName={userName}
-          userEmail={userEmail}
-          municipalityName={municipalityName}
-          municipalityId={municipalityId}
-          allowDemoRoleSelection={allowDemoRoleSelection}
-          onRoleChange={onRoleChange}
-          onLogout={onLogout}
-        />
+        <ProfileActions role={role} userName={userName} onLogout={onLogout} />
       </div>
     </header>
   );

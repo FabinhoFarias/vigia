@@ -646,6 +646,7 @@ export class PrismaInstitutionalIdentityStore
           password_hash: account.passwordHash,
           must_change_password: account.mustChangePassword,
           temp_password_expires_at: account.tempPasswordExpiresAt,
+          password_changed_at: account.passwordChangedAt,
           failed_login_attempts: account.failedLoginAttempts,
           locked_until: account.lockedUntil,
           auth_version: account.authVersion,
