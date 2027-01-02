@@ -173,7 +173,7 @@ function SchematicMap({
       <div className="absolute bottom-2 left-2 right-2 z-20 flex flex-wrap gap-x-3 gap-y-1 border border-white/70 bg-white/90 px-2 py-1.5 text-[10px] font-medium text-slate-700 shadow-sm sm:bottom-4 sm:left-4 sm:right-auto sm:px-3 sm:py-2 sm:text-[11px]">
         <span className="flex items-center gap-1.5">
           <i
-            className={`h-2.5 w-2.5 rounded-full ${layer === "foco" ? "bg-orange-500" : "bg-emerald-500"}`}
+            className={`h-2.5 w-2.5 rounded-full ${layer === "foco" ? "bg-orange-500" : "bg-brand-primary-soft0"}`}
           />
           {layer === "foco" ? "Focos informados" : "Atividade de agentes"}
         </span>
@@ -302,7 +302,7 @@ export function HotspotWorkspace({
                   setLayer("posicao");
                   setSelected(null);
                 }}
-                className={`min-h-9 px-3 ${layer === "posicao" ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                className={`min-h-9 px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${layer === "posicao" ? "bg-brand-primary text-brand-primary-contrast" : "text-slate-700 hover:bg-slate-100"}`}
               >
                 Atividade ACE
               </button>
@@ -340,7 +340,7 @@ export function HotspotWorkspace({
                 type="checkbox"
                 checked={showAgents}
                 onChange={(event) => setShowAgents(event.target.checked)}
-                className="h-4 w-4 accent-emerald-800"
+                className="h-4 w-4 accent-brand-primary"
               />
               Exibir última posição dos agentes
             </label>
@@ -354,7 +354,7 @@ export function HotspotWorkspace({
 
         <aside className="space-y-5">
           <section className="border border-slate-200 bg-white p-5">
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
+            <p className="text-xs font-bold uppercase tracking-wide text-brand-primary">
               Leitura correta
             </p>
             <h2 className="mt-2 text-lg font-bold text-slate-950">
@@ -389,7 +389,7 @@ export function HotspotWorkspace({
             <button
               type="button"
               onClick={downloadSample}
-              className="mt-3 w-full text-left text-xs font-semibold text-emerald-800 underline underline-offset-2"
+              className="mt-3 w-full text-left text-xs font-semibold text-brand-primary underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Baixar modelo de CSV
             </button>
@@ -401,7 +401,7 @@ export function HotspotWorkspace({
             {message && (
               <p
                 role="status"
-                className="mt-3 border-l-2 border-emerald-700 bg-emerald-50 p-2 text-xs leading-5 text-emerald-950"
+                className="mt-3 border-l-2 border-brand-primary bg-brand-primary-soft p-2 text-xs leading-5 text-brand-primary-ink"
               >
                 {message}
               </p>

@@ -293,7 +293,7 @@ export function TasksWorkspace({
                       type="checkbox"
                       checked={standardActivities.includes(activity)}
                       onChange={() => toggleStandardActivity(activity)}
-                      className="h-4 w-4 accent-emerald-800"
+                      className="h-4 w-4 accent-brand-primary"
                     />
                     {activity}
                   </label>
@@ -310,7 +310,7 @@ export function TasksWorkspace({
               onClick={() =>
                 startTransition(async () => saveStandardActivities())
               }
-              className="mt-3 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-3 rounded-lg bg-brand-primary px-3 py-2 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Salvar atividades padrão
             </button>
@@ -384,7 +384,7 @@ export function TasksWorkspace({
                       event.target.checked ? aces.map((ace) => ace.id) : [],
                     )
                   }
-                  className="h-4 w-4 accent-emerald-800"
+                  className="h-4 w-4 accent-brand-primary"
                 />
                 Todos
               </label>
@@ -403,7 +403,7 @@ export function TasksWorkspace({
                           : current.filter((id) => id !== ace.id),
                       )
                     }
-                    className="h-4 w-4 accent-emerald-800"
+                    className="h-4 w-4 accent-brand-primary"
                   />
                   {ace.name}
                 </label>
@@ -447,7 +447,7 @@ export function TasksWorkspace({
           </div>
           <button
             disabled={isPending || selectedAceIds.length === 0}
-            className="mt-4 rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+            className="mt-4 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {isPending ? "Salvando…" : "Adicionar ação e atribuir ao ACE"}
           </button>
@@ -615,7 +615,7 @@ export function TasksWorkspace({
                                 type="button"
                                 disabled={isPending}
                                 onClick={() => handleSubmit(task.id)}
-                                className="mt-3 rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                                className="mt-3 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                               >
                                 Marcar como feita (aguardando aprovação)
                               </button>
@@ -647,7 +647,7 @@ export function TasksWorkspace({
                                 type="button"
                                 disabled={isPending}
                                 onClick={() => handleReview(task.id, "APPROVE")}
-                                className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                                className="rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                               >
                                 Aprovar atividade
                               </button>
@@ -664,7 +664,7 @@ export function TasksWorkspace({
                       <button
                         type="button"
                         disabled
-                        className="mt-4 rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                        className="mt-4 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                       >
                         Tarefa ainda não sincronizada
                       </button>
@@ -708,7 +708,7 @@ export function TasksWorkspace({
                       <dt className="inline font-semibold">Origem: </dt>
                       <dd className="inline">
                         <a
-                          className="text-emerald-800 underline"
+                          className="text-brand-primary underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                           href={
                             task.originType === "CYCLE_ACTION"
                               ? `${originPaths[task.originType]}?ciclo=${encodeURIComponent(cycleId)}`
@@ -734,7 +734,7 @@ export function TasksWorkspace({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleSubmit(task.id)}
-                      className="mt-4 rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                      className="mt-4 rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
                       Marcar como feita (aguardando aprovação)
                     </button>
@@ -766,7 +766,7 @@ export function TasksWorkspace({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleReview(task.id, "APPROVE")}
-                      className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-60"
+                      className="rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
                       Aprovar atividade
                     </button>

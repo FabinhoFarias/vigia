@@ -181,7 +181,7 @@ export function InventoryWorkspace({
           <button
             type="submit"
             disabled={pending || items.length === 0}
-            className="self-end min-h-10 rounded-[var(--radius-default)] bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
+            className="self-end min-h-10 rounded-[var(--radius-default)] bg-brand-primary px-4 font-semibold text-brand-primary-contrast disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {pending ? "Salvando..." : "Registrar"}
           </button>
@@ -197,7 +197,7 @@ export function InventoryWorkspace({
         {feedback && (
           <p
             role={isError ? "alert" : "status"}
-            className={`mt-3 text-sm ${isError ? "text-red-700" : "text-emerald-800"}`}
+            className={`mt-3 text-sm ${isError ? "text-red-700" : "text-brand-primary-ink"}`}
           >
             {feedback}
           </p>
@@ -232,7 +232,7 @@ export function InventoryWorkspace({
                   <td className="p-3 text-right">{item.consumed}</td>
                   <td className="p-3">
                     <span
-                      className={`rounded-lg px-2 py-1 text-xs font-bold ${item.balance < item.minimum ? "bg-red-100 text-red-900" : "bg-emerald-100 text-emerald-900"}`}
+                      className={`rounded-lg px-2 py-1 text-xs font-bold ${item.balance < item.minimum ? "bg-red-100 text-red-900" : "bg-brand-primary-soft text-brand-primary-ink"}`}
                     >
                       {item.balance < item.minimum ? "Repor" : "Regular"}
                     </span>

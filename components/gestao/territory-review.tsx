@@ -144,7 +144,7 @@ export function TerritoryReview({
             onChange={(event) => setBlockSearch(event.target.value)}
             placeholder="Buscar número do quarteirão ou bairro"
             aria-label="Buscar quarteirão por número ou bairro"
-            className="min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-emerald-700"
+            className="min-h-10 w-full rounded-[var(--radius-default)] border border-slate-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-primary"
           />
         </div>
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -234,7 +234,7 @@ export function TerritoryReview({
                             ),
                           );
                       }}
-                      className="h-10 w-full min-w-0 cursor-pointer rounded-[var(--radius-default)] border border-emerald-700 bg-white px-2 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-200 disabled:cursor-wait disabled:opacity-70"
+                      className="h-10 w-full min-w-0 cursor-pointer rounded-[var(--radius-default)] border border-brand-primary bg-white px-2 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-brand-primary/20 disabled:cursor-wait disabled:opacity-70"
                     >
                       <option value="">Sem atribuição</option>
                       {aces.map((ace) => (
@@ -245,7 +245,7 @@ export function TerritoryReview({
                     </select>
                     <span
                       aria-live="polite"
-                      className={`mt-1 block text-[11px] text-slate-500 ${isSaving ? "animate-pulse text-emerald-700" : ""}`}
+                      className={`mt-1 block text-[11px] text-slate-500 ${isSaving ? "animate-pulse text-brand-primary-ink" : ""}`}
                     >
                       {syncLabels[block.id] ??
                         (assignedAce?.lastSync

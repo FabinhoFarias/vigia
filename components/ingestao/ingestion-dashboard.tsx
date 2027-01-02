@@ -166,7 +166,7 @@ export function IngestionDashboard({
               id="data-source"
               value={source}
               onChange={(event) => setSource(event.target.value)}
-              className="mb-5 min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="mb-5 min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
             >
               {sources.map((item) => (
                 <option key={item}>{item}</option>
@@ -196,13 +196,13 @@ export function IngestionDashboard({
               }}
               className={`flex min-h-48 w-full flex-col items-center justify-center border border-dashed px-5 text-center transition-colors ${
                 isDragging
-                  ? "border-blue-700 bg-blue-50"
-                  : "border-slate-300 bg-slate-50 hover:border-blue-500 hover:bg-blue-50/50"
+                  ? "border-brand-primary bg-brand-primary-soft"
+                  : "border-slate-300 bg-slate-50 hover:border-brand-primary hover:bg-brand-primary-soft"
               }`}
             >
               <svg
                 viewBox="0 0 24 24"
-                className="mb-3 h-8 w-8 text-blue-700"
+                className="mb-3 h-8 w-8 text-brand-primary"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.6"
@@ -237,7 +237,7 @@ export function IngestionDashboard({
                   type="button"
                   onClick={processFile}
                   disabled={isProcessing}
-                  className="min-h-10 bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60"
+                  className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-wait disabled:opacity-60"
                 >
                   {isProcessing ? "Validando arquivo…" : "Validar e processar"}
                 </button>
@@ -396,7 +396,7 @@ export function IngestionDashboard({
                   </ul>
                 )}
                 {result.warnings.length === 0 && (
-                  <p className="mt-3 border-l-2 border-green-700 bg-green-50 px-3 py-2 text-sm text-green-900">
+                  <p className="mt-3 border-l-2 border-brand-primary bg-brand-primary-soft px-3 py-2 text-sm text-brand-primary-ink">
                     Nenhum erro ou aviso encontrado nesta leitura.
                   </p>
                 )}

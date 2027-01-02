@@ -121,7 +121,6 @@ export function ManagerOperationsDashboard({
   apiData: ManagerDashboardData;
 }) {
   const router = useRouter();
-  const institutionPrimary = "#006b4f";
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<"BAIRROS" | "SETORES" | "QUARTEIROES">(
     "BAIRROS",
@@ -337,7 +336,7 @@ export function ManagerOperationsDashboard({
           [
             "Visitas realizadas",
             apiData.statusCounts.realizado,
-            "text-emerald-800",
+            "text-brand-primary-ink",
             realizedVisitsContext,
           ],
           [
@@ -424,7 +423,7 @@ export function ManagerOperationsDashboard({
                         }))
                       }
                       aria-pressed={status === "EM_ANALISE"}
-                      className="min-h-9 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700"
+                      className="min-h-9 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
                       Marcar em análise
                     </button>
@@ -437,7 +436,7 @@ export function ManagerOperationsDashboard({
                         }))
                       }
                       aria-pressed={status === "CONFERIDA"}
-                      className="min-h-9 border border-emerald-700 bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
+                      className="min-h-9 border border-brand-primary bg-brand-primary px-3 text-xs font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     >
                       Marcar conferida
                     </button>
@@ -476,7 +475,7 @@ export function ManagerOperationsDashboard({
                   </div>
                 </div>
                 <span
-                  className={`rounded-full px-2 py-1 text-[11px] font-semibold ${ace.status === "Ativo" ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}
+                  className={`rounded-full px-2 py-1 text-[11px] font-semibold ${ace.status === "Ativo" ? "bg-brand-primary-soft text-brand-primary-ink" : "bg-slate-200 text-slate-600"}`}
                 >
                   {ace.status}
                 </span>
@@ -498,7 +497,7 @@ export function ManagerOperationsDashboard({
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
                 <div
-                  className={`h-full ${ace.coverage >= 80 ? "bg-emerald-700" : ace.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
+                  className={`h-full ${ace.coverage >= 80 ? "bg-brand-primary" : ace.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
                   style={{ width: `${ace.coverage}%` }}
                 />
               </div>
@@ -508,13 +507,13 @@ export function ManagerOperationsDashboard({
               <button
                 type="button"
                 onClick={() => setSelectedAceId(ace.id)}
-                className="mt-4 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700 hover:text-emerald-800"
+                className="mt-4 min-h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-brand-primary hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Ver trabalho
               </button>
               <Link
                 href={`/usuarios/ace/${ace.id}`}
-                className="mt-2 block text-center text-xs font-semibold text-emerald-800 hover:underline"
+                className="mt-2 block text-center text-xs font-semibold text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Abrir perfil completo
               </Link>
@@ -522,10 +521,10 @@ export function ManagerOperationsDashboard({
           ))}
         </div>
         {selectedAce && (
-          <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+          <div className="mt-4 rounded-lg border border-brand-primary bg-brand-primary-soft p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-primary-ink">
                   Histórico de trabalho
                 </p>
                 <h3 className="mt-1 text-lg font-bold text-slate-950">
@@ -568,7 +567,7 @@ export function ManagerOperationsDashboard({
               ].map(([label, value, detail]) => (
                 <div
                   key={label}
-                  className="rounded-lg border border-emerald-100 bg-white p-3"
+                  className="rounded-lg border border-brand-primary bg-white p-3"
                 >
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     {label}
@@ -581,7 +580,7 @@ export function ManagerOperationsDashboard({
               ))}
             </div>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-sm text-slate-700">
+              <div className="rounded-lg border border-brand-primary bg-white p-3 text-sm text-slate-700">
                 <strong>Últimos registros:</strong>
                 <ul className="mt-2 space-y-1 text-xs">
                   {historyVisits
@@ -615,7 +614,7 @@ export function ManagerOperationsDashboard({
                   )}
                 </ul>
               </div>
-              <div className="rounded-lg border border-emerald-100 bg-white p-3 text-sm text-slate-700">
+              <div className="rounded-lg border border-brand-primary bg-white p-3 text-sm text-slate-700">
                 <strong>Situação operacional:</strong>
                 <p className="mt-2 text-xs leading-5">
                   O gestor pode revisar os imóveis pendentes, acompanhar
@@ -638,7 +637,7 @@ export function ManagerOperationsDashboard({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Digite o nome do território"
-              className="mt-1 min-h-10 w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-700"
+              className="mt-1 min-h-10 w-full flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
             />
           </label>
           <div className="flex w-full rounded-lg border border-slate-300 bg-white p-1">
@@ -647,12 +646,7 @@ export function ManagerOperationsDashboard({
                 key={item}
                 type="button"
                 onClick={() => setMode(item)}
-                style={
-                  mode === item
-                    ? { backgroundColor: institutionPrimary }
-                    : undefined
-                }
-                className={`min-h-9 flex-1 rounded-lg px-4 text-sm font-semibold ${mode === item ? "text-white hover:brightness-90" : "bg-white text-slate-700 hover:bg-slate-100"}`}
+                className={`min-h-9 flex-1 rounded-lg px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${mode === item ? "bg-brand-primary text-brand-primary-contrast hover:bg-brand-primary-hover" : "bg-white text-slate-700 hover:bg-slate-100"}`}
               >
                 {item === "BAIRROS"
                   ? "Bairros"
@@ -745,7 +739,7 @@ export function ManagerOperationsDashboard({
                       <div className="mx-auto flex max-w-40 items-center justify-center gap-2">
                         <div className="h-2 w-full max-w-28 overflow-hidden rounded-full bg-slate-200">
                           <div
-                            className={`h-full ${row.coverage >= 80 ? "bg-emerald-700" : row.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
+                            className={`h-full ${row.coverage >= 80 ? "bg-brand-primary" : row.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
                             style={{ width: `${row.coverage}%` }}
                           />
                         </div>
@@ -777,7 +771,7 @@ export function ManagerOperationsDashboard({
             <li className="border-l-4 border-amber-500 bg-amber-50 p-3">
               Revisar setores com muitos imóveis ainda não visitados.
             </li>
-            <li className="border-l-4 border-emerald-600 bg-emerald-50 p-3">
+            <li className="border-l-4 border-brand-primary bg-brand-primary-soft p-3">
               Conferir e fechar bairros que atingiram a meta operacional.
             </li>
           </ul>

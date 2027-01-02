@@ -14,7 +14,7 @@ export function PageHeading({
   return (
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">
           {eyebrow}
         </p>
         <h1 className="text-3xl font-bold tracking-tight text-slate-950">
@@ -81,7 +81,9 @@ export function MetricCard({
           {value}
         </p>
         {trend && (
-          <span className="text-xs font-semibold text-blue-700">{trend}</span>
+          <span className="text-xs font-semibold text-brand-primary">
+            {trend}
+          </span>
         )}
       </div>
       <p className="mt-2 text-xs text-slate-500">{detail}</p>

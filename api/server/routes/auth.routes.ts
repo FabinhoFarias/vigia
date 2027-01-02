@@ -207,7 +207,7 @@ export function registerMunicipalAuthRoutes(
         name: z.string().trim().min(2).max(120),
         currentPassword: z.string().min(8).max(256).optional(),
         newPassword: z.string().min(12).max(256).optional(),
-        avatarReference: z.string().max(2048).nullable().optional(),
+        avatarReference: z.string().max(2048).url().nullable().optional(),
       })
       .strict()
       .safeParse(request.body);
@@ -236,7 +236,11 @@ export function registerMunicipalAuthRoutes(
       response.setHeader("Cache-Control", "no-store");
       return response.json({
         data: {
-          user: { ...updated.session.principal, name: updated.name },
+          user: {
+            ...updated.session.principal,
+            name: updated.name,
+            avatarReference: updated.avatarReference,
+          },
           expiresIn: updated.session.expiresIn,
         },
       });
@@ -246,6 +250,10 @@ export function registerMunicipalAuthRoutes(
         INSTITUTIONAL_PROFILE_INVALID_INPUT: {
           status: 400,
           message: "Confira o nome e os campos de senha.",
+        },
+        INSTITUTIONAL_AVATAR_REFERENCE_INVALID: {
+          status: 400,
+          message: "Informe uma referência HTTPS válida para a foto.",
         },
         INSTITUTIONAL_PROFILE_CURRENT_PASSWORD_INVALID: {
           status: 400,

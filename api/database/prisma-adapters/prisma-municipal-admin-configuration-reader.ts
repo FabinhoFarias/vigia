@@ -56,6 +56,14 @@ function nullableString(row: Row, field: string, label: string): string | null {
   return value;
 }
 
+function primaryBrandColorFrom(row: Row | undefined): string | null {
+  if (!row) return null;
+  const primaryColor = row.brand_color;
+  if (typeof primaryColor !== "string" || !/^#[0-9a-f]{6}$/i.test(primaryColor))
+    return checkConflict("A cor principal persistida da marca é inválida.");
+  return primaryColor;
+}
+
 function operationalStatus(row: Row, label: string): string {
   const value = requiredString(row, "status", label);
   if (
@@ -120,13 +128,9 @@ function catalogVersion(rows: Row[], field: string): string | null {
 function brandingFrom(row: Row | undefined) {
   if (!row) return null;
   const shortName = requiredString(row, "brand_name", "nome curto da marca");
-  const primaryColor = requiredString(
-    row,
-    "brand_color",
-    "cor principal da marca",
-  );
-  if (!/^#[\da-f]{6}$/i.test(primaryColor))
-    return checkConflict("A cor principal persistida da marca é inválida.");
+  const primaryColor = primaryBrandColorFrom(row);
+  if (!primaryColor)
+    return checkConflict("A cor principal persistida da marca está ausente.");
   return { shortName, primaryColor };
 }
 
@@ -190,8 +194,8 @@ export class PrismaMunicipalAdminConfigurationReader
           take: 1,
         })
       )[0];
-      const branding = brandingFrom(emailConfig);
-      return branding ? { primaryColor: branding.primaryColor } : null;
+      const primaryColor = primaryBrandColorFrom(emailConfig);
+      return primaryColor ? { primaryColor } : null;
     });
   }
 

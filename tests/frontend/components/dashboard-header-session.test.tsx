@@ -79,19 +79,27 @@ test("formulário de perfil envia nome e senhas sem IDs e exibe contexto somente
       email: "ana@example.test",
       initialRole: "GESTOR",
       municipalityName: "Prefeitura de Teste",
+      initialAvatarReference: null,
     }),
   );
   assert.match(editor, /Nome completo/);
   assert.match(editor, /Senha atual/);
   assert.match(editor, /Nova senha/);
   assert.match(editor, /Confirmar nova senha/);
+  assert.match(editor, /Referência externa da foto/);
   assert.match(editor, /Prefeitura de Teste/);
-  assert.match(editor, /Upload e armazenamento ainda não estão disponíveis/);
+  assert.match(editor, /não envia nem hospeda arquivos de imagem/);
   assert.doesNotMatch(editor, /type="file"|Selecionar perfil demonstrativo/);
   assert.deepEqual(
-    createProfileUpdatePayload("Ana Lima", "senha-atual", "senha-nova-12"),
+    createProfileUpdatePayload(
+      "Ana Lima",
+      "senha-atual",
+      "senha-nova-12",
+      "https://images.example.test/avatar.png",
+    ),
     {
       name: "Ana Lima",
+      avatarReference: "https://images.example.test/avatar.png",
       currentPassword: "senha-atual",
       newPassword: "senha-nova-12",
     },

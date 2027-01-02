@@ -239,8 +239,8 @@ export function CyclePlanning({
                 key={cycle.id}
                 className={`flex min-h-32 items-start justify-between gap-3 rounded-lg border p-4 transition-colors ${
                   isSelected
-                    ? "border-emerald-800 bg-emerald-50 shadow-sm"
-                    : "border-slate-200 bg-white hover:border-emerald-700 hover:shadow-sm"
+                    ? "border-brand-primary bg-brand-primary-soft shadow-sm"
+                    : "border-slate-200 bg-white hover:border-brand-primary hover:shadow-sm"
                 }`}
               >
                 <div className="min-w-0 flex-1">
@@ -268,7 +268,7 @@ export function CyclePlanning({
                       <Link
                         href={href}
                         aria-current={isSelected ? "page" : undefined}
-                        className="rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white"
+                        className="rounded-lg bg-brand-primary px-3 py-2 text-sm font-semibold text-brand-primary-contrast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                       >
                         Abrir ciclo
                       </Link>
@@ -302,7 +302,7 @@ export function CyclePlanning({
                               type="button"
                               disabled={pending}
                               onClick={() => void publish(cycle.id)}
-                              className="rounded-lg border border-emerald-800 px-3 py-2 text-sm font-semibold text-emerald-800 disabled:opacity-50"
+                              className="rounded-lg border border-brand-primary px-3 py-2 text-sm font-semibold text-brand-primary disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                             >
                               Publicar para os ACEs
                             </button>
@@ -315,7 +315,7 @@ export function CyclePlanning({
                 <span
                   className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
                     isOpen
-                      ? "bg-emerald-100 text-emerald-800"
+                      ? "bg-brand-primary-soft text-brand-primary-ink"
                       : "bg-slate-100 text-slate-600"
                   }`}
                 >
@@ -399,7 +399,7 @@ export function CyclePlanning({
                 <button
                   type="submit"
                   disabled={pending || !editedCycleName.trim()}
-                  className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                  className="rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                   {pending ? "Salvando…" : "Salvar nome"}
                 </button>
@@ -478,7 +478,7 @@ export function CyclePlanning({
                 <button
                   type="submit"
                   disabled={pending || editedCycleEnd < editedCycleStart}
-                  className="rounded-lg bg-emerald-800 px-4 py-2 font-semibold text-white disabled:opacity-50"
+                  className="rounded-lg bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                   {pending ? "Salvando…" : "Salvar período"}
                 </button>
@@ -490,7 +490,7 @@ export function CyclePlanning({
       {feedback && (
         <p
           role={error ? "alert" : "status"}
-          className={`mt-3 border p-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+          className={`mt-3 border p-3 text-sm ${error ? "border-red-200 bg-red-50 text-red-800" : "border-brand-primary bg-brand-primary-soft text-brand-primary-ink"}`}
         >
           {feedback}
         </p>

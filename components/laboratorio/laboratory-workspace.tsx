@@ -20,13 +20,11 @@ const finishedStatuses = ["CONCLUIDA", "INCONCLUSIVA"];
 
 export function LaboratoryWorkspace({
   initialSamples = [],
-  primaryColor,
   receiveSample,
   startSampleAnalysis,
   completeSampleAnalysis,
 }: {
   initialSamples?: LaboratorySampleDTO[];
-  primaryColor: string;
   receiveSample: (id: string) => Promise<LaboratoryActionResult>;
   startSampleAnalysis: (id: string) => Promise<LaboratoryActionResult>;
   completeSampleAnalysis: (
@@ -141,7 +139,6 @@ export function LaboratoryWorkspace({
       <div className="grid gap-5 xl:grid-cols-[minmax(20rem,0.85fr)_minmax(0,1.5fr)]">
         <SampleQueue
           samples={visibleSamples}
-          primaryColor={primaryColor}
           selectedId={selected?.id ?? ""}
           filter={filter}
           onFilterChange={setFilter}
@@ -179,7 +176,7 @@ export function LaboratoryWorkspace({
       {feedback && (
         <p
           role={feedbackError ? "alert" : "status"}
-          className={`mt-4 border p-3 text-sm ${feedbackError ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}
+          className={`mt-4 border p-3 text-sm ${feedbackError ? "border-red-200 bg-red-50 text-red-800" : "border-brand-primary bg-brand-primary-soft text-brand-primary-ink"}`}
         >
           {feedback}
         </p>

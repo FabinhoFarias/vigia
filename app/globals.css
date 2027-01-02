@@ -7,7 +7,38 @@
   --verde-claro: #cbf0de;
   --black: #000000;
   --color-border: #d1d5db;
+  --brand-primary: #1d4ed8;
+  --brand-primary-hover: #1d4ed8;
+  --brand-primary-soft: #eff6ff;
+  --brand-primary-contrast: #ffffff;
+  --brand-primary-ink: #1d4ed8;
   --radius-default: 12px;
+}
+
+.dashboard-brand-surface {
+  --brand-primary-hover: var(--brand-primary);
+  --brand-primary-soft: #eff6ff;
+}
+
+.dashboard-brand-contrast-dark {
+  --brand-primary-contrast: #111827;
+  --brand-primary-ink: #111827;
+}
+
+.dashboard-brand-contrast-light {
+  --brand-primary-contrast: #ffffff;
+  --brand-primary-ink: var(--brand-primary);
+}
+
+@supports (color: color-mix(in srgb, #000000 10%, #ffffff)) {
+  .dashboard-brand-surface {
+    --brand-primary-hover: color-mix(
+      in srgb,
+      var(--brand-primary) 86%,
+      #000000
+    );
+    --brand-primary-soft: color-mix(in srgb, var(--brand-primary) 10%, #ffffff);
+  }
 }
 
 .dashboard-layout {
@@ -27,6 +58,11 @@
   --color-foreground: var(--foreground);
   --color-verde-escuro: var(--verde-escuro);
   --color-verde-claro: var(--verde-claro);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-primary-hover: var(--brand-primary-hover);
+  --color-brand-primary-soft: var(--brand-primary-soft);
+  --color-brand-primary-contrast: var(--brand-primary-contrast);
+  --color-brand-primary-ink: var(--brand-primary-ink);
   --color-dashboard-background: var(--background-color);
   --color-black: var(--black);
   --color-border: #d1d5db;

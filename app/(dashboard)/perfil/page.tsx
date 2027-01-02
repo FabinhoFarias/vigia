@@ -12,6 +12,7 @@ type CurrentIdentity = {
   email: string;
   role: string;
   municipalityName?: string;
+  avatarReference?: string | null;
 };
 
 export default async function ProfilePage() {
@@ -50,7 +51,7 @@ export default async function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">
           Conta institucional
         </p>
         <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
@@ -65,6 +66,7 @@ export default async function ProfilePage() {
         email={identity.email}
         initialRole={initialRole}
         municipalityName={municipalityName ?? "Instituição vinculada à sessão"}
+        initialAvatarReference={identity.avatarReference ?? null}
       />
     </div>
   );

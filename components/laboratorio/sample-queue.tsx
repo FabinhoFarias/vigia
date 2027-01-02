@@ -12,14 +12,12 @@ const filters: Array<{ id: SampleFilter; label: string }> = [
 
 export function SampleQueue({
   samples,
-  primaryColor,
   selectedId,
   filter,
   onFilterChange,
   onSelect,
 }: {
   samples: LaboratorySampleDTO[];
-  primaryColor: string;
   selectedId: string;
   filter: SampleFilter;
   onFilterChange: (filter: SampleFilter) => void;
@@ -30,20 +28,14 @@ export function SampleQueue({
       title="Fila de amostras"
       description="Selecione uma coleta para conferir e processar."
     >
-      <div
-        className="-mx-5 -mt-5 mb-4 h-1"
-        style={{ backgroundColor: primaryColor }}
-      />
+      <div className="-mx-5 -mt-5 mb-4 h-1 bg-brand-primary" />
       <div className="mb-4 grid grid-cols-3 border border-slate-300 bg-slate-50 p-1">
         {filters.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => onFilterChange(item.id)}
-            style={
-              filter === item.id ? { backgroundColor: primaryColor } : undefined
-            }
-            className={`min-h-9 px-2 text-xs font-semibold ${filter === item.id ? "text-white" : "text-slate-600 hover:bg-white"}`}
+            className={`min-h-9 px-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${filter === item.id ? "bg-brand-primary text-brand-primary-contrast" : "text-slate-600 hover:bg-brand-primary-soft"}`}
           >
             {item.label}
           </button>
@@ -60,12 +52,7 @@ export function SampleQueue({
               key={sample.id}
               type="button"
               onClick={() => onSelect(sample.id)}
-              style={
-                selectedId === sample.id
-                  ? { borderColor: primaryColor }
-                  : undefined
-              }
-              className={`w-full border p-3 text-left transition ${selectedId === sample.id ? "bg-emerald-50" : "border-slate-200 bg-white hover:border-slate-400"}`}
+              className={`w-full border p-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${selectedId === sample.id ? "border-brand-primary bg-brand-primary-soft" : "border-slate-200 bg-white hover:border-slate-400"}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong className="text-sm text-slate-950">

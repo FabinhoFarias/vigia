@@ -2,7 +2,11 @@ import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { ApiServerFetchError } from "@/app/api/client";
 import { apiServices } from "@/app/api/services";
-import { userRoles, type Role } from "@/app/api/contracts";
+import {
+  sanitizeBrandPrimaryColor,
+  userRoles,
+  type Role,
+} from "@/app/api/contracts";
 import { DashboardShell } from "@/components/plataforma/dashboard-shell";
 
 // O painel depende da API em tempo de requisição e não deve ser pré-renderizado.
@@ -49,6 +53,24 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
       ?.replace(/[._-]+/g, " ")
       .trim() ||
     "Usuário";
+  let branding: Awaited<
+    ReturnType<typeof apiServices.municipalBranding>
+  >["branding"];
+  try {
+    ({ branding } = await apiServices.municipalBranding());
+  } catch (error) {
+    if (error instanceof ApiServerFetchError && error.status === 401)
+      redirect("/login");
+    throw error;
+  }
+  const persistedPrimaryColor = branding?.primaryColor;
+  if (
+    typeof persistedPrimaryColor !== "string" ||
+    sanitizeBrandPrimaryColor(persistedPrimaryColor) !== persistedPrimaryColor
+  ) {
+    throw new Error("A prefeitura não possui cor de marca válida cadastrada.");
+  }
+  const brandPrimaryColor = sanitizeBrandPrimaryColor(persistedPrimaryColor);
 
   return (
     <DashboardShell
@@ -57,6 +79,7 @@ async function AuthenticatedDashboard({ children }: { children: ReactNode }) {
       userEmail={identity.email}
       municipalityName={sessionIdentity.municipalityName}
       municipalityId={sessionIdentity.municipalityId}
+      brandPrimaryColor={brandPrimaryColor}
       allowDemoRoleSelection={process.env.API_DEMO_MODE === "true"}
     >
       {children}

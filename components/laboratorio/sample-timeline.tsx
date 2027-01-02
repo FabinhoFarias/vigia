@@ -43,10 +43,12 @@ function Step({
 }) {
   return (
     <li
-      className={`border-l-4 p-3 ${complete ? "border-emerald-600 bg-emerald-50" : "border-slate-300 bg-slate-50"}`}
+      className={`border-l-4 p-3 ${complete ? "border-brand-primary bg-brand-primary-soft" : "border-slate-300 bg-slate-50"}`}
     >
       <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-        {complete && <CheckCircle2 className="h-4 w-4 text-emerald-700" />}
+        {complete && (
+          <CheckCircle2 className="h-4 w-4 text-brand-primary-ink" />
+        )}
         {title}
       </p>
       <p className="mt-1 text-xs text-slate-600">{detail}</p>

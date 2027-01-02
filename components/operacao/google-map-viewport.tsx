@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { sanitizeBrandPrimaryColor } from "@/app/api/contracts";
 
 declare global {
   // O script oficial injeta este namespace em runtime.
@@ -128,6 +129,11 @@ export function GoogleMapViewport() {
       .then(() => {
         if (cancelled || !elementRef.current || !window.google?.maps) return;
         const maps = window.google.maps;
+        const brandPrimary = sanitizeBrandPrimaryColor(
+          getComputedStyle(elementRef.current).getPropertyValue(
+            "--brand-primary",
+          ),
+        );
         const map = new maps.Map(elementRef.current, {
           center: CENTER,
           zoom: 14,
@@ -141,10 +147,10 @@ export function GoogleMapViewport() {
         const info = new maps.InfoWindow();
         map.data.loadGeoJson("/geo/ibge-lagoa-itaenga-setores.geojson");
         map.data.setStyle({
-          strokeColor: "#006b4f",
+          strokeColor: brandPrimary,
           strokeOpacity: 0.9,
           strokeWeight: 1.5,
-          fillColor: "#54b88d",
+          fillColor: brandPrimary,
           fillOpacity: 0.2,
         });
         map.data.addListener("mouseover", (event) => {

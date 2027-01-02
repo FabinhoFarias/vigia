@@ -45,7 +45,7 @@ export function TerritoryHousesPanel({ apiData }: { apiData?: unknown }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">
+          <p className="text-xs font-bold uppercase tracking-[0.15em] text-brand-primary">
             Cadastro territorial · API
           </p>
           <h2

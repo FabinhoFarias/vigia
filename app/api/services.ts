@@ -2,6 +2,7 @@ import { apiServerFetch } from "@/app/api/client";
 import type {
   CreateTaskDTO,
   CreateVisitOccurrenceDTO,
+  MunicipalBrandingDTO,
   MunicipalContextDTO,
   SanitationPointDTO,
   TaskDTO,
@@ -13,6 +14,10 @@ import { municipalYear } from "@/app/shared/date-time";
 export const apiServices = {
   currentUser: () =>
     apiServerFetch<{ id: string; email: string; role: string }>("/v1/auth/me"),
+  municipalBranding: () =>
+    apiServerFetch<{ branding: MunicipalBrandingDTO | null }>(
+      "/v1/configuracao-municipal?brandingOnly=true",
+    ),
   municipalContext: () =>
     apiServerFetch<MunicipalContextDTO>("/v1/contexto-municipal"),
   dashboard: (cycleId: string) =>

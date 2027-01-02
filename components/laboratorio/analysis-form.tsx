@@ -3,7 +3,7 @@ import { Panel } from "@/components/plataforma/dashboard-ui";
 import type { LaboratorySampleDTO } from "@/app/api/contracts";
 
 const controlClass =
-  "min-h-11 w-full border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600";
+  "min-h-11 w-full border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-primary";
 
 export function AnalysisForm({
   sample,
@@ -44,7 +44,7 @@ export function AnalysisForm({
           <button
             type="submit"
             disabled={pending}
-            className="min-h-11 bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50"
+            className="min-h-11 bg-brand-primary px-6 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-50"
           >
             {pending
               ? "Salvando..."

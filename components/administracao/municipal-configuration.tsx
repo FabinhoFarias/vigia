@@ -72,7 +72,7 @@ type MunicipalConfigurationData = {
 };
 
 const fieldClass =
-  "mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
+  "mt-1 h-10 w-full border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20";
 
 export function MunicipalConfiguration({
   apiData,
@@ -244,7 +244,7 @@ export function MunicipalConfiguration({
         title="Configuração da prefeitura"
         description="Consulte os serviços, unidades e parâmetros recebidos da API para a prefeitura autenticada."
         action={
-          <span className="bg-emerald-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-emerald-900">
+          <span className="bg-brand-primary-soft px-3 py-2 text-xs font-bold uppercase tracking-wide text-brand-primary-ink">
             {configuration.status}
           </span>
         }
@@ -299,7 +299,7 @@ export function MunicipalConfiguration({
         {notice && (
           <p
             role="status"
-            className="mt-3 flex items-center gap-2 text-xs font-semibold text-emerald-800"
+            className="mt-3 flex items-center gap-2 text-xs font-semibold text-brand-primary-ink"
           >
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             {notice}
@@ -336,7 +336,7 @@ export function MunicipalConfiguration({
               type="button"
               disabled={savingDomain || !institutionalAppUrl.trim()}
               onClick={saveInstitutionalDomain}
-              className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-emerald-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               {savingDomain ? "Salvando..." : "Salvar domínio"}
@@ -463,7 +463,7 @@ export function MunicipalConfiguration({
                 !institutionalSetup.appUrl.trim()
               }
               onClick={createInstitutionalConfiguration}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-emerald-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 sm:justify-self-start"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 sm:justify-self-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               {savingDomain
@@ -669,7 +669,7 @@ export function MunicipalConfiguration({
                 savingSchedule || workSchedule.diasPermitidos.length === 0
               }
               onClick={() => saveWorkSchedule(workSchedule)}
-              className="inline-flex min-h-11 items-center justify-center gap-2 bg-blue-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               {savingSchedule ? "Salvando..." : "Salvar expediente"}
@@ -678,7 +678,7 @@ export function MunicipalConfiguration({
               type="button"
               disabled={savingSchedule}
               onClick={applyDemoSchedule}
-              className="min-h-11 border border-blue-300 px-4 text-sm font-semibold text-blue-800 disabled:opacity-60"
+              className="min-h-11 border border-brand-primary px-4 text-sm font-semibold text-brand-primary disabled:opacity-60 hover:bg-brand-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Aplicar expediente de demonstração · 24 horas
             </button>
@@ -766,7 +766,7 @@ export function MunicipalConfiguration({
                           ),
                         }))
                       }
-                      className={`min-h-10 min-w-20 px-3 text-xs font-semibold ${secretariat.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
+                      className={`min-h-10 min-w-20 px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${secretariat.active ? "bg-brand-primary text-brand-primary-contrast" : "border border-slate-300 text-slate-600"}`}
                     >
                       {secretariat.active ? "Ativa" : "Inativa"}
                     </button>
@@ -883,7 +883,7 @@ export function MunicipalConfiguration({
                         ),
                       }))
                     }
-                    className={`min-h-10 min-w-20 self-end px-3 text-xs font-semibold ${unit.active ? "bg-emerald-800 text-white" : "border border-slate-300 text-slate-600"}`}
+                    className={`min-h-10 min-w-20 self-end px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${unit.active ? "bg-brand-primary text-brand-primary-contrast" : "border border-slate-300 text-slate-600"}`}
                   >
                     {unit.active ? "Ativa" : "Inativa"}
                   </button>
@@ -1024,7 +1024,7 @@ export function MunicipalConfiguration({
                     })),
                   }))
                 }
-                className="min-h-9 border border-emerald-700 bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50"
+                className="min-h-9 border border-brand-primary bg-white px-3 text-xs font-semibold text-brand-primary hover:bg-brand-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Habilitar todos
               </button>
@@ -1076,7 +1076,7 @@ export function MunicipalConfiguration({
                         ),
                       }))
                     }
-                    className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${module.enabled ? "bg-emerald-700" : "bg-slate-300"}`}
+                    className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${module.enabled ? "bg-brand-primary" : "bg-slate-300"}`}
                   >
                     <span
                       className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${module.enabled ? "left-6" : "left-1"}`}
@@ -1202,7 +1202,7 @@ export function MunicipalConfiguration({
             type="button"
             disabled={savingConfiguration || savingSchedule}
             onClick={() => saveCompleteConfiguration()}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-emerald-800 px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-default)] bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <Save className="h-4 w-4" aria-hidden="true" />
             {savingConfiguration

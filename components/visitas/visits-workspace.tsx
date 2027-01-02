@@ -51,7 +51,7 @@ const outcomeLabels: Record<VisitOutcome, string> = {
 
 const outcomeStyles: Record<VisitOutcome, string> = {
   VISITADO:
-    "border-emerald-600 bg-emerald-100 text-emerald-950 hover:bg-emerald-200",
+    "border-brand-primary bg-brand-primary-soft text-brand-primary-ink hover:bg-brand-primary-soft",
   RECUSA: "border-orange-500 bg-orange-100 text-orange-950 hover:bg-orange-200",
   FECHADO: "border-amber-500 bg-amber-100 text-amber-950 hover:bg-amber-200",
   DESOCUPADO: "border-slate-400 bg-slate-100 text-slate-900 hover:bg-slate-200",
@@ -191,7 +191,7 @@ export function VisitsWorkspace({
                 aria-pressed={grouping === "quarteirao"}
                 onClick={() => setGrouping("quarteirao")}
                 style={{ borderRadius: "var(--radius-default)" }}
-                className={`min-h-9 flex-1 rounded-[var(--radius-default)] px-3 text-sm ${grouping === "quarteirao" ? "bg-emerald-800 text-white" : "text-slate-700"}`}
+                className={`min-h-9 flex-1 rounded-[var(--radius-default)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${grouping === "quarteirao" ? "bg-brand-primary text-brand-primary-contrast" : "text-slate-700"}`}
               >
                 Quarteirão
               </button>
@@ -200,7 +200,7 @@ export function VisitsWorkspace({
                 aria-pressed={grouping === "rua"}
                 onClick={() => setGrouping("rua")}
                 style={{ borderRadius: "var(--radius-default)" }}
-                className={`min-h-9 flex-1 rounded-[var(--radius-default)] px-3 text-sm ${grouping === "rua" ? "bg-emerald-800 text-white" : "text-slate-700"}`}
+                className={`min-h-9 flex-1 rounded-[var(--radius-default)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${grouping === "rua" ? "bg-brand-primary text-brand-primary-contrast" : "text-slate-700"}`}
               >
                 Rua
               </button>
@@ -217,7 +217,7 @@ export function VisitsWorkspace({
                     aria-pressed={visitFilter === filter}
                     onClick={() => setVisitFilter(filter)}
                     style={{ borderRadius: "var(--radius-default)" }}
-                    className={`min-h-9 min-w-32 flex-1 rounded-[var(--radius-default)] px-4 text-sm font-semibold ${visitFilter === filter ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
+                    className={`min-h-9 min-w-32 flex-1 rounded-[var(--radius-default)] px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${visitFilter === filter ? "bg-brand-primary text-brand-primary-contrast" : "bg-white text-slate-700"}`}
                   >
                     {filter === "TODOS"
                       ? "Todos"

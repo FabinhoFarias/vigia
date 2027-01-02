@@ -3,6 +3,11 @@
 import { browserApi } from "@/app/api/browser-services";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import type { CSSProperties } from "react";
+import {
+  brandPrimaryContrastMode,
+  sanitizeBrandPrimaryColor,
+} from "@/app/api/contracts";
 
 import { DashboardHeader } from "@/components/dashboard-header";
 import { RoleProvider } from "@/components/identidade/rbac-context";
@@ -15,6 +20,12 @@ import {
 } from "@/app/shared/identidade/permissions";
 import { navigationItems } from "@/app/shared/plataforma/navigation";
 
+export function dashboardBrandStyle(value: unknown): CSSProperties {
+  return {
+    "--brand-primary": sanitizeBrandPrimaryColor(value),
+  } as CSSProperties;
+}
+
 export function DashboardShell({
   children,
   initialRole = "GESTOR",
@@ -22,6 +33,7 @@ export function DashboardShell({
   userEmail,
   municipalityName,
   municipalityId,
+  brandPrimaryColor,
   allowDemoRoleSelection = false,
 }: {
   children: React.ReactNode;
@@ -30,12 +42,15 @@ export function DashboardShell({
   userEmail: string;
   municipalityName?: string;
   municipalityId?: string;
+  brandPrimaryColor?: string | null;
   allowDemoRoleSelection?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [role, setRole] = useState<Role>(initialRole);
+  const safeBrandPrimaryColor = sanitizeBrandPrimaryColor(brandPrimaryColor);
+  const brandContrastMode = brandPrimaryContrastMode(safeBrandPrimaryColor);
   const allowedNavigation = navigationItems.filter((item) =>
     canAccessPath(role, item.href),
   );
@@ -59,7 +74,10 @@ export function DashboardShell({
   const collapseSidebar = () => setSidebarExpanded(false);
 
   return (
-    <div className="min-h-[100dvh] bg-transparent text-slate-900 md:flex">
+    <div
+      className={`dashboard-brand-surface dashboard-brand-contrast-${brandContrastMode} min-h-[100dvh] bg-transparent text-slate-900 md:flex`}
+      style={dashboardBrandStyle(safeBrandPrimaryColor)}
+    >
       <DashboardSidebar
         pathname={pathname}
         items={allowedNavigation}

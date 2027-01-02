@@ -147,7 +147,7 @@ export function PropertyOperationSupport({
             />
             <button
               disabled={returnPending || !createReturn}
-              className="min-h-10 bg-emerald-800 px-4 text-sm font-semibold text-white disabled:opacity-60"
+              className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               {returnPending ? "Salvando…" : "Agendar retorno"}
             </button>

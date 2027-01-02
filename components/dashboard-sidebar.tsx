@@ -109,7 +109,7 @@ export function DashboardSidebar({
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
                 title={item.label}
-                className={`flex h-12 shrink-0 items-center gap-3 rounded-lg border px-3 text-sm transition-colors ${expanded ? "" : "w-12 justify-center"} ${active ? "border-verde-escuro bg-verde-escuro font-semibold text-white" : "border-color-border bg-white text-slate-600 hover:border-verde-escuro hover:bg-verde-claro hover:text-verde-escuro"}`}
+                className={`flex h-12 shrink-0 items-center gap-3 rounded-lg border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${expanded ? "" : "w-12 justify-center"} ${active ? "border-brand-primary bg-brand-primary font-semibold text-brand-primary-contrast" : "border-color-border bg-white text-slate-600 hover:border-brand-primary hover:bg-brand-primary-soft hover:text-brand-primary"}`}
               >
                 <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {expanded ? (
@@ -140,7 +140,7 @@ export function DashboardSidebar({
               prefetch={false}
               aria-current={active ? "page" : undefined}
               aria-label={item.label}
-              className={`grid h-11 min-w-[2.75rem] flex-1 shrink-0 place-items-center rounded-lg transition-colors ${active ? "bg-verde-escuro text-white shadow-sm" : "text-slate-500 hover:bg-verde-claro hover:text-verde-escuro"}`}
+              className={`grid h-11 min-w-[2.75rem] flex-1 shrink-0 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${active ? "bg-brand-primary text-brand-primary-contrast shadow-sm" : "text-slate-500 hover:bg-brand-primary-soft hover:text-brand-primary"}`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               <span className="sr-only">{item.label}</span>

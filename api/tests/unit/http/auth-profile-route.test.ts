@@ -41,6 +41,10 @@ function setupRoute() {
       receivedBody = input;
       return {
         name: String(input.name),
+        avatarReference:
+          typeof input.avatarReference === "string"
+            ? input.avatarReference
+            : null,
         session: {
           principal: actor,
           accessToken: "opaque-test-session",
@@ -120,9 +124,10 @@ function setupRoute() {
 
 test("autoedição usa a identidade da sessão e reemite cookie sem IDs do body", async () => {
   const route = setupRoute();
+  const avatarReference = "https://images.example.test/perfil.png";
   await route.handler(
     {
-      body: { name: "Nome Atualizado" },
+      body: { name: "Nome Atualizado", avatarReference },
       user: principal,
       accessToken: "old-session",
       method: "PATCH",
@@ -131,10 +136,14 @@ test("autoedição usa a identidade da sessão e reemite cookie sem IDs do body"
   );
   assert.equal(route.statusCode, 200);
   assert.equal(route.receivedPrincipal, principal);
-  assert.deepEqual(route.receivedBody, { name: "Nome Atualizado" });
+  assert.deepEqual(route.receivedBody, {
+    name: "Nome Atualizado",
+    avatarReference,
+  });
   assert.equal(route.revoked, true);
   assert.equal(route.issuedCookie, true);
   assert.match(JSON.stringify(route.responseBody), /Nome Atualizado/);
+  assert.match(JSON.stringify(route.responseBody), /images\.example\.test/);
 });
 
 test("autoedição rejeita IDs de usuário enviados pelo cliente", async () => {

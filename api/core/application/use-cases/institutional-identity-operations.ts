@@ -149,7 +149,10 @@ export class InstitutionalIdentityOperations
     );
     if (!account || !account.active)
       throw new Error("INSTITUTIONAL_ACCOUNT_NOT_FOUND");
-    return { name: account.name };
+    return {
+      name: account.name,
+      avatarReference: account.avatarReference ?? null,
+    };
   }
 
   async updateOwnProfile(
@@ -158,8 +161,27 @@ export class InstitutionalIdentityOperations
   ): Promise<OwnProfileUpdateResult> {
     if (principal.authType !== "LOCAL")
       throw new Error("INSTITUTIONAL_PROFILE_FORBIDDEN");
-    if (input.avatarReference !== undefined)
-      throw new Error("INSTITUTIONAL_AVATAR_REFERENCE_UNSUPPORTED");
+    let avatarReference: string | null | undefined;
+    if (input.avatarReference !== undefined) {
+      if (input.avatarReference === null || input.avatarReference === "") {
+        avatarReference = null;
+      } else {
+        let parsedReference: URL;
+        try {
+          parsedReference = new URL(input.avatarReference);
+        } catch {
+          throw new Error("INSTITUTIONAL_AVATAR_REFERENCE_INVALID");
+        }
+        if (
+          parsedReference.protocol !== "https:" ||
+          parsedReference.username ||
+          parsedReference.password ||
+          input.avatarReference.length > 2048
+        )
+          throw new Error("INSTITUTIONAL_AVATAR_REFERENCE_INVALID");
+        avatarReference = parsedReference.toString();
+      }
+    }
     const name = input.name.trim();
     if (name.length < 2 || name.length > 120)
       throw new Error("INSTITUTIONAL_PROFILE_INVALID_INPUT");
@@ -193,8 +215,13 @@ export class InstitutionalIdentityOperations
     if (passwordChanged && input.currentPassword === input.newPassword)
       throw new Error("INSTITUTIONAL_PROFILE_INVALID_INPUT");
 
-    const changed = account.name !== name || passwordChanged;
+    const avatarChanged =
+      avatarReference !== undefined &&
+      avatarReference !== (account.avatarReference ?? null);
+    const changed = account.name !== name || passwordChanged || avatarChanged;
     account.name = name;
+    if (avatarReference !== undefined)
+      account.avatarReference = avatarReference;
     if (passwordChanged) {
       account.passwordHash = await this.hasher.hash(input.newPassword!);
       account.passwordChangedAt = new Date();
@@ -205,7 +232,11 @@ export class InstitutionalIdentityOperations
     }
     if (changed) account.authVersion += 1;
     await this.store.saveAccount(account);
-    return { name: account.name, authVersion: account.authVersion };
+    return {
+      name: account.name,
+      avatarReference: account.avatarReference ?? null,
+      authVersion: account.authVersion,
+    };
   }
 
   async listUsers(municipalityId: string) {

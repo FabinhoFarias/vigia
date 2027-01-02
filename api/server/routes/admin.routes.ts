@@ -417,6 +417,14 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
     requirePermission("territory:read"),
     async (request, response) => {
       const municipalityId = request.user!.municipalityId;
+      if (request.query.brandingOnly === "true") {
+        const branding = context.municipalAdminConfigurationReader
+          ? await context.municipalAdminConfigurationReader.readBranding(
+              municipalityId,
+            )
+          : null;
+        return response.json({ data: { branding } });
+      }
       if (request.user?.role === "LABORATORISTA") {
         if (
           context.identityPersistenceMode === "prisma" &&
@@ -429,13 +437,7 @@ function registerRoutes(app: Express, context: ApiRouteServices) {
           ? await context.municipalAdminConfigurationReader.readBranding(
               municipalityId,
             )
-          : {
-              primaryColor: municipalityId === "recife" ? "#0057b8" : "#006b4f",
-            };
-        if (!branding)
-          return response
-            .status(404)
-            .json({ error: "Identidade visual da prefeitura não encontrada." });
+          : null;
         return response.json({ data: { branding } });
       }
       if (request.user?.role !== "ADMIN")

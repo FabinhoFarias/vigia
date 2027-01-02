@@ -20,13 +20,7 @@ export default async function ReportsReviewPage() {
   if (!canAccessPath(role, "/relatorios-conferencia"))
     redirect(getRoleHomeRoute(role));
 
-  const [aces, configuration] = await Promise.all([
-    apiServerFetch<unknown[]>("/v1/usuarios/aces"),
-    apiServices.municipalConfiguration().catch(() => null),
-  ]);
-  const primaryColor =
-    (configuration as { branding?: { primaryColor?: string } } | null)?.branding
-      ?.primaryColor ?? "#006b4f";
+  const aces = await apiServerFetch<unknown[]>("/v1/usuarios/aces");
   let initialReport: unknown;
   let initialReportUnavailable = false;
   try {
@@ -46,7 +40,6 @@ export default async function ReportsReviewPage() {
         initialReport={initialReport}
         initialUnavailable={initialReportUnavailable}
         aces={aces}
-        primaryColor={primaryColor}
         reviewer={
           role === "EPIDEMIOLOGISTA"
             ? "Epidemiologista (simulado)"

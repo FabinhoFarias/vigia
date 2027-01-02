@@ -70,7 +70,7 @@ export function AceVisitHistory({
         </label>
         <button
           type="submit"
-          className="w-fit bg-emerald-800 px-4 py-2 text-sm font-semibold text-white md:col-span-3"
+          className="w-fit bg-brand-primary px-4 py-2 text-sm font-semibold text-brand-primary-contrast md:col-span-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           Filtrar registros
         </button>

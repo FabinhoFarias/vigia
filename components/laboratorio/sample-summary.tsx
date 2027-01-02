@@ -105,7 +105,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="min-h-10 bg-vigia-green px-4 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-50"
+      className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-50"
     >
       {children}
     </button>

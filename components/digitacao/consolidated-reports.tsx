@@ -73,14 +73,12 @@ export function ConsolidatedReports({
   initialReport,
   initialUnavailable = false,
   aces,
-  primaryColor = "#006b4f",
   reviewer = "Gestor (simulado)",
   onGenerate,
 }: {
   initialReport?: unknown;
   initialUnavailable?: boolean;
   aces: unknown[];
-  primaryColor?: string;
   reviewer?: string;
   onGenerate: (
     period: ConsolidationPeriod,
@@ -368,8 +366,7 @@ export function ConsolidatedReports({
             type="button"
             disabled={loading}
             onClick={generate}
-            className="min-h-11 w-full rounded-lg bg-vigia-green px-4 text-sm font-semibold text-white hover:brightness-90 disabled:opacity-60"
-            style={{ backgroundColor: primaryColor }}
+            className="min-h-11 w-full rounded-lg bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-60"
           >
             {loading ? "Consultando API…" : "Gerar consolidado"}
           </button>
@@ -613,8 +610,8 @@ function ReportReviewPanel({
                 }
                 className={`rounded-lg min-h-11 border px-4 text-sm font-semibold ${
                   selectedAction === "APROVAR"
-                    ? "border-emerald-800 bg-emerald-800 text-white"
-                    : "border-emerald-800 bg-white text-emerald-900 hover:bg-emerald-50"
+                    ? "border-brand-primary bg-brand-primary text-brand-primary-contrast"
+                    : "border-brand-primary bg-white text-brand-primary hover:bg-brand-primary-soft"
                 }`}
               >
                 Aprovar e fechar relatório
@@ -686,7 +683,7 @@ function ReportReviewPanel({
           )}
 
           {selectedAction === "APROVAR" && canApprove && (
-            <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
+            <div className="space-y-3 rounded-lg border border-brand-primary bg-brand-primary-soft p-4">
               <label className="block text-xs font-semibold text-slate-700">
                 Justificativa da aprovação
                 <textarea
@@ -703,7 +700,7 @@ function ReportReviewPanel({
                 type="button"
                 disabled={loading}
                 onClick={onApprove}
-                className="min-h-11 bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-60"
+                className="min-h-11 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Confirmar aprovação e fechar
               </button>
@@ -729,7 +726,7 @@ function ReportReviewPanel({
               type="button"
               disabled={loading}
               onClick={onCorrection}
-              className="min-h-11 shrink-0 bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              className="min-h-11 shrink-0 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               {loading
                 ? "Regenerando consolidado…"
@@ -740,21 +737,21 @@ function ReportReviewPanel({
 
       {review.context.generationId !== "Não informado" &&
         review.status === "APROVADO_FECHADO" && (
-          <article className="rounded-lg border border-emerald-300 bg-emerald-50 p-4">
+          <article className="rounded-lg border border-brand-primary bg-brand-primary-soft p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h4 className="font-semibold text-emerald-950">
+                <h4 className="font-semibold text-brand-primary-ink">
                   Relatório aprovado e fechado
                 </h4>
-                <p className="mt-1 text-sm text-emerald-900">
+                <p className="mt-1 text-sm text-brand-primary-ink">
                   Fechamento simulado por {review.context.responsible}.
                 </p>
               </div>
-              <span className="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-xs font-bold text-emerald-900">
+              <span className="rounded-lg border border-brand-primary bg-white px-2 py-1 text-xs font-bold text-brand-primary-ink">
                 APROVADO_FECHADO
               </span>
             </div>
-            <div className="mt-4 flex flex-col gap-3 border-t border-emerald-200 pt-4 sm:flex-row sm:items-end">
+            <div className="mt-4 flex flex-col gap-3 border-t border-brand-primary pt-4 sm:flex-row sm:items-end">
               <label className="min-w-0 flex-1 text-xs font-semibold text-slate-700">
                 Justificativa para reabrir
                 <textarea
@@ -771,7 +768,7 @@ function ReportReviewPanel({
                 type="button"
                 disabled={loading}
                 onClick={onReopen}
-                className="min-h-11 shrink-0 rounded-lg border border-emerald-800 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+                className="min-h-11 shrink-0 rounded-lg border border-brand-primary px-4 text-sm font-semibold text-brand-primary hover:bg-brand-primary-soft disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Reabrir conferência
               </button>

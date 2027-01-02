@@ -34,7 +34,7 @@ export default function DashboardError({
           onClick={() => startRetry(() => retry())}
           disabled={isRetrying}
           aria-live="polite"
-          className="mt-5 inline-flex items-center justify-center gap-2 bg-emerald-800 px-4 py-2 font-semibold text-white disabled:cursor-wait disabled:opacity-75"
+          className="mt-5 inline-flex items-center justify-center gap-2 bg-brand-primary px-4 py-2 font-semibold text-brand-primary-contrast disabled:cursor-wait disabled:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           <RefreshCw
             className={`h-4 w-4 ${isRetrying ? "animate-spin" : ""}`}

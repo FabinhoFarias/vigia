@@ -11,9 +11,9 @@ import {
 } from "@/components/visitas/property-operation-support";
 
 const fieldClass =
-  "mt-1 h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
+  "mt-1 h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20";
 const smallFieldClass =
-  "mt-1 block h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-2 text-center text-sm outline-none focus:border-emerald-700";
+  "mt-1 block h-10 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-2 text-center text-sm outline-none focus:border-brand-primary";
 const propertyTypeLabels: Record<SectorPropertyDTO["tipo"], string> = {
   RESIDENCIAL: "Residência",
   PREDIO: "Prédio",
@@ -489,11 +489,11 @@ export function PropertyVisitForm({
         <div>
           <Link
             href="/visitas"
-            className="text-sm font-semibold text-emerald-800 hover:underline"
+            className="text-sm font-semibold text-brand-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             ← Voltar aos imóveis
           </Link>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-emerald-800">
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-brand-primary">
             {property.codigoLocal} · Ciclo {cycle}
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-950">
@@ -513,7 +513,7 @@ export function PropertyVisitForm({
             aria-haspopup="dialog"
             aria-expanded={showResidents}
             onClick={() => setShowResidents(true)}
-            className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-emerald-700 hover:text-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+            className="min-h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-brand-primary hover:text-brand-primary disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
           >
             Ver moradores
           </button>
@@ -697,7 +697,7 @@ export function PropertyVisitForm({
                     type="button"
                     aria-pressed={liInspected}
                     onClick={() => setLiInspected(true)}
-                    className={`flex-1 rounded-[var(--radius-default)] px-2 text-sm font-semibold ${liInspected ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                    className={`flex-1 rounded-[var(--radius-default)] px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${liInspected ? "bg-brand-primary text-brand-primary-contrast" : "text-slate-700 hover:bg-slate-100"}`}
                   >
                     Sim
                   </button>
@@ -705,7 +705,7 @@ export function PropertyVisitForm({
                     type="button"
                     aria-pressed={!liInspected}
                     onClick={() => setLiInspected(false)}
-                    className={`flex-1 rounded-[var(--radius-default)] px-2 text-sm font-semibold ${!liInspected ? "bg-emerald-800 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                    className={`flex-1 rounded-[var(--radius-default)] px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${!liInspected ? "bg-brand-primary text-brand-primary-contrast" : "text-slate-700 hover:bg-slate-100"}`}
                   >
                     Não
                   </button>
@@ -831,7 +831,7 @@ export function PropertyVisitForm({
                 name="observacoes"
                 rows={4}
                 defaultValue={existingForm?.observacoes}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm outline-none focus:border-emerald-700"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm outline-none focus:border-brand-primary"
               />
             </label>
           </Section>
@@ -863,7 +863,7 @@ export function PropertyVisitForm({
         <p
           role={message.startsWith("Visita registrada") ? "status" : "alert"}
           aria-live="polite"
-          className={`text-sm font-semibold ${message.startsWith("Visita registrada") ? "text-emerald-800" : "text-red-800"}`}
+          className={`text-sm font-semibold ${message.startsWith("Visita registrada") ? "text-brand-primary-ink" : "text-red-800"}`}
         >
           {message}
         </p>
@@ -871,7 +871,7 @@ export function PropertyVisitForm({
           type="submit"
           form="property-visit-form"
           disabled={!isCurrentCycle || isSaving}
-          className="min-h-11 rounded-[var(--radius-default)] bg-emerald-800 px-5 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-wait disabled:opacity-60"
+          className="min-h-11 rounded-[var(--radius-default)] bg-brand-primary px-5 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
         >
           {!isCurrentCycle
             ? "Ciclo encerrado — somente leitura"

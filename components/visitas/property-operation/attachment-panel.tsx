@@ -41,8 +41,8 @@ export function AttachmentPanel({
     >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_220px]">
         <div>
-          <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-emerald-600 hover:bg-emerald-50/40">
-            <Camera className="h-6 w-6 text-emerald-800" aria-hidden="true" />
+          <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4 text-center hover:border-brand-primary hover:bg-brand-primary-soft focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary">
+            <Camera className="h-6 w-6 text-brand-primary" aria-hidden="true" />
             <span className="mt-2 text-sm font-semibold text-slate-800">
               Tirar foto do imóvel
             </span>
@@ -64,7 +64,7 @@ export function AttachmentPanel({
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-medium text-slate-700">{file.name}</span>
               <span
-                className={`px-2 py-1 font-semibold ${status === "ENVIADO" ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}
+                className={`px-2 py-1 font-semibold ${status === "ENVIADO" ? "bg-brand-primary-soft text-brand-primary-ink" : "bg-amber-100 text-amber-900"}`}
               >
                 {status === "ENVIADO"
                   ? "Metadados registrados"
@@ -114,7 +114,7 @@ export function AttachmentPanel({
                   );
                 }}
                 disabled={pending}
-                className="min-h-10 bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
+                className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 {pending ? "Registrando…" : "Registrar anexo"}
               </button>

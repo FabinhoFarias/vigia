@@ -80,7 +80,8 @@ function roleStyle(role: Role) {
   if (role === "ADMIN") return "bg-slate-900 text-white";
   if (role === "GESTOR") return "bg-blue-50 text-blue-800";
   if (role === "EPIDEMIOLOGISTA") return "bg-indigo-50 text-indigo-800";
-  if (role === "AGENTE_CAMPO") return "bg-teal-50 text-teal-800";
+  if (role === "AGENTE_CAMPO")
+    return "bg-brand-primary-soft text-brand-primary-ink";
   return "bg-slate-100 text-slate-700";
 }
 
@@ -247,7 +248,6 @@ export function UsersDashboard({
         unitId: unit.id,
         cpf: form.cpf,
         operationalFunctions: form.operationalFunctions,
-        mfaRequired: form.mfa,
       });
       if (!result.ok) {
         setFormError(result.message);
@@ -279,7 +279,6 @@ export function UsersDashboard({
         unitId: unit.id,
         cpf: form.cpf,
         operationalFunctions: form.operationalFunctions,
-        mfaRequired: form.mfa,
       });
       if (!result.ok) {
         setFormError(result.message);
@@ -354,7 +353,7 @@ export function UsersDashboard({
           <button
             type="button"
             onClick={openCreateForm}
-            className="min-h-10 bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+            className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Cadastrar usuário
           </button>
@@ -410,7 +409,7 @@ export function UsersDashboard({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Nome, e-mail ou CPF"
-              className="min-h-10 w-full border border-slate-200 px-3 text-sm outline-none placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="min-h-10 w-full border border-slate-200 px-3 text-sm outline-none placeholder:text-slate-400 focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
             />
           </div>
           <div>
@@ -424,7 +423,7 @@ export function UsersDashboard({
               id="role-filter"
               value={roleFilter}
               onChange={(event) => setRoleFilter(event.target.value)}
-              className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
             >
               <option>Todos os perfis</option>
               {roles.map((role) => (
@@ -445,7 +444,7 @@ export function UsersDashboard({
               id="territory-filter"
               value={territoryFilter}
               onChange={(event) => setTerritoryFilter(event.target.value)}
-              className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
             >
               <option>Todos os territórios</option>
               {[...new Set(municipalUsers.map((user) => user.territory))]
@@ -466,7 +465,7 @@ export function UsersDashboard({
               id="status-filter"
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
-              className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
             >
               <option>Todos os status</option>
               <option>Ativo</option>
@@ -478,14 +477,14 @@ export function UsersDashboard({
         {actionNotice && (
           <div
             role="status"
-            className="mb-4 flex items-center justify-between gap-3 border-l-2 border-blue-700 bg-blue-50 px-3 py-2 text-sm text-blue-900"
+            className="mb-4 flex items-center justify-between gap-3 border-l-2 border-brand-primary bg-brand-primary-soft px-3 py-2 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <span>{actionNotice}</span>
             <button
               type="button"
               onClick={() => setActionNotice("")}
               aria-label="Fechar aviso"
-              className="px-1 text-blue-800"
+              className="px-1 text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               ×
             </button>
@@ -688,7 +687,7 @@ function UserEditor({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-primary">
               Controle de acesso
             </p>
             <h2
@@ -730,7 +729,7 @@ function UserEditor({
                   onChange({ ...form, name: event.target.value })
                 }
                 autoComplete="name"
-                className="min-h-11 w-full border border-slate-200 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="min-h-11 w-full border border-slate-200 px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
               />
             </div>
             <div>
@@ -749,7 +748,7 @@ function UserEditor({
                   onChange({ ...form, email: event.target.value })
                 }
                 autoComplete="email"
-                className="min-h-11 w-full border border-slate-200 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="min-h-11 w-full border border-slate-200 px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
               />
             </div>
             <div>
@@ -771,7 +770,7 @@ function UserEditor({
                   })
                 }
                 placeholder="Somente números"
-                className="min-h-11 w-full border border-slate-200 px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="min-h-11 w-full border border-slate-200 px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
               />
             </div>
             <div>
@@ -787,7 +786,7 @@ function UserEditor({
                 onChange={(event) =>
                   onChange({ ...form, role: event.target.value as Role })
                 }
-                className="min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
               >
                 {roles.map((role) => (
                   <option key={role} value={role}>
@@ -810,7 +809,7 @@ function UserEditor({
                 onChange={(event) =>
                   onChange({ ...form, territory: event.target.value })
                 }
-                className="min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                className="min-h-11 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary"
               >
                 <option value="">Selecione o território de atuação</option>
                 {unitOptions.map((unit) => (
@@ -846,7 +845,7 @@ function UserEditor({
                               ),
                         })
                       }
-                      className="h-4 w-4 accent-blue-700"
+                      className="h-4 w-4 accent-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                     />
                     {functionLabels[operation]}
                   </label>
@@ -855,24 +854,16 @@ function UserEditor({
             </fieldset>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3 border border-slate-200 p-3">
-            <input
-              type="checkbox"
-              checked={form.mfa}
-              onChange={(event) =>
-                onChange({ ...form, mfa: event.target.checked })
-              }
-              className="mt-0.5 h-4 w-4 accent-blue-700"
-            />
-            <span>
-              <span className="block text-sm font-medium text-slate-800">
-                Exigir autenticação multifator (MFA)
-              </span>
-              <span className="mt-1 block text-xs leading-5 text-slate-500">
-                O usuário deverá configurar um segundo fator no próximo acesso.
-              </span>
-            </span>
-          </label>
+          <section className="border border-slate-200 bg-slate-50 p-3">
+            <h3 className="text-sm font-medium text-slate-800">
+              Autenticação multifator (MFA)
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-slate-600">
+              O estado exibido na lista indica se o usuário configurou MFA. A
+              política para exigir essa configuração ainda não está disponível;
+              salvar este cadastro não ativa nem exige MFA.
+            </p>
+          </section>
 
           {error && (
             <p
@@ -892,7 +883,7 @@ function UserEditor({
             </button>
             <button
               type="submit"
-              className="min-h-10 bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+              className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               {editing ? "Salvar alterações" : "Cadastrar usuário"}
             </button>

@@ -100,7 +100,7 @@ export function OccurrencePanel({
                   type="checkbox"
                   name="occurrenceCategory"
                   value={category}
-                  className="h-4 w-4 accent-emerald-800"
+                  className="h-4 w-4 accent-brand-primary"
                 />
                 {category}
               </label>
@@ -111,7 +111,7 @@ export function OccurrencePanel({
           Prioridade observada
           <select
             name="occurrenceSeverity"
-            className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-emerald-700"
+            className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal outline-none focus:border-brand-primary"
           >
             <option>Rotina</option>
             <option>Atenção</option>
@@ -123,18 +123,21 @@ export function OccurrencePanel({
           <textarea
             name="occurrenceDescription"
             rows={3}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm font-normal outline-none focus:border-emerald-700"
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm font-normal outline-none focus:border-brand-primary"
             placeholder="Descreva o que foi observado sem incluir dados pessoais desnecessários."
           />
         </label>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button
             type="submit"
-            className="min-h-10 bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
+            className="min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Adicionar ocorrência
           </button>
-          <p role="status" className="text-xs font-medium text-emerald-800">
+          <p
+            role="status"
+            className="text-xs font-medium text-brand-primary-ink"
+          >
             {notice}
           </p>
         </div>

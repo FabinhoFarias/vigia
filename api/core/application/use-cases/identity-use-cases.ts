@@ -151,6 +151,10 @@ export class IdentityUseCases implements IdentityOperationsPort {
       ...principal,
       authVersion: profile.authVersion,
     });
-    return { name: profile.name, session };
+    return {
+      name: profile.name,
+      avatarReference: profile.avatarReference,
+      session,
+    };
   }
 }

@@ -7,6 +7,7 @@ const schema = z
     name: z.string().trim().min(2).max(120),
     currentPassword: z.string().min(8).max(256).optional(),
     newPassword: z.string().min(12).max(256).optional(),
+    avatarReference: z.string().max(2048).url().nullable().optional(),
   })
   .strict();
 

@@ -12,7 +12,7 @@ import type { TimelineItem } from "./types";
 const toneStyle: Record<TimelineItem["tone"], string> = {
   neutral: "border-slate-300 bg-slate-100",
   warning: "border-amber-400 bg-amber-100",
-  success: "border-emerald-500 bg-emerald-100",
+  success: "border-brand-primary bg-brand-primary-soft",
 };
 
 export function TimelinePanel({ property }: { property: SectorPropertyDTO }) {
@@ -63,7 +63,7 @@ export function TimelinePanel({ property }: { property: SectorPropertyDTO }) {
         type="button"
         onClick={completeReturn}
         disabled={completed}
-        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-emerald-800 px-4 text-sm font-semibold text-emerald-900 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
+        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg border border-brand-primary px-4 text-sm font-semibold text-brand-primary hover:bg-brand-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:cursor-not-allowed disabled:border-slate-300 disabled:text-slate-400"
       >
         <RefreshCw className="h-4 w-4" aria-hidden="true" />
         {completed ? "Retorno registrado" : "Simular retorno realizado"}

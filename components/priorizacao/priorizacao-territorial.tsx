@@ -59,7 +59,7 @@ export function TerritorialPrioritization({
   return (
     <div className="space-y-6">
       <header className="border-b border-slate-200 pb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">
+        <p className="text-xs font-bold uppercase tracking-[0.15em] text-brand-primary">
           Vigilância ambiental · apoio à decisão
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
@@ -118,7 +118,7 @@ export function TerritorialPrioritization({
                   type="button"
                   onClick={() => setSelectedId(item.id)}
                   aria-pressed={selectedId === item.id}
-                  className={`flex min-h-16 w-full items-center justify-between gap-3 border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${selectedId === item.id ? "border-blue-700 bg-blue-50" : "border-slate-200 hover:bg-slate-50"}`}
+                  className={`flex min-h-16 w-full items-center justify-between gap-3 border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${selectedId === item.id ? "border-brand-primary bg-brand-primary-soft" : "border-slate-200 hover:bg-slate-50"}`}
                 >
                   <span>
                     <strong className="block text-sm text-slate-950">
@@ -157,7 +157,7 @@ export function TerritorialPrioritization({
               </p>
             </div>
             <span
-              className={`px-3 py-1 text-xs font-bold ${result.nivel === "Revisão prioritária" ? "bg-red-50 text-red-800" : result.nivel === "Acompanhar" ? "bg-amber-50 text-amber-900" : "bg-green-50 text-green-800"}`}
+              className={`px-3 py-1 text-xs font-bold ${result.nivel === "Revisão prioritária" ? "bg-red-50 text-red-800" : result.nivel === "Acompanhar" ? "bg-amber-50 text-amber-900" : "bg-brand-primary-soft text-brand-primary-ink"}`}
             >
               {result.nivel}
             </span>
@@ -213,7 +213,7 @@ export function TerritorialPrioritization({
                     [selected.id]: "Encaminhado à coordenação",
                   }))
                 }
-                className="min-h-11 bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                className="min-h-11 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Encaminhar para revisão
               </button>
@@ -225,7 +225,7 @@ export function TerritorialPrioritization({
                     [selected.id]: "Mantido em observação",
                   }))
                 }
-                className="min-h-11 border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                className="min-h-11 border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-brand-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 Manter em observação
               </button>

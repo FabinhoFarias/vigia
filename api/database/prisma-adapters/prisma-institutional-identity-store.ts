@@ -80,10 +80,12 @@ function toAccount(
     return invalidAccountRecord();
   const cpfEncrypted = user.cpf_ciphertext;
   const cpfLookupHash = user.cpf_blind_index;
+  const avatarReference = user.avatar_url;
   const functions = link.funcoes_operacionais;
   if (
     (cpfEncrypted != null && typeof cpfEncrypted !== "string") ||
     (cpfLookupHash != null && typeof cpfLookupHash !== "string") ||
+    (avatarReference != null && typeof avatarReference !== "string") ||
     typeof user.mfa_enabled !== "boolean" ||
     (functions != null && !Array.isArray(functions))
   )
@@ -120,6 +122,8 @@ function toAccount(
     cpfEncrypted: typeof cpfEncrypted === "string" ? cpfEncrypted : null,
     cpfLookupHash: typeof cpfLookupHash === "string" ? cpfLookupHash : null,
     mfaEnabled: user.mfa_enabled,
+    avatarReference:
+      typeof avatarReference === "string" ? avatarReference : null,
     operationalFunctions: Array.isArray(functions)
       ? ([...functions] as string[])
       : [],
@@ -265,6 +269,7 @@ export class PrismaInstitutionalIdentityStore
         cpf_blind_index: account.cpfLookupHash ?? null,
         mfa_enabled: false,
         is_platform_admin: account.isPlatformAdmin,
+        avatar_url: account.avatarReference ?? null,
       });
       await prismaModel(client, "vinculo_usuario").create({
         id: account.linkId,
@@ -610,12 +615,14 @@ export class PrismaInstitutionalIdentityStore
           cpf_blind_index: account.cpfLookupHash ?? null,
           mfa_enabled: account.mfaEnabled ?? false,
           is_platform_admin: account.isPlatformAdmin,
+          avatar_url: account.avatarReference ?? null,
         },
         update: {
           nome: account.name,
           ativo: account.active,
           cpf_ciphertext: account.cpfEncrypted ?? null,
           cpf_blind_index: account.cpfLookupHash ?? null,
+          avatar_url: account.avatarReference ?? null,
         },
         conflictOn: ["id"],
       });

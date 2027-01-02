@@ -227,11 +227,24 @@ test("autoedição valida senha atual e persiste nome e nova senha no vínculo a
     name: "Pessoa Atualizada",
     currentPassword: "SenhaInicialForte-2027",
     newPassword: "SenhaNovaForte-2027",
+    avatarReference: "https://images.example.test/perfil/usuario.png",
   });
   const account = await store.findById("tenant-a", created.id);
   assert.equal(updated.name, "Pessoa Atualizada");
+  assert.equal(
+    updated.avatarReference,
+    "https://images.example.test/perfil/usuario.png",
+  );
   assert.ok(account);
   assert.equal(account.name, "Pessoa Atualizada");
+  assert.equal(
+    account.avatarReference,
+    "https://images.example.test/perfil/usuario.png",
+  );
+  assert.equal(
+    (await operations.getOwnProfile(principal)).avatarReference,
+    "https://images.example.test/perfil/usuario.png",
+  );
   assert.equal(account.authVersion, principal.authVersion! + 1);
   assert.equal(
     await new BcryptPasswordHasher(4).verify(
@@ -239,6 +252,59 @@ test("autoedição valida senha atual e persiste nome e nova senha no vínculo a
       account.passwordHash,
     ),
     true,
+  );
+});
+
+test("referência de avatar rejeita HTTP e URLs com credenciais", async () => {
+  const { operations, store, sent } = makeOperations();
+  const created = await operations.createUser(admin, {
+    municipalityId: "tenant-a",
+    name: "Pessoa de Teste",
+    email: "perfil-avatar@tenant.test",
+    role: "GESTOR",
+    unitId: "unidade-a",
+  });
+  const temporaryPassword = sent[0]!.html.match(
+    /Senha temporária: <strong>([^<]+)<\/strong>/,
+  )?.[1];
+  assert.ok(temporaryPassword);
+  const principal = await operations.authenticate({
+    municipalityId: "tenant-a",
+    email: "perfil-avatar@tenant.test",
+    password: temporaryPassword,
+    clientType: "WEB",
+  });
+  assert.ok(principal);
+  await operations.changeFirstAccessPassword({
+    principal,
+    currentPassword: temporaryPassword,
+    newPassword: "SenhaInicialForte-2027",
+  });
+  const authenticated = await operations.authenticate({
+    municipalityId: "tenant-a",
+    email: "perfil-avatar@tenant.test",
+    password: "SenhaInicialForte-2027",
+    clientType: "WEB",
+  });
+  assert.ok(authenticated);
+
+  await assert.rejects(
+    operations.updateOwnProfile(authenticated, {
+      name: "Pessoa de Teste",
+      avatarReference: "http://images.example.test/avatar.png",
+    }),
+    { message: "INSTITUTIONAL_AVATAR_REFERENCE_INVALID" },
+  );
+  await assert.rejects(
+    operations.updateOwnProfile(authenticated, {
+      name: "Pessoa de Teste",
+      avatarReference: "https://user:pass@images.example.test/avatar.png",
+    }),
+    { message: "INSTITUTIONAL_AVATAR_REFERENCE_INVALID" },
+  );
+  assert.equal(
+    (await store.findById("tenant-a", created.id))?.avatarReference ?? null,
+    null,
   );
 });
 

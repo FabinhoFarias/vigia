@@ -1,5 +1,33 @@
 /** Contratos compartilhados das respostas da API consumidas pelo frontend. */
 
+export const DEFAULT_BRAND_PRIMARY_COLOR = "#1d4ed8";
+const BRAND_PRIMARY_HEX = /^#[0-9a-f]{6}$/i;
+
+/** Retorna somente cores CSS hexadecimais completas, com fallback fixo seguro. */
+export function sanitizeBrandPrimaryColor(value: unknown): string {
+  return typeof value === "string" && BRAND_PRIMARY_HEX.test(value)
+    ? value
+    : DEFAULT_BRAND_PRIMARY_COLOR;
+}
+
+/** Escolhe texto preto ou branco para manter contraste WCAG AA no destaque. */
+export function brandPrimaryContrastMode(value: unknown): "dark" | "light" {
+  const color = sanitizeBrandPrimaryColor(value);
+  const channels = [1, 3, 5].map(
+    (index) => Number.parseInt(color.slice(index, index + 2), 16) / 255,
+  );
+  const linear = channels.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  const luminance =
+    0.2126 * linear[0]! + 0.7152 * linear[1]! + 0.0722 * linear[2]!;
+  return luminance > 0.179128 ? "dark" : "light";
+}
+
+export interface MunicipalBrandingDTO {
+  primaryColor: string | null;
+}
+
 export type SyncStatus = "RECEBIDA" | "PENDENTE";
 export type LocationEventKind = "posicao" | "foco";
 export interface AgentLocationEventDTO {

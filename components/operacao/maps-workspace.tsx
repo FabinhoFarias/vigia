@@ -85,7 +85,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
           role="tab"
           aria-selected={layer === "imoveis"}
           onClick={() => setLayer("imoveis")}
-          className={`min-h-10 min-w-0 rounded-[var(--radius-default)] px-3 text-sm font-semibold sm:px-4 ${layer === "imoveis" ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
+          className={`min-h-10 min-w-0 rounded-[var(--radius-default)] px-3 text-sm font-semibold sm:px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${layer === "imoveis" ? "bg-brand-primary text-brand-primary-contrast" : "bg-white text-slate-700"}`}
         >
           Imóveis do setor
         </button>
@@ -94,7 +94,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
           role="tab"
           aria-selected={layer === "hotspots"}
           onClick={() => setLayer("hotspots")}
-          className={`min-h-10 min-w-0 rounded-[var(--radius-default)] px-3 text-sm font-semibold sm:px-4 ${layer === "hotspots" ? "bg-emerald-800 text-white" : "bg-white text-slate-700"}`}
+          className={`min-h-10 min-w-0 rounded-[var(--radius-default)] px-3 text-sm font-semibold sm:px-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${layer === "hotspots" ? "bg-brand-primary text-brand-primary-contrast" : "bg-white text-slate-700"}`}
         >
           Hotspots
         </button>
@@ -138,7 +138,7 @@ export function MapsWorkspace({ apiData: _apiData }: { apiData?: unknown }) {
                     left: `${property.pontoMapa.x}%`,
                     top: `${property.pontoMapa.y}%`,
                   }}
-                  className={`absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow ${selectedId === property.id ? "bg-blue-700 ring-2 ring-blue-900" : "bg-emerald-700"}`}
+                  className={`absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white text-xs font-bold text-brand-primary-contrast shadow ${selectedId === property.id ? "bg-brand-primary ring-2 ring-brand-primary/50" : "bg-brand-primary"}`}
                 >
                   {property.sequenciaPercurso}
                 </button>

@@ -90,7 +90,7 @@ export function SanitationPointDetail({
     <div>
       <Link
         href="/saneamento"
-        className="mb-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-emerald-800 hover:text-emerald-950"
+        className="mb-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-brand-primary hover:text-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         <ArrowLeft aria-hidden="true" size={18} />
         Voltar aos pontos ambientais
@@ -225,14 +225,14 @@ export function SanitationPointDetail({
               type="button"
               onClick={saveStatus}
               disabled={pending}
-              className="min-h-10 bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
+              className="min-h-10 bg-brand-primary px-4 font-semibold text-brand-primary-contrast disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               {pending ? "Salvando..." : "Salvar atualização"}
             </button>
             {feedback && (
               <p
                 role={isError ? "alert" : "status"}
-                className={`text-sm ${isError ? "text-red-700" : "text-emerald-800"}`}
+                className={`text-sm ${isError ? "text-red-700" : "text-brand-primary-ink"}`}
               >
                 {feedback}
               </p>

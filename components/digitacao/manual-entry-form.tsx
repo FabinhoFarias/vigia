@@ -26,7 +26,7 @@ export interface ManualEntry {
 }
 
 const fieldClass =
-  "mt-1 min-h-11 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-blue-600";
+  "mt-1 min-h-11 w-full rounded-[var(--radius-default)] border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-brand-primary";
 
 export function ManualEntryForm({
   onSave,
@@ -263,7 +263,7 @@ export function ManualEntryForm({
           <button
             type="submit"
             disabled={pending}
-            className="min-h-11 rounded-lg bg-vigia-green px-6 text-sm font-semibold text-white hover:brightness-90"
+            className="min-h-11 rounded-lg bg-brand-primary px-6 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {pending ? "Salvando ficha…" : "Salvar transcrição da ficha"}
           </button>
@@ -279,7 +279,7 @@ export function ManualEntryForm({
         {saved && (
           <p
             role="status"
-            className="text-sm text-emerald-800 sm:col-span-2 lg:col-span-3"
+            className="text-sm text-brand-primary-ink sm:col-span-2 lg:col-span-3"
           >
             Ficha manual registrada pela API.
           </p>
@@ -287,7 +287,7 @@ export function ManualEntryForm({
         {saved && (
           <p
             role="status"
-            className="text-center text-sm font-semibold text-emerald-800 sm:col-span-2 lg:col-span-3"
+            className="text-center text-sm font-semibold text-brand-primary-ink sm:col-span-2 lg:col-span-3"
           >
             Ficha transcrita com origem PAPEL e trilha de responsabilidade.
           </p>

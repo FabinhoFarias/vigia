@@ -218,7 +218,7 @@ export function OverviewDashboard({
           <PermissionGate permission="ingestion:manage">
             <Link
               href="/ingestao"
-              className="inline-flex min-h-10 items-center bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+              className="inline-flex min-h-10 items-center bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
             >
               Importar planilha
             </Link>
@@ -241,7 +241,7 @@ export function OverviewDashboard({
             id="projection-period"
             value={period}
             onChange={(event) => setPeriod(Number(event.target.value))}
-            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
           >
             {periodOptions.map((option) => (
               <option key={option.weeks} value={option.weeks}>
@@ -261,7 +261,7 @@ export function OverviewDashboard({
             id="condition-filter"
             value={condition}
             onChange={(event) => setCondition(event.target.value)}
-            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
           >
             <option>Todos</option>
             <option>Dengue</option>
@@ -283,7 +283,7 @@ export function OverviewDashboard({
             value={neighborhoodSearch}
             onChange={(event) => setNeighborhoodSearch(event.target.value)}
             placeholder="Digite ou selecione"
-            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
           />
           <datalist id="neighborhood-options">
             {neighborhoods.map((item) => (
@@ -302,7 +302,7 @@ export function OverviewDashboard({
             id="neighborhood-sort"
             value={sortKey}
             onChange={(event) => setSortKey(event.target.value as SortKey)}
-            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            className="min-h-10 w-full border border-slate-200 bg-white px-3 text-sm outline-none focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20"
           >
             {sortOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -669,7 +669,7 @@ function RecommendationsDrawer({
           <button
             type="button"
             onClick={() => setPlanCreated(true)}
-            className="mt-6 min-h-11 w-full bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+            className="mt-6 min-h-11 w-full bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {planCreated ? "Plano de ação registrado" : "Aprovar plano de ação"}
           </button>
@@ -747,7 +747,7 @@ function FieldPortal({
           </p>
         </Panel>
         <Panel title="Visitas recebidas" description="Registros sincronizados">
-          <p className="text-3xl font-bold text-emerald-800">{sent}</p>
+          <p className="text-3xl font-bold text-brand-primary-ink">{sent}</p>
         </Panel>
         <Panel title="Envios pendentes" description="Aguardando sincronização">
           <p className="text-3xl font-bold text-amber-700">{pending}</p>
@@ -833,7 +833,7 @@ function FieldPortal({
             href={dailyReportUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-10 items-center bg-emerald-800 px-4 text-sm font-semibold text-white"
+            className="inline-flex min-h-10 items-center bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Registro diário
           </a>
@@ -841,7 +841,7 @@ function FieldPortal({
             href={fieldSummaryUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-10 items-center border border-emerald-800 px-4 text-sm font-semibold text-emerald-900"
+            className="inline-flex min-h-10 items-center border border-brand-primary px-4 text-sm font-semibold text-brand-primary hover:bg-brand-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             Campo e laboratório
           </a>
@@ -888,7 +888,7 @@ function FieldPortal({
           <button
             type="button"
             onClick={() => setRouteStarted((started) => !started)}
-            className="mt-5 min-h-11 bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+            className="mt-5 min-h-11 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {routeStarted
               ? "Rota em andamento · registrar visita"

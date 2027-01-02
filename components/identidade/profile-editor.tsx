@@ -7,9 +7,11 @@ export function createProfileUpdatePayload(
   name: string,
   currentPassword: string,
   newPassword: string,
+  avatarReference: string,
 ) {
   return {
     name,
+    avatarReference: avatarReference.trim() || null,
     ...(currentPassword ? { currentPassword, newPassword } : {}),
   };
 }
@@ -19,16 +21,21 @@ export function ProfileEditor({
   email,
   initialRole,
   municipalityName,
+  initialAvatarReference,
 }: {
   initialName: string;
   email: string;
   initialRole: Role;
   municipalityName: string;
+  initialAvatarReference: string | null;
 }) {
   const [name, setName] = useState(initialName);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [avatarReference, setAvatarReference] = useState(
+    initialAvatarReference ?? "",
+  );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -50,7 +57,12 @@ export function ProfileEditor({
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         body: JSON.stringify(
-          createProfileUpdatePayload(name, currentPassword, newPassword),
+          createProfileUpdatePayload(
+            name,
+            currentPassword,
+            newPassword,
+            avatarReference,
+          ),
         ),
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -104,6 +116,23 @@ export function ProfileEditor({
           />
         </label>
         <label className="block text-sm font-semibold text-slate-700">
+          Referência externa da foto (opcional)
+          <input
+            type="url"
+            maxLength={2048}
+            inputMode="url"
+            autoComplete="url"
+            value={avatarReference}
+            onChange={(event) => setAvatarReference(event.target.value)}
+            placeholder="https://…"
+            className="mt-1 h-11 w-full rounded-lg border border-slate-300 px-3 font-normal outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+          />
+          <span className="mt-1 block text-xs font-normal text-slate-500">
+            Use uma URL HTTPS. A plataforma guarda somente a referência; não
+            envia nem hospeda arquivos de imagem.
+          </span>
+        </label>
+        <label className="block text-sm font-semibold text-slate-700">
           Senha atual
           <input
             type="password"
@@ -154,7 +183,7 @@ export function ProfileEditor({
         <button
           type="submit"
           disabled={saving}
-          className="min-h-11 rounded-lg bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60"
+          className="min-h-11 rounded-lg bg-brand-primary px-5 text-sm font-semibold text-brand-primary-contrast hover:bg-brand-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary disabled:opacity-60"
         >
           {saving ? "Salvando…" : "Salvar alterações"}
         </button>
@@ -183,16 +212,6 @@ export function ProfileEditor({
             <dd className="mt-1 text-slate-600">{municipalityName}</dd>
           </div>
         </dl>
-
-        <div className="border-t border-slate-200 pt-4">
-          <h3 className="text-sm font-semibold text-slate-800">
-            Foto de perfil
-          </h3>
-          <p className="mt-1 text-sm text-slate-600">
-            Espaço reservado para uma integração futura. Upload e armazenamento
-            ainda não estão disponíveis.
-          </p>
-        </div>
       </aside>
     </div>
   );

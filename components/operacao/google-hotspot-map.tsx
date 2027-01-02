@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { sanitizeBrandPrimaryColor } from "@/app/api/contracts";
 import type { AgentLocationEvent } from "@/app/shared/operacao/hotspots";
 import { loadGoogleMaps } from "./google-map-viewport";
 
@@ -13,6 +14,9 @@ export function GoogleHotspotMap({ events, showAgents }: Props) {
     void loadGoogleMaps().then(() => {
       if (disposed || !ref.current || !window.google?.maps) return;
       const maps = window.google.maps;
+      const brandPrimary = sanitizeBrandPrimaryColor(
+        getComputedStyle(ref.current).getPropertyValue("--brand-primary"),
+      );
       const map = new maps.Map(ref.current, {
         center: { lat: -7.936, lng: -35.293 },
         zoom: 14,
@@ -23,9 +27,9 @@ export function GoogleHotspotMap({ events, showAgents }: Props) {
       });
       map.data.loadGeoJson("/geo/ibge-lagoa-itaenga-setores.geojson");
       map.data.setStyle({
-        strokeColor: "#006b4f",
+        strokeColor: brandPrimary,
         strokeWeight: 1.5,
-        fillColor: "#54b88d",
+        fillColor: brandPrimary,
         fillOpacity: 0.18,
       });
       events

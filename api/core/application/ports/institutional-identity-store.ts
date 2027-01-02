@@ -24,6 +24,8 @@ export interface InstitutionalAccountRecord {
   cpfLookupHash?: string | null;
   /** MFA enrollment state, not the municipality's enforcement policy. */
   mfaEnabled?: boolean;
+  /** External HTTPS reference only; no image bytes are uploaded or served. */
+  avatarReference?: string | null;
   operationalFunctions?: string[];
 }
 
@@ -112,12 +114,13 @@ export interface OwnProfileUpdateInput {
   name: string;
   currentPassword?: string;
   newPassword?: string;
-  /** Reserved reference only; file upload and avatar persistence are unsupported. */
+  /** External HTTPS reference only; no image bytes are uploaded or served. */
   avatarReference?: string | null;
 }
 
 export interface OwnProfileUpdateResult {
   name: string;
+  avatarReference: string | null;
   authVersion: number;
 }
 
@@ -145,7 +148,9 @@ export interface InstitutionalUserCreationResult {
 
 export interface InstitutionalIdentityOperationsPort {
   isSessionCurrent(principal: IdentityPrincipal): Promise<boolean>;
-  getOwnProfile(principal: IdentityPrincipal): Promise<{ name: string }>;
+  getOwnProfile(
+    principal: IdentityPrincipal,
+  ): Promise<{ name: string; avatarReference: string | null }>;
   updateOwnProfile(
     principal: IdentityPrincipal,
     input: OwnProfileUpdateInput,

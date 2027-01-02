@@ -30,7 +30,7 @@ const presentation: Record<
   SINCRONIZADO: {
     label: "Sincronizado",
     description: "Operação recebida pela API sem pendências.",
-    style: "border-emerald-300 bg-emerald-50 text-emerald-900",
+    style: "border-brand-primary bg-brand-primary-soft text-brand-primary-ink",
     icon: CheckCircle2,
   },
   REJEITADO: {
@@ -106,7 +106,7 @@ export function SyncPanel({
             setMessage("Operação registrada pela API.");
           }
         }}
-        className="mt-4 min-h-10 bg-emerald-800 px-4 text-sm font-semibold text-white disabled:opacity-60"
+        className="mt-4 min-h-10 bg-brand-primary px-4 text-sm font-semibold text-brand-primary-contrast disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
       >
         {pending ? "Sincronizando…" : "Sincronizar ficha"}
       </button>

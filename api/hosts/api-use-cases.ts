@@ -77,11 +77,15 @@ export interface ApiUseCases {
     ): Promise<{ id: string; active: boolean }>;
     getOwnInstitutionalProfile(
       principal: IdentityPrincipal,
-    ): Promise<{ name: string }>;
+    ): Promise<{ name: string; avatarReference: string | null }>;
     updateOwnInstitutionalProfile(
       principal: IdentityPrincipal,
       input: OwnProfileUpdateInput,
-    ): Promise<{ name: string; session: IssuedIdentitySession }>;
+    ): Promise<{
+      name: string;
+      avatarReference: string | null;
+      session: IssuedIdentitySession;
+    }>;
   };
   loginAttempts: LoginAttemptOperationsPort;
   operationalReports: GetOperationalReportSnapshotPort;

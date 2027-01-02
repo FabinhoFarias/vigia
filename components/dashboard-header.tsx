@@ -58,7 +58,7 @@ function ProfileActions({
         aria-haspopup="menu"
         aria-controls="profile-actions-panel"
         aria-label={`Abrir opções do perfil de ${userName}`}
-        className="flex min-h-10 items-center gap-2 rounded-full p-0.5 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:rounded-lg sm:pl-2"
+        className="flex min-h-10 items-center gap-2 rounded-full p-0.5 text-left hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary sm:rounded-lg sm:pl-2"
       >
         <span className="hidden min-w-0 text-right sm:block">
           <span className="block truncate text-xs font-semibold text-slate-900">
@@ -70,7 +70,7 @@ function ProfileActions({
         </span>
         <span
           aria-hidden="true"
-          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white text-xs font-bold text-blue-700 shadow-sm"
+          className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white text-xs font-bold text-brand-primary shadow-sm"
         >
           {initials}
         </span>
@@ -108,7 +108,7 @@ export function ProfileActionsMenu({
       <Link
         href="/perfil"
         role="menuitem"
-        className="flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700"
+        className="flex min-h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-primary"
       >
         <PencilLine className="h-4 w-4" aria-hidden="true" />
         Editar perfil
@@ -117,7 +117,7 @@ export function ProfileActionsMenu({
         type="button"
         role="menuitem"
         onClick={onLogout}
-        className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700"
+        className="flex min-h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-primary"
       >
         <LogOut className="h-4 w-4" aria-hidden="true" />
         Sair da plataforma
@@ -167,7 +167,7 @@ export function DashboardHeader({
             onClick={() => setShowNotifications((visible) => !visible)}
             aria-expanded={showNotifications}
             aria-label="Abrir central de alertas críticos"
-            className="relative grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-blue-300 hover:text-blue-700"
+            className="relative grid h-10 w-10 place-items-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm hover:border-brand-primary hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             <Bell className="h-5 w-5" aria-hidden="true" />
             <span

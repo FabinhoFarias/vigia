@@ -45,6 +45,10 @@ test(
     const firstPlatformId = randomUUID();
     const secondPlatformId = randomUUID();
     const neighborhoodId = randomUUID();
+    const identityUserId = randomUUID();
+    const identityLinkId = randomUUID();
+    const identitySecretariatId = randomUUID();
+    const identityUnitId = randomUUID();
     const hostLabel = randomUUID();
     const firstAppUrl = `https://${hostLabel}.example.test`;
     const secondAppUrl = `https://www.${hostLabel}.example.test`;
@@ -180,6 +184,22 @@ test(
         plataforma_id: secondPlatformId,
         municipio_id: secondCityId,
       });
+      await withPrismaTenant(firstTenant, async (tenantClient) => {
+        await prismaModel(tenantClient, "secretaria").create({
+          id: identitySecretariatId,
+          prefeitura_id: firstTenant,
+          nome: "Secretaria de integração",
+          status: "ATIVO",
+        });
+        await prismaModel(tenantClient, "unidade_organizacional").create({
+          id: identityUnitId,
+          prefeitura_id: firstTenant,
+          secretaria_id: identitySecretariatId,
+          nome: "Unidade de integração",
+          tipo: "ADMINISTRATIVA",
+          status: "ATIVO",
+        });
+      });
       await withPrismaTenant(secondTenant, (tenantClient) =>
         prismaModel(tenantClient, "tenant_host_directory").create({
           prefeitura_id: secondTenant,
@@ -191,6 +211,67 @@ test(
         (error: unknown) =>
           (error as { code?: string }).code === "PERSISTENCE_UNIQUE_CONFLICT",
       );
+      await identityStore.createAccount({
+        id: identityUserId,
+        linkId: identityLinkId,
+        municipalityId: firstTenant,
+        name: "Conta PostgreSQL de integração",
+        role: "GESTOR",
+        unitId: identityUnitId,
+        secretariaId: identitySecretariatId,
+        emailEncrypted: `ciphertext-${randomUUID()}`,
+        emailLookupHash: randomUUID().replaceAll("-", ""),
+        passwordHash: `hash-${randomUUID()}`,
+        mustChangePassword: true,
+        tempPasswordExpiresAt: null,
+        passwordChangedAt: null,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        authVersion: 1,
+        isPlatformAdmin: false,
+        active: true,
+        cpfEncrypted: `cpf-ciphertext-${randomUUID()}`,
+        cpfLookupHash: randomUUID().replaceAll("-", ""),
+        mfaEnabled: false,
+        avatarReference: "https://images.example.test/avatar.png",
+        operationalFunctions: ["CAMPO"],
+      });
+      const persistedIdentity = await identityStore.findById(
+        firstTenant,
+        identityUserId,
+      );
+      assert.equal(
+        persistedIdentity?.avatarReference,
+        "https://images.example.test/avatar.png",
+      );
+      assert.equal(persistedIdentity?.mfaEnabled, false);
+      assert.deepEqual(persistedIdentity?.operationalFunctions, ["CAMPO"]);
+      assert.equal(
+        (await identityStore.listAccounts(firstTenant)).some(
+          (account) => account.id === identityUserId,
+        ),
+        true,
+      );
+      assert.equal(
+        await identityStore.findById(secondTenant, identityUserId),
+        null,
+      );
+      assert.equal(
+        await identityStore
+          .listAccounts(secondTenant)
+          .then((accounts) => accounts.length),
+        0,
+      );
+      assert.ok(persistedIdentity);
+      persistedIdentity.name = "Conta PostgreSQL editada";
+      persistedIdentity.avatarReference = null;
+      await identityStore.saveAccount(persistedIdentity);
+      const editedIdentity = await identityStore.findById(
+        firstTenant,
+        identityUserId,
+      );
+      assert.equal(editedIdentity?.name, "Conta PostgreSQL editada");
+      assert.equal(editedIdentity?.avatarReference, null);
       const publicHostDirectoryEntry = await prismaModel(
         client,
         "tenant_host_directory",
@@ -257,6 +338,32 @@ test(
         ),
       );
     } finally {
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "alocacao_usuario")
+          .where({
+            prefeitura_id: firstTenant,
+            vinculo_usuario_id: identityLinkId,
+          })
+          .deleteAndCount(),
+      );
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "vinculo_usuario")
+          .where({ prefeitura_id: firstTenant, id: identityLinkId })
+          .deleteAndCount(),
+      );
+      await prismaModel(client, "usuario")
+        .where({ id: identityUserId })
+        .deleteAndCount();
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "unidade_organizacional")
+          .where({ prefeitura_id: firstTenant, id: identityUnitId })
+          .deleteAndCount(),
+      );
+      await withPrismaTenant(firstTenant, (tenantClient) =>
+        prismaModel(tenantClient, "secretaria")
+          .where({ prefeitura_id: firstTenant, id: identitySecretariatId })
+          .deleteAndCount(),
+      );
       await withPrismaTenant(firstTenant, (tenantClient) =>
         prismaModel(tenantClient, "tenant_host_directory")
           .where({ prefeitura_id: firstTenant })

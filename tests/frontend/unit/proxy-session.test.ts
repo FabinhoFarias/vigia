@@ -26,23 +26,17 @@ test("redireciona atividades do ciclo sem sessão antes de renderizar a página"
   );
 });
 
-test("mostra a expiração amigável e remove o cookie vencido no redirecionamento", () => {
+test("deixa a API decidir se um token presente ainda é válido", () => {
   const expired = tokenWithExpiration(Math.floor(Date.now() / 1000) - 60);
   const request = new NextRequest("http://localhost:3000/atividades-do-ciclo", {
     headers: { cookie: `vigia_access_token=${expired}` },
   });
   const response = proxy(request);
-  const location = new URL(response.headers.get("location")!);
-  assert.equal(location.pathname, "/login");
-  assert.equal(location.searchParams.get("sessao"), "expirada");
-  assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/i);
-  assert.equal(
-    response.headers.get("cache-control"),
-    "private, no-store, max-age=0",
-  );
+  assert.equal(response.headers.get("location"), null);
+  assert.equal(response.headers.get("set-cookie"), null);
 });
 
-test("permite renderizar rotas protegidas com token ainda válido", () => {
+test("permite que uma rota protegida valide uma sessão presente com a API", () => {
   const valid = tokenWithExpiration(Math.floor(Date.now() / 1000) + 300);
   const request = new NextRequest("http://localhost:3000/atividades-do-ciclo", {
     headers: { cookie: `vigia_access_token=${valid}` },

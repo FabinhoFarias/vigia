@@ -202,7 +202,7 @@ export function SanitationWorkspace({
           </label>
           <button
             disabled={pending || territories.length === 0}
-            className="min-h-10 rounded-[var(--radius-default)] bg-emerald-800 px-4 font-semibold text-white disabled:opacity-50"
+            className="min-h-10 rounded-[var(--radius-default)] bg-brand-primary px-4 font-semibold text-brand-primary-contrast disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
           >
             {pending ? "Salvando..." : "Registrar ocorrência"}
           </button>
@@ -210,7 +210,7 @@ export function SanitationWorkspace({
         {feedback && (
           <p
             role={isError ? "alert" : "status"}
-            className={`mt-3 text-sm ${isError ? "text-red-700" : "text-emerald-800"}`}
+            className={`mt-3 text-sm ${isError ? "text-red-700" : "text-brand-primary-ink"}`}
           >
             {feedback}
           </p>
@@ -231,11 +231,11 @@ export function SanitationWorkspace({
               <Link
                 key={point.id}
                 href={`/saneamento/${encodeURIComponent(point.id)}`}
-                className="group block rounded-lg border border-slate-200 bg-white p-4 transition hover:border-emerald-700 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800"
+                className="group block rounded-lg border border-slate-200 bg-white p-4 transition hover:border-brand-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="font-semibold text-slate-950 group-hover:text-emerald-900">
+                    <h3 className="font-semibold text-slate-950 group-hover:text-brand-primary">
                       {point.type}
                     </h3>
                     <p className="mt-1 text-sm text-slate-600">
@@ -246,7 +246,7 @@ export function SanitationWorkspace({
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 px-2 py-1 text-xs font-bold ${point.status === "RESOLVIDO" ? "bg-emerald-100 text-emerald-900" : point.status === "EM_TRATATIVA" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-900"}`}
+                    className={`shrink-0 px-2 py-1 text-xs font-bold ${point.status === "RESOLVIDO" ? "bg-brand-primary-soft text-brand-primary-ink" : point.status === "EM_TRATATIVA" ? "bg-amber-100 text-amber-900" : "bg-red-100 text-red-900"}`}
                   >
                     {labels[point.status]}
                   </span>
@@ -266,7 +266,7 @@ export function SanitationWorkspace({
                     </span>
                   )}
                 </div>
-                <span className="mt-4 block text-xs font-semibold text-emerald-800">
+                <span className="mt-4 block text-xs font-semibold text-brand-primary">
                   Abrir ficha →
                 </span>
               </Link>

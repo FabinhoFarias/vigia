@@ -46,7 +46,7 @@ export function AceProfile({
         : "Crítica";
   const bandStyle =
     stats.coverage >= target
-      ? "bg-emerald-100 text-emerald-800"
+      ? "bg-brand-primary-soft text-brand-primary-ink"
       : stats.coverage >= 60
         ? "bg-amber-100 text-amber-800"
         : "bg-red-100 text-red-800";
@@ -125,7 +125,7 @@ export function AceProfile({
         </div>
         <div className="mt-4 h-4 overflow-hidden rounded-full bg-slate-200">
           <div
-            className={`h-full ${stats.coverage >= target ? "bg-emerald-700" : stats.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
+            className={`h-full ${stats.coverage >= target ? "bg-brand-primary" : stats.coverage >= 60 ? "bg-amber-500" : "bg-red-500"}`}
             style={{ width: `${stats.coverage}%` }}
           />
         </div>

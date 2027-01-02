@@ -15,7 +15,7 @@ const statusPresentation: Record<
   },
   CONCLUIDA: {
     label: "Concluída",
-    className: "bg-emerald-100 text-emerald-900",
+    className: "bg-brand-primary-soft text-brand-primary-ink",
   },
   INCONCLUSIVA: {
     label: "Inconclusiva",
