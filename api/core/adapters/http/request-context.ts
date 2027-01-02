@@ -26,6 +26,21 @@ export const requestContext: RequestHandler = (request, response, next) => {
   response.locals.requestId = requestId;
   request.headers["x-request-id"] = requestId;
   response.setHeader("X-Request-Id", requestId);
+  response.setHeader("Cache-Control", "private, no-store, max-age=0");
+  const vary = new Set(
+    String(response.getHeader("Vary") ?? "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+  for (const header of [
+    "Authorization",
+    "Cookie",
+    "Host",
+    "X-Vigia-Instance-Host",
+  ])
+    vary.add(header);
+  response.setHeader("Vary", [...vary].join(", "));
 
   const json = response.json.bind(response);
   response.json = ((body: unknown) => {

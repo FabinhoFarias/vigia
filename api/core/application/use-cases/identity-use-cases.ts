@@ -45,6 +45,12 @@ export class IdentityUseCases implements IdentityOperationsPort {
     return this.identity.revokeAccessToken(token);
   }
 
+  revokeInstitutionalSession(principal: IdentityPrincipal) {
+    if (!this.institutional || principal.authType !== "LOCAL")
+      return Promise.resolve(false);
+    return this.institutional.revokeSession(principal);
+  }
+
   listInstitutionalUsers(municipalityId: string) {
     if (!this.institutional) return Promise.resolve([]);
     return this.institutional.listUsers(municipalityId);

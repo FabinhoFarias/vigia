@@ -12,6 +12,10 @@ import { translatePrismaError } from "../../../database/prisma/prisma-errors";
 import { resolveTestDatabaseUrl } from "../../../server/load-environment";
 import { PrismaInstitutionalIdentityStore } from "../../../database/prisma-adapters/prisma-institutional-identity-store";
 
+/**
+ * Executar somente contra o banco de teste, pela guarda --confirm-test do script:
+ * NODE_EXTRA_CA_CERTS="$PWD/.local-certs/supabase-test-ca.crt" npm --prefix api run test:contract:prisma
+ */
 const testDatabaseUrl = resolveTestDatabaseUrl(process.env);
 
 test("traduz conflitos PostgreSQL para códigos estáveis de persistência", () => {
@@ -47,6 +51,9 @@ test(
     const neighborhoodId = randomUUID();
     const identityUserId = randomUUID();
     const identityLinkId = randomUUID();
+    const failedIdentityUserId = randomUUID();
+    const failedIdentityLinkId = randomUUID();
+    const rollbackSecretariatId = randomUUID();
     const identitySecretariatId = randomUUID();
     const identityUnitId = randomUUID();
     const hostLabel = randomUUID();
@@ -263,8 +270,13 @@ test(
         0,
       );
       assert.ok(persistedIdentity);
+      assert.equal(
+        await identityStore.isSessionCurrent(firstTenant, identityUserId, 1),
+        true,
+      );
       persistedIdentity.name = "Conta PostgreSQL editada";
       persistedIdentity.avatarReference = null;
+      persistedIdentity.authVersion = 2;
       await identityStore.saveAccount(persistedIdentity);
       const editedIdentity = await identityStore.findById(
         firstTenant,
@@ -272,6 +284,84 @@ test(
       );
       assert.equal(editedIdentity?.name, "Conta PostgreSQL editada");
       assert.equal(editedIdentity?.avatarReference, null);
+      assert.equal(editedIdentity?.authVersion, 2);
+      assert.equal(
+        await identityStore.isSessionCurrent(firstTenant, identityUserId, 1),
+        false,
+      );
+      assert.equal(
+        await identityStore.isSessionCurrent(firstTenant, identityUserId, 2),
+        true,
+      );
+      assert.ok(editedIdentity);
+      editedIdentity.active = false;
+      editedIdentity.authVersion = 3;
+      await identityStore.saveAccount(editedIdentity);
+      assert.equal(
+        await identityStore.isSessionCurrent(firstTenant, identityUserId, 2),
+        false,
+      );
+      assert.equal(
+        await identityStore.isSessionCurrent(firstTenant, identityUserId, 3),
+        false,
+      );
+
+      await assert.rejects(
+        identityStore.createAccount({
+          id: failedIdentityUserId,
+          linkId: failedIdentityLinkId,
+          municipalityId: firstTenant,
+          name: "Conta com unidade inválida",
+          role: "GESTOR",
+          unitId: randomUUID(),
+          secretariaId: identitySecretariatId,
+          emailEncrypted: `ciphertext-${randomUUID()}`,
+          emailLookupHash: randomUUID().replaceAll("-", ""),
+          passwordHash: `hash-${randomUUID()}`,
+          mustChangePassword: false,
+          tempPasswordExpiresAt: null,
+          passwordChangedAt: null,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+          authVersion: 1,
+          isPlatformAdmin: false,
+          active: true,
+          cpfEncrypted: null,
+          cpfLookupHash: null,
+          mfaEnabled: false,
+          avatarReference: null,
+          operationalFunctions: [],
+        }),
+        (error: unknown) =>
+          (error as { code?: string }).code === "PERSISTENCE_FK_CONFLICT",
+      );
+      assert.equal(
+        await identityStore.findById(firstTenant, failedIdentityUserId),
+        null,
+      );
+
+      await assert.rejects(
+        withPrismaTransaction(async () =>
+          withPrismaTenant(firstTenant, async (tenantClient) => {
+            await prismaModel(tenantClient, "secretaria").create({
+              id: rollbackSecretariatId,
+              prefeitura_id: firstTenant,
+              nome: "Registro temporário de rollback",
+              status: "ATIVO",
+            });
+            throw new Error("Falha intencional do teste de rollback");
+          }),
+        ),
+        /Falha intencional do teste de rollback/,
+      );
+      assert.equal(
+        await withPrismaTenant(firstTenant, (tenantClient) =>
+          prismaModel(tenantClient, "secretaria")
+            .where({ prefeitura_id: firstTenant, id: rollbackSecretariatId })
+            .first(),
+        ),
+        null,
+      );
       const publicHostDirectoryEntry = await prismaModel(
         client,
         "tenant_host_directory",
@@ -338,66 +428,74 @@ test(
         ),
       );
     } finally {
-      await withPrismaTenant(firstTenant, (tenantClient) =>
-        prismaModel(tenantClient, "alocacao_usuario")
-          .where({
-            prefeitura_id: firstTenant,
-            vinculo_usuario_id: identityLinkId,
-          })
-          .deleteAndCount(),
-      );
-      await withPrismaTenant(firstTenant, (tenantClient) =>
-        prismaModel(tenantClient, "vinculo_usuario")
-          .where({ prefeitura_id: firstTenant, id: identityLinkId })
-          .deleteAndCount(),
-      );
-      await prismaModel(client, "usuario")
-        .where({ id: identityUserId })
-        .deleteAndCount();
-      await withPrismaTenant(firstTenant, (tenantClient) =>
-        prismaModel(tenantClient, "unidade_organizacional")
-          .where({ prefeitura_id: firstTenant, id: identityUnitId })
-          .deleteAndCount(),
-      );
-      await withPrismaTenant(firstTenant, (tenantClient) =>
-        prismaModel(tenantClient, "secretaria")
-          .where({ prefeitura_id: firstTenant, id: identitySecretariatId })
-          .deleteAndCount(),
-      );
-      await withPrismaTenant(firstTenant, (tenantClient) =>
-        prismaModel(tenantClient, "tenant_host_directory")
-          .where({ prefeitura_id: firstTenant })
-          .deleteAndCount(),
-      );
-      await withPrismaTenant(secondTenant, (tenantClient) =>
-        prismaModel(tenantClient, "tenant_host_directory")
-          .where({ prefeitura_id: secondTenant })
-          .deleteAndCount(),
-      );
-      await withPrismaTenant(firstTenant, (tenantClient) =>
-        prismaModel(tenantClient, "bairro")
-          .where({ id: neighborhoodId })
-          .deleteAndCount(),
-      );
-      await prismaModel(client, "prefeitura")
-        .where({ id: secondTenant })
-        .deleteAndCount();
-      await prismaModel(client, "prefeitura")
-        .where({ id: firstTenant })
-        .deleteAndCount();
-      await prismaModel(client, "plataforma")
-        .where({ id: secondPlatformId })
-        .deleteAndCount();
-      await prismaModel(client, "plataforma")
-        .where({ id: firstPlatformId })
-        .deleteAndCount();
-      await prismaModel(client, "municipio")
-        .where({ id: secondCityId })
-        .deleteAndCount();
-      await prismaModel(client, "municipio")
-        .where({ id: cityId })
-        .deleteAndCount();
-      await closePrismaClient();
+      try {
+        for (const linkId of [identityLinkId, failedIdentityLinkId]) {
+          await withPrismaTenant(firstTenant, (tenantClient) =>
+            prismaModel(tenantClient, "alocacao_usuario")
+              .where({ prefeitura_id: firstTenant, vinculo_usuario_id: linkId })
+              .deleteAndCount(),
+          );
+          await withPrismaTenant(firstTenant, (tenantClient) =>
+            prismaModel(tenantClient, "vinculo_usuario")
+              .where({ prefeitura_id: firstTenant, id: linkId })
+              .deleteAndCount(),
+          );
+        }
+        for (const userId of [identityUserId, failedIdentityUserId])
+          await prismaModel(client, "usuario")
+            .where({ id: userId })
+            .deleteAndCount();
+        await withPrismaTenant(firstTenant, (tenantClient) =>
+          prismaModel(tenantClient, "secretaria")
+            .where({ prefeitura_id: firstTenant, id: rollbackSecretariatId })
+            .deleteAndCount(),
+        );
+        await withPrismaTenant(firstTenant, (tenantClient) =>
+          prismaModel(tenantClient, "unidade_organizacional")
+            .where({ prefeitura_id: firstTenant, id: identityUnitId })
+            .deleteAndCount(),
+        );
+        await withPrismaTenant(firstTenant, (tenantClient) =>
+          prismaModel(tenantClient, "secretaria")
+            .where({ prefeitura_id: firstTenant, id: identitySecretariatId })
+            .deleteAndCount(),
+        );
+        await withPrismaTenant(firstTenant, (tenantClient) =>
+          prismaModel(tenantClient, "tenant_host_directory")
+            .where({ prefeitura_id: firstTenant })
+            .deleteAndCount(),
+        );
+        await withPrismaTenant(secondTenant, (tenantClient) =>
+          prismaModel(tenantClient, "tenant_host_directory")
+            .where({ prefeitura_id: secondTenant })
+            .deleteAndCount(),
+        );
+        await withPrismaTenant(firstTenant, (tenantClient) =>
+          prismaModel(tenantClient, "bairro")
+            .where({ id: neighborhoodId })
+            .deleteAndCount(),
+        );
+        await prismaModel(client, "prefeitura")
+          .where({ id: secondTenant })
+          .deleteAndCount();
+        await prismaModel(client, "prefeitura")
+          .where({ id: firstTenant })
+          .deleteAndCount();
+        await prismaModel(client, "plataforma")
+          .where({ id: secondPlatformId })
+          .deleteAndCount();
+        await prismaModel(client, "plataforma")
+          .where({ id: firstPlatformId })
+          .deleteAndCount();
+        await prismaModel(client, "municipio")
+          .where({ id: secondCityId })
+          .deleteAndCount();
+        await prismaModel(client, "municipio")
+          .where({ id: cityId })
+          .deleteAndCount();
+      } finally {
+        await closePrismaClient();
+      }
     }
   },
 );

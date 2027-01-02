@@ -148,6 +148,7 @@ export interface InstitutionalUserCreationResult {
 
 export interface InstitutionalIdentityOperationsPort {
   isSessionCurrent(principal: IdentityPrincipal): Promise<boolean>;
+  revokeSession(principal: IdentityPrincipal): Promise<boolean>;
   getOwnProfile(
     principal: IdentityPrincipal,
   ): Promise<{ name: string; avatarReference: string | null }>;

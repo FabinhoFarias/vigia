@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ApiServerFetchError } from "@/app/api/client";
+import { apiResponseHeaders } from "@/app/api/bff-client";
 import { apiServices } from "@/app/api/services";
 
 const allowedParameters = ["data", "cicloId", "aceId"] as const;
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
   try {
     const report = await apiServices.dailyReport(query.toString());
     return NextResponse.json(report, {
-      headers: { "Cache-Control": "no-store" },
+      headers: apiResponseHeaders(request),
     });
   } catch (error) {
     const status =
@@ -25,14 +26,30 @@ export async function GET(request: Request) {
         : error instanceof Error && error.message.includes("Sessão")
           ? 401
           : 503;
+    const apiRequestId =
+      error instanceof ApiServerFetchError ? error.apiRequestId : undefined;
+    const requestId =
+      error instanceof ApiServerFetchError ? error.requestId : undefined;
+    const code =
+      error instanceof ApiServerFetchError && error.diagnosticCode
+        ? error.diagnosticCode
+        : "DAILY_REPORT_UNAVAILABLE";
     return NextResponse.json(
       {
         error: {
-          code: "DAILY_REPORT_UNAVAILABLE",
+          code,
           message: "Não foi possível carregar o relatório agora.",
+          ...(apiRequestId ? { request_id: apiRequestId } : {}),
         },
       },
-      { status, headers: { "Cache-Control": "no-store" } },
+      {
+        status,
+        headers: apiResponseHeaders(
+          request,
+          undefined,
+          apiRequestId ?? requestId,
+        ),
+      },
     );
   }
 }

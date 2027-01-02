@@ -10,9 +10,13 @@ import {
   getPrismaClient,
   resolveDatabasePrefeituraId,
   withPrismaTenant,
+  withPrismaTransaction,
 } from "../prisma/prisma-client";
 import { prismaFindMany, prismaModel } from "../prisma/prisma-operations";
-import { PrismaPersistenceError } from "../prisma/prisma-errors";
+import {
+  PrismaPersistenceError,
+  translatePrismaError,
+} from "../prisma/prisma-errors";
 
 type Row = Record<string, unknown>;
 const accountRoles = new Set([
@@ -128,6 +132,19 @@ function toAccount(
       ? ([...functions] as string[])
       : [],
   };
+}
+
+function accountAllocation(link: Row, allocations: Row[]): Row | undefined {
+  const activeAllocations = allocations.filter(
+    (allocation) => allocation.status === "ATIVO",
+  );
+  if (activeAllocations.length > 1) return invalidAccountRecord();
+  const active = activeAllocations[0];
+  if (link.status === "ATIVO") {
+    if (!active) return invalidAccountRecord();
+    return active;
+  }
+  return active ?? allocations[0];
 }
 
 export class PrismaInstitutionalIdentityStore
@@ -258,46 +275,69 @@ export class PrismaInstitutionalIdentityStore
 
   async createAccount(account: InstitutionalAccountRecord) {
     const prefeituraId = resolveDatabasePrefeituraId(account.municipalityId);
-    await withPrismaTenant(account.municipalityId, async (client) => {
-      await prismaModel(client, "usuario").create({
-        id: account.id,
-        nome: account.name,
-        ativo: account.active,
-        email: null,
-        identidade_externa: `local:${account.id}@vigia.invalid`,
-        cpf_ciphertext: account.cpfEncrypted ?? null,
-        cpf_blind_index: account.cpfLookupHash ?? null,
-        mfa_enabled: false,
-        is_platform_admin: account.isPlatformAdmin,
-        avatar_url: account.avatarReference ?? null,
-      });
-      await prismaModel(client, "vinculo_usuario").create({
-        id: account.linkId,
-        prefeitura_id: prefeituraId,
-        usuario_id: account.id,
-        status: account.active ? "ATIVO" : "INATIVO",
-        vinculo_institucional: account.role,
-        funcoes_operacionais: account.operationalFunctions ?? [],
-        email_encrypted: account.emailEncrypted,
-        email_lookup_hash: account.emailLookupHash,
-        password_hash: account.passwordHash,
-        must_change_password: account.mustChangePassword,
-        temp_password_expires_at: account.tempPasswordExpiresAt,
-        password_changed_at: account.passwordChangedAt,
-        failed_login_attempts: account.failedLoginAttempts,
-        locked_until: account.lockedUntil,
-        auth_version: account.authVersion,
-      });
-      await prismaModel(client, "alocacao_usuario").create({
-        id: crypto.randomUUID(),
-        prefeitura_id: prefeituraId,
-        vinculo_usuario_id: account.linkId,
-        secretaria_id: account.secretariaId,
-        unidade_id: account.unitId,
-        inicio: new Date(),
-        status: "ATIVO",
-      });
-    });
+    try {
+      await withPrismaTransaction(() =>
+        withPrismaTenant(account.municipalityId, async (client) => {
+          const unit = (
+            await prismaFindMany(client, "unidade_organizacional", {
+              where: { prefeitura_id: prefeituraId, id: account.unitId },
+              take: 1,
+            })
+          )[0];
+          if (
+            !unit ||
+            unit.prefeitura_id !== prefeituraId ||
+            unit.secretaria_id !== account.secretariaId
+          )
+            throw new PrismaPersistenceError(
+              "A unidade informada não pertence à secretaria e prefeitura autorizadas.",
+              "PERSISTENCE_FK_CONFLICT",
+              409,
+            );
+
+          await prismaModel(client, "usuario").create({
+            id: account.id,
+            nome: account.name,
+            ativo: account.active,
+            email: null,
+            identidade_externa: `local:${account.id}@vigia.invalid`,
+            cpf_ciphertext: account.cpfEncrypted ?? null,
+            cpf_blind_index: account.cpfLookupHash ?? null,
+            mfa_enabled: false,
+            is_platform_admin: account.isPlatformAdmin,
+            avatar_url: account.avatarReference ?? null,
+          });
+          await prismaModel(client, "vinculo_usuario").create({
+            id: account.linkId,
+            prefeitura_id: prefeituraId,
+            usuario_id: account.id,
+            status: account.active ? "ATIVO" : "INATIVO",
+            vinculo_institucional: account.role,
+            funcoes_operacionais: account.operationalFunctions ?? [],
+            email_encrypted: account.emailEncrypted,
+            email_lookup_hash: account.emailLookupHash,
+            password_hash: account.passwordHash,
+            must_change_password: account.mustChangePassword,
+            temp_password_expires_at: account.tempPasswordExpiresAt,
+            password_changed_at: account.passwordChangedAt,
+            failed_login_attempts: account.failedLoginAttempts,
+            locked_until: account.lockedUntil,
+            auth_version: account.authVersion,
+          });
+          await prismaModel(client, "alocacao_usuario").create({
+            id: crypto.randomUUID(),
+            prefeitura_id: prefeituraId,
+            vinculo_usuario_id: account.linkId,
+            secretaria_id: account.secretariaId,
+            unidade_id: account.unitId,
+            inicio: new Date(),
+            status: "ATIVO",
+          });
+        }),
+      );
+    } catch (error) {
+      throw translatePrismaError(error);
+    }
   }
 
   /** CLI-only controlled bootstrap; deliberately not exposed by HTTP. */
@@ -537,7 +577,7 @@ export class PrismaInstitutionalIdentityStore
         },
         orderBy: { inicio: "desc" },
       });
-      const allocation = allocations[0];
+      const allocation = accountAllocation(link, allocations);
       return toAccount(municipalityId, link, user, allocation);
     });
   }
@@ -565,7 +605,7 @@ export class PrismaInstitutionalIdentityStore
         },
         orderBy: { inicio: "desc" },
       });
-      const allocation = allocations[0];
+      const allocation = accountAllocation(link, allocations);
       return toAccount(municipalityId, link, user, allocation);
     });
   }
@@ -591,7 +631,7 @@ export class PrismaInstitutionalIdentityStore
             },
             orderBy: { inicio: "desc" },
           });
-          const allocation = allocations[0];
+          const allocation = accountAllocation(link, allocations);
           return toAccount(municipalityId, link, user, allocation);
         }),
       );

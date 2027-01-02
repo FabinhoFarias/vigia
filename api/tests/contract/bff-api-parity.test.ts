@@ -23,6 +23,7 @@ let adminToken = "";
 let aceToken = "";
 let laboratoryToken = "";
 let municipalConfiguration: MunicipalAdminConfigurationReadModel;
+let readCache: ReturnType<typeof createInMemoryDependencies>["readCache"];
 
 async function get(path: string, accessToken = token) {
   const response = await app.inject({
@@ -52,6 +53,7 @@ before(async () => {
   ])
     Reflect.deleteProperty(process.env, name);
   const dependencies = createInMemoryDependencies();
+  readCache = dependencies.readCache;
   municipalConfiguration = {
     municipalityId: "lagoa-de-itaenga",
     municipio: "Lagoa de Itaenga",
@@ -127,6 +129,40 @@ before(async () => {
     "LABORATORISTA",
   );
   assert.ok(laboratoryToken);
+});
+
+test("API responde com cache privado e correlação em requisições autorizadas", async () => {
+  const response = await app.inject({
+    method: "GET",
+    url: "/v1/lagoa-de-itaenga/contexto-municipal",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "x-request-id": "contract-request-123",
+      "x-vigia-instance-host": "vigia.test",
+    },
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers["x-request-id"], "contract-request-123");
+  assert.match(String(response.headers["cache-control"]), /private.*no-store/);
+  assert.match(String(response.headers.vary), /Authorization/);
+  assert.match(String(response.headers.vary), /X-Vigia-Instance-Host/);
+});
+
+test("invalidação da API limpa apenas o cache da prefeitura autenticada", async () => {
+  await readCache.set(
+    "tenant-current",
+    { value: 1 },
+    { tenantId: "lagoa-de-itaenga" },
+  );
+  await readCache.set("tenant-other", { value: 2 }, { tenantId: "recife" });
+  const response = await app.inject({
+    method: "POST",
+    url: "/v1/lagoa-de-itaenga/cache/invalidate",
+    headers: { authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(response.statusCode, 200, response.body);
+  assert.equal(await readCache.get("tenant-current"), undefined);
+  assert.deepEqual(await readCache.get("tenant-other"), { value: 2 });
 });
 
 test("contexto municipal lê apenas a identidade institucional para perfis de campo e gestão", async () => {

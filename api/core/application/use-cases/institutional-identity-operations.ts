@@ -140,6 +140,18 @@ export class InstitutionalIdentityOperations
     );
   }
 
+  async revokeSession(principal: IdentityPrincipal) {
+    if (principal.authType !== "LOCAL") return false;
+    const account = await this.store.findById(
+      principal.credentialMunicipalityId ?? principal.municipalityId,
+      principal.id,
+    );
+    if (!account) return false;
+    account.authVersion += 1;
+    await this.store.saveAccount(account);
+    return true;
+  }
+
   async getOwnProfile(principal: IdentityPrincipal) {
     if (principal.authType !== "LOCAL")
       throw new Error("INSTITUTIONAL_PROFILE_FORBIDDEN");

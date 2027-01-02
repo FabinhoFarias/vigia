@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { callApi } from "@/app/api/bff-client";
+import {
+  apiResponseHeaders,
+  bffErrorResponse,
+  callApi,
+  normalizeApiErrorPayload,
+} from "@/app/api/bff-client";
 
 const loginSchema = z
   .object({
@@ -27,26 +32,22 @@ function sameOrigin(request: Request) {
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
-    return NextResponse.json(
-      { error: "Origem não autorizada" },
-      { status: 403, headers: { "Cache-Control": "no-store" } },
-    );
+    return bffErrorResponse(request, 403, "FORBIDDEN", "Origem não autorizada");
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { error: "Requisição inválida" },
-      { status: 400, headers: { "Cache-Control": "no-store" } },
-    );
+    return bffErrorResponse(request, 400, "BAD_REQUEST", "Requisição inválida");
   }
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Credenciais inválidas" },
-      { status: 400, headers: { "Cache-Control": "no-store" } },
+    return bffErrorResponse(
+      request,
+      400,
+      "AUTH_INPUT_INVALID",
+      "Credenciais inválidas",
     );
   }
 
@@ -73,17 +74,28 @@ export async function POST(request: Request) {
       },
     });
     const payload = await upstream.json().catch(() => ({}));
-    const response = NextResponse.json(payload, {
-      status: upstream.status,
-      headers: { "Cache-Control": "no-store" },
-    });
+    const response = NextResponse.json(
+      upstream.ok
+        ? payload
+        : normalizeApiErrorPayload(
+            payload,
+            upstream.status,
+            upstream.headers.get("x-request-id"),
+          ),
+      {
+        status: upstream.status,
+        headers: apiResponseHeaders(request, upstream),
+      },
+    );
     const sessionCookie = upstream.headers.get("set-cookie");
     if (sessionCookie) response.headers.append("Set-Cookie", sessionCookie);
     return response;
   } catch {
-    return NextResponse.json(
-      { error: "API indisponível para autenticar a sessão" },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
+    return bffErrorResponse(
+      request,
+      503,
+      "SERVICE_UNAVAILABLE",
+      "API indisponível para autenticar a sessão",
     );
   }
 }

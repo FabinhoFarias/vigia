@@ -7,6 +7,8 @@ import {
   createRuntimeApiPlugins,
   createRuntimeModuleDrivers,
   ModuleDriverConfigurationError,
+  PersistedAssignmentAccess,
+  RuntimeIdentityProvider,
 } from "../../../hosts/hybrid-composition";
 import {
   readModuleDriverModes,
@@ -76,6 +78,94 @@ test("login institucional usa Prisma com as URLs nativas do Supabase", () => {
     }),
     false,
   );
+});
+
+test("escopo institucional persistido bloqueia município e atribuição de outro tenant", () => {
+  const access = new PersistedAssignmentAccess();
+  const principal = {
+    id: "user-a",
+    municipalityId: "tenant-a",
+    role: "GESTOR",
+    secretariaIds: ["secretaria-a"],
+    unidadeIds: ["unidade-a"],
+  };
+  assert.equal(
+    access.allowsResource(principal, {
+      municipalityId: "tenant-a",
+      secretariaId: "secretaria-a",
+      unidadeId: "unidade-a",
+    }),
+    true,
+  );
+  assert.equal(
+    access.allowsResource(principal, {
+      municipalityId: "tenant-b",
+      secretariaId: "secretaria-a",
+      unidadeId: "unidade-a",
+    }),
+    false,
+  );
+  assert.equal(
+    access.allowsResource(principal, {
+      municipalityId: "tenant-a",
+      secretariaId: "secretaria-b",
+      unidadeId: "unidade-a",
+    }),
+    false,
+  );
+  assert.equal(
+    access.allowsUser(principal, {
+      id: "user-b",
+      municipalityId: "tenant-b",
+      secretariaId: "secretaria-a",
+      unidadeIds: ["unidade-a"],
+    }),
+    false,
+  );
+  assert.equal(
+    access.allowsUser(principal, {
+      id: "user-b",
+      municipalityId: "tenant-a",
+      secretariaId: "secretaria-a",
+      unidadeIds: ["unidade-b"],
+    }),
+    false,
+  );
+});
+
+test("JWT real emite, valida e revoga sessão institucional sem autenticação demo", async () => {
+  const identity = new RuntimeIdentityProvider(
+    "test-runtime-jwt-secret-with-32-bytes-minimum",
+  );
+  const principal = {
+    id: "user-a",
+    email: "user-a@example.invalid",
+    role: "GESTOR",
+    platformId: "platform-a",
+    municipalityId: "tenant-a",
+    secretariaIds: ["secretaria-a"],
+    unidadeIds: ["unidade-a"],
+    clientType: "WEB" as const,
+    scopes: ["reports:read"],
+    authType: "LOCAL" as const,
+    authVersion: 1,
+  };
+  const session = await identity.issueSession(principal);
+  assert.equal(
+    (await identity.verifyAccessToken(session.accessToken))?.id,
+    principal.id,
+  );
+  assert.equal(
+    await identity.authenticateDemoUser({
+      email: principal.email,
+      password: "unused-test-password",
+      role: principal.role,
+      clientType: "WEB",
+    }),
+    null,
+  );
+  assert.equal(await identity.revokeAccessToken(session.accessToken), true);
+  assert.equal(await identity.verifyAccessToken(session.accessToken), null);
 });
 
 test("modo mock é automático sem URL e drivers reais exigem uma URL", () => {

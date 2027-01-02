@@ -24,6 +24,7 @@ export interface IdentityOperationsPort {
   ): Promise<IssuedIdentitySession | null>;
   verifyAccessToken(token: string): Promise<IdentityPrincipal | null>;
   revokeAccessToken(token: string): Promise<boolean>;
+  revokeInstitutionalSession(principal: IdentityPrincipal): Promise<boolean>;
   listInstitutionalUsers(municipalityId: string): Promise<
     Array<{
       id: string;

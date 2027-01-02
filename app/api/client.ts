@@ -127,6 +127,12 @@ export async function apiServerFetch<T>(
   outgoingHeaders.set("Authorization", `Bearer ${accessToken}`);
   outgoingHeaders.set("X-Vigia-Origin", "next-bff");
   outgoingHeaders.set("X-Request-Id", requestId);
+  const incomingHeaders = await nextHeaders();
+  const instanceHost =
+    incomingHeaders.get("x-forwarded-host")?.split(",", 1)[0]?.trim() ||
+    incomingHeaders.get("host");
+  if (instanceHost && /^[a-z0-9.[\]:-]{1,253}$/i.test(instanceHost))
+    outgoingHeaders.set("X-Vigia-Instance-Host", instanceHost.toLowerCase());
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${scopedPath}`, {

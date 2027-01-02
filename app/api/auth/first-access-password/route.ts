@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { callApi, sessionTokenFromCookie } from "@/app/api/bff-client";
+import {
+  apiResponseHeaders,
+  bffErrorResponse,
+  callApi,
+  normalizeApiErrorPayload,
+  sessionTokenFromCookie,
+} from "@/app/api/bff-client";
 
 const schema = z.object({
   municipalityId: z.string().min(2).max(100),
@@ -11,21 +17,22 @@ const schema = z.object({
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin)
-    return NextResponse.json(
-      { error: "Origem não autorizada" },
-      { status: 403 },
-    );
+    return bffErrorResponse(request, 403, "FORBIDDEN", "Origem não autorizada");
   const input = schema.safeParse(await request.json().catch(() => null));
   if (!input.success)
-    return NextResponse.json(
-      { error: "A senha nova precisa ter ao menos 12 caracteres." },
-      { status: 400 },
+    return bffErrorResponse(
+      request,
+      400,
+      "FIRST_ACCESS_INPUT_INVALID",
+      "A senha nova precisa ter ao menos 12 caracteres.",
     );
   const accessToken = sessionTokenFromCookie(request.headers.get("cookie"));
   if (!accessToken)
-    return NextResponse.json(
-      { error: "Sessão ausente ou expirada. Entre novamente." },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
+    return bffErrorResponse(
+      request,
+      401,
+      "UNAUTHENTICATED",
+      "Sessão ausente ou expirada. Entre novamente.",
     );
   try {
     const upstream = await callApi(
@@ -41,17 +48,28 @@ export async function POST(request: Request) {
       },
     );
     const payload = await upstream.json().catch(() => ({}));
-    const response = NextResponse.json(payload, {
-      status: upstream.status,
-      headers: { "Cache-Control": "no-store" },
-    });
+    const response = NextResponse.json(
+      upstream.ok
+        ? payload
+        : normalizeApiErrorPayload(
+            payload,
+            upstream.status,
+            upstream.headers.get("x-request-id"),
+          ),
+      {
+        status: upstream.status,
+        headers: apiResponseHeaders(request, upstream),
+      },
+    );
     const cookie = upstream.headers.get("set-cookie");
     if (cookie) response.headers.append("Set-Cookie", cookie);
     return response;
   } catch {
-    return NextResponse.json(
-      { error: "API indisponível para trocar a senha." },
-      { status: 503 },
+    return bffErrorResponse(
+      request,
+      503,
+      "SERVICE_UNAVAILABLE",
+      "API indisponível para trocar a senha.",
     );
   }
 }

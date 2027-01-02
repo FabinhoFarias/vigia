@@ -1,4 +1,6 @@
 import type { ApiUseCases } from "./api-use-cases";
+import crypto from "node:crypto";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import type { ModuleDriverModes } from "../core/domain/module-driver-mode";
 import {
   readModuleDriverModes,
@@ -44,6 +46,20 @@ import { IdentityUseCases } from "../core/application/use-cases/identity-use-cas
 import { ManageLoginAttemptsUseCase } from "../core/application/use-cases/manage-login-attempts";
 import { ResolveReportPeriodUseCase } from "../modules/gestao/application/resolve-report-period";
 import { MunicipalAccessPolicy } from "../core/application/use-cases/municipal-access-policy";
+import type { MunicipalAccessPort } from "../core/application/ports/municipal-access";
+import type { OrganizationDirectoryPort } from "../core/application/ports/organization-directory-port";
+import type { MunicipalUserRecord } from "../core/domain/identity/municipal-user";
+import type { MunicipalityOrganizationRecord } from "../core/domain/organization/organization";
+import type {
+  IdentityPrincipal,
+  IdentityProvider,
+  IssuedIdentitySession,
+} from "../core/application/ports/identity-provider";
+import {
+  allApiPermissions,
+  permissions,
+  type ApiRole,
+} from "../core/domain/identity/access-control";
 import {
   createMockDatabase,
   type InMemoryMockDatabase,
@@ -93,6 +109,140 @@ export class ModuleDriverConfigurationError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "ModuleDriverConfigurationError";
+  }
+}
+
+/** JWT adapter for persisted sessions; demo and in-memory integration auth stay disabled. */
+export class RuntimeIdentityProvider implements IdentityProvider {
+  private readonly secret: string;
+  private readonly revokedTokens = new Map<string, number>();
+
+  constructor(secret = process.env.API_JWT_SECRET) {
+    if (!secret || Buffer.byteLength(secret, "utf8") < 32)
+      throw new ModuleDriverConfigurationError(
+        "A autenticação persistida exige a chave JWT configurada no runtime.",
+      );
+    this.secret = secret;
+  }
+
+  async authenticateDemoUser() {
+    return null;
+  }
+
+  async switchDemoUserRole() {
+    return null;
+  }
+
+  async authenticateIntegrationClient() {
+    return null;
+  }
+
+  async verifyAccessToken(token: string): Promise<IdentityPrincipal | null> {
+    try {
+      const payload = jwt.verify(token, this.secret, {
+        algorithms: ["HS256"],
+        issuer: "vigia-plus-api",
+        audience: "vigia-plus-frontends",
+      }) as JwtPayload;
+      const now = Date.now();
+      for (const [id, expiresAt] of this.revokedTokens)
+        if (expiresAt <= now) this.revokedTokens.delete(id);
+      if (
+        typeof payload.sub !== "string" ||
+        typeof payload.email !== "string" ||
+        typeof payload.role !== "string" ||
+        !Object.hasOwn(permissions, payload.role) ||
+        typeof payload.jti !== "string" ||
+        this.revokedTokens.has(payload.jti) ||
+        payload.authType !== "LOCAL" ||
+        typeof payload.municipalityId !== "string" ||
+        typeof payload.platformId !== "string" ||
+        (payload.clientType !== "WEB" && payload.clientType !== "MOBILE") ||
+        !Array.isArray(payload.scopes) ||
+        !payload.scopes.every((scope: unknown) =>
+          allApiPermissions.includes(
+            scope as (typeof allApiPermissions)[number],
+          ),
+        ) ||
+        !Array.isArray(payload.secretariaIds) ||
+        !payload.secretariaIds.every((id: unknown) => typeof id === "string") ||
+        !Array.isArray(payload.unidadeIds) ||
+        !payload.unidadeIds.every((id: unknown) => typeof id === "string") ||
+        !Number.isSafeInteger(payload.authVersion) ||
+        Number(payload.authVersion) < 1
+      )
+        return null;
+      return {
+        id: payload.sub,
+        email: payload.email,
+        role: payload.role,
+        municipalityId: payload.municipalityId,
+        platformId: payload.platformId,
+        secretariaIds: payload.secretariaIds as string[],
+        unidadeIds: payload.unidadeIds as string[],
+        clientType: payload.clientType,
+        scopes: payload.scopes as string[],
+        tokenId: payload.jti,
+        authType: "LOCAL",
+        mustChangePassword: payload.mustChangePassword === true,
+        authVersion: Number(payload.authVersion),
+        isPlatformAdmin: payload.isPlatformAdmin === true,
+        ...(typeof payload.credentialMunicipalityId === "string"
+          ? { credentialMunicipalityId: payload.credentialMunicipalityId }
+          : {}),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async revokeAccessToken(token: string) {
+    const principal = await this.verifyAccessToken(token);
+    if (!principal?.tokenId) return false;
+    const decoded = jwt.decode(token);
+    if (
+      !decoded ||
+      typeof decoded === "string" ||
+      typeof decoded.exp !== "number"
+    )
+      return false;
+    this.revokedTokens.set(principal.tokenId, decoded.exp * 1000);
+    return true;
+  }
+
+  async issueSession(
+    principal: IdentityPrincipal,
+    expiresIn = 1800,
+  ): Promise<IssuedIdentitySession> {
+    if (
+      principal.authType !== "LOCAL" ||
+      !Object.hasOwn(permissions, principal.role)
+    )
+      throw new ModuleDriverConfigurationError(
+        "O runtime integrado emite sessões somente para identidades locais persistidas.",
+      );
+    const sessionPrincipal = { ...principal, tokenId: crypto.randomUUID() };
+    const accessToken = jwt.sign(
+      {
+        ...sessionPrincipal,
+        sub: principal.id,
+        role: principal.role as ApiRole,
+        jti: sessionPrincipal.tokenId,
+      },
+      this.secret,
+      {
+        algorithm: "HS256",
+        expiresIn,
+        issuer: "vigia-plus-api",
+        audience: "vigia-plus-frontends",
+      },
+    );
+    return {
+      principal: sessionPrincipal,
+      accessToken,
+      tokenType: "Bearer",
+      expiresIn,
+    };
   }
 }
 
@@ -258,6 +408,139 @@ export interface InMemoryDependencyOptions {
   domainEventBus?: DomainEventBus;
 }
 
+class PersistedOrganizationDirectory implements OrganizationDirectoryPort {
+  constructor(
+    private readonly configuration: PrismaMunicipalAdminConfigurationReader,
+    private readonly identity: InstitutionalIdentityOperations,
+  ) {}
+
+  async listUsers(
+    municipalityId: string,
+  ): Promise<readonly MunicipalUserRecord[]> {
+    const users = await this.identity.listUsers(municipalityId);
+    return users.map((user) => ({
+      id: user.id,
+      municipalityId,
+      nome: user.name,
+      funcao: user.role === "AGENTE_CAMPO" ? "CAMPO" : user.role,
+      role: user.role,
+      secretariaId: user.secretariaId,
+      unidadeIds: [user.unitId],
+      // The directory is an operational projection; it never returns CPF.
+    }));
+  }
+
+  async findUserById(municipalityId: string, userId: string) {
+    return (
+      (await this.listUsers(municipalityId)).find(
+        (user) => user.id === userId,
+      ) ?? null
+    );
+  }
+
+  async getOrganization(
+    municipalityId: string,
+  ): Promise<MunicipalityOrganizationRecord | null> {
+    const configuration = await this.configuration.read(municipalityId);
+    if (!configuration) return null;
+    return {
+      municipalityId,
+      secretarias: configuration.secretariats.map(({ id, name }) => ({
+        id,
+        nome: name,
+      })),
+      unidades: configuration.units.map(({ id, secretariaId }) => ({
+        id,
+        secretariaId,
+      })),
+    };
+  }
+
+  async secretaryForUnit(municipalityId: string, unitId: string) {
+    return (await this.getOrganization(municipalityId))?.unidades.find(
+      (unit) => unit.id === unitId,
+    )?.secretariaId;
+  }
+
+  async unitScopeForTerritory(municipalityId: string, zone?: string) {
+    if (!zone) return null;
+    const normalizedZone = zone
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleUpperCase("pt-BR");
+    const configuration = await this.configuration.read(municipalityId);
+    const matching =
+      configuration?.units.filter((unit) => {
+        const persistedType = unit.type
+          ?.normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLocaleUpperCase("pt-BR");
+        return unit.active && persistedType === normalizedZone;
+      }) ?? [];
+    return matching.length === 1 ? matching[0]!.id : null;
+  }
+}
+
+/** Uses only the institutional assignments carried by the authenticated DB session. */
+export class PersistedAssignmentAccess implements MunicipalAccessPort {
+  allowsResource(
+    principal: Parameters<MunicipalAccessPort["allowsResource"]>[0],
+    resource: Parameters<MunicipalAccessPort["allowsResource"]>[1],
+  ) {
+    if (principal.isPlatformAdmin && principal.role === "ADMIN")
+      return (
+        !resource.municipalityId ||
+        resource.municipalityId === principal.municipalityId
+      );
+    return (
+      (!resource.municipalityId ||
+        resource.municipalityId === principal.municipalityId) &&
+      Boolean(
+        resource.secretariaId &&
+          resource.unidadeId &&
+          principal.secretariaIds.includes(resource.secretariaId) &&
+          principal.unidadeIds.includes(resource.unidadeId),
+      )
+    );
+  }
+
+  allowsUser(
+    principal: Parameters<MunicipalAccessPort["allowsUser"]>[0],
+    target: Parameters<MunicipalAccessPort["allowsUser"]>[1],
+  ) {
+    if (principal.isPlatformAdmin && principal.role === "ADMIN")
+      return target.municipalityId === principal.municipalityId;
+    return (
+      target.municipalityId === principal.municipalityId &&
+      (principal.role !== "AGENTE_CAMPO" || target.id === principal.id) &&
+      Boolean(
+        target.secretariaId &&
+          principal.secretariaIds.includes(target.secretariaId) &&
+          target.unidadeIds?.some((id) => principal.unidadeIds.includes(id)),
+      )
+    );
+  }
+
+  allowsSynchronization(
+    principal: Parameters<MunicipalAccessPort["allowsSynchronization"]>[0],
+    record: Parameters<MunicipalAccessPort["allowsSynchronization"]>[1],
+  ) {
+    if (!record || record.municipalityId !== principal.municipalityId)
+      return false;
+    if (principal.isPlatformAdmin && principal.role === "ADMIN") return true;
+    if (principal.role === "AGENTE_CAMPO" && record.userId !== principal.id)
+      return false;
+    const secretariatIds = record.secretariaIds ?? [];
+    const unitIds = record.unidadeIds ?? [];
+    return (
+      secretariatIds.length > 0 &&
+      unitIds.length > 0 &&
+      secretariatIds.every((id) => principal.secretariaIds.includes(id)) &&
+      unitIds.every((id) => principal.unidadeIds.includes(id))
+    );
+  }
+}
+
 /** Único composition root: seleciona adapters e cria um grafo de dependências isolado. */
 export function createInMemoryDependencies(
   seed: InMemoryDependenciesSeed = {},
@@ -283,9 +566,6 @@ export function createInMemoryDependencies(
     }
   }
   const propertyRepository = new MockPropertyRepository(database);
-  const organizationDirectory = new RelationalMockOrganizationDirectory(
-    database,
-  );
   const territoryReader = new RelationalMockTerritoryReader(database);
   const planningCycleReader = new RelationalMockPlanningCycleWrites(database);
   const stockRepository = new RelationalMockStockRepository(database);
@@ -295,10 +575,12 @@ export function createInMemoryDependencies(
   );
   const sampleReader = sampleRepository;
   const sanitationRepository = new RelationalMockSanitationRepository(database);
-  const identityProvider = new MockIdentityProvider(database);
   const prismaInstitutionalStore = shouldUsePrismaInstitutionalIdentityStore()
     ? new PrismaInstitutionalIdentityStore()
     : undefined;
+  const identityProvider: IdentityProvider = prismaInstitutionalStore
+    ? new RuntimeIdentityProvider()
+    : new MockIdentityProvider(database);
   const institutionalAccountStore =
     prismaInstitutionalStore ??
     new RelationalInstitutionalIdentityStore(database);
@@ -308,6 +590,16 @@ export function createInMemoryDependencies(
     new BrevoInstitutionalEmail(),
     identityProvider,
   );
+  const municipalAdminConfigurationReader = prismaInstitutionalStore
+    ? new PrismaMunicipalAdminConfigurationReader()
+    : undefined;
+  const organizationDirectory: OrganizationDirectoryPort =
+    prismaInstitutionalStore
+      ? new PersistedOrganizationDirectory(
+          municipalAdminConfigurationReader!,
+          institutionalIdentity,
+        )
+      : new RelationalMockOrganizationDirectory(database);
   const domainEventBus = options.domainEventBus ?? new InMemoryDomainEventBus();
   const readCache = new ScopedReadCache();
   for (const eventName of [
@@ -389,10 +681,13 @@ export function createInMemoryDependencies(
       new MockOperationalReportRepository(propertyRepository, aceRepository),
     ),
     resolveReportPeriod: new ResolveReportPeriodUseCase(),
-    municipalAccess: new MunicipalAccessPolicy(
-      (unitId) =>
-        organizationalUnits.find((unit) => unit.id === unitId)?.secretariaId,
-    ),
+    municipalAccess: prismaInstitutionalStore
+      ? new PersistedAssignmentAccess()
+      : new MunicipalAccessPolicy(
+          (unitId) =>
+            organizationalUnits.find((unit) => unit.id === unitId)
+              ?.secretariaId,
+        ),
     organizationDirectory,
     territoryReader,
     planningCycleReader,
@@ -409,8 +704,7 @@ export function createInMemoryDependencies(
     residentPrivacyOperations,
     ...(prismaInstitutionalStore
       ? {
-          municipalAdminConfigurationReader:
-            new PrismaMunicipalAdminConfigurationReader(),
+          municipalAdminConfigurationReader,
           municipalAdminConfigurationOperations,
           identityPersistenceMode: "prisma" as const,
         }

@@ -498,6 +498,32 @@ test("reemitir credencial invalida sessões anteriores e senha temporária expir
   );
 });
 
+test("logout institucional incrementa auth_version e invalida a sessão em qualquer instância", async () => {
+  const { operations, store, sent } = makeOperations();
+  const created = await operations.createUser(admin, {
+    municipalityId: "tenant-a",
+    name: "Pessoa",
+    email: "pessoa@tenant.test",
+    role: "GESTOR",
+    unitId: "unidade-a",
+  });
+  const temporaryPassword = sent[0]?.html.match(
+    /Senha temporária: <strong>([^<]+)<\/strong>/,
+  )?.[1];
+  assert.ok(temporaryPassword);
+  const session = await operations.authenticate({
+    municipalityId: "tenant-a",
+    email: "pessoa@tenant.test",
+    password: temporaryPassword,
+    clientType: "WEB",
+  });
+  assert.ok(session);
+  assert.equal(await operations.isSessionCurrent(session), true);
+  assert.equal(await operations.revokeSession(session), true);
+  assert.equal(await operations.isSessionCurrent(session), false);
+  assert.equal((await store.findById("tenant-a", created.id))?.authVersion, 2);
+});
+
 test("cinco falhas de senha bloqueiam temporariamente a conta", async () => {
   const { operations, store, sent } = makeOperations();
   const created = await operations.createUser(admin, {

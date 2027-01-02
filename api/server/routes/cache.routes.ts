@@ -15,7 +15,15 @@ export function registerCacheRoutes(
     authorize("reports:read"),
     async (request, response) => {
       const tenantId = request.user!.municipalityId;
-      await dependencies.readCache?.invalidateTenant(tenantId);
+      if (!dependencies.readCache) {
+        return response.status(503).json({
+          error: {
+            code: "CACHE_INVALIDATION_UNAVAILABLE",
+            message: "Não foi possível atualizar os dados agora.",
+          },
+        });
+      }
+      await dependencies.readCache.invalidateTenant(tenantId);
       return response.json({ data: { municipalityId: tenantId } });
     },
   );

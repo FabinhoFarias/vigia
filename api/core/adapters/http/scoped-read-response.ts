@@ -21,6 +21,7 @@ export function buildReadCacheKey(input: {
     role: string;
     visibilityScope: string;
     policyVersion: string;
+    host?: string;
   };
   resource: string;
   query: unknown;
@@ -34,6 +35,7 @@ export function buildReadCacheKey(input: {
     input.scope.role,
     input.scope.visibilityScope,
     input.scope.policyVersion,
+    input.scope.host ?? "sem-host",
     input.resource,
     queryHash,
   ]
@@ -68,8 +70,25 @@ export async function cachedJson<T>(input: {
     policyVersion: policySignature
       ? createHash("sha256").update(policySignature).digest("hex")
       : "sem-politica",
+    host: normalizeRequestHost(
+      request.header("x-vigia-instance-host") ?? request.header("host") ?? "",
+    ),
   };
   const key = buildReadCacheKey({ scope, resource, query: request.query });
+  const vary = new Set(
+    String(response.getHeader("Vary") ?? "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
+  for (const header of [
+    "Authorization",
+    "Cookie",
+    "Host",
+    "X-Vigia-Instance-Host",
+  ])
+    vary.add(header);
+  response.setHeader("Vary", [...vary].join(", "));
   const cache = context.readCache;
   const hit = await cache?.get<T>(key);
   if (hit !== undefined) {
@@ -85,4 +104,8 @@ export async function cachedJson<T>(input: {
   await cache?.set(key, value, scope, ttl);
   response.setHeader("X-Cache", "MISS");
   return response.json({ data: value });
+}
+
+function normalizeRequestHost(value: string) {
+  return value.trim().toLowerCase().replace(/\.$/, "").slice(0, 253);
 }

@@ -294,7 +294,9 @@ export function registerMunicipalAuthRoutes(
   });
 
   app.post("/v1/:municipalityId/auth/logout", async (request, response) => {
-    if (request.accessToken) {
+    if (request.user?.authType === "LOCAL") {
+      await identity.revokeInstitutionalSession(request.user);
+    } else if (request.accessToken) {
       await identity.revokeAccessToken(request.accessToken);
     }
     response.clearCookie("vigia_access_token", { path: "/" });

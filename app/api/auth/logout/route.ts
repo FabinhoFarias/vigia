@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { callApi } from "@/app/api/bff-client";
+import { apiResponseHeaders, callApi } from "@/app/api/bff-client";
 
 function cookieValue(cookieHeader: string | null, name: string) {
   const pair = cookieHeader
@@ -43,9 +43,10 @@ export async function POST(request: Request) {
   // Revogação best-effort na API antes de apagar a sessão local. O cookie é
   // apagado mesmo se a API estiver indisponível; nessa situação o JWT expira
   // naturalmente em até 30 minutos.
+  let upstream: Response | undefined;
   if (accessToken && municipalityId) {
     try {
-      await callApi(
+      upstream = await callApi(
         request,
         `/v1/${encodeURIComponent(municipalityId)}/auth/logout`,
         {
@@ -55,13 +56,14 @@ export async function POST(request: Request) {
       );
     } catch (error) {
       console.warn("[security] bff_logout_api_unavailable", {
+        requestId: apiResponseHeaders(request).get("x-request-id"),
         reason: error instanceof Error ? error.name : "unknown",
       });
     }
   }
   const response = new NextResponse(null, {
     status: 204,
-    headers: { "Cache-Control": "no-store" },
+    headers: apiResponseHeaders(request, upstream),
   });
   response.cookies.set("vigia_access_token", "", {
     httpOnly: true,
