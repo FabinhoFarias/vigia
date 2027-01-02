@@ -23,7 +23,10 @@ let adminToken = "";
 let aceToken = "";
 let laboratoryToken = "";
 let municipalConfiguration: MunicipalAdminConfigurationReadModel;
-let readCache: ReturnType<typeof createInMemoryDependencies>["readCache"];
+type InMemoryReadCache = NonNullable<
+  ReturnType<typeof createInMemoryDependencies>["readCache"]
+>;
+let readCache: InMemoryReadCache;
 
 async function get(path: string, accessToken = token) {
   const response = await app.inject({
@@ -53,6 +56,7 @@ before(async () => {
   ])
     Reflect.deleteProperty(process.env, name);
   const dependencies = createInMemoryDependencies();
+  assert.ok(dependencies.readCache, "cache de leitura deve estar configurado");
   readCache = dependencies.readCache;
   municipalConfiguration = {
     municipalityId: "lagoa-de-itaenga",

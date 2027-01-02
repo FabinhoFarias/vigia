@@ -155,15 +155,7 @@ test("JWT real emite, valida e revoga sessão institucional sem autenticação d
     (await identity.verifyAccessToken(session.accessToken))?.id,
     principal.id,
   );
-  assert.equal(
-    await identity.authenticateDemoUser({
-      email: principal.email,
-      password: "unused-test-password",
-      role: principal.role,
-      clientType: "WEB",
-    }),
-    null,
-  );
+  assert.equal(await identity.authenticateDemoUser(), null);
   assert.equal(await identity.revokeAccessToken(session.accessToken), true);
   assert.equal(await identity.verifyAccessToken(session.accessToken), null);
 });
